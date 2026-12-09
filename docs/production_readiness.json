@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-09T12:46:00.975682+00:00",
+  "checked_at": "2026-12-09T15:35:24.815409+00:00",
   "game_date_eastern": "2026-12-09",
   "status": "BLOCKED",
   "ready_for_trustworthy_picks": false,
@@ -13,21 +13,24 @@
       "state": "BLOCKED",
       "required": true,
       "reasons": [
+        "STALE_SOURCE",
         "NO_TODAY_GAMES_IN_SCHEDULE"
       ],
-      "age_minutes": 1.0
+      "age_minutes": 168.9
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 62.3
+      "age_minutes": 231.7
     },
     "ai_forecasts": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": false,
-      "reasons": [],
-      "age_minutes": 1.0
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 170.4
     },
     "prizepicks_lines": {
       "state": "DEGRADED",
@@ -36,34 +39,31 @@
         "STALE_SOURCE",
         "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE"
       ],
-      "age_minutes": 34010.7
+      "age_minutes": 34180.1
     },
     "pregame_capture": {
-      "state": "DEGRADED",
+      "state": "READY",
       "required": false,
-      "reasons": [
-        "CAPTURE_REPORT_WRONG_SLATE_DATE",
-        "CAPTURE_REPORT_STALE"
-      ],
-      "age_minutes": 596.1
+      "reasons": [],
+      "age_minutes": 0.8
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 596.1
+      "age_minutes": 0.8
     },
     "current_primary_model_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 596.1
+      "age_minutes": 0.8
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 3.3
+      "age_minutes": 9.0
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -73,7 +73,7 @@
         "PUBLISHED_PICK_BOARD_STALE",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 45413.8
+      "age_minutes": 45583.2
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -86,15 +86,13 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 351.5
+      "age_minutes": 520.9
     },
     "public_browser": {
-      "state": "DEGRADED",
+      "state": "READY",
       "required": false,
-      "reasons": [
-        "UNIFIED_BROWSER_PROBE_STALE"
-      ],
-      "age_minutes": 346.3
+      "reasons": [],
+      "age_minutes": 20.6
     },
     "scoreboard": {
       "state": "BLOCKED",
@@ -102,13 +100,13 @@
       "reasons": [
         "STALE_SOURCE"
       ],
-      "age_minutes": 595.0
+      "age_minutes": 764.4
     },
     "live_player_stats": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 595.0
+      "age_minutes": 764.4
     },
     "nightly_grades": {
       "state": "DEGRADED",
@@ -117,7 +115,7 @@
         "PREVIOUS_DAY_MISSING_PAPER_AND_PRIZEPICKS_CAPTURES",
         "PREVIOUS_DAY_AI_GRADING_INCOMPLETE"
       ],
-      "age_minutes": 102.2
+      "age_minutes": 1.7
     }
   },
   "blocking_components": [
