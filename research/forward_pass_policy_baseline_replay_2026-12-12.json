@@ -1,0 +1,173 @@
+{
+  "scope": "HISTORICAL_ABSOLUTE_GAP_SCREEN_EXPLORATION",
+  "policy": "DS5_FORWARD_PASS_V1",
+  "rule": "Pass if absolute projection minus original standard line is at most 0.25 stat units, or current source status fails public eligibility. This historical comparison isolates the numerical cutoff, not current freshness or availability rules.",
+  "columns": [
+    "verified_directional_decisions",
+    "hits",
+    "hit_rate_percentage"
+  ],
+  "nba_archived_source": "https://github.com/damiensandoval77-lang/Sports-Bot/blob/b603c02ce0f8ade4011ea3ac5f81adf21156a2f8/docs/lagged_matchup_all_market_ledger.json",
+  "nba": {
+    "all": {
+      "all": [
+        2172,
+        1128,
+        51.93
+      ],
+      "narrowKept": [
+        1807,
+        946,
+        52.35
+      ],
+      "narrowPass": [
+        365,
+        182,
+        49.86
+      ],
+      "broadKept": [
+        1527,
+        797,
+        52.19
+      ],
+      "broadPass": [
+        645,
+        331,
+        51.32
+      ]
+    },
+    "PTS": {
+      "all": [
+        770,
+        388,
+        50.39
+      ],
+      "narrowKept": [
+        667,
+        341,
+        51.12
+      ],
+      "narrowPass": [
+        103,
+        47,
+        45.63
+      ],
+      "broadKept": [
+        563,
+        284,
+        50.44
+      ],
+      "broadPass": [
+        207,
+        104,
+        50.24
+      ]
+    },
+    "REB": {
+      "all": [
+        386,
+        202,
+        52.33
+      ],
+      "narrowKept": [
+        285,
+        151,
+        52.98
+      ],
+      "narrowPass": [
+        101,
+        51,
+        50.5
+      ],
+      "broadKept": [
+        275,
+        147,
+        53.45
+      ],
+      "broadPass": [
+        111,
+        55,
+        49.55
+      ]
+    },
+    "AST": {
+      "all": [
+        226,
+        117,
+        51.77
+      ],
+      "narrowKept": [
+        141,
+        78,
+        55.32
+      ],
+      "narrowPass": [
+        85,
+        39,
+        45.88
+      ],
+      "broadKept": [
+        139,
+        76,
+        54.68
+      ],
+      "broadPass": [
+        87,
+        41,
+        47.13
+      ]
+    },
+    "PRA": {
+      "all": [
+        790,
+        421,
+        53.29
+      ],
+      "narrowKept": [
+        714,
+        376,
+        52.66
+      ],
+      "narrowPass": [
+        76,
+        45,
+        59.21
+      ],
+      "broadKept": [
+        550,
+        290,
+        52.73
+      ],
+      "broadPass": [
+        240,
+        131,
+        54.58
+      ]
+    }
+  },
+  "nfl_source": "https://github.com/damiensandoval77-lang/Sports-Bot/blob/e5a41aff3b878cc8f71a8de25f167e80adbdc661/research/NFL_PASS_REPLAY_V1.md",
+  "nfl": {
+    "all": [
+      866,
+      452,
+      52.19
+    ],
+    "narrowKept": [
+      730,
+      375,
+      51.37
+    ],
+    "narrowPass": [
+      136,
+      77,
+      56.62
+    ],
+    "broadKept": [
+      622,
+      310,
+      49.84
+    ]
+  },
+  "no_calibration_or_accuracy_claim": true,
+  "interpretation": "The narrow display rule is for transparency only. Retrospective estimates differ by sport and market, and history/rate denominators are not rewritten. Test retained and passed rows prospectively before treating this as a statistically better filter."
+}
