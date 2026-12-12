@@ -10,6 +10,8 @@ on:
       - 'scripts/reconcile_nfl_picks.py'
       - 'tests/test_nfl_public_grading.py'
       - 'docs/nfl/data/verified_inactives_2026.json'
+      - 'docs/nfl/data/verified_zero_snap_stats_2026.json'
+      - 'scripts/recover_nfl_zero_stat_snaps.py'
       - 'docs/nfl/data/boxscores/verified_gamebook_*.json'
       - 'tests/test_nfl_archive_storage.py'
       - '.github/workflows/nfl-pick-grading.yml'
@@ -94,12 +96,11 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_nfl_prospective_calibration.py' -v
       - name: Verify complete official gamebook safeguards
         run: python -m unittest discover -s tests -p 'test_nfl*gamebook.py' -v
-      - name: Attempt independent snap-count zero-target recovery
+      - name: Identify unreviewed zero-receiving candidates without grading them
+        if: github.event_name != 'pull_request'
         continue-on-error: true
-        # A source outage must not discard already published grades.
-        run: |
-          pip install --disable-pip-version-check pandas pyarrow
-          python scripts/recover_nfl_zero_stat_snaps.py
+        # A source outage must not discard already reviewed records or grades.
+        run: python scripts/recover_nfl_zero_stat_snaps.py
       - name: Fetch immutable original evidence for one-time archive recovery
         run: git fetch origin 7d787f218c9d5667536a391257f873126f42476f
       - name: Reconcile captured pregame lines with verified final player stats
