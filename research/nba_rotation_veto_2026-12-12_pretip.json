@@ -1,0 +1,1002 @@
+{
+  "policy": "NBA_ROTATION_VETO_V1",
+  "scope": "VERIFIED_BACKUP_SAMPLE_DIAGNOSTIC_ONLY",
+  "as_of": "2026-12-12T16:12:52.202467+00:00",
+  "scenario_at": "2026-12-12T10:38:03.408352-05:00",
+  "promotion_eligible": false,
+  "sample_input_rows": 32,
+  "matched_rows": 31,
+  "unmatched_reasons": {
+    "no_matching_scenario": 1
+  },
+  "reasons": {
+    "already_thin": 6,
+    "retained": 13,
+    "rotation_range_touches_or_crosses_line": 12
+  },
+  "market_coverage": {
+    "PTS": {
+      "input": 8,
+      "matched": 8,
+      "already_pass": 1,
+      "added_pass": 4,
+      "retained": 3
+    },
+    "REB": {
+      "input": 8,
+      "matched": 8,
+      "already_pass": 3,
+      "added_pass": 2,
+      "retained": 3
+    },
+    "AST": {
+      "input": 8,
+      "matched": 7,
+      "already_pass": 2,
+      "added_pass": 0,
+      "retained": 5
+    },
+    "PRA": {
+      "input": 8,
+      "matched": 8,
+      "already_pass": 0,
+      "added_pass": 6,
+      "retained": 2
+    }
+  },
+  "sensitivity": {
+    "backup_and_research_baseline_different": 9,
+    "anchored_equal_baseline_only": {
+      "retained": 10,
+      "already_thin": 4,
+      "added_pass": 8
+    },
+    "unanchored_equal_baseline_only": {
+      "retained": 10,
+      "already_thin": 4,
+      "added_pass": 8
+    },
+    "unanchored_all_matched": {
+      "retained": 10,
+      "already_thin": 6,
+      "added_pass": 15
+    }
+  },
+  "rows": [
+    {
+      "event_id": "401910090",
+      "player_id": "1631157",
+      "team": "MIL",
+      "start": "2026-12-12T22:00:00+00:00",
+      "stat": "AST",
+      "line": 4.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 4.4,
+      "research_baseline": 4.2,
+      "same_baseline": false,
+      "baseline_decision": "PASS",
+      "rotation_decision": "PASS",
+      "reason": "already_thin",
+      "rotation_contexts": 1,
+      "range": [
+        3.2190000000000007,
+        5.11
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "PASS",
+        "rotation_decision": "PASS",
+        "reason": "already_thin",
+        "rotation_contexts": 1,
+        "range": [
+          3.068,
+          4.959
+        ]
+      }
+    },
+    {
+      "event_id": "401910090",
+      "player_id": "1641744",
+      "team": "MEM",
+      "start": "2026-12-12T22:00:00+00:00",
+      "stat": "PRA",
+      "line": 19.0,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 16.1,
+      "research_baseline": 16.1,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        11.831000000000001,
+        17.081000000000003
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          11.523,
+          16.773
+        ]
+      }
+    },
+    {
+      "event_id": "401910090",
+      "player_id": "1629639",
+      "team": "MIL",
+      "start": "2026-12-12T22:00:00+00:00",
+      "stat": "PTS",
+      "line": 21.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 21.8,
+      "research_baseline": 20.5,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 2,
+      "range": [
+        19.078,
+        24.193
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "teammate_status_flips_typical_projection",
+        "rotation_contexts": 2,
+        "range": [
+          18.464,
+          23.579
+        ]
+      }
+    },
+    {
+      "event_id": "401910090",
+      "player_id": "1641744",
+      "team": "MEM",
+      "start": "2026-12-12T22:00:00+00:00",
+      "stat": "REB",
+      "line": 7.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 7.4,
+      "research_baseline": 7.4,
+      "same_baseline": true,
+      "baseline_decision": "PASS",
+      "rotation_decision": "PASS",
+      "reason": "already_thin",
+      "rotation_contexts": 1,
+      "range": [
+        5.511,
+        7.835
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "PASS",
+        "rotation_decision": "PASS",
+        "reason": "already_thin",
+        "rotation_contexts": 1,
+        "range": [
+          5.101,
+          7.425
+        ]
+      }
+    },
+    {
+      "event_id": "401910091",
+      "player_id": "1629027",
+      "team": "WAS",
+      "start": "2026-12-13T00:00:00+00:00",
+      "stat": "AST",
+      "line": 8.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 9.4,
+      "research_baseline": 8.7,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "MORE",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        8.776,
+        10.154
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          8.311,
+          9.689
+        ]
+      }
+    },
+    {
+      "event_id": "401910091",
+      "player_id": "1642860",
+      "team": "WAS",
+      "start": "2026-12-13T00:00:00+00:00",
+      "stat": "PRA",
+      "line": 9.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 10.9,
+      "research_baseline": 11.5,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        4.867999999999999,
+        11.91
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          4.31,
+          11.352
+        ]
+      }
+    },
+    {
+      "event_id": "401910091",
+      "player_id": "1642860",
+      "team": "WAS",
+      "start": "2026-12-13T00:00:00+00:00",
+      "stat": "PTS",
+      "line": 5.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 6.8,
+      "research_baseline": 7.6,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        2.788,
+        7.4719999999999995
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          2.866,
+          7.55
+        ]
+      }
+    },
+    {
+      "event_id": "401910091",
+      "player_id": "1629027",
+      "team": "WAS",
+      "start": "2026-12-13T00:00:00+00:00",
+      "stat": "REB",
+      "line": 2.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 2.8,
+      "research_baseline": 2.5,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "MORE",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        2.6319999999999997,
+        3.0039999999999996
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          2.242,
+          2.614
+        ]
+      }
+    },
+    {
+      "event_id": "401910092",
+      "player_id": "1628976",
+      "team": "ORL",
+      "start": "2026-12-13T00:30:00+00:00",
+      "stat": "AST",
+      "line": 1.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 1.5,
+      "research_baseline": 1.5,
+      "same_baseline": true,
+      "baseline_decision": "PASS",
+      "rotation_decision": "PASS",
+      "reason": "already_thin",
+      "rotation_contexts": 1,
+      "range": [
+        1.2810000000000001,
+        1.704
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "PASS",
+        "rotation_decision": "PASS",
+        "reason": "already_thin",
+        "rotation_contexts": 1,
+        "range": [
+          1.495,
+          1.918
+        ]
+      }
+    },
+    {
+      "event_id": "401910092",
+      "player_id": "1628976",
+      "team": "ORL",
+      "start": "2026-12-13T00:30:00+00:00",
+      "stat": "PRA",
+      "line": 21.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 23.3,
+      "research_baseline": 20.8,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        20.531000000000002,
+        25.865000000000002
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          18.861,
+          24.195
+        ]
+      }
+    },
+    {
+      "event_id": "401910092",
+      "player_id": "1628976",
+      "team": "ORL",
+      "start": "2026-12-13T00:30:00+00:00",
+      "stat": "PTS",
+      "line": 11.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 13.1,
+      "research_baseline": 11.6,
+      "same_baseline": false,
+      "baseline_decision": "MORE",
+      "rotation_decision": "MORE",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        11.594999999999999,
+        14.494
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          10.251,
+          13.15
+        ]
+      }
+    },
+    {
+      "event_id": "401910092",
+      "player_id": "1642845",
+      "team": "PHI",
+      "start": "2026-12-13T00:30:00+00:00",
+      "stat": "REB",
+      "line": 5.0,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 5.1,
+      "research_baseline": 5.0,
+      "same_baseline": false,
+      "baseline_decision": "PASS",
+      "rotation_decision": "PASS",
+      "reason": "already_thin",
+      "rotation_contexts": 1,
+      "range": [
+        4.7989999999999995,
+        5.481
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "PASS",
+        "rotation_decision": "PASS",
+        "reason": "already_thin",
+        "rotation_contexts": 1,
+        "range": [
+          4.651,
+          5.333
+        ]
+      }
+    },
+    {
+      "event_id": "401910093",
+      "player_id": "1642865",
+      "team": "GSW",
+      "start": "2026-12-13T01:00:00+00:00",
+      "stat": "PRA",
+      "line": 29.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 29.0,
+      "research_baseline": 29.0,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        26.846999999999998,
+        29.968999999999998
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          26.735,
+          29.857
+        ]
+      }
+    },
+    {
+      "event_id": "401910093",
+      "player_id": "1642865",
+      "team": "GSW",
+      "start": "2026-12-13T01:00:00+00:00",
+      "stat": "PTS",
+      "line": 17.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 17.4,
+      "research_baseline": 17.4,
+      "same_baseline": true,
+      "baseline_decision": "PASS",
+      "rotation_decision": "PASS",
+      "reason": "already_thin",
+      "rotation_contexts": 1,
+      "range": [
+        16.076999999999998,
+        17.996
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "PASS",
+        "rotation_decision": "PASS",
+        "reason": "already_thin",
+        "rotation_contexts": 1,
+        "range": [
+          16.432,
+          18.351
+        ]
+      }
+    },
+    {
+      "event_id": "401910093",
+      "player_id": "1642865",
+      "team": "GSW",
+      "start": "2026-12-13T01:00:00+00:00",
+      "stat": "REB",
+      "line": 7.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 6.8,
+      "research_baseline": 6.8,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        6.275,
+        7.036
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          6.517,
+          7.278
+        ]
+      }
+    },
+    {
+      "event_id": "401910094",
+      "player_id": "1628973",
+      "team": "NYK",
+      "start": "2026-12-13T01:30:00+00:00",
+      "stat": "AST",
+      "line": 6.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 5.3,
+      "research_baseline": 5.3,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 2,
+      "range": [
+        5.0329999999999995,
+        5.653
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 2,
+        "range": [
+          5.308,
+          5.928
+        ]
+      }
+    },
+    {
+      "event_id": "401910094",
+      "player_id": "1643553",
+      "team": "MIA",
+      "start": "2026-12-13T01:30:00+00:00",
+      "stat": "PRA",
+      "line": 13.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 12.4,
+      "research_baseline": 12.4,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        9.093000000000002,
+        14.254000000000001
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          9.441,
+          14.602
+        ]
+      }
+    },
+    {
+      "event_id": "401910094",
+      "player_id": "1643553",
+      "team": "MIA",
+      "start": "2026-12-13T01:30:00+00:00",
+      "stat": "PTS",
+      "line": 9.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 8.6,
+      "research_baseline": 8.6,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        6.299,
+        9.89
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          6.569,
+          10.16
+        ]
+      }
+    },
+    {
+      "event_id": "401910094",
+      "player_id": "1642066",
+      "team": "MIA",
+      "start": "2026-12-13T01:30:00+00:00",
+      "stat": "REB",
+      "line": 4.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 2.9,
+      "research_baseline": 2.9,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        2.601,
+        4.619999999999999
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          2.321,
+          4.34
+        ]
+      }
+    },
+    {
+      "event_id": "401910095",
+      "player_id": "1630545",
+      "team": "MIN",
+      "start": "2026-12-13T02:00:00+00:00",
+      "stat": "AST",
+      "line": 3.0,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 3.4,
+      "research_baseline": 3.4,
+      "same_baseline": true,
+      "baseline_decision": "MORE",
+      "rotation_decision": "MORE",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        3.017,
+        3.7169999999999996
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "MORE",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          3.072,
+          3.772
+        ]
+      }
+    },
+    {
+      "event_id": "401910095",
+      "player_id": "1630545",
+      "team": "MIN",
+      "start": "2026-12-13T02:00:00+00:00",
+      "stat": "PRA",
+      "line": 20.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 18.8,
+      "research_baseline": 18.8,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        16.525,
+        20.679
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          18.235,
+          22.389
+        ]
+      }
+    },
+    {
+      "event_id": "401910095",
+      "player_id": "1630545",
+      "team": "MIN",
+      "start": "2026-12-13T02:00:00+00:00",
+      "stat": "PTS",
+      "line": 14.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 13.1,
+      "research_baseline": 13.1,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        11.532,
+        14.395
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          12.567,
+          15.43
+        ]
+      }
+    },
+    {
+      "event_id": "401910095",
+      "player_id": "1642863",
+      "team": "PHX",
+      "start": "2026-12-13T02:00:00+00:00",
+      "stat": "REB",
+      "line": 7.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 7.1,
+      "research_baseline": 7.1,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        5.219999999999999,
+        8.965
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          5.137,
+          8.882
+        ]
+      }
+    },
+    {
+      "event_id": "401910096",
+      "player_id": "203999",
+      "team": "DEN",
+      "start": "2026-12-13T02:30:00+00:00",
+      "stat": "AST",
+      "line": 9.0,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 7.4,
+      "research_baseline": 7.4,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        6.981000000000001,
+        7.655
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          7.16,
+          7.834
+        ]
+      }
+    },
+    {
+      "event_id": "401910096",
+      "player_id": "203999",
+      "team": "DEN",
+      "start": "2026-12-13T02:30:00+00:00",
+      "stat": "PRA",
+      "line": 46.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 38.7,
+      "research_baseline": 38.7,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        36.447,
+        40.071000000000005
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          38.515,
+          42.139
+        ]
+      }
+    },
+    {
+      "event_id": "401910096",
+      "player_id": "203999",
+      "team": "DEN",
+      "start": "2026-12-13T02:30:00+00:00",
+      "stat": "PTS",
+      "line": 25.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 22.8,
+      "research_baseline": 22.8,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        21.526999999999997,
+        23.575
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          21.772,
+          23.82
+        ]
+      }
+    },
+    {
+      "event_id": "401910096",
+      "player_id": "203999",
+      "team": "DEN",
+      "start": "2026-12-13T02:30:00+00:00",
+      "stat": "REB",
+      "line": 11.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 9.8,
+      "research_baseline": 9.8,
+      "same_baseline": true,
+      "baseline_decision": "LESS",
+      "rotation_decision": "LESS",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        9.239,
+        10.141
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "LESS",
+        "rotation_decision": "LESS",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          9.583,
+          10.485
+        ]
+      }
+    },
+    {
+      "event_id": "401910097",
+      "player_id": "1629638",
+      "team": "ATL",
+      "start": "2026-12-13T03:00:00+00:00",
+      "stat": "AST",
+      "line": 2.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 2.9,
+      "research_baseline": 2.9,
+      "same_baseline": true,
+      "baseline_decision": "MORE",
+      "rotation_decision": "MORE",
+      "reason": "retained",
+      "rotation_contexts": 1,
+      "range": [
+        2.8019999999999996,
+        2.9379999999999997
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "MORE",
+        "reason": "retained",
+        "rotation_contexts": 1,
+        "range": [
+          2.796,
+          2.932
+        ]
+      }
+    },
+    {
+      "event_id": "401910097",
+      "player_id": "1643544",
+      "team": "ATL",
+      "start": "2026-12-13T03:00:00+00:00",
+      "stat": "PRA",
+      "line": 10.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 11.4,
+      "research_baseline": 11.4,
+      "same_baseline": true,
+      "baseline_decision": "MORE",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        10.028,
+        14.597000000000001
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          9.286,
+          13.855
+        ]
+      }
+    },
+    {
+      "event_id": "401910097",
+      "player_id": "1643544",
+      "team": "ATL",
+      "start": "2026-12-13T03:00:00+00:00",
+      "stat": "PTS",
+      "line": 5.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 5.9,
+      "research_baseline": 5.9,
+      "same_baseline": true,
+      "baseline_decision": "MORE",
+      "rotation_decision": "PASS",
+      "reason": "rotation_range_touches_or_crosses_line",
+      "rotation_contexts": 1,
+      "range": [
+        5.171000000000001,
+        7.598000000000001
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "MORE",
+        "rotation_decision": "PASS",
+        "reason": "rotation_range_touches_or_crosses_line",
+        "rotation_contexts": 1,
+        "range": [
+          4.932,
+          7.359
+        ]
+      }
+    },
+    {
+      "event_id": "401910097",
+      "player_id": "1643544",
+      "team": "ATL",
+      "start": "2026-12-13T03:00:00+00:00",
+      "stat": "REB",
+      "line": 3.5,
+      "observed": "2026-12-12T15:04:01.073000+00:00",
+      "backup_projection": 3.7,
+      "research_baseline": 3.7,
+      "same_baseline": true,
+      "baseline_decision": "PASS",
+      "rotation_decision": "PASS",
+      "reason": "already_thin",
+      "rotation_contexts": 1,
+      "range": [
+        3.228,
+        4.799
+      ],
+      "raw_rotation_diagnostic": {
+        "baseline_decision": "PASS",
+        "rotation_decision": "PASS",
+        "reason": "already_thin",
+        "rotation_contexts": 1,
+        "range": [
+          3.193,
+          4.764
+        ]
+      }
+    }
+  ],
+  "input_sha256": {
+    "scenario": "41b1bc927348ed972e3b1bb8878961654beba833fe4e8dfb3575d3b9ca882c16",
+    "backup": "9d6d55ffd0f8431f3ad1d6217edb93c181e289ee84a18c88255505299446084c",
+    "crosswalk": "ab3686ce017e95b5dc2fcc8630df01a5ec1a59a8464a76921447d0b5fcd90917"
+  }
+}
