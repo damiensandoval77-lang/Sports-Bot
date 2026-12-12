@@ -1,0 +1,20 @@
+# Joint pregame workload and opportunity scenarios (research only)
+
+Implements a new frozen comparison arm for points, rebounds, assists and PRA. It reuses #533's independently joined 2PT/3PT/FT shot volume and #540's assisted-basket opponent context. It adds:
+
+- Lower, typical and higher minute scenarios from prior same-team role. A bounded observational shift requires at least five unambiguous roster comparisons on each side of an official teammate absence. If a questionable/doubtful teammate could affect the role, preserve the separate conditional case without assigning a probability of playing.
+- Official listed OUT players are excluded. Questionable/doubtful/probable player scenarios are conditional on playing, with a separate no-play outcome and no fabricated zero. Unlisted is unknown, not confirmed active.
+- Possession pace proxy uses prior team FGA + 0.44 × FTA − offensive rebounds + turnovers, with both sides and minutes accounted for. Rebound context uses both teams' recent missed field goals, not tracked player chances. Assists use completed prior team-assisted baskets, not potential assists. These are team-level inputs, not defender or position-specific tracking.
+- One minutes lane generates PTS, REB and AST together; PRA is their sum in that same lane, never a sum of independently chosen marginal extremes. Lanes are scenarios, not calibrated intervals or probabilities.
+
+The freeze is new research only, not a replacement for live picks, paid feeds, or a threshold claim. Stat history stops strictly before the oldest saved baseline capture date in ET. A separately timestamped official report can be used only if issued and published before the new pregame freeze, only for an unambiguous team/date, and only within 12 hours of its issue. A late report cannot be smuggled into an older freeze. The date cutoff prevents same-day/historical lookahead; historical saved boxes may include revisions made before the new freeze but later than archival baselines. Do not replay the injury arm as if it existed on those earlier dates.
+
+Pinned first forward cohort: 147 players × four markets in eight December 12 games; 146 use cross-verified shot volume, all use team opportunity context, 21 have supported confirmed-OUT role shifts and 31 have separate conditional rotation scenarios. Five official OUT players excluded; 44 other players lack enough role or matchup history. The freeze excludes probability and has no line. Running the settle entry point against the saved pregame cache correctly reports 0 verified finals; no hit-rate or improvement is claimed until appropriate forward observations exist. Do not pool #533 and #540 rows with this cohort as independent decisions.
+
+Source: [official injury report index](https://official.nba.com/nba-injury-report-2026-27-season/), [official report in this freeze](https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_03_30AM.pdf), [NBA passing](https://www.nba.com/stats/players/passing), [NBA rebounding](https://www.nba.com/stats/players/rebounding), [NBA glossary](https://www.nba.com/stats/help/glossary), and [ESPN-derived public box schema](https://hoopr.sportsdataverse.org/reference/load_nba_player_box.html). No timestamped game-level tracking feed was available in the verified input bundle.
+
+Reproduce the research entry points with existing offline saved inputs:
+- `python -m iphone_bot.nba_joint_opportunity INPUT_DIR --official-injuries docs/injury_context.json --official-injuries-published-at 2026-12-12T08:33:56Z`
+- `python -m iphone_bot.nba_joint_opportunity INPUT_DIR --settle research/nba_joint_opportunity_2026-12-12_pretip.json`
+
+The freeze lists source digests. Baseline source commit `24321b05c3053c5150f691b36c3bdad136abcbca` and injury source commit `0407eaa1c2b0e7cc16cc938c517fe4385def0282` were matched byte-for-byte. Run the freeze command only before the slate; do not rerun after tip to replace a saved artifact. Later settle against a separately sourced exact, verified final ledger; no historical quote reconstruction. Verify hit rate only on future exact standard lines with both candidate and baseline frozen before tip.
