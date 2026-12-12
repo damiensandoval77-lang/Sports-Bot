@@ -210,9 +210,7 @@ function shown(){
  if(term)data=data.filter(x=>(x.player+" "+x.team+" "+x.opponent+" "+x.stat).toLowerCase().includes(term));
  data=m.displayCurrentPicks(data,now,state.mode==="tracker");
  if(state.mode==="tracker")return m.sortByTeamPosition(data);
- const sorted=m.sortByHitEstimate(data);
- if(state.mode!=="board")return sorted;
- return sorted.sort((a,b)=>Number(isPassed(a))-Number(isPassed(b)));
+ return m.sortByHitEstimate(data);
 }
 function forwardDecision(p){return window.DamesPickPolicy?.decision(p,{hit:m.hitEstimate(p)});}
 function isPassed(p){return forwardDecision(p)?.status==="pass";}
@@ -239,6 +237,7 @@ function render(){
  window.DamesShortHistory?.render($("trained-short-history"),state.shortHistoryFeed,{league:state.league,mode:state.mode,now:Date.now(),term:$("query").value});
  window.DamesProvisional?.render($("provisional-short-history"),state.provisionalFeed,{league:state.league,mode:state.mode,now:Date.now(),term:$("query").value});
  const a=rows(),sum=m.summarize(a,state.nflHealth,Date.now(),state.league),items=shown();
+ if(state.mode==="board")items.sort((a,b)=>Number(isPassed(a))-Number(isPassed(b)));
  $("wl").textContent=sum.wins===null?"—":sum.wins+"–"+sum.losses;
  $("rate").textContent=pct(sum.hitRate);$("games").textContent=sum.games;
  {const C=window.DamesPicksCoverage, coverage=C&&state.league==="NBA"?C.tonight(state.nbaScheduleData,state.nba,Date.now()):null,el=$("coverage");
@@ -255,7 +254,7 @@ function render(){
  " exclusions":"Historical NBA AI-only grades unverified")+
  " · Live values show only fresh verified player snapshots";
  if(state.mode==="live"){renderLiveGames();return}
- $("cards").innerHTML=items.length?items.map((p,i)=>'<button class="pick" data-id="'+escapeText(m.key(p))+'"><div class="pick-top"><span class="name">'+escapeText(p.player)+'</span><span class="grade">'+escapeText(p.quoteOnly?"NO AI":p.grade==="EXCLUDED_VERIFIED_DNP"?"DNP · VOID":p.grade==="GRADED"?(p.hit===true?"HIT":p.hit===false?"MISS":"SETTLED"):"SAVED")+'</span></div><div class="context">'+escapeText(p.team+(p.position?" · "+p.position:"")+" · "+p.opponent+" · "+p.source+" · "+when(p.start))+'</div><div class="stat-grid"><div><small>'+escapeText(p.stat)+'</small><strong>'+fmt(p.line)+'</strong></div><div><small>Proj</small><strong>'+fmt(p.projection)+'</strong></div><div><small>Hit est.</small><strong>'+(isPassed(p)?"—":m.hitEstimate(p)?(m.hitEstimate(p).confidenceCorrected?"~":"")+pct(m.hitEstimate(p).rate):p.matchupPreview?"~"+pct(p.matchupPreview.rate):"—")+'</strong>'+'</div><span class="chip '+currentDirectionMark(p).mark+'">'+escapeText(currentDirectionMark(p).dir)+currentDirectionMark(p).symbol+'</span></div><div class="stampband over-under-footer">'+(isPassed(p)?'<span>'+escapeText(currentDirectionMark(p).reason)+'</span>':cardOverUnder(p))+'</div></button>').join(""):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
+ $("cards").innerHTML=items.length?items.map((p,i)=>'<button class="pick" data-id="'+escapeText(m.key(p))+'"><div class="pick-top"><span class="name">'+escapeText(p.player)+'</span><span class="grade">'+escapeText(p.quoteOnly?"NO AI":p.grade==="EXCLUDED_VERIFIED_DNP"?"DNP · VOID":p.grade==="GRADED"?(p.hit===true?"HIT":p.hit===false?"MISS":"SETTLED"):"SAVED")+'</span></div><div class="context">'+escapeText(p.team+(p.position?" · "+p.position:"")+" · "+p.opponent+" · "+p.source+" · "+when(p.start))+'</div><div class="stat-grid"><div><small>'+escapeText(p.stat)+'</small><strong>'+fmt(p.line)+'</strong></div><div><small>Proj</small><strong>'+fmt(p.projection)+'</strong></div><div><small>Hit est.</small><strong>'+(isPassed(p)?"—":m.hitEstimate(p)?(m.hitEstimate(p).confidenceCorrected?"~":"")+pct(m.hitEstimate(p).rate):p.matchupPreview?"~"+pct(p.matchupPreview.rate):"—")+'</strong>'+'</div><span class="chip '+currentDirectionMark(p).mark+'">'+escapeText(currentDirectionMark(p).dir)+currentDirectionMark(p).symbol+'</span></div>'+(isPassed(p)?'<div class="context">'+escapeText(currentDirectionMark(p).reason)+'</div>':'')+'<div class="stampband over-under-footer">'+cardOverUnder(p)+'</div></button>').join(""):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
  for(const b of $("cards").querySelectorAll("[data-id]"))b.onclick=()=>open(b.dataset.id);
 }
 
