@@ -9,7 +9,7 @@ import socket
 import subprocess
 import sys
 import time
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("DS5_SCREENSHOT_DIR", "/tmp/ds5-first-concept"))
@@ -44,6 +44,9 @@ try:
                 "window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;"
                 "window.DAMES_DISABLE_DIRECT_SCORES=true;"
             )
+            if not os.environ.get("DS5_BASE_URL"):
+                local_root = f"http://127.0.0.1:{port}/"
+                page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
             page.goto(url, wait_until="domcontentloaded", timeout=60000)
             try:
                 page.wait_for_selector("body.ds5-first-concept .ds5-dashboard", timeout=15000)
@@ -76,6 +79,69 @@ try:
                 if name=="phone":
                     assert news.evaluate("(el) => el.previousElementSibling.id")=="ds5-top-five"
                     assert news.bounding_box()["width"]<=viewport["width"], "news rail overflows phone"
+            if not os.environ.get("DS5_BASE_URL"):
+                button = page.get_by_role("button", name="One pick per player", exact=True)
+                expect(button).to_have_attribute("aria-pressed", "false")
+                assert button.bounding_box()["width"] <= viewport["width"]
+                assert button.bounding_box()["height"] >= 44
+                page.evaluate("""() => {
+                  const start='2026-12-12T22:00:00Z';
+                  const make=(playerId,player,stat,rate,overrides={})=>({
+                    playerId,player,stat,rate,sport:'NBA',source:'PrizePicks',marketTier:'standard',line:5.5,
+                    projection:7,direction:'MORE',start,captured:'2026-12-12T14:55:00Z',
+                    quoteObservedAt:'2026-12-12T14:51:00Z',team:'BOS',opponent:'NYK',...overrides});
+                  Date.now=()=>Date.parse('2026-12-12T15:00:00Z');
+                  window.DS5OfficialAvailability={out:()=>false};
+                  const data={
+                    league:'NBA',status:'complete',matchEvent:()=>true,formPlayers:[],
+                    games:[{id:'fixture',start,state:'scheduled',away:'NYK',home:'BOS',away_code:'NYK',home_code:'BOS'}],
+                    picks:[make('1','Same Name','AST',.80),make('1','Same Name','PTS',.79),
+                     make('2','Same Name','REB',.78),make('3','Third','PTS',.77),
+                     make('1','Same Name','PRA',.95,{pass:true}),
+                     make('1','Same Name','FG3',.99,{quoteObservedAt:'2026-12-12T12:00:00Z'})]
+                  };
+                  window.DS5DashboardSource=()=>data;
+                  window.DamesPicksModel.hitEstimate=p=>({calibrated:true,opponentAwareVerified:true,rate:p.rate});
+                  window.DamesPickPolicy.decision=p=>p.pass?{status:'pass',reason:'Fixture pass'}:{status:'lean'};
+                  window.DS5ConceptOne.refresh();
+                }""")
+                cards = page.locator("#ds5-top-cards article")
+                expect(cards).to_have_count(4)
+                expect(cards.nth(1)).to_contain_text("Same Name · PTS")
+                button.click()
+                expect(button).to_have_attribute("aria-pressed", "true")
+                expect(cards).to_have_count(3)
+                expect(cards.nth(0)).to_contain_text("Same Name · AST")
+                expect(cards.nth(1)).to_contain_text("Same Name · REB")
+                expect(page.locator("#ds5-props-rows tr")).to_have_count(4)
+                expect(page.get_by_text("Why the bot passed (1)", exact=True)).to_be_visible()
+                button.click()
+                expect(button).to_have_attribute("aria-pressed", "false")
+                expect(cards).to_have_count(4)
+                page.evaluate("""() => {
+                  const s=window.DS5DashboardSource();
+                  s.picks=s.picks.filter(p=>p.pass||p.stat==='FG3');
+                  window.DS5ConceptOne.refresh();
+                }""")
+                button.click()
+                expect(page.locator("#ds5-top-cards")).to_contain_text("No picks qualified.")
+                page.reload(wait_until="domcontentloaded")
+                expect(page.get_by_role("button", name="One pick per player", exact=True)).to_have_attribute("aria-pressed","false")
+                print(f"PASS {name}: opt-in Top 5 uses unique player IDs after eligibility and remains reversible")
+            if os.environ.get("DS5_REQUIRE_TOP_MODE") == "true":
+                button = page.get_by_role("button", name="One pick per player", exact=True)
+                expect(button).to_have_attribute("aria-pressed", "false")
+                box = button.bounding_box()
+                assert box["x"] >= 0 and box["x"] + box["width"] <= viewport["width"] + 1
+                assert box["height"] >= 44
+                button.click()
+                expect(button).to_have_attribute("aria-pressed", "true")
+                assert page.locator("#ds5-pass-summary").is_visible()
+                assert page.locator("#ds5-grade-rate").is_visible()
+                shown = page.locator("#ds5-top-cards").inner_text()
+                button.click()
+                expect(button).to_have_attribute("aria-pressed", "false")
+                print(f"PASS public {name}: default off, switched on/off; live Top 5: {shown[:180]!r}")
             page.screenshot(path=str(OUT / f"ds5-{name}.png"), full_page=True)
             page.locator(".ds5-side-nav button").filter(has_text="Live Tracker").first.click()
             page.wait_for_selector("body.unified-tool-mode", timeout=5000)
