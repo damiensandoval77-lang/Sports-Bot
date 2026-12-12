@@ -230,12 +230,16 @@ def verified_inactives(root=ROOT):
         result.add(pair)
     return result
 
-def verified_zero_snaps(root=ROOT):
+def zero_receiving_key(r):
+    return (r["game_id"],r["player_id"],r["team"],r["target"],number(r["line"]),r["pick"])
+
+def verified_zero_snaps(root=ROOT,scoped=None):
     path=Path(root)/ZERO_SNAPS.name
     if not path.exists():return set()
     data=json.loads(path.read_text(encoding="utf-8"))
     if data.get("season")!=2026:raise ValueError("Wrong zero-snap season")
     seen=set()
+    reviewed_players=set()
     for r in data.get("zero_receiving_players",[]):
         if not all(str(r.get(k) or "").strip() for k in
                    ("game_id","player_id","player","team","pfr_player_id","source_url")):
@@ -243,8 +247,29 @@ def verified_zero_snaps(root=ROOT):
         if not r.get("verified_zero_targets") or int(r.get("offense_snaps") or 0)<1:
             raise ValueError("Zero receiving evidence without offense participation")
         key=(r["game_id"],r["player_id"])
-        if key in seen:raise ValueError("Duplicate zero receiving evidence")
-        seen.add(key)
+        if key in reviewed_players:raise ValueError("Duplicate zero receiving evidence")
+        reviewed_players.add(key)
+        receipt=r.get("complete_receiving_receipt")
+        if receipt is None:
+            if key not in {("2026_09_BUF_MIN","00-0040154"),("2026_09_BUF_MIN","00-0040509")}:
+                raise ValueError("New zero receiving evidence requires a complete final-stat receipt")
+            seen.add(key)
+            continue
+        if (not isinstance(receipt,dict) or not str(receipt.get("official_final_url","")).startswith("https://static.clubs.nfl.com/")
+                or receipt.get("unlisted_player_zero_targets_receptions_yards") is not True
+                or not isinstance(receipt.get("standard_markets"),list) or not receipt["standard_markets"]
+                or not all(type(receipt.get(f)) is int and receipt[f]>=0 for f in
+                           ("home_score","away_score","team_targets","team_receptions","team_receiving_yards"))):
+            raise ValueError("Incomplete official final zero receiving evidence")
+        marks=set()
+        for m in receipt["standard_markets"]:
+            if (not isinstance(m,dict) or m.get("target") not in ("REC","REC_YDS","TGT")
+                    or number(m.get("line")) is None or m.get("pick") not in ("More","Less")):
+                raise ValueError("Invalid exact standard zero receiving market")
+            mark=zero_receiving_key({**r,**{f:m[f] for f in ("target","line","pick")}})
+            if mark in marks:raise ValueError("Duplicate exact standard zero receiving market")
+            marks.add(mark)
+            if scoped is not None:scoped[mark]=receipt
     supplemental=Path(root)/SUPPLEMENTAL_SNAPS.name
     if supplemental.exists():
         extra=json.loads(supplemental.read_text(encoding="utf-8"))
@@ -257,7 +282,7 @@ def verified_zero_snaps(root=ROOT):
                     "https://nfl-depth-charts.com/games/"):
                 raise ValueError("Unverified supplemental participation evidence")
             key=(r["game_id"],r["player_id"])
-            if key in seen:raise ValueError("Duplicate supplemental snap record")
+            if key in reviewed_players:raise ValueError("Duplicate supplemental snap record")
             seen.add(key)
     return seen
 
@@ -331,7 +356,24 @@ def verified_zero_anytime_td(row,scoring,zero_snaps):
     all_td_ids={x["player_id"] for x in game["verified_game_scoring"]["touchdowns"]}
     return 0.0 if row["player_id"] not in all_td_ids else None
 
-def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None):
+def verified_scoped_receiving_zero(row,schedule,boxes,scoped):
+    if row.get("odds_type")!="standard":return False
+    receipt=scoped.get(zero_receiving_key(row))
+    if not receipt:return False
+    game=schedule.get(row["game_id"],{})
+    if (game.get("away_score"),game.get("home_score"))!=(receipt["away_score"],receipt["home_score"]):
+        return False
+    peers=[p for p in boxes.get(row["game_id"],{}).values() if p.get("team")==row["team"]]
+    # A positive offensive snap cannot make a missing player into a zero when
+    # any receiving observations are missing. Reconcile all three team totals
+    # to the independently reviewed final receiving table.
+    if not peers:return False
+    for field,total in (("targets","team_targets"),("receptions","team_receptions"),("receiving_yards","team_receiving_yards")):
+        values=[number(p.get(field)) for p in peers]
+        if any(x is None for x in values) or sum(values)!=receipt[total]:return False
+    return True
+
+def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None):
     finals={g for g,s in schedule.items() if s.get("status")=="final" and
             s.get("home_score") is not None and s.get("away_score") is not None}
     expected=closing(history,finals)
@@ -340,6 +382,7 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
     inactives=inactives or set()
     zero_snaps=zero_snaps or set()
     full_scoring=full_scoring or {}
+    scoped_zero_snaps=scoped_zero_snaps or {}
     for r in expected:
         out=dict(r)
         gid=r["game_id"]
@@ -355,7 +398,9 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
             out.update(actual="",result="Void",won="",grade_status="void_verified_inactive")
             grades.append(out)
             continue
-        if (gid,r["player_id"]) in zero_snaps and r["target"] in ("REC","REC_YDS","TGT") and gid in boxes and gid not in box_problems:
+        known_zero=(gid,r["player_id"]) in zero_snaps and r["target"] in ("REC","REC_YDS","TGT")
+        scoped_zero=p is None and verified_scoped_receiving_zero(r,schedule,boxes,scoped_zero_snaps)
+        if (known_zero or scoped_zero) and gid in boxes and gid not in box_problems:
             if p:raise ValueError("Zero-receiving evidence conflicts with boxscore: "+gid)
             actual=0.0
             line=number(r["line"])
@@ -500,7 +545,9 @@ def run(root=ROOT,recovery_ref=None):
                and game.get("away_score") is not None}
     frozen_final_ids={r["game_id"] for r in history if r["game_id"] in final_ids}
     expected_independent=len(closing(history,final_ids))
-    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),verified_zero_snaps(root),verified_full_game_scoring(root))
+    reviewed_zeros={}
+    legacy_zeros=verified_zero_snaps(root,reviewed_zeros)
+    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros)
     if expected!=expected_independent or expected!=len(graded)+len(pending):
         raise ValueError("NFL_FINAL_GRADE_COVERAGE_MISMATCH: no records written")
     # Only original frozen standard quotes enter official model hit rates.
