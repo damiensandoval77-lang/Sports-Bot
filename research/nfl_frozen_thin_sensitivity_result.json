@@ -1,0 +1,772 @@
+{
+  "scope": "RETROSPECTIVE_SENSITIVITY_ALREADY_USED_COHORT_NOT_PROMOTION_EVIDENCE",
+  "frozen_pin": "6c41a2a7dc381f9877c1d3dba31292bb5921eb8a",
+  "verified_file_hashes": {
+    "schedule_2026.json": "ce8017acce783f56fc457b01901e0fd68b3f40d36fdd3a93093b18ec1668042d",
+    "pp_graded_2026.csv": "a077706c9560d25bcd886f6d420794d4a9cc4028f0fad75fc2de06321135b387",
+    "pp_grading_pending_2026.csv": "7ca38453311510008a881bfdd20fea62255c85264360d9e7849b990df338d797"
+  },
+  "weeks": [
+    12,
+    13,
+    14
+  ],
+  "policy": "exclude abs(original_projection - line) <= threshold; preserve every remaining frozen side",
+  "policies": {
+    "fixed_quarter": {
+      "overall": {
+        "total": {
+          "win": 452,
+          "loss": 414,
+          "push": 27,
+          "pending": 269
+        },
+        "passed": {
+          "loss": 59,
+          "win": 77,
+          "push": 10,
+          "pending": 34
+        },
+        "baseline_games": 21,
+        "retained_games": 21,
+        "baseline_wins": 452,
+        "baseline_decisions": 866,
+        "kept_wins": 375,
+        "kept_decisions": 730,
+        "baseline_hit_rate": 0.5219399538106235,
+        "retained_hit_rate": 0.5136986301369864,
+        "coverage": 0.8429561200923787,
+        "delta": -0.008241323673637169,
+        "paired_game_cluster_95_ci": [
+          -0.024834518184222887,
+          0.008426549903647662
+        ]
+      },
+      "markets": {
+        "ANY_TD": {
+          "total": {
+            "loss": 4,
+            "win": 10,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 4,
+            "win": 7,
+            "pending": 1
+          },
+          "baseline_games": 10,
+          "retained_games": 3,
+          "baseline_wins": 10,
+          "baseline_decisions": 14,
+          "kept_wins": 3,
+          "kept_decisions": 3,
+          "baseline_hit_rate": 0.7142857142857143,
+          "retained_hit_rate": 1,
+          "coverage": 0.21428571428571427,
+          "delta": 0.2857142857142857,
+          "paired_game_cluster_95_ci": null
+        },
+        "FPTS": {
+          "total": {
+            "pending": 220
+          },
+          "passed": {
+            "pending": 28
+          },
+          "baseline_games": 0,
+          "retained_games": 0,
+          "baseline_wins": 0,
+          "baseline_decisions": 0,
+          "kept_wins": 0,
+          "kept_decisions": 0,
+          "baseline_hit_rate": null,
+          "retained_hit_rate": null,
+          "coverage": null,
+          "delta": null,
+          "paired_game_cluster_95_ci": null
+        },
+        "PASS_ATT": {
+          "total": {
+            "win": 19,
+            "loss": 17,
+            "pending": 2
+          },
+          "passed": {
+            "win": 2,
+            "loss": 3
+          },
+          "baseline_games": 21,
+          "retained_games": 20,
+          "baseline_wins": 19,
+          "baseline_decisions": 36,
+          "kept_wins": 17,
+          "kept_decisions": 31,
+          "baseline_hit_rate": 0.5277777777777778,
+          "retained_hit_rate": 0.5483870967741935,
+          "coverage": 0.8611111111111112,
+          "delta": 0.020609318996415715,
+          "paired_game_cluster_95_ci": [
+            -0.04054054054054057,
+            0.08620689655172409
+          ]
+        },
+        "PASS_CMP": {
+          "total": {
+            "loss": 13,
+            "win": 20,
+            "push": 2,
+            "pending": 1
+          },
+          "passed": {
+            "win": 2,
+            "loss": 1
+          },
+          "baseline_games": 21,
+          "retained_games": 19,
+          "baseline_wins": 20,
+          "baseline_decisions": 33,
+          "kept_wins": 18,
+          "kept_decisions": 30,
+          "baseline_hit_rate": 0.6060606060606061,
+          "retained_hit_rate": 0.6,
+          "coverage": 0.9090909090909091,
+          "delta": -0.0060606060606061,
+          "paired_game_cluster_95_ci": [
+            -0.046060606060606024,
+            0.0267857142857143
+          ]
+        },
+        "PASS_INT": {
+          "total": {
+            "loss": 8,
+            "win": 10,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 5,
+            "win": 8
+          },
+          "baseline_games": 16,
+          "retained_games": 5,
+          "baseline_wins": 10,
+          "baseline_decisions": 18,
+          "kept_wins": 2,
+          "kept_decisions": 5,
+          "baseline_hit_rate": 0.5555555555555556,
+          "retained_hit_rate": 0.4,
+          "coverage": 0.2777777777777778,
+          "delta": -0.15555555555555556,
+          "paired_game_cluster_95_ci": [
+            -0.4470588235294118,
+            0.25
+          ]
+        },
+        "PASS_RUSH_YDS": {
+          "total": {
+            "loss": 18,
+            "win": 18,
+            "pending": 2
+          },
+          "passed": {},
+          "baseline_games": 21,
+          "retained_games": 21,
+          "baseline_wins": 18,
+          "baseline_decisions": 36,
+          "kept_wins": 18,
+          "kept_decisions": 36,
+          "baseline_hit_rate": 0.5,
+          "retained_hit_rate": 0.5,
+          "coverage": 1,
+          "delta": 0,
+          "paired_game_cluster_95_ci": [
+            0,
+            0
+          ]
+        },
+        "PASS_TD": {
+          "total": {
+            "loss": 3,
+            "win": 12
+          },
+          "passed": {
+            "win": 7,
+            "loss": 2
+          },
+          "baseline_games": 11,
+          "retained_games": 6,
+          "baseline_wins": 12,
+          "baseline_decisions": 15,
+          "kept_wins": 5,
+          "kept_decisions": 6,
+          "baseline_hit_rate": 0.8,
+          "retained_hit_rate": 0.8333333333333334,
+          "coverage": 0.4,
+          "delta": 0.033333333333333326,
+          "paired_game_cluster_95_ci": [
+            -0.12222222222222223,
+            0.2666666666666667
+          ]
+        },
+        "PASS_YDS": {
+          "total": {
+            "win": 21,
+            "loss": 15,
+            "pending": 2
+          },
+          "passed": {
+            "win": 2
+          },
+          "baseline_games": 21,
+          "retained_games": 20,
+          "baseline_wins": 21,
+          "baseline_decisions": 36,
+          "kept_wins": 19,
+          "kept_decisions": 34,
+          "baseline_hit_rate": 0.5833333333333334,
+          "retained_hit_rate": 0.5588235294117647,
+          "coverage": 0.9444444444444444,
+          "delta": -0.02450980392156865,
+          "paired_game_cluster_95_ci": [
+            -0.0626728110599078,
+            0
+          ]
+        },
+        "REC": {
+          "total": {
+            "win": 61,
+            "loss": 55,
+            "push": 10,
+            "pending": 5
+          },
+          "passed": {
+            "loss": 21,
+            "win": 25,
+            "push": 7,
+            "pending": 2
+          },
+          "baseline_games": 21,
+          "retained_games": 20,
+          "baseline_wins": 61,
+          "baseline_decisions": 116,
+          "kept_wins": 36,
+          "kept_decisions": 70,
+          "baseline_hit_rate": 0.5258620689655172,
+          "retained_hit_rate": 0.5142857142857142,
+          "coverage": 0.603448275862069,
+          "delta": -0.011576354679803003,
+          "paired_game_cluster_95_ci": [
+            -0.09389920424403175,
+            0.0581942661531879
+          ]
+        },
+        "REC_YDS": {
+          "total": {
+            "loss": 104,
+            "win": 100,
+            "pending": 17
+          },
+          "passed": {
+            "loss": 4,
+            "win": 1
+          },
+          "baseline_games": 20,
+          "retained_games": 20,
+          "baseline_wins": 100,
+          "baseline_decisions": 204,
+          "kept_wins": 99,
+          "kept_decisions": 199,
+          "baseline_hit_rate": 0.49019607843137253,
+          "retained_hit_rate": 0.49748743718592964,
+          "coverage": 0.9754901960784313,
+          "delta": 0.007291358754557109,
+          "paired_game_cluster_95_ci": [
+            0.0004849553620632774,
+            0.01470768476528983
+          ]
+        },
+        "RUSH_ATT": {
+          "total": {
+            "win": 44,
+            "loss": 34,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 4,
+            "win": 7,
+            "pending": 1
+          },
+          "baseline_games": 21,
+          "retained_games": 20,
+          "baseline_wins": 44,
+          "baseline_decisions": 78,
+          "kept_wins": 37,
+          "kept_decisions": 67,
+          "baseline_hit_rate": 0.5641025641025641,
+          "retained_hit_rate": 0.5522388059701493,
+          "coverage": 0.8589743589743589,
+          "delta": -0.011863758132414803,
+          "paired_game_cluster_95_ci": [
+            -0.0668304668304669,
+            0.037450980392156774
+          ]
+        },
+        "RUSH_REC_YDS": {
+          "total": {
+            "loss": 23,
+            "win": 30,
+            "pending": 1
+          },
+          "passed": {},
+          "baseline_games": 20,
+          "retained_games": 20,
+          "baseline_wins": 30,
+          "baseline_decisions": 53,
+          "kept_wins": 30,
+          "kept_decisions": 53,
+          "baseline_hit_rate": 0.5660377358490566,
+          "retained_hit_rate": 0.5660377358490566,
+          "coverage": 1,
+          "delta": 0,
+          "paired_game_cluster_95_ci": [
+            0,
+            0
+          ]
+        },
+        "RUSH_YDS": {
+          "total": {
+            "loss": 49,
+            "win": 43,
+            "pending": 9
+          },
+          "passed": {
+            "win": 1
+          },
+          "baseline_games": 21,
+          "retained_games": 21,
+          "baseline_wins": 43,
+          "baseline_decisions": 92,
+          "kept_wins": 42,
+          "kept_decisions": 91,
+          "baseline_hit_rate": 0.4673913043478261,
+          "retained_hit_rate": 0.46153846153846156,
+          "coverage": 0.9891304347826086,
+          "delta": -0.005852842809364545,
+          "paired_game_cluster_95_ci": [
+            -0.018062397372742234,
+            0
+          ]
+        },
+        "TGT": {
+          "total": {
+            "loss": 71,
+            "win": 64,
+            "push": 15,
+            "pending": 7
+          },
+          "passed": {
+            "loss": 15,
+            "win": 15,
+            "push": 3,
+            "pending": 2
+          },
+          "baseline_games": 16,
+          "retained_games": 16,
+          "baseline_wins": 64,
+          "baseline_decisions": 135,
+          "kept_wins": 49,
+          "kept_decisions": 105,
+          "baseline_hit_rate": 0.4740740740740741,
+          "retained_hit_rate": 0.4666666666666667,
+          "coverage": 0.7777777777777778,
+          "delta": -0.007407407407407418,
+          "paired_game_cluster_95_ci": [
+            -0.05528455284552841,
+            0.036493374108053034
+          ]
+        }
+      }
+    },
+    "quarter_or_4pct": {
+      "overall": {
+        "total": {
+          "win": 452,
+          "loss": 414,
+          "push": 27,
+          "pending": 269
+        },
+        "passed": {
+          "win": 142,
+          "loss": 102,
+          "push": 10,
+          "pending": 52
+        },
+        "baseline_games": 21,
+        "retained_games": 21,
+        "baseline_wins": 452,
+        "baseline_decisions": 866,
+        "kept_wins": 310,
+        "kept_decisions": 622,
+        "baseline_hit_rate": 0.5219399538106235,
+        "retained_hit_rate": 0.4983922829581994,
+        "coverage": 0.7182448036951501,
+        "delta": -0.023547670852424152,
+        "paired_game_cluster_95_ci": [
+          -0.05674428814590099,
+          0.010810476896466525
+        ]
+      },
+      "markets": {
+        "ANY_TD": {
+          "total": {
+            "loss": 4,
+            "win": 10,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 4,
+            "win": 7,
+            "pending": 1
+          },
+          "baseline_games": 10,
+          "retained_games": 3,
+          "baseline_wins": 10,
+          "baseline_decisions": 14,
+          "kept_wins": 3,
+          "kept_decisions": 3,
+          "baseline_hit_rate": 0.7142857142857143,
+          "retained_hit_rate": 1,
+          "coverage": 0.21428571428571427,
+          "delta": 0.2857142857142857,
+          "paired_game_cluster_95_ci": null
+        },
+        "FPTS": {
+          "total": {
+            "pending": 220
+          },
+          "passed": {
+            "pending": 45
+          },
+          "baseline_games": 0,
+          "retained_games": 0,
+          "baseline_wins": 0,
+          "baseline_decisions": 0,
+          "kept_wins": 0,
+          "kept_decisions": 0,
+          "baseline_hit_rate": null,
+          "retained_hit_rate": null,
+          "coverage": null,
+          "delta": null,
+          "paired_game_cluster_95_ci": null
+        },
+        "PASS_ATT": {
+          "total": {
+            "win": 19,
+            "loss": 17,
+            "pending": 2
+          },
+          "passed": {
+            "win": 12,
+            "loss": 7
+          },
+          "baseline_games": 21,
+          "retained_games": 13,
+          "baseline_wins": 19,
+          "baseline_decisions": 36,
+          "kept_wins": 7,
+          "kept_decisions": 17,
+          "baseline_hit_rate": 0.5277777777777778,
+          "retained_hit_rate": 0.4117647058823529,
+          "coverage": 0.4722222222222222,
+          "delta": -0.11601307189542487,
+          "paired_game_cluster_95_ci": [
+            -0.2571428571428571,
+            0.02941176470588236
+          ]
+        },
+        "PASS_CMP": {
+          "total": {
+            "loss": 13,
+            "win": 20,
+            "push": 2,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 3,
+            "win": 12
+          },
+          "baseline_games": 21,
+          "retained_games": 15,
+          "baseline_wins": 20,
+          "baseline_decisions": 33,
+          "kept_wins": 8,
+          "kept_decisions": 18,
+          "baseline_hit_rate": 0.6060606060606061,
+          "retained_hit_rate": 0.4444444444444444,
+          "coverage": 0.5454545454545454,
+          "delta": -0.16161616161616166,
+          "paired_game_cluster_95_ci": [
+            -0.2695852534562212,
+            -0.034562211981566726
+          ]
+        },
+        "PASS_INT": {
+          "total": {
+            "loss": 8,
+            "win": 10,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 5,
+            "win": 8
+          },
+          "baseline_games": 16,
+          "retained_games": 5,
+          "baseline_wins": 10,
+          "baseline_decisions": 18,
+          "kept_wins": 2,
+          "kept_decisions": 5,
+          "baseline_hit_rate": 0.5555555555555556,
+          "retained_hit_rate": 0.4,
+          "coverage": 0.2777777777777778,
+          "delta": -0.15555555555555556,
+          "paired_game_cluster_95_ci": [
+            -0.4470588235294118,
+            0.25
+          ]
+        },
+        "PASS_RUSH_YDS": {
+          "total": {
+            "loss": 18,
+            "win": 18,
+            "pending": 2
+          },
+          "passed": {
+            "loss": 11,
+            "win": 7
+          },
+          "baseline_games": 21,
+          "retained_games": 13,
+          "baseline_wins": 18,
+          "baseline_decisions": 36,
+          "kept_wins": 11,
+          "kept_decisions": 18,
+          "baseline_hit_rate": 0.5,
+          "retained_hit_rate": 0.6111111111111112,
+          "coverage": 0.5,
+          "delta": 0.11111111111111116,
+          "paired_game_cluster_95_ci": [
+            -0.05714285714285716,
+            0.2986111111111111
+          ]
+        },
+        "PASS_TD": {
+          "total": {
+            "loss": 3,
+            "win": 12
+          },
+          "passed": {
+            "win": 7,
+            "loss": 2
+          },
+          "baseline_games": 11,
+          "retained_games": 6,
+          "baseline_wins": 12,
+          "baseline_decisions": 15,
+          "kept_wins": 5,
+          "kept_decisions": 6,
+          "baseline_hit_rate": 0.8,
+          "retained_hit_rate": 0.8333333333333334,
+          "coverage": 0.4,
+          "delta": 0.033333333333333326,
+          "paired_game_cluster_95_ci": [
+            -0.12222222222222223,
+            0.2666666666666667
+          ]
+        },
+        "PASS_YDS": {
+          "total": {
+            "win": 21,
+            "loss": 15,
+            "pending": 2
+          },
+          "passed": {
+            "win": 6,
+            "loss": 8
+          },
+          "baseline_games": 21,
+          "retained_games": 14,
+          "baseline_wins": 21,
+          "baseline_decisions": 36,
+          "kept_wins": 15,
+          "kept_decisions": 22,
+          "baseline_hit_rate": 0.5833333333333334,
+          "retained_hit_rate": 0.6818181818181818,
+          "coverage": 0.6111111111111112,
+          "delta": 0.0984848484848484,
+          "paired_game_cluster_95_ci": [
+            -0.02777777777777779,
+            0.24641148325358853
+          ]
+        },
+        "REC": {
+          "total": {
+            "win": 61,
+            "loss": 55,
+            "push": 10,
+            "pending": 5
+          },
+          "passed": {
+            "loss": 21,
+            "win": 26,
+            "push": 7,
+            "pending": 2
+          },
+          "baseline_games": 21,
+          "retained_games": 20,
+          "baseline_wins": 61,
+          "baseline_decisions": 116,
+          "kept_wins": 35,
+          "kept_decisions": 69,
+          "baseline_hit_rate": 0.5258620689655172,
+          "retained_hit_rate": 0.5072463768115942,
+          "coverage": 0.5948275862068966,
+          "delta": -0.018615692153923002,
+          "paired_game_cluster_95_ci": [
+            -0.1085585585585585,
+            0.05603780864197527
+          ]
+        },
+        "REC_YDS": {
+          "total": {
+            "loss": 104,
+            "win": 100,
+            "pending": 17
+          },
+          "passed": {
+            "loss": 13,
+            "win": 15
+          },
+          "baseline_games": 20,
+          "retained_games": 20,
+          "baseline_wins": 100,
+          "baseline_decisions": 204,
+          "kept_wins": 85,
+          "kept_decisions": 176,
+          "baseline_hit_rate": 0.49019607843137253,
+          "retained_hit_rate": 0.48295454545454547,
+          "coverage": 0.8627450980392157,
+          "delta": -0.007241532976827059,
+          "paired_game_cluster_95_ci": [
+            -0.030399832421251105,
+            0.016086434573829522
+          ]
+        },
+        "RUSH_ATT": {
+          "total": {
+            "win": 44,
+            "loss": 34,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 6,
+            "win": 11,
+            "pending": 1
+          },
+          "baseline_games": 21,
+          "retained_games": 19,
+          "baseline_wins": 44,
+          "baseline_decisions": 78,
+          "kept_wins": 33,
+          "kept_decisions": 61,
+          "baseline_hit_rate": 0.5641025641025641,
+          "retained_hit_rate": 0.5409836065573771,
+          "coverage": 0.782051282051282,
+          "delta": -0.023118957545187002,
+          "paired_game_cluster_95_ci": [
+            -0.10601851851851857,
+            0.045787545787545736
+          ]
+        },
+        "RUSH_REC_YDS": {
+          "total": {
+            "loss": 23,
+            "win": 30,
+            "pending": 1
+          },
+          "passed": {
+            "loss": 3,
+            "win": 6,
+            "pending": 1
+          },
+          "baseline_games": 20,
+          "retained_games": 18,
+          "baseline_wins": 30,
+          "baseline_decisions": 53,
+          "kept_wins": 24,
+          "kept_decisions": 44,
+          "baseline_hit_rate": 0.5660377358490566,
+          "retained_hit_rate": 0.5454545454545454,
+          "coverage": 0.8301886792452831,
+          "delta": -0.020583190394511175,
+          "paired_game_cluster_95_ci": [
+            -0.05497076023391817,
+            0.012967200610221163
+          ]
+        },
+        "RUSH_YDS": {
+          "total": {
+            "loss": 49,
+            "win": 43,
+            "pending": 9
+          },
+          "passed": {
+            "loss": 4,
+            "win": 9
+          },
+          "baseline_games": 21,
+          "retained_games": 21,
+          "baseline_wins": 43,
+          "baseline_decisions": 92,
+          "kept_wins": 34,
+          "kept_decisions": 79,
+          "baseline_hit_rate": 0.4673913043478261,
+          "retained_hit_rate": 0.43037974683544306,
+          "coverage": 0.8586956521739131,
+          "delta": -0.03701155751238305,
+          "paired_game_cluster_95_ci": [
+            -0.07854183927091962,
+            0.0021505376344086446
+          ]
+        },
+        "TGT": {
+          "total": {
+            "loss": 71,
+            "win": 64,
+            "push": 15,
+            "pending": 7
+          },
+          "passed": {
+            "loss": 15,
+            "win": 16,
+            "push": 3,
+            "pending": 2
+          },
+          "baseline_games": 16,
+          "retained_games": 16,
+          "baseline_wins": 64,
+          "baseline_decisions": 135,
+          "kept_wins": 48,
+          "kept_decisions": 104,
+          "baseline_hit_rate": 0.4740740740740741,
+          "retained_hit_rate": 0.46153846153846156,
+          "coverage": 0.7703703703703704,
+          "delta": -0.012535612535612528,
+          "paired_game_cluster_95_ci": [
+            -0.06374085684430508,
+            0.03418803418803423
+          ]
+        }
+      }
+    }
+  }
+}
