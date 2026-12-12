@@ -11,7 +11,10 @@ No provider was contacted for this repair. Current source checkout:
 - [Scheduled site publish 48951114066](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/48951114066)
   separately rebuilt from the old canonical provider snapshot and correctly
   rejected the stale handoff. Its inputs logged `STALE_PROVIDER_BOARD`
-  and zero eligible rows. The archived raw provider snapshot was still
+  and zero eligible rows. A false second `MODEL_SOURCE_MISREPRESENTED` code
+  came from the early stale return omitting its explicit no-American-odds
+  field. Offline replay after correcting that field still rejects stale
+  input, now with the genuine source age error only. The archived raw provider snapshot was still
   generated November 15; a December failure timestamp is not a quote.
 - GitHub's workflow state is active, but its public API shows sparse or
   late observed scheduled executions on December 7–12. The latest observed

@@ -2,6 +2,7 @@ import datetime as dt
 import copy
 import unittest
 from iphone_bot.validate_prizepicks_publish import validate
+from iphone_bot.build_prizepicks_model_input import convert
 NOW=dt.datetime(2026,11,10,0,0,tzinfo=dt.timezone.utc)
 ROW={"id":"pp1","player":"Player A","game":"A @ B","source":"independent_prizepicksapi_com",
      "is_demo":False,"starts_at":"2026-11-10T01:00:00Z","line":20.5,"more_tier":"standard"}
@@ -47,6 +48,16 @@ class PublishGateTests(unittest.TestCase):
         a,b,c=fixtures();b["board_offers"][0]["line"]=float("nan");self.assertIn("INVALID_EXPORTED_LINE",validate(a,b,c,now=NOW))
     def test_stale_rejected(self):
         a,b,c=fixtures();self.assertIn("SOURCE_TIMESTAMP_INVALID_OR_STALE",validate(a,b,c,now=NOW+dt.timedelta(hours=10)))
+    def test_stale_model_publisher_reports_age_not_fake_sportsbook_odds(self):
+        raw, site, _ = fixtures()
+        late = NOW + dt.timedelta(hours=10)
+        stale = convert(raw, late)
+        self.assertEqual(stale["status"], "STALE_PROVIDER_BOARD")
+        self.assertFalse(stale["real_american_odds_provided"])
+        self.assertFalse(stale["is_live"])
+        self.assertEqual(stale["picks"], [])
+        self.assertEqual(validate(raw, site, stale, now=late), ["SOURCE_TIMESTAMP_INVALID_OR_STALE"])
+
     def test_model_fabrication_rejected(self):
         a,b,c=fixtures();c["picks"]=[];self.assertIn("MODEL_READY_WITHOUT_MATCHED_SOURCE",validate(a,b,c,now=NOW))
     def test_completeness_mislabel_rejected(self):
