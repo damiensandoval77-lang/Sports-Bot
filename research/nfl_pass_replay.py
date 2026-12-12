@@ -67,6 +67,8 @@ for r in out:
  signed_gap=r["p"]-r["ln"] if r["pick"]=="More" else r["ln"]-r["p"]
  r["ui_gap_policy"]="RETAIN" if signed_gap>max(.25,.04*abs(r["ln"])) else "PASS_TOO_CLOSE"
  r["ui_opposite_gap"]=signed_gap<0
+ r["absolute_quarter_policy"]="RETAIN" if abs(signed_gap)>0.25 else "PASS_TOO_CLOSE"
+ r["absolute_broad_policy"]="RETAIN" if abs(signed_gap)>max(.25,.04*abs(r["ln"])) else "PASS_TOO_CLOSE"
  r["prob"]=p
  r["policy"]="RETAIN" if p is not None and p>=P_MIN else "PASS_TOO_CLOSE" if p is not None else "PASS_UNVERIFIED"
  era=[q for q in train if q["target"]==r["target"] and q["kickoff"]+dt.timedelta(hours=8)<r["cap"]]
@@ -100,6 +102,10 @@ print(json.dumps({"version":VERSION,"research_only":True,"data_commit":PIN,"inpu
  "all":tally(out),"p_policy":disp(out,"policy"),"edge_sensitivity_not_selected":disp(out,"edge_policy"),
  "fixed_ui_gap_policy":disp(out,"ui_gap_policy"),
  "opposing_direction_subset_passed":tally([r for r in out if r["ui_opposite_gap"]]),
+ "absolute_quarter_policy":disp(out,"absolute_quarter_policy"),
+ "absolute_broad_policy":disp(out,"absolute_broad_policy"),
+ "absolute_quarter_cluster_interval":cluster_interval(out,"absolute_quarter_policy"),
+ "absolute_broad_cluster_interval":cluster_interval(out,"absolute_broad_policy"),
  "cluster_95_interval_policy_rate_minus_all_rate":cluster_interval(out),
  "cluster_95_interval_ui_gap_rate_minus_all_rate":cluster_interval(out,"ui_gap_policy"),
  "wrong_complement_misclassified":tally(bad),
