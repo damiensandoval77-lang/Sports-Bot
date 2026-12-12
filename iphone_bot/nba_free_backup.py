@@ -181,6 +181,8 @@ def main():
     if prior.get("id") != ID:
         raise SystemExit("Missing one-time authorization")
     balance = allowance(read(ACCOUNT_EVIDENCE), now)
+    injuries = read(Path(os.environ.get("NBA_BACKUP_INJURY_CONTEXT", "docs/injury_context.json")))
+    validate_injuries(injuries, now)
     if sys.argv[1] == "claim":
         if prior.get("status") != "UNUSED":
             raise SystemExit("Backup attempt already consumed")
@@ -193,8 +195,6 @@ def main():
     try:
         key = os.environ["PRIZEPICKS_API_KEY"].strip()
         if not key: raise ValueError("existing key missing")
-        injuries = read(Path("docs/injury_context.json"))
-        validate_injuries(injuries, now)
         page, remaining = request(key)
         result = build(page, read(Path("docs/nba_schedule.json")),
                        read(Path("docs/ai_projection_fallback.json")),
