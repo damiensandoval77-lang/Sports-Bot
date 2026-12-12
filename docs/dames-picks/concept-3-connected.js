@@ -83,7 +83,7 @@ function gameRows(){
   const score=state.scores?.is_live_score_source===true&&validDate(state.scores.generated_at)>Date.now()-1200000&&
    (state.scores.games||[]).find(s=>s.id===g.id&&s.game===g.game);
   return {start:g.start,away:g.away_abbreviation||g.away||"",home:g.home_abbreviation||g.home||"",
-   away_code:g.away_abbreviation||"",home_code:g.home_abbreviation||"",
+   away_code:g.away_abbreviation||"",home_code:g.home_abbreviation||"",away_name:g.away||"",home_name:g.home||"",
    id:g.id,state:score?.game_state==="in"?"live":score?.game_state==="post"?"final":"scheduled",
    awayScore:n(score?.away_score),homeScore:n(score?.home_score)};
  });

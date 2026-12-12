@@ -137,6 +137,13 @@
   const list=qualified.sort((a,b)=>b.hit.rate-a.hit.rate||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,5);
   return {list,passes,reviewed:reviewed.length,qualified:qualified.length,unverified:reviewed.length-passes.length-qualified.length};
  }
+ function quoteEvidence(p){
+  const t=stamp(p.quoteObservedAt);
+  if(!Number.isFinite(t)||!p.source)return "";
+  return p.source+" standard line · observed "+new Intl.DateTimeFormat("en-US",{
+    timeZone:"America/New_York",hour:"numeric",minute:"2-digit",timeZoneName:"short"
+  }).format(new Date(t));
+ }
  function matchupTime(game){
    return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(stamp(game.start)))+" ET";
  }
@@ -153,7 +160,15 @@
     const details=el("details","");details.open=priorPassOpen;
     details.append(el("summary","","Why the bot passed ("+passes.length+")"));
     const ul=el("ul","");
-    for(const {p,decision} of passes.slice(0,12))ul.append(el("li","",p.player+" · "+p.stat+" · Line "+fmt(p.line)+" / projection "+fmt(p.projection)+" · "+decision.reason));
+    ul.className="ds5-pass-summary-evidence";
+    for(const {p,game,decision} of passes.slice(0,12)){
+     const line=el("li","",p.player+" · "+p.stat+" · Line "+fmt(p.line)+" / projection "+fmt(p.projection)+" · "+decision.reason);
+     const logs=(p.logs||[]).filter(x=>num(x?.actual)!==null&&Number.isFinite(stamp(x.date))&&stamp(x.date)<stamp(game.start))
+        .sort((a,b)=>stamp(b.date)-stamp(a.date)).slice(0,5).map(x=>fmt(x.actual));
+     line.append(el("small","ds5-line-evidence",game.away_code+" @ "+game.home_code+" · "+matchupTime(game)+
+       " · "+quoteEvidence(p)+(logs.length?" · Last "+logs.length+": "+logs.join(", "):" · Verified recent results unavailable")));
+     ul.append(line);
+    }
     details.append(ul);if(passes.length>12)details.append(el("small","","Showing the first 12 passes."));
     passPanel.append(details);
    }
@@ -179,10 +194,11 @@
     chip.title=[x.date,x.opponent||x.label,state].filter(Boolean).join(" · ");chip.setAttribute("aria-label",chip.title+" · "+fmt(value));log.append(chip);
    }
    card.append(logs.length?log:el("small","","Verified game logs unavailable"));
+   card.append(el("small","ds5-line-evidence",quoteEvidence(p)));
    const factors=p.matchupEstimate?.factors;
    const display=[["projected_minutes","Projected minutes"],["usage_opportunities","Usage / opportunities"],["opponent_position_defense","Opponent vs position"],["pace_possessions","Projected possessions"]]
      .filter(([k])=>num(factors?.[k]?.matchup)!==null).map(([k,name])=>name+": "+fmt(factors[k].matchup));
-   card.append(el("small","",display.join(" · ")||"Advanced matchup stats unavailable"));
+   card.append(el("small","",display.length?"Model inputs: "+display.slice(0,3).join(" · "):"Verified advanced matchup inputs unavailable"));
    const detail=el("button","","Player details");detail.type="button";detail.addEventListener("click",()=>s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
   }
  }

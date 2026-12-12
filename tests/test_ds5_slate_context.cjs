@@ -1,0 +1,44 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {lineCoverage,stories}=require("../docs/dames-picks/slate-context.js");
+const now=Date.parse("2026-12-12T15:25:00Z");
+const start="2026-12-12T22:00:00Z", other="2026-12-13T00:00:00Z";
+const game={id:"a",state:"scheduled",start,away_code:"MIL",home_code:"MEM",away_name:"Milwaukee Bucks",home_name:"Memphis Grizzlies"};
+const next={id:"b",state:"scheduled",start:other,away_code:"CHA",home_code:"WAS"};
+const s={league:"NBA",games:[game,next],formPlayers:[{player_id:"7",team:"MIL",metrics:{MIN:{l5:31.5}}}]};
+const verified={is_standard:true,league:"NBA",bookmaker:"prizepicks",line:22.5,event_start:start,
+ observed_at:"2026-12-12T15:05:00Z",matchup:"Milwaukee Bucks @ Memphis Grizzlies"};
+const backup={status:"VERIFIED_BACKUP_COMPARISONS",date:"2026-12-12",calibrated:false,rows:[
+ {gameId:"a",home:"MEM",away:"MIL",line:12.5,observed:"2026-12-12T15:08:00Z",start},
+ {gameId:"a",home:"MEM",away:"MIL",line:2.5,observed:"2026-12-12T15:07:00Z",start}]};
+test("dedupe games across quote sources and keep partial slate coverage",()=>{
+ const r=lineCoverage(s,{NBA:{status:"available",quotes:[verified]}},backup,now);
+ assert.equal(r.covered,1);assert.equal(r.total,2);assert.equal(r.fresh,1);assert.equal(r.backupCount,2);
+ assert.equal(r.observed,Date.parse(backup.rows[0].observed));
+ assert.match(r.status,/1 of 2/);
+});
+test("expired, missing, unavailable and no-slate states differ",()=>{
+ assert.equal(lineCoverage(s,{NBA:{status:"empty",quotes:[]}},null,now).status,"No fresh standard quotes for today's games");
+ assert.equal(lineCoverage(s,{NBA:{status:"unavailable",quotes:[]}},null,now).status,"Market cache unavailable");
+ assert.equal(lineCoverage(s,null,backup,Date.parse("2026-12-12T17:00:00Z")).status,"Stale quotes only");
+ assert.equal(lineCoverage({league:"NBA",games:[]},null,null,now).status,"No remaining pregame games today");
+});
+test("future observations, wrong fixtures, unchecked tiers and NFL backup cannot add coverage",()=>{
+ const quotes=[{...verified,observed_at:"2026-12-12T15:25:01Z"},{...verified,event_start:other},
+               {...verified,is_standard:false},{...verified,event_id:"wrong",matchup:"Wrong @ Team"}];
+ const result=lineCoverage(s,{NBA:{status:"available",quotes}},null,now);
+ assert.equal(result.covered,0);assert.equal(result.unassigned,2);
+ assert.equal(lineCoverage({...s,league:"NFL"},null,backup,now).covered,0);
+});
+test("only official, relevant, pregame reports tied to actual rotations generate news",()=>{
+ const p={player:"Test Player",player_id:"7",team:"MIL",game_date:"2026-12-12",status:"Out"};
+ const official={status:"OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified:true,
+  source_pdf:"https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_10_00AM.pdf",
+  report_issued_at:"2026-12-12T15:00:00Z",players:[p,{...p,team:"LAL"},{...p,status:"Available"}]};
+ const result=stories(s,official,null,now);
+ assert.equal(result.length,1);assert.match(result[0].title,/Test Player out/);assert.match(result[0].why,/31.5 minutes/);
+ assert.deepEqual(stories(s,{...official,injury_data_verified:false},null,now),[]);
+ assert.deepEqual(stories(s,{...official,source_pdf:"https://nba.com.evil/injury.pdf"},null,now),[]);
+ assert.deepEqual(stories(s,{...official,report_issued_at:"2026-12-12T15:30:00Z"},null,now),[]);
+ assert.deepEqual(stories({...s,formPlayers:[]},official,null,now),[]);
+});

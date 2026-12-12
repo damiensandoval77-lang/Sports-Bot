@@ -67,6 +67,15 @@ try:
             assert page.locator(".ds5-sidebar").is_visible()
             if name=="phone":
                 assert page.locator(".ds5-sidebar").bounding_box()["width"]<=viewport["width"], "sidebar overflows phone"
+            if not os.environ.get("DS5_BASE_URL"):
+                freshness = page.locator("#ds5-line-freshness")
+                news = page.locator("#ds5-around-slate")
+                assert freshness.is_visible() and freshness.get_by_text("Line freshness", exact=True).count()==1
+                assert news.is_visible() and news.get_by_text("Around the Slate", exact=True).count()==1
+                assert news.evaluate("(el) => !!el.closest('.ds5-sidebar')")== (name=="desktop")
+                if name=="phone":
+                    assert news.evaluate("(el) => el.previousElementSibling.id")=="ds5-top-five"
+                    assert news.bounding_box()["width"]<=viewport["width"], "news rail overflows phone"
             page.screenshot(path=str(OUT / f"ds5-{name}.png"), full_page=True)
             page.locator(".ds5-side-nav button").filter(has_text="Live Tracker").first.click()
             page.wait_for_selector("body.unified-tool-mode", timeout=5000)

@@ -1,0 +1,148 @@
+/* Read-only slate context. Reuses published/cache-only data; never requests a provider. */
+((root)=>{
+ "use strict";
+ const ttl=90*60000;
+ const dateTime=x=>Date.parse(x||"");
+ const etDay=x=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(x);
+ const clock=x=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(x);
+ const normalize=x=>String(x||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const book={prizepicks:"PrizePicks",underdog:"Underdog",fanduel:"FanDuel",draftkings:"DraftKings"};
+ function slate(games,now){
+  return (games||[]).filter(g=>g.state==="scheduled"&&dateTime(g.start)>now&&etDay(dateTime(g.start))===etDay(now));
+ }
+ function lineCoverage(source, market, backup, now) {
+  const games=slate(source?.games,now), ids=new Set(), books=new Set();
+  let fresh=0, expired=0, observed=0, unassigned=0;
+  const snapshot=market?.[source?.league];
+  const match=(row)=>{
+   const start=dateTime(row.event_start);
+   const pair=String(row.matchup||"").split(" @ ").map(normalize);
+   const match=games.filter(g=>dateTime(g.start)===start&&(String(g.id)===String(row.event_id)||
+    (pair.length===2&&[g.away_name,g.away,g.away_code].map(normalize).includes(pair[0])&&
+     [g.home_name,g.home,g.home_code].map(normalize).includes(pair[1]))));
+   return match.length===1?match[0]:null;
+  };
+  for(const q of snapshot?.quotes||[]){
+   const t=dateTime(q.observed_at),start=dateTime(q.event_start);
+   if(q.is_standard!==true||typeof q.line!=="number"||!Number.isFinite(q.line)||!book[q.bookmaker]||
+      (q.league&&q.league!==source.league)||!(start>now&&t<=now&&t<start&&etDay(start)===etDay(now)))continue;
+   const g=match(q);
+   if(now-t>ttl){if(g)expired++;continue;}
+   if(!g){unassigned++;continue;}
+   fresh++;ids.add(String(g.id));books.add(book[q.bookmaker]+" (market cache)");observed=Math.max(observed,t);
+  }
+  let backupCount=0;
+  if(source?.league==="NBA"&&backup?.status==="VERIFIED_BACKUP_COMPARISONS"&&backup.date===etDay(now)&&
+     backup?.calibrated===false&&Array.isArray(backup.rows)&&backup.rows.length<=32){
+   for(const q of backup.rows){
+    const t=dateTime(q.observed),start=dateTime(q.start);
+    if(typeof q.line!=="number"||!Number.isFinite(q.line)||!(start>now&&t<=now&&t<start))continue;
+    const matches=games.filter(g=>String(g.id)===String(q.gameId)&&dateTime(g.start)===start&&g.away_code===q.away&&g.home_code===q.home);
+    if(matches.length!==1)continue;
+    if(now-t>ttl){expired++;continue;}
+    backupCount++;ids.add(String(matches[0].id));books.add("PrizePicks API (backup sample)");observed=Math.max(observed,t);
+   }
+  }
+  const status=!games.length?"No remaining pregame games today"
+   :ids.size?"Fresh quotes in "+ids.size+" of "+games.length+" remaining games"
+   :unassigned?"Quotes found, game coverage not verified"
+   :expired?"Stale quotes only"
+   :snapshot?.status==="empty"?"No fresh standard quotes for today's games"
+   :snapshot?.status==="unavailable"?"Market cache unavailable"
+   :snapshot?.status==="available"?"No fresh standard quotes matched today's games"
+   :"Checking line sources";
+  return {status, fresh, expired, backupCount, unassigned, covered:ids.size,total:games.length,observed,books:[...books],
+   cacheError:snapshot?.status==="unavailable",sourceState:snapshot?.status??"loading"};
+ }
+ function stories(s,injuries,changes,now) {
+  const games=slate(s.games,now), issued=dateTime(injuries?.report_issued_at), day=etDay(now);
+  if(s.league!=="NBA"||injuries?.status!=="OFFICIAL_NBA_REPORT_VERIFIED"||injuries?.injury_data_verified!==true||
+     !(issued<=now&&now-issued<=12*3600000)||!/^https:\/\/ak-static\.cms\.nba\.com\/referee\/injury\/Injury-Report_[A-Za-z0-9_.-]+\.pdf$/.test(injuries?.source_pdf||""))return [];
+  const priorities={OUT:3,DOUBTFUL:2,QUESTIONABLE:1};
+  const byTeam=new Map(), seen=new Set();
+  for(const p of injuries.players||[]){
+   const name=String(p.player||"").trim(), id=String(p.player_id||"");
+   const status=String(p.status||"").toUpperCase();
+   if(p.game_date!==day||!priorities[status]||!name||!/^\d+$/.test(id))continue;
+   const g=games.filter(g=>g.away_code===p.team||g.home_code===p.team);
+   if(g.length!==1)continue;
+   const stat=(s.formPlayers||[]).find(x=>String(x.player_id)===id&&x.team===p.team);
+   const minutes=stat?.metrics?.MIN?.l5;
+   const role=typeof minutes==="number"&&Number.isFinite(minutes)&&minutes>=12&&minutes<=60?minutes:null;
+   if(role===null)continue;
+   const transition=[...(changes?.events||[]),...(changes?.new_changes||[])].some(e=>
+    e.official===true&&e.source==="OFFICIAL_NBA_REPORT"&&e.game_date===day&&String(e.player_id)===id&&e.team===p.team&&
+    String(e.status||"").toUpperCase()===status&&String(e.previous_status||"").toUpperCase()!==status&&
+    dateTime(e.reported_at)<=issued&&issued-dateTime(e.reported_at)<=6*3600000);
+   const key=id+"|"+p.team;if(seen.has(key))continue;seen.add(key);
+   const item={title:name+" "+status.toLowerCase(),meta:p.team+" · "+g[0].away_code+" @ "+g[0].home_code+" · NBA report "+clock(issued),
+    why:role.toFixed(1)+" minutes per game over the last five. "+(status==="OUT"?
+     "Minutes and opportunities can shift to teammates.":"The rotation is not confirmed; recheck before tip."),
+    href:injuries.source_pdf,score:role+priorities[status]*5+(transition?15:0)};
+   if(!byTeam.has(p.team)||byTeam.get(p.team).score<item.score)byTeam.set(p.team,item);
+  }
+  return [...byTeam.values()].sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title)).slice(0,3);
+ }
+ if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate};
+ if(typeof document==="undefined")return;
+ const box=root.document?.querySelector(".ds5-main"),side=document.querySelector(".ds5-sidebar"),top=document.querySelector("#ds5-top-five");
+ if(!box||!side||!top)return;
+ const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+ const primary=node("section"),news=node("section");
+ primary.id="ds5-line-freshness";primary.className="ds5-slate-context";primary.setAttribute("aria-label","Line freshness and coverage");
+ news.id="ds5-around-slate";news.className="ds5-slate-context ds5-around-slate";news.setAttribute("aria-label","Around the Slate");
+ const scrollPos=()=>{if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
+ const mq=matchMedia("(max-width: 720px)");mq.addEventListener("change",scrollPos);scrollPos();top.before(primary);
+ const state={market:null,backup:null,injuries:null,changes:null};
+ let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false;
+ async function read(path){
+  try{const out=await fetch(new URL(path,location.href),{cache:"no-store",signal:AbortSignal.timeout(7000)});return out.ok?await out.json():null;}catch{return null;}
+ }
+ async function refreshContext(){
+  if(pullBusy)return;
+  pullBusy=true;
+  const [backup,injuries,changes]=await Promise.all([read("nba-free-backup.json"),read("../injury_context.json"),read("../free_nba_injury_watch.json")]);
+  state.backup=backup??state.backup;state.injuries=injuries??state.injuries;state.changes=changes??state.changes;
+  cacheStamp=Date.now();pullBusy=false;render();
+ }
+ function render(){
+  const source=root.DS5DashboardSource?.();if(!source)return;
+  const now=Date.now(), q=lineCoverage(source,state.market,state.backup,now);
+  const content=[q.status,q.fresh,q.backupCount,q.observed,q.expired,q.unassigned,q.books,q.cacheError];
+  const primaryKey=JSON.stringify(content);
+  if(lastPrimary!==primaryKey){
+   lastPrimary=primaryKey;
+   const title=node("h2","Line freshness");
+   const signal=node("strong",source.status==="loading"&&q.total===0?"Loading today's schedule…":q.status);
+   const notes=[
+    q.observed?"Newest observation: "+clock(q.observed)+". "+q.books.join(" · ")+".":null,
+    q.fresh?q.fresh+" verified market quote"+(q.fresh===1?"":"s")+" matched to today's games.":null,
+    q.backupCount?q.backupCount+" sample backup comparisons (not the full board).":null,
+    q.expired?q.expired+" older quote"+(q.expired===1?"":"s")+" hidden.":null,
+    q.cacheError&&q.covered?"Market cache unavailable; only verified backup coverage is shown.":null,
+    "Fresh lines are not picks. Top 5 still requires a qualifying calibrated estimate."
+   ].filter(Boolean);
+   primary.replaceChildren(title,signal,...notes.map(x=>node("p",x)));
+  }
+  const items=stories(source,state.injuries,state.changes,now), key=JSON.stringify([source.league,items,source.status]);
+  if(lastNews===key)return;lastNews=key;
+  const provider=source.league==="NFL"?"Official NFL injury report":"Official NBA injury report";
+  const info=node("a",provider);info.href=source.league==="NFL"?"https://www.nfl.com/injuries/":"https://www.nba.com/players/injury-report";
+  const title=node("h2","Around the Slate");
+  if(!items.length)news.replaceChildren(title,node("p",source.status==="loading"?"Checking today's official updates…":"No verified slate-relevant updates to highlight."),info);
+  else{
+   const cards=items.map(s=>{
+    const a=node("a","NBA injury report");a.href=s.href;
+    const card=node("article");card.append(node("h3",s.title),node("small",s.meta),node("p",s.why),a);
+    return card;
+   });
+   news.replaceChildren(title,node("p","Rotation news that could affect today's projections."),...cards);
+  }
+ }
+ document.addEventListener("ds5:market-cache-updated",e=>{state.market=e.detail;render();});
+ const snapshot=root.DS5MarketCacheSnapshot?.();if(snapshot)state.market=snapshot;
+ document.addEventListener("ds5:data-updated",render);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=300000)refreshContext();}});
+ setInterval(()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=300000)refreshContext();}},15000);
+ render();refreshContext();
+})(typeof window!=="undefined"?window:globalThis);
