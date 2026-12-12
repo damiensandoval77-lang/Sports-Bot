@@ -12,7 +12,8 @@ from iphone_bot.reconcile_grading_production import observed_final
 from iphone_bot.verified_final_cache import verified_row
 
 VARIANTS=("frozen","stable_minutes_rate","minutes_only","rate_only","combined","frozen_blend")
-MARKETS=("AST","REB")
+MARKETS=("PTS","REB","AST","PRA")
+HISTORY_FIELDS=("MIN",*MARKETS)
 
 def factors(prior, stat, baseline):
     if len(prior)<8:
@@ -37,7 +38,7 @@ def prepare_cache(table):
         sides[base][r["team"]].add(pid)
         for stat in MARKETS:
             rows[(*base,r["team"],r["opponent"],pid,stat)].add(float(r[stat]))
-        history[(pid,r["team"])][r["date"]].add((float(r["MIN"]),float(r["AST"]),float(r["REB"])))
+        history[(pid,r["team"])][r["date"]].add(tuple(float(r[k]) for k in HISTORY_FIELDS))
     return sides,rows,history
 
 def verified_outcome(finals, identity_key, event, sides, rows):
@@ -98,7 +99,7 @@ def paired(archives, actual, cache, events, start, end):
             rejects["no_unique_played_final"]+=1;continue
         cutoff=captured.astimezone(ET).date().isoformat()
         player_hist=history[(key[0],key[1])]
-        prior=[dict(zip(("MIN","AST","REB"),next(iter(x)))) for day,x in sorted(player_hist.items()) if day<cutoff and len(x)==1]
+        prior=[dict(zip(HISTORY_FIELDS,next(iter(x)))) for day,x in sorted(player_hist.items()) if day<cutoff and len(x)==1]
         projection=p.get("projection")
         if type(projection) not in (float,int):
             rejects["invalid_baseline"]+=1;continue
@@ -127,7 +128,7 @@ def summarize(rows):
             ci[k]=[round(samples[49],5),round(samples[1949],5)]
     return {"paired":n,"games":len({row[1] for row in rows}),"dates":len(days),"mae":mae,"paired_slate_bootstrap_delta_95pct":ci}
 
-def freeze_v2(archive,cache,events,now):
+def freeze_v2(archive,cache,events,now,markets=("REB",)):
     if now.tzinfo is None:
         raise ValueError("Capture requires an explicit timezone")
     day=now.astimezone(ET).date().isoformat()
@@ -140,7 +141,7 @@ def freeze_v2(archive,cache,events,now):
     choices=defaultdict(list)
     for p in archive:
         key=identity(p); cap=stamp(p.get("captured_at"))
-        if (p.get("stat")!="REB" or p.get("is_pregame_prediction") is not True or p.get("line") is not None
+        if (p.get("stat") not in markets or p.get("is_pregame_prediction") is not True or p.get("line") is not None
                 or not cap or cap>now or len(sched[(key[2],key[3])])!=1
                 or type(p.get("projection")) not in (float,int)):
             continue
@@ -154,22 +155,24 @@ def freeze_v2(archive,cache,events,now):
         if p["team"] not in (g["home_abbreviation"],g["away_abbreviation"]):continue
         cutoff=earliest.astimezone(ET).date().isoformat()
         before=history[(key[0],key[1])]
-        prior=[(when,dict(zip(("MIN","AST","REB"),next(iter(x)))))
+        prior=[(when,dict(zip(HISTORY_FIELDS,next(iter(x)))))
                for when,x in sorted(before.items()) if when<cutoff and len(x)==1]
-        values=factors([x for _,x in prior],"REB",p["projection"])
+        values=factors([x for _,x in prior],p["stat"],p["projection"])
         if values is None:continue
         rows.append({"event_id":g["id"],"game":g["game"],"team":p["team"],"player_id":key[0],
-                     "player":p.get("player"),"start":p["start"],"stat":"REB",
+                     "player":p.get("player"),"start":p["start"],"stat":p["stat"],
                      "baseline_captured_at":p["captured_at"],"latest_history_day":prior[-1][0],
                      "forecast":{k:round(v,4) for k,v in values.items()}})
-    return {"scope":"FROZEN_REBOUND_ABLATION_RESEARCH_ONLY","captured_at":now.isoformat(),
-            "date_eastern":day,"priority_candidate":"frozen_blend",
+    return {"scope":"FROZEN_REBOUND_ABLATION_RESEARCH_ONLY" if tuple(markets)==("REB",) else
+                    "FROZEN_FOUR_MARKET_ABLATION_RESEARCH_ONLY","captured_at":now.isoformat(),
+            "date_eastern":day,"priority_candidate_by_market":{
+                stat:"frozen_blend" if stat=="REB" else "needs_separate_validation" for stat in markets},
             "secondary_candidates":["minutes_only","rate_only","combined"],
             "line_backed":False,"production_changed":False,
-            "rows":sorted(rows,key=lambda r:(r["start"],r["event_id"],r["team"],r["player_id"]))}
+            "rows":sorted(rows,key=lambda r:(r["start"],r["event_id"],r["team"],r["player_id"],r["stat"]))}
 
 def settle_v2(snapshot, actual, cache, events):
-    if snapshot.get("scope")!="FROZEN_REBOUND_ABLATION_RESEARCH_ONLY":
+    if snapshot.get("scope") not in ("FROZEN_REBOUND_ABLATION_RESEARCH_ONLY","FROZEN_FOUR_MARKET_ABLATION_RESEARCH_ONLY"):
         raise ValueError("Unknown snapshot provenance")
     captured=stamp(snapshot.get("captured_at"))
     if not captured:raise ValueError("Snapshot capture missing")
@@ -186,7 +189,7 @@ def settle_v2(snapshot, actual, cache, events):
     seen=set(); scored=[]; unresolved=Counter()
     for r in snapshot["rows"]:
         key=identity(r); tip=stamp(r.get("start")); b=stamp(r.get("baseline_captured_at"))
-        if not tip or not b or not b<=captured<tip or key in seen or r.get("stat")!="REB":
+        if not tip or not b or not b<=captured<tip or key in seen or r.get("stat") not in MARKETS:
             raise ValueError("Invalid or repeated pretip forecast")
         seen.add(key)
         matching=sched[(str(r.get("event_id")),key[2],key[3])]
@@ -199,22 +202,23 @@ def settle_v2(snapshot, actual, cache, events):
         value=verified_outcome(known[key],key,g,sides,cache_rows)
         if value is None:
             unresolved["no_unique_played_final_or_not_played"]+=1;continue
-        scored.append((g["date_eastern"],g["id"],"REB",g["id"]=="401909456",r["forecast"],value))
+        scored.append((g["date_eastern"],g["id"],r["stat"],g["id"]=="401909456",r["forecast"],value))
     return {"scope":"PROSPECTIVE_REBOUND_MODEL_ONLY","frozen":len(seen),"unresolved":dict(unresolved),
-            "regular":summarize([r for r in scored if not r[3]]),
-            "cup":summarize([r for r in scored if r[3]]),"hit_rate":None,"production_changed":False}
+            "regular":{stat:summarize([r for r in scored if not r[3] and r[2]==stat]) for stat in MARKETS},
+            "cup":{stat:summarize([r for r in scored if r[3] and r[2]==stat]) for stat in MARKETS},"hit_rate":None,"production_changed":False}
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("source",type=Path)
     p.add_argument("--freeze", type=Path)
     p.add_argument("--settle", type=Path)
+    p.add_argument("--all-markets", action="store_true")
     a=p.parse_args();root=a.source
     get=lambda name:json.loads((root/(name+".json")).read_text())
     if a.freeze:
         from datetime import datetime
         archive=json.loads(a.freeze.read_text())["predictions"]
-        print(json.dumps(freeze_v2(archive,get("full_cache")["rows"],get("full_schedule")["games"],datetime.now(ET)),indent=2))
+        print(json.dumps(freeze_v2(archive,get("full_cache")["rows"],get("full_schedule")["games"],datetime.now(ET),MARKETS if a.all_markets else ("REB",)),indent=2))
         return
     if a.settle:
         snap=json.loads(a.settle.read_text())
