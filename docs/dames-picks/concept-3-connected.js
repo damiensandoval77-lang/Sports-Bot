@@ -323,12 +323,33 @@ function wire(){
  all("[data-action]").forEach(b=>b.addEventListener("click",()=>answer(b.dataset.action)));
  const sourceLink=document.createElement("a");sourceLink.href="index.html";sourceLink.className="legacy-link";sourceLink.textContent="Original live app ↗";sourceLink.setAttribute("aria-label","Open current NBA and NFL website");one(".headicons")?.replaceWith(sourceLink);
  const leagueNav=document.createElement("div");leagueNav.className="sport-nav";leagueNav.setAttribute("aria-label","Sport");
- for(const sport of ["NBA","NFL"]){const b=document.createElement("button");b.type="button";b.textContent=sport;b.className=sport===state.league?"selected":"";b.addEventListener("click",()=>{state.league=sport;all(".sport-nav button").forEach(btn=>btn.classList.toggle("selected",btn.textContent===sport));if(sport==="NFL")loadNFL();else if(state.form){state.stat="PTS";wireNBAStat();render();}});leagueNav.append(b)}
+ for(const sport of ["NBA","NFL"]){const b=document.createElement("button");b.type="button";b.textContent=sport;b.className=sport===state.league?"selected":"";b.addEventListener("click",()=>{state.league=sport;all(".sport-nav button").forEach(btn=>btn.classList.toggle("selected",btn.textContent===sport));if(sport==="NFL")loadNFL();else if(state.form){state.stat="PTS";wireNBAStat();if(state.nbaReadyNotice)changeNotice(state.nbaReadyNotice);render();}});leagueNav.append(b)}
  const toolsBar=document.createElement("div");toolsBar.className="connected-tools";toolsBar.append(leagueNav);const mobile=document.createElement("div");mobile.className="mobile-search";const search=document.createElement("input");search.id="mobile-player-search";search.setAttribute("list","concept3-players");search.placeholder="Find player…";search.setAttribute("aria-label","Find player");search.addEventListener("keydown",e=>{if(e.key==="Enter")choose(search.value)});const go=document.createElement("button");go.type="button";go.textContent="Search";go.addEventListener("click",()=>choose(search.value));mobile.append(search,go);toolsBar.append(mobile);const back=document.createElement("a");back.href="index.html";back.className="connected-back";back.textContent="Current live app ↗";toolsBar.append(back);status.after(toolsBar);
 }
+let nflGradeRequest=null,lastNFLGradeAttempt=0;
+function refreshNFLGradeHealth(){
+ if(nflGradeRequest||Date.now()-lastNFLGradeAttempt<120000)return;
+ lastNFLGradeAttempt=Date.now();
+ state.nflGradingStatus="loading";
+ nflGradeRequest=get("nfl/data/grading_health_2026.json","json",8000).then(health=>{
+  state.nflGrading=health;
+  state.nflGradingStatus="loaded";
+ }).catch(()=>{
+  state.nflGrading=null;
+  state.nflGradingStatus="unavailable";
+ }).finally(()=>{
+  nflGradeRequest=null;
+  if(state.league==="NFL")document.dispatchEvent(new Event("ds5:data-updated"));
+ });
+}
+function nflLoadedNotice(){return "NFL linked: "+state.nflPicks.length+" valid standard-line records. No fabricated NFL game logs or probabilities."}
 async function loadNFL(){
+ refreshNFLGradeHealth();
+ if(state.nflReady){changeNotice(nflLoadedNotice());render();return}
+ if(state.nflLoading)return;
+ state.nflLoading=true;
  changeNotice("Loading archived NFL standard props and 2026 schedule…");
- if(state.nflSchedule){render();return}
+ try{
  const m=window.DamesPicksModel;
  const [sched,manifest,arch]=await Promise.allSettled([get("nfl/data/schedule_2026.json"),get("nfl/data/latest_2026.json"),get("nfl/data/active_frozen_2026.json")]);
  if(sched.status==="fulfilled")state.nflSchedule=sched.value;
@@ -339,13 +360,15 @@ async function loadNFL(){
  const sets=await Promise.allSettled(files.map(async name=>m.csv(await get("nfl/data/"+name,"text"))));
  chunks.push(...sets.filter(x=>x.status==="fulfilled").map(x=>x.value));
  state.nflPicks=m.nfl(chunks,state.nflSchedule);
+ state.nflReady=true;
  state.nflSelected=null;
  if(state.nflSelected)state.stat=state.nflSelected.stat;
  if(!supported[state.stat]){const newStat=state.stat;supported[newStat]=[newStat.toLowerCase(),2];}
  wireNFLStat();
  render();
  refreshDirectScores();
- changeNotice("NFL linked: "+state.nflPicks.length+" valid standard-line records. No fabricated NFL game logs or probabilities.");
+ if(state.league==="NFL")changeNotice(nflLoadedNotice());
+ }finally{state.nflLoading=false}
 }
 function wireNBAStat(){const keys=["PTS","REB","AST","PRA"];$("stat").replaceChildren(...keys.map(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;return o}));$("stat").value=state.stat;}
 function wireNFLStat(){
@@ -392,11 +415,13 @@ async function loadNBA(){
  state.picks=Array.isArray(picks)?picks:[];
  state.load=state.form?"complete":"failed";
  render();
- changeNotice("NBA connected · "+(state.form?.players.length||0)+" logged players · "+state.picks.length+" validated standard-line records · "+(ledger.status==="fulfilled"?"model ledger read":"model ledger unavailable")+" · "+(archive.status==="fulfilled"?"standard archive read":"standard archive unavailable")+". Player photos are disabled until image rights are cleared.");
+ state.nbaReadyNotice="NBA connected · "+(state.form?.players.length||0)+" logged players · "+state.picks.length+" validated standard-line records · "+(ledger.status==="fulfilled"?"model ledger read":"model ledger unavailable")+" · "+(archive.status==="fulfilled"?"standard archive read":"standard archive unavailable")+". Player photos are disabled until image rights are cleared.";
+ if(state.league==="NBA")changeNotice(state.nbaReadyNotice);
 }
 /* Read-only, source-grounded adapter for the DS5 summary cards. The underlying model and ledgers are not modified. */
 window.DS5DashboardSource=()=>({
- league:state.league,status:state.load,
+ league:state.league,status:state.league==="NFL"?(state.nflReady?"complete":state.nflLoading?"loading":"failed"):state.load,
+ nflGrading:state.nflGrading||null,nflGradingStatus:state.nflGradingStatus||"unavailable",
  picks:state.league==="NBA"?state.picks:state.nflPicks,
  games:gameRows(),selectedPick:chosenPick(),matchEvent:matchesEvent,selectPlayer:choose,
  formPlayers:state.league==="NBA"?state.form?.players||[]:[],
