@@ -1,15 +1,14 @@
-"""Recover verified zero receiving markets from participated offensive snaps.
+"""Identify zero-receiving candidates without publishing settlements.
 
-An offensive snap count is not a bet settlement by itself. Require a complete
-final game boxscore, exact game/team/name join, and a unique PFR snap record.
-Never use this recovery for touchdowns or fantasy scoring.
+A missing player row plus a positive snap count establishes a review lead,
+not an actual of zero. An independently checked complete final receiving table
+is required for a new exact-scope grading receipt. Keep those receipts durable.
 """
 import csv, io, json, urllib.request
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT=Path("docs/nfl/data")
-SOURCE="https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.parquet"
+SOURCE="https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.csv"
 OUT=ROOT/"verified_zero_snap_stats_2026.json"
 ELIGIBLE={"REC","REC_YDS","TGT"}
 
@@ -46,40 +45,30 @@ def build(pending, games, snap_records):
     unique={(r["game_id"],r["player_id"]):r for r in results}
     return sorted(unique.values(),key=lambda r:(r["game_id"],r["player_id"]))
 
+def review_queue(previous,candidates):
+    """Settled players leave the pending CSV, never the reviewed evidence."""
+    reviewed={(r["game_id"],r["player_id"]) for r in previous.get("zero_receiving_players",[])}
+    return [r for r in candidates if (r["game_id"],r["player_id"]) not in reviewed]
+
 def run(root=ROOT):
-    import pandas as pd
-    import sys
-    sys.path.insert(0,"scripts")
-    from reconcile_nfl_picks import read_csv,verified_boxscores
+    from reconcile_nfl_picks import read_csv,verified_boxscores,verified_zero_snaps
     root=Path(root)
     schedule=json.loads((root/"schedule_2026.json").read_text())
     games={g["game_id"]:g for g in schedule["games"]}
     boxes,problems=verified_boxscores(games,root/"boxscores")
     req=urllib.request.Request(SOURCE,headers={"User-Agent":"SportsBot-NFLGradeVerifier"})
-    with urllib.request.urlopen(req,timeout=75) as resp: data=resp.read()
-    snaps=pd.read_parquet(io.BytesIO(data))
-    candidates=build(read_csv(root/"pp_grading_pending_2026.csv"),games,
-                     snaps.to_dict("records"))
-    verified=[]
-    for r in candidates:
-        gid=r["game_id"]
-        if gid in problems or gid not in boxes or r["player_id"] in boxes[gid]:continue
-        # The primary stats feed must be present and independently validated.
-        verified.append(r)
-    payload={"season":2026,"source":SOURCE,
-             "updated_at":datetime.now(timezone.utc).isoformat(),
-             "zero_receiving_players":verified}
-    if OUT.exists():
-        previous=json.loads(OUT.read_text())
-        old={(x["game_id"],x["player_id"]) for x in previous.get("zero_receiving_players",[])}
-        new={(x["game_id"],x["player_id"]) for x in verified}
-        if not old.issubset(new):
-            raise ValueError("Verified NFL zero-stat snap coverage regressed; refusing overwrite")
-        stable=dict(previous);stable.pop("updated_at",None)
-        comparable=dict(payload);comparable.pop("updated_at",None)
-        if stable==comparable:return payload
-    OUT.write_text(json.dumps(payload,indent=2,sort_keys=True)+"\n")
-    print("Verified participated zero-target NFL players:",len(verified))
-    return payload
+    with urllib.request.urlopen(req,timeout=75) as resp:
+        snap_records=list(csv.DictReader(io.StringIO(resp.read().decode("utf-8"))))
+    matches=build(read_csv(root/"pp_grading_pending_2026.csv"),games,snap_records)
+    candidates=[r for r in matches if r["game_id"] in boxes and r["game_id"] not in problems
+                and r["player_id"] not in boxes[r["game_id"]]]
+    previous_path=root/OUT.name
+    verified_zero_snaps(root,{})
+    previous=json.loads(previous_path.read_text()) if previous_path.exists() else {}
+    pending_review=review_queue(previous,candidates)
+    print("NFL zero-receiving candidates requiring complete final-stat review:",len(pending_review))
+    # Never overwrite reviewed data from mutable candidate evidence. Grading
+    # consumes the checked-in reviewed artifact, not this candidate list.
+    return pending_review
 
 if __name__=="__main__":run()
