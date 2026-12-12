@@ -79,7 +79,7 @@
  wrap.insertBefore(board,tabs);
  board.append(sidebar,main);
  const foot=$(".footnote");
- const top=createPanel("Today’s Top 5","board",'<div id="ds5-top-cards" class="ds5-top-cards" aria-live="polite"></div><div id="ds5-model-only" class="ds5-model-only"></div>');
+ const top=createPanel("Today’s Top 5","board",'<div id="ds5-top-cards" class="ds5-top-cards" aria-live="polite"></div><div id="ds5-pass-summary" class="ds5-model-only"></div><div id="ds5-model-only" class="ds5-model-only"></div>');
  top.classList.add("ds5-slate-top");top.id="ds5-top-five";
  main.append(title,top,feature,lower,tabs,researchTitle,gridtop,gridmid,gridbottom);
  if(foot)main.append(foot);
@@ -113,7 +113,7 @@
    row.append(td);
   }
  }
- function selectTop(s,rows,now=Date.now(),estimate=p=>window.DamesPicksModel?.hitEstimate?.(p)){
+ function reviewSlate(s,rows,now=Date.now(),estimate=p=>window.DamesPicksModel?.hitEstimate?.(p),decide=window.DamesPickPolicy?.decision){
   const games=(s?.games||[]).filter(g=>g.state==="scheduled"&&stamp(g.start)>now&&etDate(g.start)===etDate(now));
   const latest=new Map(), ambiguous=new Set();
   for(const p of rows){
@@ -127,10 +127,15 @@
     latest.set(key,{p,game,seen,captured});ambiguous.delete(key);
    }else if(seen===old.seen&&captured===old.captured&&(num(p.line)!==num(old.p.line)||p.direction!==old.p.direction))ambiguous.add(key);
   }
-  return [...latest.entries()].filter(([key])=>!ambiguous.has(key)).map(([,row])=>({...row,hit:estimate(row.p)}))
-   .filter(({p,hit})=>hit?.opponentAwareVerified===true&&hit.calibrated===true&&Number.isFinite(hit.rate)&&hit.rate>=0&&hit.rate<=1&&
-     !p.injuryUncertainty&&!p.opponentContextUnavailable&&!p.singleSourceHistory)
-   .sort((a,b)=>b.hit.rate-a.hit.rate||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,5);
+  const reviewed=[...latest.entries()].filter(([key])=>!ambiguous.has(key)).map(([,row])=>{
+   const hit=estimate(row.p);
+   return {...row,hit,decision:decide?.(row.p,{now,hit})};
+  });
+  const passes=reviewed.filter(x=>x.decision?.status==="pass");
+  const qualified=reviewed.filter(({decision,hit})=>decision?.status==="lean"&&hit?.opponentAwareVerified===true&&
+     hit.calibrated===true&&Number.isFinite(hit.rate)&&hit.rate>=0&&hit.rate<=1);
+  const list=qualified.sort((a,b)=>b.hit.rate-a.hit.rate||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,5);
+  return {list,passes,reviewed:reviewed.length,qualified:qualified.length,unverified:reviewed.length-passes.length-qualified.length};
  }
  function matchupTime(game){
    return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(stamp(game.start)))+" ET";
@@ -138,9 +143,23 @@
  function renderPicks(s,rows){
   const host=$("#ds5-props-rows"),cards=$("#ds5-top-cards");if(!host||!cards)return;
   host.replaceChildren();cards.replaceChildren();
-  const list=selectTop(s,rows);
+  const priorPassOpen=$("#ds5-pass-summary details")?.open===true;
+  const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();
+  const {list,passes,reviewed,qualified,unverified}=reviewSlate(s,rows);
+  if(passPanel){
+   passPanel.append(el("p","ds5-subtitle",reviewed+" fresh standard lines reviewed · "+qualified+" qualified · "+passes.length+" passed"+
+     (unverified?" · "+unverified+" without a qualifying estimate":"")));
+   if(passes.length){
+    const details=el("details","");details.open=priorPassOpen;
+    details.append(el("summary","","Why the bot passed ("+passes.length+")"));
+    const ul=el("ul","");
+    for(const {p,decision} of passes.slice(0,12))ul.append(el("li","",p.player+" · "+p.stat+" · Line "+fmt(p.line)+" / projection "+fmt(p.projection)+" · "+decision.reason));
+    details.append(ul);if(passes.length>12)details.append(el("small","","Showing the first 12 passes."));
+    passPanel.append(details);
+   }
+  }
   if(!list.length){
-   const msg=s.status==="loading"?"Loading the current slate…":"No verified picks yet. A fresh standard line and calibrated hit estimate are required.";
+   const msg=s.status==="loading"?"Loading the current slate…":passes.length?"No picks qualified. Passed forecasts are listed below.":"No verified picks yet. A fresh standard line and calibrated hit estimate are required.";
    const tr=el("tr"),td=el("td","ds5-empty",msg);td.colSpan=6;tr.append(td);host.append(tr);
    cards.append(el("p","ds5-empty",msg));return;
   }
@@ -234,8 +253,10 @@
   const p=s?.selectedPick,host=$("#ds5-take-text");
   if(!host)return;
   const eligible=p&&p.quoteOnly!==true&&num(p.projection)!==null&&num(p.line)!==null
-   &&stamp(p.captured)<=stamp(p.start)&&stamp(p.start)>Date.now()-3600000;
+   &&stamp(p.captured)<=stamp(p.start)&&stamp(p.start)>Date.now();
   if(!eligible){host.textContent="No verified current projection and standard line for the selected player.";return}
+  const action=window.DamesPickPolicy?.decision(p,{hit:window.DamesPicksModel?.hitEstimate?.(p)});
+  if(action?.status==="pass"){host.textContent="PASS. "+action.reason;return;}
   const lean=p.direction==="MORE"?"over":p.direction==="LESS"?"under":"no direction";
   host.textContent=lean==="no direction"?"Published projection: "+fmt(p.projection)+"; standard line: "+fmt(p.line)+". No verified lean.":"Model leans "+lean+". "+fmt(p.projection)+" projection vs "+fmt(p.line)+" standard line.";
  }
