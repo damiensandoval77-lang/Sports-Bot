@@ -1,0 +1,63 @@
+name: One-time NBA backup within verified monthly allowance
+on:
+  push:
+    branches: [main]
+    paths: ['docs/nba_free_backup_receipt.json']
+permissions:
+  contents: write
+concurrency:
+  group: prizepicks-one-off-free-nba-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      NBA_BACKUP_INJURY_CONTEXT: ${{ runner.temp }}/nba-backup-injury.json
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest iphone_bot.tests.test_nba_free_backup -v
+      - name: Refresh official injury status before reading lines
+        run: |
+          python -m pip install 'pypdf>=5,<7'
+          python -m iphone_bot.fetch_official_injuries
+          cp docs/injury_context.json "$NBA_BACKUP_INJURY_CONTEXT"
+          git restore docs/injury_context.json
+      - name: Persist the single claim before calling the provider
+        run: |
+          set -euo pipefail
+          python -m iphone_bot.nba_free_backup claim
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/nba_free_backup_receipt.json
+          git commit -m 'Claim one authorized NBA backup read without retries'
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1
+      - name: Read one compact page without retries or automatic polling
+        id: backup
+        env:
+          PRIZEPICKS_API_KEY: ${{ secrets.PRIZEPICKS_API_KEY }}
+        run: python -m iphone_bot.nba_free_backup fetch
+      - name: Publish only the limited in-app comparison and bookkeeping
+        if: always() && steps.backup.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          git add docs/nba_free_backup_receipt.json
+          if [ -f docs/dames-picks/nba-free-backup.json ]; then git add docs/dames-picks/nba-free-backup.json; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Publish verified NBA backup comparison outcome'
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1
