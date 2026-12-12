@@ -244,7 +244,7 @@ def verified_zero_snaps(root=ROOT,scoped=None):
         if not all(str(r.get(k) or "").strip() for k in
                    ("game_id","player_id","player","team","pfr_player_id","source_url")):
             raise ValueError("Unverified zero receiving evidence")
-        if not r.get("verified_zero_targets") or int(r.get("offense_snaps") or 0)<1:
+        if r.get("verified_zero_targets") is not True or int(r.get("offense_snaps") or 0)<1:
             raise ValueError("Zero receiving evidence without offense participation")
         key=(r["game_id"],r["player_id"])
         if key in reviewed_players:raise ValueError("Duplicate zero receiving evidence")
@@ -282,7 +282,7 @@ def verified_zero_snaps(root=ROOT,scoped=None):
                     "https://nfl-depth-charts.com/games/"):
                 raise ValueError("Unverified supplemental participation evidence")
             key=(r["game_id"],r["player_id"])
-            if key in reviewed_players:raise ValueError("Duplicate supplemental snap record")
+            if key in seen or key in reviewed_players:raise ValueError("Duplicate supplemental snap record")
             seen.add(key)
     return seen
 
