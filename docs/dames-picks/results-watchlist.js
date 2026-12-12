@@ -1,0 +1,232 @@
+/* Published results and device-local watchlist. No forecast or settlement writes. */
+(function () {
+"use strict";
+const date = v => Date.parse(v);
+const validNumber = v => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
+const eastern = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"2-digit"});
+const dateET = v => Number.isFinite(date(v)) ? eastern.format(new Date(v)) : "";
+const finalSources = new Set(["NBA_CDN_FINAL","ESPN_FINAL"]);
+const inactiveSources = new Set([...finalSources,"NBA_OFFICIAL_INACTIVE_CROSSCHECKED","VERIFIED_FINAL_BOXSCORE_DNP_CROSSCHECKED","ESPN_FINAL_BOX_ABSENT_INJURY_LISTED"]);
+function nbaRows(ledger) {
+ if (ledger?.status !== "FROZEN_NEW_AI_ALL_MARKET" || !Array.isArray(ledger.records)) throw Error("NBA frozen source unavailable");
+ return unique(ledger.records.flatMap(r => {
+  if (r.pickem_tier !== "standard" || r.standard_line_two_sided_verified !== true || r.research_only !== true ||
+    !r.player_id || !r.game || !r.team || !["PTS","AST","REB","PRA"].includes(r.stat) || !validNumber(r.line) ||
+    !(date(r.market_updated)<=date(r.captured_at)&&date(r.captured_at)<date(r.start))) return [];
+  const eventDate=dateET(r.start), side=r.estimated_hit_chance?.modeled_direction;
+  let result=r.grade==="PENDING"?"pending":null;
+  if (r.grade==="GRADED" && r.source_game_id && finalSources.has(r.final_source) && validNumber(r.actual) &&
+      ["More","Less"].includes(side)) {
+   const push=r.actual===r.line;
+   if(push && r.direction_hit===null) result="push";
+   if(!push && typeof r.direction_hit==="boolean" && r.direction_hit===(side==="More"?r.actual>r.line:r.actual<r.line))result=r.direction_hit?"win":"loss";
+  }
+  if (r.grade==="EXCLUDED_VERIFIED_DNP" && r.source_game_id && inactiveSources.has(r.final_source) && r.verified_dnp_reason && r.actual===null) result="void";
+  return result?[{key:JSON.stringify([r.player_id,r.team,r.game,r.start,r.stat,r.line]),day:eventDate,stat:r.stat,result}]:[];
+ }));
+}
+function parseCSV(csv) {
+ const rows=[];let record=[], field="", quoted=false;
+ for(let i=0;i<csv.length;i++){
+  const c=csv[i];
+  if(quoted){if(c==='"' && csv[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}
+  else if(c==='"' && !field)quoted=true;
+  else if(c===','){record.push(field);field="";}
+  else if(c==='\n'){record.push(field.replace(/\r$/,""));rows.push(record);record=[];field="";}
+  else field+=c;
+ }
+ if(quoted) throw Error("Incomplete published CSV");
+ if(record.length||field)rows.push([...record,field.replace(/\r$/,"")]);
+ const header=rows.shift()||[];
+ if(!["grade_status","game_id","odds_type","target","line","player_id"].every(k=>header.includes(k)))throw Error("Unknown published CSV layout");
+ return rows.filter(r=>r.length===header.length).map(r=>Object.fromEntries(header.map((k,i)=>[k,r[i]])));
+}
+function unique(rows){
+ const map=new Map();
+ for(const row of rows){if(!map.has(row.key))map.set(row.key,row);else if(map.get(row.key)?.result!==row.result)map.set(row.key,null);}
+ return [...map.values()].filter(Boolean);
+}
+function nflRows(graded, pending, schedule){
+ if(!Array.isArray(schedule?.games))throw Error("NFL schedule unavailable");
+ const dates=new Map(schedule.games.map(g=>[g.game_id,g.kickoff_utc]));
+ return unique([...[...parseCSV(graded)].map(r=>[r,false]),...parseCSV(pending).map(r=>[r,true])].flatMap(([r,isPending])=>{
+  const kickoff=dates.get(r.game_id),day=dateET(kickoff);
+  if(r.odds_type!=="standard" || !r.player_id || !r.target || !validNumber(r.line) || !day || !(date(r.captured_at)<date(kickoff)))return [];
+  let result=isPending && r.grade_status&&!r.result&&!r.won?"pending":null;
+  if(!isPending){
+   if(r.grade_status==="void_verified_inactive"&&r.result==="Void")result="void";
+   if(r.grade_status==="graded"&&validNumber(r.actual)){
+    if(r.result==="Push"&&Number(r.actual)===Number(r.line)&&!r.won)result="push";
+    if(["More","Less"].includes(r.result)&&["0","1"].includes(r.won))result=r.won==="1"?"win":"loss";
+   }
+  }
+  return result?[{key:JSON.stringify([r.game_id,r.player_id,r.target,Number(r.line)]),day,stat:r.target,result}]:[];
+ }));
+}
+function summarize(rows,{stat="",from="",to=""}={}){
+ let win=0,loss=0,push=0,voided=0,pending=0;
+ for(const r of rows){
+  if((stat&&stat!==r.stat)||(from&&r.day<from)||(to&&r.day>to))continue;
+  if(r.result==="win")win++;
+  if(r.result==="loss")loss++;
+  if(r.result==="push")push++;
+  if(r.result==="void")voided++;
+  if(r.result==="pending")pending++;
+ }
+ const decisions=win+loss;
+ return {win,loss,push,voided,pending,decisions,rate:decisions?100*win/decisions:null};
+}
+function exactGameProjections(source,game){
+ return (source.picks||[]).filter(p=>p && (p.sport||source.league)===source.league && validNumber(p.projection) &&
+  validNumber(p.line) && date(p.captured)<date(game.start) &&
+  !/demon|goblin|alternate|alt[ _-]?line/i.test(p.marketTier||p.lineVariant||p.lineType||p.variant||"") && source.matchEvent?.(p,game));
+}
+if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,summarize,exactGameProjections,dateET};return;}
+
+const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+const btn=(text,action)=>{const e=h("button",text);e.type="button";e.addEventListener("click",action);return e;};
+const q=s=>document.querySelector(s);
+const pubRoot=new URL("../",document.currentScript.src);
+const get=async(path,text=false)=>{
+ const r=await fetch(new URL(path,pubRoot),{cache:"no-store",signal:AbortSignal.timeout(20000)});
+ if(!r.ok)throw Error("Published source unavailable");
+ return text?r.text():r.json();
+};
+const loads=new Map();
+function load(sport){
+ if(!loads.has(sport))loads.set(sport,(sport==="NBA"?get("lagged_matchup_all_market_ledger.json").then(nbaRows):
+  Promise.all([get("nfl/data/pp_graded_2026.csv",true),get("nfl/data/pp_grading_pending_2026.csv",true),get("nfl/data/schedule_2026.json")]).then(x=>nflRows(...x)))
+  .catch(e=>{loads.delete(sport);throw e;}));
+ return loads.get(sport);
+}
+const key="ds5.results-watchlist.v1";
+const listKey=(sport,id)=>JSON.stringify([sport,String(id)]);
+const state={games:{},players:{}};
+function validBucket(v){
+ return v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k,e])=>
+  ["NBA","NFL"].includes(e?.sport)&&typeof e.id==="string"&&typeof e.label==="string"&&listKey(e.sport,e.id)===k).slice(0,100)):{};
+}
+try{const x=JSON.parse(localStorage.getItem(key)||"{}");state.games=validBucket(x.games);state.players=validBucket(x.players);}catch{}
+let storageMessage="";
+function toggle(bucket,sport,id,label){
+ const k=listKey(sport,id);
+ if(state[bucket][k])delete state[bucket][k];
+ else if(Object.keys(state[bucket]).length<100)state[bucket][k]={sport,id:String(id),label};
+ else {storageMessage="Watchlist is full. Remove an item first.";return;}
+ try{localStorage.setItem(key,JSON.stringify(state));storageMessage="";}catch{storageMessage="Browser storage unavailable; changes last only in this tab.";}
+}
+function field(label,input){const el=h("label",label);el.append(input);return el;}
+const select=opts=>{const el=h("select");for(const [value,label] of opts){const o=h("option",label);o.value=value;el.append(o);}return el;};
+function panel(id,title){
+ const el=h("section");el.className="ds5-summary ds5-extra-panel";el.id=id;
+ const heading=h("h2",title);heading.id=id+"-title";el.setAttribute("aria-labelledby",heading.id);el.append(heading);
+ return el;
+}
+function install(){
+ const lower=q(".ds5-lower-grid");if(!lower)return;
+ const results=panel("ds5-official-results","Grading & Results");
+ const watch=panel("ds5-watchlist","Watchlist & Game View");
+ const wrapper=h("div");wrapper.className="ds5-extra-grid";wrapper.append(results,watch);lower.after(wrapper);
+ const source=()=>window.DS5DashboardSource?.();
+ const league=select([["NBA","NBA"],["NFL","NFL"]]); if(source()?.league==="NFL")league.value="NFL";
+ const market=select([["","All stats"]]);
+ const from=h("input"),to=h("input");from.type=to.type="date";
+ const filters=h("div");filters.className="ds5-extra-filters";
+ filters.append(field("Sport",league),field("Stat",market),field("From (ET)",from),field("To (ET)",to));
+ const count=h("div");count.setAttribute("aria-live","polite");
+ const resultsDisclosure=h("details");
+ resultsDisclosure.append(h("summary","Explore published results"),h("p","Frozen standard lines only. The hit rate denominator is wins plus losses; pushes, verified inactive voids and pending grades are not decisions. This filtered ledger view is separate from the official summary above."),filters,count);
+ results.append(resultsDisclosure);
+ let generation=0;
+ async function drawResults(resetMarket=false){
+  const id=++generation, sport=league.value;
+  count.textContent="Loading published frozen "+sport+" results…";
+  try {
+   const rows=await load(sport);if(id!==generation)return;
+   const stat=resetMarket?"":market.value;
+   market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
+   market.value=stat;
+   if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
+   const a=summarize(rows,{stat,from:from.value,to:to.value});
+   count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
+   const labels={win:"Wins",loss:"Losses",push:"Pushes",voided:"Voids",pending:"Pending"};
+   const dl=h("dl");
+   for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
+   count.append(dl);
+  }catch{if(id===generation){count.textContent="Published results unavailable; no counts inferred. ";count.append(btn("Retry",()=>drawResults(true)));}}
+ }
+ resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open)drawResults();});
+ league.addEventListener("change",()=>drawResults(true));
+ for(const el of [market,from,to])el.addEventListener("change",()=>drawResults());
+ const oldGrade=lower.querySelector("#ds5-grade-rate")?.closest("section")?.querySelector("button");
+ const reveal=()=>{resultsDisclosure.open=true;results.scrollIntoView({block:"start"});resultsDisclosure.querySelector("summary").focus();};
+ if(oldGrade){const copy=oldGrade.cloneNode(true);copy.textContent="Explore results";copy.setAttribute("aria-label","Explore published grading results");oldGrade.replaceWith(copy);copy.addEventListener("click",reveal);}
+ const nav=[...document.querySelectorAll(".ds5-side-nav button")].find(b=>b.textContent.includes("Grading & Results"));
+ if(nav)nav.addEventListener("click",e=>{e.stopImmediatePropagation();window.DamesUnifiedUI?.open("player");reveal();},true);
+ const show=h("details");show.append(h("summary","Open watchlist and games"),h("p","Saved on this browser only. No account sync, emails or push alerts."));
+ const games=select([["","Select a game"]]);
+ const controls=h("div");controls.className="ds5-extra-filters";controls.append(field("Game",games));
+ const actions=h("div"),gameDetail=h("div"),items=h("ul"),notice=h("p");
+ notice.setAttribute("role","status");
+ show.append(controls,actions,gameDetail,h("h3","Saved players and games"),items,notice);watch.append(show);
+ let lastSport="", requestedGame=null;
+ function updateWatch(){
+  if(!show.open)return;
+  const s=source();if(!s||!["NBA","NFL"].includes(s.league)){gameDetail.textContent="Published slate unavailable.";return;}
+  const sport=s.league, oldGame=requestedGame?.sport===sport?requestedGame.id:lastSport===sport?games.value:"";lastSport=sport;
+  if(requestedGame?.sport===sport&&s.games?.some(g=>String(g.id)===requestedGame.id)) requestedGame=null;
+  const now=Date.now(), prior=now-36*3600000, future=now+7*86400000;
+  const options=(s.games||[]).filter(g=>g.id&&Number.isFinite(date(g.start))&&(String(g.id)===oldGame||
+   state.games[listKey(sport,g.id)]||(date(g.start)>=prior&&date(g.start)<=future))).sort((a,b)=>date(a.start)-date(b.start));
+  const label=g=>g.away+" @ "+g.home+" · "+dateET(g.start);
+  games.replaceChildren(...select([["","Select a game"],...options.map(g=>[String(g.id),label(g)])]).children);
+  if(options.some(g=>String(g.id)===oldGame)) games.value=oldGame;
+  const g=options.find(g=>String(g.id)===games.value);
+  actions.replaceChildren();gameDetail.replaceChildren();
+  if(g){
+   const saved=!!state.games[listKey(sport,g.id)];
+   actions.append(btn(saved?"Remove saved game":"Save game",()=>{toggle("games",sport,g.id,label(g));updateWatch();}));
+   gameDetail.append(h("h3",label(g)));
+   if(["live","final"].includes(g.state)&&validNumber(g.awayScore)&&validNumber(g.homeScore))
+    gameDetail.append(h("p",(g.state==="live"?"Verified live":"Verified final")+": "+g.away+" "+g.awayScore+" · "+g.home+" "+g.homeScore));
+   else gameDetail.append(h("p",date(g.start)>now?"Scheduled · scores not available before the game.":"No current verified score. Last data may be missing or stale."));
+   const p=exactGameProjections(s,g);
+   const table=h("ul");
+   for(const row of p.slice(0,30)){
+    const entry=h("li",row.player+" · "+row.stat+" projection "+Number(row.projection).toFixed(1)+
+     (validNumber(row.line)?" · frozen standard line "+Number(row.line):""));
+    if(row.playerId)entry.append(btn(state.players[listKey(sport,row.playerId)]?"Remove player":"Save player",()=>{
+     toggle("players",sport,row.playerId,row.player);updateWatch();
+    }));
+    table.append(entry);
+   }
+   gameDetail.append(h("p",p.length?"Published pregame projections"+(p.length>30?" · first 30":"")+". Historical projections are not live updates.":"No published projections matched this exact game."),table);
+  } else gameDetail.append(h("p",options.length?"Choose a game to see its schedule, verified score and published projections.":"No published games in the recent or upcoming slate."));
+  const chosen=s.selectedPlayer;
+  if(chosen){
+   const player=(s.formPlayers||[]).find(x=>x.player===chosen&&x.player_id);
+   const candidate=s.selectedPick?.player===chosen?s.selectedPick:null;
+   const id=player?.player_id||candidate?.playerId;
+   if(id) actions.append(btn((state.players[listKey(sport,id)]?"Remove ":"Save ")+chosen,()=>{toggle("players",sport,id,chosen);updateWatch();}));
+  }
+  items.replaceChildren();
+  for(const bucket of ["players","games"])for(const e of Object.values(state[bucket])){
+   const item=h("li",e.sport+" · "+e.label+" ");
+   if(bucket==="games")item.append(btn("View "+e.label,()=>{
+    if(e.sport===sport&&!options.some(g=>String(g.id)===e.id)){notice.textContent="This saved game is not in the currently published schedule.";return;}
+    requestedGame=e;
+    if(e.sport!==sport)[...document.querySelectorAll(".sport-nav button")].find(b=>b.textContent.trim()===e.sport)?.click();
+    updateWatch();
+   }));
+   item.append(btn("Remove "+e.label,()=>{toggle(bucket,e.sport,e.id,e.label);updateWatch();}));
+   items.append(item);
+  }
+  if(!items.children.length) items.append(h("li","Nothing saved on this browser yet."));
+  notice.textContent=storageMessage;
+ }
+ show.addEventListener("toggle",updateWatch);games.addEventListener("change",updateWatch);
+ document.addEventListener("ds5:data-updated",updateWatch);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});
+else install();
+})();
