@@ -25,6 +25,7 @@ FORM=ROOT/"docs/current_form.json"
 GAMES=ROOT/"data/nba/current/current_games.json"
 SCHEDULE=ROOT/"docs/nba_schedule.json"
 OUT=ROOT/"docs/ai_projection_fallback.json"
+INJURIES=ROOT/"docs/injury_context.json"
 STATS=("PTS","REB","AST","PRA")
 MODEL_DIR=ROOT/"models/nba/provisional"
 ET=ZoneInfo("America/New_York")
@@ -172,6 +173,43 @@ def retain_verified_upcoming(previous,generated,now):
             "message":"Valid independent pre-tipoff estimates; some originally captured before this refresh and retained without modification."}
  return generated
 
+def apply_official_out(report, injury_report, now):
+ """Filter confirmed OUT from the current view only, after fallback retention.
+
+ Archived forecasts never change. Unknown, questionable and unavailable
+ evidence do not become a claim that someone is either active or out.
+ """
+ issued=parsed(injury_report.get("report_issued_at"))
+ if (injury_report.get("status")!="OFFICIAL_NBA_REPORT_VERIFIED"
+     or injury_report.get("injury_data_verified") is not True
+     or not issued or not timedelta(0)<=now-issued<=timedelta(hours=8)):
+  return {**report,"official_availability_status":"UNVERIFIED_OR_STALE",
+          "official_out_rows_withheld":0}
+ statuses=defaultdict(set)
+ for item in injury_report.get("players",[]):
+  if not isinstance(item,dict):continue
+  player=str(item.get("player_id") or "")
+  team=item.get("team"); day=item.get("game_date")
+  if player and team and day:
+   statuses[(player,team,day)].add(str(item.get("status") or "").strip().upper())
+ withheld=[]; remaining=[]
+ for row in report.get("predictions",[]):
+  tip=parsed(row.get("start"))
+  key=(str(row.get("player_id") or ""),row.get("team"),
+       tip.astimezone(ET).date().isoformat() if tip else None)
+  if tip and issued<tip and statuses.get(key)=={"OUT"}:
+   withheld.append(row)
+  else:
+   remaining.append(row)
+ result={**report,"predictions":remaining,
+   "games_covered":len({p["game"] for p in remaining}),
+   "official_availability_status":"OFFICIAL_OUT_CHECKED",
+   "official_out_rows_withheld":len(withheld),
+   "official_availability_observed_at":issued.isoformat()}
+ if withheld and not remaining and result.get("status")=="PREGAME_PROJECTIONS_NO_LINES":
+  result["status"]="NO_ELIGIBLE_PLAYER_PROJECTIONS"
+ return result
+
 def main():
  now=datetime.now(timezone.utc)
  status={"status":"UNAVAILABLE","generated_at":now.isoformat(),"predictions":[],
@@ -192,6 +230,12 @@ def main():
   status["error_type"]=type(e).__name__
  previous=json.loads(OUT.read_text()) if OUT.exists() else {}
  status=retain_verified_upcoming(previous,status,now)
+ try:
+  reports=json.loads(INJURIES.read_text())
+  if not isinstance(reports,dict):reports={}
+ except (OSError,ValueError):
+  reports={}
+ status=apply_official_out(status,reports,now)
  OUT.write_text(json.dumps(status,separators=(",",":"))+"\n")
  print("Line-independent NBA forecast:",status["status"],
        "games:",status.get("games_covered",0),

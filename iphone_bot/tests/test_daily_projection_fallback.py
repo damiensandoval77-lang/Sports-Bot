@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime,timezone,timedelta
-from iphone_bot.daily_projection_fallback import build,retain_verified_upcoming
+from iphone_bot.daily_projection_fallback import apply_official_out,build,retain_verified_upcoming
 class MockEstimator:
  def predict(self,x):return [7.5]
 def schedule(now):
@@ -61,3 +61,22 @@ class ModelFallbackTests(unittest.TestCase):
   other=build(schedule(self.now),form(self.now),
      history(self.now)+[future],self.models,self.now)
   self.assertEqual(base["predictions"],other["predictions"])
+
+ def test_verified_out_is_applied_after_previous_forecast_retention(self):
+  original=build(schedule(self.now),form(self.now),history(self.now),self.models,self.now)
+  later=self.now+timedelta(minutes=10)
+  held=retain_verified_upcoming(original,{"status":"MODEL_OR_INPUT_UNAVAILABLE","predictions":[]},later)
+  evidence={"status":"OFFICIAL_NBA_REPORT_VERIFIED","injury_data_verified":True,
+            "report_issued_at":later.isoformat(),"players":[{"player_id":"1","team":"BOS","game_date":"2026-11-08","status":"Out"}]}
+  result=apply_official_out(held,evidence,later)
+  self.assertEqual(result["official_out_rows_withheld"],4)
+  self.assertEqual(result["predictions"],[])
+  self.assertEqual(len(original["predictions"]),4)
+  self.assertEqual(result["status"],"NO_ELIGIBLE_PLAYER_PROJECTIONS")
+  for corrupt in [{"report_issued_at":(later+timedelta(minutes=1)).isoformat()},
+                  {"report_issued_at":(later-timedelta(hours=9)).isoformat()},
+                  {"injury_data_verified":False},
+                  {"players":[{**evidence["players"][0],"team":"MIA"}]},
+                  {"players":[{**evidence["players"][0],"game_date":"2026-11-09"}]},
+                  {"players":[evidence["players"][0],{**evidence["players"][0],"status":"Available"}]}]:
+   self.assertEqual(apply_official_out(held,{**evidence,**corrupt},later)["predictions"],held["predictions"])
