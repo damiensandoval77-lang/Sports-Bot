@@ -16,6 +16,11 @@ on:
       - 'iphone_bot/preserve_research_inputs.py'
       - 'iphone_bot/tests/test_preserve_research_inputs.py'
       - 'docs/index.html'
+      - 'docs/dames-picks/index.html'
+      - 'docs/dames-picks/classic.html'
+      - 'docs/dames-picks/concept-3-connected.js'
+      - 'docs/dames-picks/feeds.js'
+      - 'iphone_bot/tests/test_restored_main_card_coverage.cjs'
       - '.github/workflows/nba-prizepicks-full-slate.yml'
       - '.github/workflows/nba-ai-comparisons.yml'
       - '.github/workflows/prizepicks-full-board-tests.yml'
@@ -60,20 +65,27 @@ jobs:
           landing=Path('docs/index.html').read_text()
           active=Path('docs/dames-picks/index.html').read_text()
           model=Path('docs/dames-picks/feeds.js').read_text()
+          connected=Path('docs/dames-picks/concept-3-connected.js').read_text()
+          classic=Path('docs/dames-picks/classic.html').read_text()
           assert 'url=./dames-picks/' in landing
           assert 'function includeArchivedStandard(rows,archive)' in model
           assert 'projection:null,direction:null,chance:null' in model
           assert 'quoteOnly:true' in model
-          assert 'm.includeArchivedStandard(state.nba,quoteArchive.value)' in active
-          assert 'p.quoteOnly?"NO AI"' in active
-          assert '<div class="stampband over-under-footer">' in active, 'Mobile footer must stay over/under-only'
-          scripts=re.findall(r'<script>(.*?)</script>',active,re.S)
-          assert scripts, 'Active site script missing'
+          assert re.search(r'<script[^>]*src="concept-3-connected\.js(?:\?[^"]*)?"',active), 'Active entry point must load the connected renderer'
+          assert 'm.includeArchivedStandard(picks,archive.value)' in connected
+          assert '!p.quoteOnly&&n(p.projection)!==null' in connected
+          assert 'm.includeArchivedStandard(state.nba,quoteArchive.value)' in classic
+          assert 'p.quoteOnly?"NO AI"' in classic
+          assert '<div class="stampband over-under-footer">' in classic, 'Classic mobile footer must stay over/under-only'
+          scripts=re.findall(r'<script>(.*?)</script>',classic,re.S)
+          assert scripts, 'Classic site script missing'
           Path('/tmp/pp-board.js').write_text(scripts[-1])
           print('Active NBA board preserves observed standard lines without claiming fake AI')
           PY
           node --check /tmp/pp-board.js
           node --check docs/dames-picks/feeds.js
+          node --check docs/dames-picks/concept-3-connected.js
+          node --test --test-name-pattern='all eight games|alternate, demo|newest valid|existing line-backed|separate dates|frozen model remains' iphone_bot/tests/test_restored_main_card_coverage.cjs
       - name: Confirm no duplicate paid PrizePicks requests in AI workflows
         run: |
           python - <<'PY'

@@ -26,6 +26,7 @@ STAT={"PTS":"Points","REB":"Rebounds","AST":"Assists","PRA":"Points Rebounds Ass
 def convert(source,now=None):
     now=now or datetime.now(timezone.utc)
     base={"is_live":False,"source":"AUTHENTIC_PRIZEPICKS_PICKEM_NO_ODDS",
+          "real_american_odds_provided":False,
           "updated_at":now.isoformat(),"picks":[],
           "events_covered":[],"excluded_reasons":{},
           "notice":"Real pick'em line comparisons, NOT sportsbook American odds or calibrated probabilities."}
@@ -88,7 +89,7 @@ def convert(source,now=None):
         "picks":rows,"events_covered":[{"game":g,"start":t} for g,t in sorted(games.items())],
         "excluded_reasons":exclusions,"real_player_market_pairs":len(seen),
         "upcoming_games":len(games),"source_generated_at":source.get("generated_at"),
-        "is_prizepicks":True,"real_american_odds_provided":False}
+        "is_prizepicks":True}
 
 def main():
     source=json.loads(SOURCE.read_text()) if SOURCE.exists() else {}
