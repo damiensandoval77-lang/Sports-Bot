@@ -1,0 +1,82 @@
+{
+  "scope": "RETROSPECTIVE_NO_LINE_FORECASTS",
+  "production_changed": false,
+  "hit_rate": null,
+  "markets": {
+    "AST": {
+      "all": {
+        "pairs": 227,
+        "distinct_dates": 2,
+        "distinct_games": 14,
+        "frozen_mae": 1.4722,
+        "last_five_mae": 1.5463,
+        "workload_proxy_mae": 1.482
+      },
+      "by_date": {
+        "2026-12-10": {
+          "pairs": 210,
+          "distinct_dates": 1,
+          "distinct_games": 13,
+          "frozen_mae": 1.4819,
+          "last_five_mae": 1.5419,
+          "workload_proxy_mae": 1.4761
+        },
+        "2026-12-11": {
+          "pairs": 17,
+          "distinct_dates": 1,
+          "distinct_games": 1,
+          "frozen_mae": 1.3529,
+          "last_five_mae": 1.6,
+          "workload_proxy_mae": 1.5547
+        }
+      }
+    },
+    "REB": {
+      "all": {
+        "pairs": 227,
+        "distinct_dates": 2,
+        "distinct_games": 14,
+        "frozen_mae": 1.9176,
+        "last_five_mae": 1.9172,
+        "workload_proxy_mae": 1.8825
+      },
+      "by_date": {
+        "2026-12-10": {
+          "pairs": 210,
+          "distinct_dates": 1,
+          "distinct_games": 13,
+          "frozen_mae": 1.9,
+          "last_five_mae": 1.9048,
+          "workload_proxy_mae": 1.8778
+        },
+        "2026-12-11": {
+          "pairs": 17,
+          "distinct_dates": 1,
+          "distinct_games": 1,
+          "frozen_mae": 2.1353,
+          "last_five_mae": 2.0706,
+          "workload_proxy_mae": 1.9402
+        }
+      }
+    }
+  },
+  "excluded": {
+    "no_unique_played_final_or_baseline": 108,
+    "insufficient_verified_prior_games": 108
+  },
+  "notice": "Same-game paired MAE only. No line was captured, no win rate is inferred, and no candidate is promoted.",
+  "source_blob_shas": {
+    "docs/nba_season_schedule_2026_27.json": "382e5187f69eb906d8cd8ce4340bdb28d3e7ea1b",
+    "docs/ai_no_line_pregame_archive.json": "eae94746d268504a635bf895685a5a4f25f5b522",
+    "docs/verified_final_player_cache.json": "f60f54b2b9c9a81b904d66422dc3f4a65ed88934",
+    "docs/ai_forecast_actual_ledger.json": "a8688d1f0258a15b36659e70071128e28bf95741"
+  },
+  "scope_note": "December 10–11 Eastern, 14 events. Same-player/team verified past boxes only, strictly earlier than the baseline capture date. The December 11 championship is a separate event, not regular-season accuracy evidence.",
+  "promotion_gate": {
+    "minimum_distinct_dates": 10,
+    "prospective_only": true,
+    "require_exact_original_verified_standard_lines_for_directional_claims": true,
+    "fallback_candidate": "rebound workload proxy stays shadow-only",
+    "assists": "do not promote"
+  }
+}
