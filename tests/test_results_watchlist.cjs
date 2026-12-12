@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 const fs=require("node:fs");
 const path=require("node:path");
-const {nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections}=require("../docs/dames-picks/results-watchlist.js");
+const {nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly}=require("../docs/dames-picks/results-watchlist.js");
 const docs=path.join(__dirname,"../docs");
 const read=name=>fs.readFileSync(path.join(docs,name),"utf8");
 const common={player_id:"id",team:"NYK",game:"NYK @ BOS",stat:"AST",start:"2026-12-13T02:00:00Z",line:7,
@@ -57,4 +57,27 @@ test("compact NFL export is reproducible and fails closed when the official publ
  assert.throws(()=>nflGradeBuckets(snapshot,{...health,standard_wins:health.standard_wins-1}));
  assert.throws(()=>nflGradeBuckets({...snapshot,status:"unavailable"},health));
  assert.throws(()=>nflGradeBuckets({...snapshot,rows:[...snapshot.rows,snapshot.rows[0]]},health));
+});
+test("NBA model-only fallback joins exact ordered team names, tip and own team, excludes verified OUT",()=>{
+ const game={away_name:"New York Knicks",home_name:"Boston Celtics",away_code:"NYK",home_code:"BOS",start:common.start};
+ const p={is_pregame_prediction:true,line:null,direction:null,player:"Fixture",player_id:"1",stat:"AST",team:"NYK",
+  projection:5,captured_at:common.captured_at,start:common.start,game:"New York Knicks @ Boston Celtics"};
+ const archive=predictions=>({status:"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",predictions});
+ const now=Date.parse("2026-12-13T01:45:00Z");
+ const input=[p,
+  {...p,player_id:"2",game:"NYK @ BOS"},
+  {...p,player_id:"3",game:"Boston Celtics @ New York Knicks"},
+  {...p,player_id:"4",team:"MIA"},
+  {...p,player_id:"5",captured_at:common.start},
+  {...p,player_id:"6",line:7},
+  {...p,player_id:"7",direction:"More"},
+  {...p,player_id:"8",start:"2026-12-13T03:00:00Z"},
+  {...p,player_id:"9",captured_at:"2026-12-13T01:50:00Z"},
+  {...p,player_id:"10"},
+  {...p,player_id:"11"}, {...p,player_id:"11",projection:8},
+  {...p,captured_at:"2026-12-13T01:15:00Z",projection:6},
+ ];
+ assert.deepEqual(exactGameModelOnly(archive(input),game,now,row=>row.player_id==="10"),
+  {rows:[{player:"Fixture",playerId:"1",stat:"AST",projection:6,line:null}],excluded:1});
+ assert.deepEqual(exactGameModelOnly(archive(input),{...game,away_name:""},now),{rows:[],excluded:0});
 });

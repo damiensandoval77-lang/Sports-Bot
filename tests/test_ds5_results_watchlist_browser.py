@@ -58,6 +58,30 @@ def main():
             expect(watch.get_by_role("button",name="Remove Fixture Player")).to_be_visible()
             watch.get_by_role("button",name="View AAA @ BBB",exact=False).click()
             expect(watch.get_by_text("Verified final: AAA 101 · BBB 103")).to_be_visible()
+            fallback_start=page.evaluate("() => new Date(Date.now()+60000).toISOString()")
+            page.route("**/ai_no_line_pregame_archive.json", lambda route: route.fulfill(json={
+              "status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
+              "predictions":[
+                {"is_pregame_prediction":True,"line":None,"direction":None,"player":"Model Fixture",
+                 "player_id":"8","stat":"AST","team":"CCC","projection":4.5,"captured_at":"2025-09-01T12:00:00Z",
+                 "start":fallback_start,"game":"Away Full @ Home Full"},
+                {"is_pregame_prediction":True,"line":None,"direction":None,"player":"Out Fixture",
+                 "player_id":"9","stat":"AST","team":"DDD","projection":6.1,"captured_at":"2025-09-01T12:00:00Z",
+                 "start":fallback_start,"game":"Away Full @ Home Full"}
+              ]
+            }))
+            page.evaluate("""(start) => {
+              window.DS5OfficialAvailability={out:(p)=>p.player_id==='9'};
+              window.DS5DashboardSource=()=>({league:'NBA',status:'complete',picks:[],
+               games:[{id:'fallback-game',start,away:'CCC',home:'DDD',away_code:'CCC',home_code:'DDD',
+                 away_name:'Away Full',home_name:'Home Full',state:'scheduled'}]});
+              document.dispatchEvent(new Event("ds5:data-updated"));
+            }""",fallback_start)
+            watch.get_by_label("Game", exact=True).select_option("fallback-game")
+            expect(watch.get_by_text("Published model-only pregame forecasts · no line or hit estimate", exact=False)).to_be_visible()
+            expect(watch.get_by_text("Model Fixture · AST projection 4.5", exact=False)).to_be_visible()
+            expect(watch.get_by_text("Officially Out: 1 model-only stat forecasts hidden for this game.")).to_be_visible()
+            expect(watch.get_by_text("Out Fixture", exact=False)).to_have_count(0)
             assert watch.evaluate("(e) => e.getBoundingClientRect().right <= innerWidth")
             assert not errors, errors
             print("PASS phone-width published results filters, exact game view, browser-local reload and no page errors")
