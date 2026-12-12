@@ -261,6 +261,7 @@ function install(){
  show.addEventListener("toggle",updateWatch);games.addEventListener("change",updateWatch);
  document.addEventListener("ds5:data-updated",updateWatch);
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});
-else install();
+// Interactive can precede the later deferred DS5 shell scripts.
+if(document.readyState==="complete") install();
+else document.addEventListener("DOMContentLoaded",install,{once:true});
 })();
