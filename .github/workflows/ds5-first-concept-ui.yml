@@ -64,7 +64,8 @@ jobs:
             'ds5-v1.js':'ds5-first-concept'
           }
           if os.environ.get('GITHUB_EVENT_NAME') in ('push','workflow_dispatch'):
-            expected.update({'':'top5-player-mode-20261212', 'ds5-v1.css':'ds5-top-mode', 'ds5-v1.js':'One pick per player'})
+            expected.update({'':'published-recheck-20261212', 'ds5-v1.css':'ds5-top-mode', 'ds5-v1.js':'One pick per player',
+                             'live-odds-bridge.js':'Recheck published lines', 'nba-free-backup.js':'ds5:backup-snapshot-updated'})
           for path,marker in expected.items():
             last=None
             for attempt in range(12):
@@ -84,6 +85,7 @@ jobs:
         env:
           DS5_BASE_URL: https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/?ui-check=${{ github.sha }}
           DS5_REQUIRE_TOP_MODE: ${{ github.event_name != 'pull_request' }}
+          DS5_REQUIRE_PUBLISHED_RECHECK: ${{ github.event_name != 'pull_request' }}
           DS5_SCREENSHOT_DIR: /tmp/ds5-first-concept/public
         run: python tests/test_ds5_first_concept_browser.py
       - name: Verify Cloudflare staging is actually showing DS5 branding

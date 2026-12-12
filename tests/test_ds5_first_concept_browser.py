@@ -128,6 +128,44 @@ try:
                 page.reload(wait_until="domcontentloaded")
                 expect(page.get_by_role("button", name="One pick per player", exact=True)).to_have_attribute("aria-pressed","false")
                 print(f"PASS {name}: opt-in Top 5 uses unique player IDs after eligibility and remains reversible")
+                # One tab first sees an expired Pages sample, then rechecks a
+                # newer publication. Keep mock artifacts entirely offline.
+                clock = "2026-12-12T15:25:00Z"
+                fixture_game = {"id":"B1","away_code":"MIL","home_code":"MEM","state":"scheduled","start":"2026-12-12T22:00:00Z"}
+                page.evaluate("""([clock,game]) => {
+                  Date.now=()=>Date.parse(clock);
+                  window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[game],picks:[],formPlayers:[]});
+                }""", [clock,fixture_game])
+                versions = [{"publishedAt":"2026-12-12T14:00:00Z","observed":"2026-12-12T13:54:00Z"},
+                            {"publishedAt":"2026-12-12T15:20:00Z","observed":"2026-12-12T15:19:00Z"}]
+                serve = {"i":0}
+                def backup_response(route):
+                    latest = versions[serve["i"]]
+                    route.fulfill(json={"status":"VERIFIED_BACKUP_COMPARISONS","date":"2026-12-12","calibrated":False,
+                      "publishedAt":latest["publishedAt"],"rows":[{"gameId":"B1","away":"MIL","home":"MEM",
+                        "start":fixture_game["start"],"observed":latest["observed"],"line":12.5,
+                        "projection":14.2,"player":"Fixture backup player","stat":"AST"}]})
+                page.route("**/nba-free-backup.json",backup_response)
+                recheck=page.get_by_role("button",name="Recheck published lines",exact=True)
+                # Let the initial context reads settle before exercising manual recheck.
+                with page.expect_response(lambda r: "prizepicks_refresh_health.json" in r.url):
+                    page.reload(wait_until="domcontentloaded")
+                page.evaluate("""([clock,game]) => {
+                  Date.now=()=>Date.parse(clock);
+                  window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[game],picks:[],formPlayers:[]});
+                  document.dispatchEvent(new Event("ds5:data-updated"));
+                }""", [clock,fixture_game])
+                expect(page.get_by_text("Backup NBA lines expired or unavailable",exact=True)).to_be_visible()
+                expect(page.locator("#ds5-line-freshness")).to_contain_text("Stale quotes only")
+                serve["i"]=1
+                recheck.click()
+                expect(page.get_by_text("Backup NBA line comparisons (1)",exact=True)).to_be_visible()
+                expect(page.locator("#ds5-line-freshness")).to_contain_text("Fresh quotes in 1 of 1 remaining games")
+                page.get_by_text("Backup NBA line comparisons (1)",exact=True).click()
+                expect(page.get_by_text("Fixture backup player",exact=False)).to_be_visible()
+                expect(page.locator("#ds5-top-cards")).to_contain_text("No verified picks yet")
+                print(f"PASS {name}: recheck adopts newer Pages backup in both views without ranking it")
+
             if os.environ.get("DS5_REQUIRE_TOP_MODE") == "true":
                 button = page.get_by_role("button", name="One pick per player", exact=True)
                 expect(button).to_have_attribute("aria-pressed", "false")
@@ -142,6 +180,17 @@ try:
                 button.click()
                 expect(button).to_have_attribute("aria-pressed", "false")
                 print(f"PASS public {name}: default off, switched on/off; live Top 5: {shown[:180]!r}")
+            if os.environ.get("DS5_REQUIRE_PUBLISHED_RECHECK") == "true":
+                refresh = page.get_by_role("button", name="Recheck published lines", exact=True)
+                expect(refresh).to_be_visible()
+                box = refresh.bounding_box()
+                assert box["x"] >= 0 and box["x"] + box["width"] <= viewport["width"] + 1
+                with page.expect_response(lambda r: "nba-free-backup.json" in r.url and r.ok):
+                    refresh.click()
+                rail = page.locator("#ds5-line-freshness")
+                expect(rail).to_contain_text("Fresh lines are not picks")
+                print(f"PASS public {name}: Recheck published lines reads Pages; rendered status: {rail.inner_text()!r}")
+                print(f"PASS public {name}: real ranked state: {page.locator('#ds5-top-cards').inner_text()[:180]!r}")
             page.screenshot(path=str(OUT / f"ds5-{name}.png"), full_page=True)
             page.locator(".ds5-side-nav button").filter(has_text="Live Tracker").first.click()
             page.wait_for_selector("body.unified-tool-mode", timeout=5000)

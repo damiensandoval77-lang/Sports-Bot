@@ -75,3 +75,19 @@ test("legacy verified standard rows still require exact matchup, participants an
  const reversed="Memphis Grizzlies @ Milwaukee Bucks";
  assert.equal(match({...row,game:reversed,gameId:reversed},game),false);
 });
+test("a new Pages backup updates coverage and comparison together without extending its observed TTL",()=>{
+ const {publishedBackup}=require("../docs/dames-picks/slate-context.js");
+ const {eligibleRows}=require("../docs/dames-picks/nba-free-backup.js");
+ const older={...backup,publishedAt:"2026-12-12T14:00:00Z",rows:[{...backup.rows[0],projection:13,observed:"2026-12-12T13:59:00Z"}]};
+ const newer={...backup,publishedAt:"2026-12-12T15:08:02Z",rows:[{...backup.rows[0],projection:13}]};
+ assert.equal(publishedBackup(older,newer,now),newer);
+ assert.equal(publishedBackup(newer,older,now),newer);
+ assert.equal(publishedBackup(newer,{...newer,calibrated:true},now),newer);
+ assert.equal(publishedBackup(newer,{...newer,publishedAt:"2026-12-12T15:31:00Z"},now),newer);
+ const cutoff=Date.parse(newer.rows[0].observed)+90*60000;
+ assert.equal(eligibleRows(newer,s,cutoff).length,1);
+ assert.equal(lineCoverage(s,null,newer,cutoff).backupCount,1);
+ assert.equal(eligibleRows(newer,s,cutoff+1).length,0);
+ assert.equal(lineCoverage(s,null,newer,cutoff+1).lastExpired,Date.parse(newer.rows[0].observed));
+ assert.equal(eligibleRows(newer,{...s,games:[game,game]},now).length,0);
+});
