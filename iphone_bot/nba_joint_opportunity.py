@@ -24,6 +24,20 @@ MODEL="NBA_JOINT_MINUTES_TEAM_OPPORTUNITY_V1"
 MARKETS=("PTS","REB","AST","PRA")
 STATUSES={"OUT","DOUBTFUL","QUESTIONABLE","PROBABLE","AVAILABLE"}
 LANES=("lower_minutes","typical_minutes","higher_minutes")
+ABLATION_VERSION="NBA_JOINT_LOCKED_ABLATION_V1"
+ABLATION_ARMS=("unchanged_baseline","recomposed_baseline_control","minutes_only",
+               "workload_only_control","opportunity_only","combined")
+
+
+def freeze_arms(baseline,workload_blend,opportunity,unadjusted_minutes,conditional_minutes):
+    """Separate the new inputs at capture time, never derive arms from results."""
+    def joint(components,multiplier=1):
+        values={m:round(components[m]*multiplier,3) for m in MARKETS[:3]}
+        return {**values,"PRA":round(sum(values.values()),3)}
+    multiplier=conditional_minutes/unadjusted_minutes
+    return {"unchanged_baseline":dict(baseline),"recomposed_baseline_control":joint(baseline),
+            "minutes_only":joint(baseline,multiplier),"workload_only_control":joint(workload_blend),
+            "opportunity_only":joint(opportunity),"combined":joint(opportunity,multiplier)}
 
 
 def quantile(values,fraction):
@@ -172,7 +186,7 @@ def matchup(pace,own,opp,day):
             "own_context_games":len(a),"opponent_context_games":len(b)}
 
 
-def build(schedule,forecast,report,data,now,published_at,report_published_at=None):
+def build(schedule,forecast,report,data,now,published_at,report_published_at=None, *, freeze_ablations=False):
     pub=stamp(published_at)
     if now.tzinfo is None or not pub or pub>now:
         raise ValueError("Baseline original publication must be observed as of freeze")
@@ -269,21 +283,34 @@ def build(schedule,forecast,report,data,now,published_at,report_published_at=Non
             player["if_relevant_questionable_or_doubtful_teammates_sit"]=lanes(alternative)
         if player_status in {"QUESTIONABLE","DOUBTFUL","PROBABLE"}:
             player["if_player_does_not_play"]="NO_FORECAST_DNP_EXCLUDED"
+        if freeze_ablations:
+            workload_blend={k:(2*baseline[k]+workload[k])/3 for k in MARKETS[:3]}
+            if ast:
+                workload_blend["AST"]=ast["workload_only"]
+            player["locked_ablation_forecasts"]=freeze_arms(
+                baseline,workload_blend,expected,typical_unadjusted,role["minutes"][1])
+            player["locked_ablation_minutes"]={
+                "unadjusted_typical":round(typical_unadjusted,6),
+                "confirmed_out_context_typical":round(role["minutes"][1],6),
+            }
         out.append(player)
 
     return {"scope":"NBA_JOINT_PRETIP_MODEL_ONLY_RESEARCH","model":MODEL,"captured_at":now.isoformat(),
             "baseline_published_at":pub.isoformat(),"line_backed":False,"promotion_eligible":False,
             "injury_context_status":injury_mode,"official_injury_report_issued_at":report.get("report_issued_at"),
             "official_injury_report_published_at":report_published_at if report else None,"complete_box_count":box_count,
-            "candidates":out,"exclusions":dict(excluded)}
+            "candidates":out,"exclusions":dict(excluded),
+            **({"locked_ablation_version":ABLATION_VERSION,
+                "overlap_warning":"Do not pool with joint scenario, assist or other trial snapshots for the same player-event."}
+               if freeze_ablations else {})}
 
 
-def evaluate(snapshot,schedule,cache,results):
-    """Paired forecast/interval observations from only exact played finals."""
+def played_pairs(snapshot,schedule,cache,results):
+    """Yield verified same-event full outcomes or an explicit missing outcome."""
     when=stamp(snapshot.get("captured_at"))
     if not when or snapshot.get("model")!=MODEL or snapshot.get("line_backed") is not False:
         raise ValueError("Expected original model-only joint freeze")
-    es=defaultdict(list);actuals=defaultdict(list);seen=set();scores=defaultdict(list)
+    es=defaultdict(list);actuals=defaultdict(list);seen=set()
     sides,facts,_=prepare_cache(cache)
     for e in schedule:
         t=stamp(e.get("start"))
@@ -291,7 +318,6 @@ def evaluate(snapshot,schedule,cache,results):
     for r in results:
         if r.get("stat") in MARKETS and r.get("status")=="GRADED" and observed_final(r):
             actuals[identity(r)].append(r)
-    paired=0
     for p in snapshot["candidates"]:
         k=identity({**p,"stat":"AST"})[:4]
         tip=stamp(p["start"]); caps=[stamp(t) for t in p["baseline_capture_times"].values()]
@@ -299,7 +325,9 @@ def evaluate(snapshot,schedule,cache,results):
             raise ValueError("Duplicate or non-pregame candidate")
         seen.add(k)
         ee=es[p["event_id"],k[2],k[3]]
-        if len(ee)!=1:continue
+        if len(ee)!=1:
+            yield p,None
+            continue
         e=ee[0]
         actual={}
         for m in MARKETS:
@@ -308,7 +336,16 @@ def evaluate(snapshot,schedule,cache,results):
                     or str(r["source_game_id"])==str(e["id"])]
             n=verified_outcome(checks,key,e,sides,facts)
             if n is not None:actual[m]=n
-        if len(actual)!=4 or actual["PRA"]!=sum(actual[m] for m in MARKETS[:3]):
+        yield p,(actual if len(actual)==4 and actual["PRA"]==sum(actual[m] for m in MARKETS[:3]) else None)
+
+
+def evaluate(snapshot,schedule,cache,results):
+    """Retain the original full-candidate evaluation independently."""
+    scores=defaultdict(list)
+    frozen=paired=0
+    for p,actual in played_pairs(snapshot,schedule,cache,results):
+        frozen+=1
+        if actual is None:
             continue
         paired+=1
         lanes=p["if_player_plays_confirmed_out_context"]["lanes"]
@@ -316,12 +353,60 @@ def evaluate(snapshot,schedule,cache,results):
             a=actual[m]
             scores[m].append((abs(a-p["baseline"][m]),abs(a-lanes["typical_minutes"][m]),
                               lanes["lower_minutes"][m]<=a<=lanes["higher_minutes"][m]))
-    return {"scope":"FROZEN_JOINT_FORECAST_ERROR_ONLY","model":MODEL,"frozen":len(seen),"paired":paired,
-            "unmatched_or_not_played":len(seen)-paired,"hit_rate":None,
+    return {"scope":"FROZEN_JOINT_FORECAST_ERROR_ONLY","model":MODEL,"frozen":frozen,"paired":paired,
+            "unmatched_or_not_played":frozen-paired,"hit_rate":None,
             "metrics":{m:{"baseline_mae":round(mean(x[0] for x in a),4),
                           "candidate_mae":round(mean(x[1] for x in a),4),
                           "observed_scenario_range_share":round(mean(x[2] for x in a),4)}
                        for m,a in scores.items()}}
+
+
+def evaluate_ablations(snapshot,schedule,cache,results):
+    """Score all pretip arms from the same played, verified player-event pairs."""
+    if snapshot.get("locked_ablation_version")!=ABLATION_VERSION:
+        raise ValueError("No frozen independent ablation arms; use original full-candidate settlement")
+    markets={m:defaultdict(list) for m in MARKETS}
+    changed={m:Counter() for m in MARKETS}
+    frozen=paired=0
+    games=set()
+    for p,actual in played_pairs(snapshot,schedule,cache,results):
+        frozen+=1
+        arms=p.get("locked_ablation_forecasts") or {}
+        if (set(arms)!=set(ABLATION_ARMS) or any(
+                set(row)!=set(MARKETS) or not all(num(x) for x in row.values()) for row in arms.values())
+                or arms.get("unchanged_baseline")!=p.get("baseline")
+                or arms.get("combined")!= {m:p["if_player_plays_confirmed_out_context"]["lanes"]["typical_minutes"][m] for m in MARKETS}
+                or any(abs(row["PRA"]-sum(row[m] for m in MARKETS[:3]))>0.001000001
+                       for name,row in arms.items() if name!="unchanged_baseline")):
+            raise ValueError("Incomplete or inconsistent locked ablation arms")
+        if actual is None:
+            continue
+        paired+=1
+        games.add(p["event_id"])
+        for market in MARKETS:
+            for arm in ABLATION_ARMS:
+                markets[market][arm].append(abs(arms[arm][market]-actual[market]))
+                reference="recomposed_baseline_control" if market=="PRA" else "unchanged_baseline"
+                changed[market][arm]+=arms[arm][market]!=arms[reference][market]
+    metrics={}
+    for market,arms in markets.items():
+        reference=arms["recomposed_baseline_control"] if market=="PRA" else arms["unchanged_baseline"]
+        original=arms["unchanged_baseline"]
+        metrics[market]={
+            arm:{"pairs":paired,"mae":round(mean(values),5) if paired else None,
+                 "delta_vs_unchanged_baseline_mae":round(mean(a-b for a,b in zip(values,original)),5) if paired else None,
+                 "delta_vs_attribution_control_mae":round(mean(a-b for a,b in zip(values,reference)),5) if paired else None,
+                 "forecasts_changed_vs_attribution_control":changed[market][arm],
+                 "delta_vs_workload_control_mae":round(mean(a-b for a,b in zip(values,arms["workload_only_control"])),5) if paired else None,
+                 "wins_vs_attribution_control":sum(a<b for a,b in zip(values,reference)),
+                 "losses_vs_attribution_control":sum(a>b for a,b in zip(values,reference))}
+            for arm in ABLATION_ARMS for values in (arms[arm],)}
+    return {"scope":"FROZEN_PAIRED_NBA_MODEL_ONLY_ABLATION","version":ABLATION_VERSION,
+            "frozen":frozen,"paired":paired,"verified_games":len(games),
+            "unmatched_or_not_played":frozen-paired,"hit_rate":None,"promotion_eligible":False,
+            "role_definition":"Minutes-only isolates the supported injury-context shift, not the baseline minutes algorithm.",
+            "pra_attribution_control":"Sum archived PTS, REB and AST without changing any component.",
+            "by_market":metrics}
 
 
 def main():
@@ -329,7 +414,10 @@ def main():
     p.add_argument("bundle",type=Path)
     p.add_argument("--official-injuries",type=Path)
     p.add_argument("--official-injuries-published-at")
-    p.add_argument("--settle",type=Path)
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--settle",type=Path)
+    mode.add_argument("--settle-ablations",type=Path)
+    mode.add_argument("--freeze-ablations",action="store_true")
     a=p.parse_args()
     digests={}
     def read(path):
@@ -339,8 +427,11 @@ def main():
     root=a.bundle
     sch=read(root/"full_schedule.json")["games"]
     cache=read(root/"full_cache.json")["rows"]
-    if a.settle:
-        result=evaluate(read(a.settle),sch,cache,read(root/"full_actual.json")["records"])
+    if a.settle or a.settle_ablations:
+        saved=read(a.settle or a.settle_ablations)
+        actual=read(root/"full_actual.json")["records"]
+        result=(evaluate_ablations(saved,sch,cache,actual) if a.settle_ablations
+                else evaluate(saved,sch,cache,actual))
     else:
         now=datetime.now(ET)
         espn=root/"espn_player_box_2027.csv"
@@ -361,7 +452,8 @@ def main():
         if source.get("status")!="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE":
             raise ValueError("Expected immutable observed baseline archive")
         result=build(sch,source["predictions"],read(a.official_injuries) if a.official_injuries else {},
-                     preparation(x,sch,cache,forms),now,published,a.official_injuries_published_at)
+                     preparation(x,sch,cache,forms),now,published,a.official_injuries_published_at,
+                     freeze_ablations=a.freeze_ablations)
         result["baseline_source_commit"]=ref
     print(json.dumps({**result,"input_sha256":digests},separators=(",",":")))
 
