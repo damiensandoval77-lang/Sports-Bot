@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrizePicks standard line history | Dame’s Picks</title>
+<link rel="stylesheet" href="line-history.css">
+<script defer src="feeds.js?line-history=1"></script>
+<script defer src="line-history.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="./">← Dame’s Picks</a></nav>
+<header><p class="eyebrow">DAME’S PICKS · NBA</p>
+<h1>PrizePicks line history</h1>
+<p>Compare captured standard lines with the exact line the bot saved for grading. No Demon or Goblin lines.</p>
+</header>
+<p class="notice">Partial archive, not the full PrizePicks board. A price is shown only when there is a saved pregame receipt. Times are Eastern.</p>
+<p id="status" role="status">Loading saved evidence…</p>
+<div class="filters">
+<label>Player or matchup<input id="filter" type="search" placeholder="Search by name or team" autocomplete="off"></label>
+<label>Stat<select id="market"><option value="">All stats</option><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="PRA">Points + rebounds + assists</option></select></label>
+<label class="check"><input id="moved" type="checkbox"> Different prices captured only</label>
+</div>
+<label>Saved market<select id="games" disabled></select></label>
+<p id="match-count" class="muted" aria-live="polite"></p>
+<div id="detail"></div>
+<noscript>JavaScript is required to read the saved quote and grading sources.</noscript>
+</main>
+</body>
+</html>
