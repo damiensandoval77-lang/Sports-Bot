@@ -115,7 +115,32 @@ function exactGameProjections(source,game){
   validNumber(p.line) && date(p.captured)<date(game.start) &&
   !/demon|goblin|alternate|alt[ _-]?line/i.test(p.marketTier||p.lineVariant||p.lineType||p.variant||"") && source.matchEvent?.(p,game));
 }
-if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,dateET};return;}
+function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
+ const empty={rows:[],excluded:0};
+ const tip=date(game?.start);
+ if(archive?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(archive.predictions)||
+   !game?.away_name||!game?.home_name||!game?.away_code||!game?.home_code||game.away_code===game.home_code||!Number.isFinite(tip))return empty;
+ const name=game.away_name+" @ "+game.home_name, latest=new Map();
+ for(const p of archive.predictions){
+  const captured=date(p?.captured_at);
+  if(p?.is_pregame_prediction!==true||p.line!==null||p.direction!==null||
+     !p.player_id||!p.player||!p.stat||!validNumber(p.projection)||
+     p.game!==name||date(p.start)!==tip||![game.away_code,game.home_code].includes(p.team)||
+     !(captured<tip&&captured<=now))continue;
+  const key=JSON.stringify([p.player_id,p.stat]), old=latest.get(key);
+  if(!old||captured>old.captured)latest.set(key,{p,captured,conflict:false});
+  else if(captured===old.captured&&(p.projection!==old.p.projection||p.team!==old.p.team||p.player!==old.p.player))old.conflict=true;
+ }
+ let excluded=0;const rows=[];
+ for(const {p,conflict} of latest.values()){
+  if(conflict)continue;
+  if(officialOut(p,game,now)){excluded++;continue;}
+  rows.push({player:p.player,playerId:p.player_id,stat:p.stat,projection:p.projection,line:null});
+ }
+ rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
+ return {rows,excluded};
+}
+if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly,dateET};return;}
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const btn=(text,action)=>{const e=h("button",text);e.type="button";e.addEventListener("click",action);return e;};
@@ -203,7 +228,18 @@ function install(){
  const actions=h("div"),gameDetail=h("div"),items=h("ul"),notice=h("p");
  notice.setAttribute("role","status");
  show.append(controls,actions,gameDetail,h("h3","Saved players and games"),items,notice);watch.append(show);
- let lastSport="", requestedGame=null;
+ let lastSport="", requestedGame=null,modelOnlyArchive=null,modelOnlyState="";
+ function loadModelOnly(){
+  modelOnlyState="loading";
+  // The same public archive the homepage already uses; no provider request.
+  fetch(new URL("ai_no_line_pregame_archive.json",pubRoot),{signal:AbortSignal.timeout(12000)})
+   .then(r=>{if(!r.ok)throw Error("Unavailable");return r.json();})
+   .then(data=>{
+    if(data?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(data.predictions))throw Error("Invalid published archive");
+    modelOnlyArchive=data;modelOnlyState="ready";updateWatch();
+   })
+   .catch(()=>{modelOnlyState="unavailable";updateWatch();});
+ }
  function updateWatch(){
   if(!show.open)return;
   const s=source();if(!s||!["NBA","NFL"].includes(s.league)){gameDetail.textContent="Published slate unavailable.";return;}
@@ -224,7 +260,17 @@ function install(){
    if(["live","final"].includes(g.state)&&validNumber(g.awayScore)&&validNumber(g.homeScore))
     gameDetail.append(h("p",(g.state==="live"?"Verified live":"Verified final")+": "+g.away+" "+g.awayScore+" · "+g.home+" "+g.homeScore));
    else gameDetail.append(h("p",date(g.start)>now?"Scheduled · scores not available before the game.":"No current verified score. Last data may be missing or stale."));
-   const p=exactGameProjections(s,g);
+   let p=exactGameProjections(s,g), modelOnly=false;
+   if(!p.length&&sport==="NBA"){
+    if(!modelOnlyState)loadModelOnly();
+    if(modelOnlyState==="loading")gameDetail.append(h("p","Checking published model-only forecasts…"));
+    if(modelOnlyState==="unavailable")gameDetail.append(h("p","Model-only forecast archive unavailable. No values inferred."));
+    if(modelOnlyState==="ready"){
+     const fallback=exactGameModelOnly(modelOnlyArchive,g,now,(row,game,time)=>window.DS5OfficialAvailability?.out(row,game,time)===true);
+     p=fallback.rows;modelOnly=p.length>0;
+     if(fallback.excluded)gameDetail.append(h("p","Officially Out: "+fallback.excluded+" model-only stat forecasts hidden for this game."));
+    }
+   }
    const table=h("ul");
    for(const row of p.slice(0,30)){
     const entry=h("li",row.player+" · "+row.stat+" projection "+Number(row.projection).toFixed(1)+
@@ -234,7 +280,7 @@ function install(){
     }));
     table.append(entry);
    }
-   gameDetail.append(h("p",p.length?"Published pregame projections"+(p.length>30?" · first 30":"")+". Historical projections are not live updates.":"No published projections matched this exact game."),table);
+   gameDetail.append(h("p",p.length?(modelOnly?"Published model-only pregame forecasts · no line or hit estimate":"Published pregame projections")+(p.length>30?" · first 30":"")+". Historical projections are not live updates.":"No published standard-line projections matched this exact game."),table);
   } else gameDetail.append(h("p",options.length?"Choose a game to see its schedule, verified score and published projections.":"No published games in the recent or upcoming slate."));
   const chosen=s.selectedPlayer;
   if(chosen){
