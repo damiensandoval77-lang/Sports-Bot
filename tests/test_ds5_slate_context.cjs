@@ -63,3 +63,15 @@ test("archived model-only name matches canonical full names, exact tip, ordered 
  assert.equal(modelOnlyMatches({...p,team:"NYK"},game),false);
  assert.equal(modelOnlyMatches(p,{...game,away_name:""}),false);
 });
+
+test("legacy verified standard rows still require exact matchup, participants and tip",()=>{
+ const js=require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../docs/dames-picks/concept-3-connected.js"),"utf8");
+ const fn=js.slice(js.indexOf("function matchesEvent("),js.indexOf("function renderPlayer("));
+ const match=new Function("validDate","norm",fn+";return matchesEvent;")(Date.parse,x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,""));
+ const row={sport:"NBA",playerId:"7",start,team:"MIL",opponent:"MEM",game:"Milwaukee Bucks @ Memphis Grizzlies"};
+ assert.equal(match({...row,gameId:row.game},{...game,away:"MIL",home:"MEM"}),true);
+ assert.equal(match({...row,gameId:row.game,opponent:"WAS"},game),false);
+ assert.equal(match({...row,gameId:row.game,start:other},game),false);
+ const reversed="Memphis Grizzlies @ Milwaukee Bucks";
+ assert.equal(match({...row,game:reversed,gameId:reversed},game),false);
+});
