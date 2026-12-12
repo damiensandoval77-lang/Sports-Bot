@@ -120,7 +120,7 @@
  const state={market:null,backup:null,injuries:null,changes:null,native:null};
  root.DS5CurrentSlate={modelOnlyMatches};
  root.DS5OfficialAvailability={out:(p,g,now)=>officialOut(state.injuries,p,g,now)};
- let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false;
+ let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false,recheckQueued=false;
  async function read(path){
   try{const out=await fetch(new URL(path,location.href),{cache:"no-store",signal:AbortSignal.timeout(7000)});return out.ok?await out.json():null;}catch{return null;}
  }
@@ -133,6 +133,7 @@
   state.injuries=injuries??state.injuries;state.changes=changes??state.changes;state.native=native??state.native;
   cacheStamp=Date.now();pullBusy=false;render();
   if(injuries)document.dispatchEvent(new Event("ds5:data-updated"));
+  if(recheckQueued){recheckQueued=false;refreshContext();}
  }
  function render(){
   const source=root.DS5DashboardSource?.();if(!source)return;
@@ -178,7 +179,7 @@
  document.addEventListener("ds5:market-cache-updated",e=>{state.market=e.detail;render();});
  const snapshot=root.DS5MarketCacheSnapshot?.();if(snapshot)state.market=snapshot;
  document.addEventListener("ds5:data-updated",render);
- document.addEventListener("ds5:recheck-published-lines",refreshContext);
+ document.addEventListener("ds5:recheck-published-lines",()=>{if(pullBusy)recheckQueued=true;else refreshContext();});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=300000)refreshContext();}});
  setInterval(()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=300000)refreshContext();}},15000);
  render();refreshContext();

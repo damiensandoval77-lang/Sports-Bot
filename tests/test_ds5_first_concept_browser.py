@@ -180,6 +180,17 @@ try:
                 button.click()
                 expect(button).to_have_attribute("aria-pressed", "false")
                 print(f"PASS public {name}: default off, switched on/off; live Top 5: {shown[:180]!r}")
+            if os.environ.get("DS5_REQUIRE_PUBLISHED_RECHECK") == "true":
+                refresh = page.get_by_role("button", name="Recheck published lines", exact=True)
+                expect(refresh).to_be_visible()
+                box = refresh.bounding_box()
+                assert box["x"] >= 0 and box["x"] + box["width"] <= viewport["width"] + 1
+                with page.expect_response(lambda r: "nba-free-backup.json" in r.url and r.ok):
+                    refresh.click()
+                rail = page.locator("#ds5-line-freshness")
+                expect(rail).to_contain_text("Fresh lines are not picks")
+                print(f"PASS public {name}: Recheck published lines reads Pages; rendered status: {rail.inner_text()!r}")
+                print(f"PASS public {name}: real ranked state: {page.locator('#ds5-top-cards').inner_text()[:180]!r}")
             page.screenshot(path=str(OUT / f"ds5-{name}.png"), full_page=True)
             page.locator(".ds5-side-nav button").filter(has_text="Live Tracker").first.click()
             page.wait_for_selector("body.unified-tool-mode", timeout=5000)
