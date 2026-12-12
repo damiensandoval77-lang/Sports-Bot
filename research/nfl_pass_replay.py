@@ -64,6 +64,9 @@ train=[r for r in rows if r["w"]<=11 and r["outcome"] in {"WIN","LOSS","PUSH"}]
 out=[r for r in rows if r["w"] in WEEKS]
 for r in out:
  p=exact_prob(r)
+ signed_gap=r["p"]-r["ln"] if r["pick"]=="More" else r["ln"]-r["p"]
+ r["ui_gap_policy"]="RETAIN" if signed_gap>max(.25,.04*abs(r["ln"])) else "PASS_TOO_CLOSE"
+ r["ui_opposite_gap"]=signed_gap<0
  r["prob"]=p
  r["policy"]="RETAIN" if p is not None and p>=P_MIN else "PASS_TOO_CLOSE" if p is not None else "PASS_UNVERIFIED"
  era=[q for q in train if q["target"]==r["target"] and q["kickoff"]+dt.timedelta(hours=8)<r["cap"]]
@@ -81,13 +84,13 @@ def tally(rr):
          "hit_rate":c["WIN"]/n if n else None}
 def disp(rr,k):
  return {x:tally([q for q in rr if q[k]==x]) for x in ["RETAIN","PASS_TOO_CLOSE","PASS_UNVERIFIED"]}
-def cluster_interval(rr):
+def cluster_interval(rr, key="policy"):
  groups=cc.defaultdict(lambda:cc.defaultdict(list))
  for r in rr:groups[r["w"]][r["game_id"]].append(r)
  week_groups=[list(g.values()) for g in groups.values()]; rng=random.Random(20261212); vals=[]
  for _ in range(5000):
   sample=[q for week in week_groups for _i in week for q in week[rng.randrange(len(week))] if q["outcome"] in {"WIN","LOSS"}]
-  retained=[q for q in sample if q["policy"]=="RETAIN"]
+  retained=[q for q in sample if q[key]=="RETAIN"]
   if retained and sample:vals.append(sum(q["outcome"]=="WIN" for q in retained)/len(retained)-sum(q["outcome"]=="WIN" for q in sample)/len(sample))
  vals.sort()
  return [vals[int(.025*len(vals))],vals[int(.975*len(vals))-1]]
@@ -95,7 +98,10 @@ bad=[r for r in out if r["wrong_complement_retains"]]
 print(json.dumps({"version":VERSION,"research_only":True,"data_commit":PIN,"input_sha256":{p.name:digest(p) for p in [*sources,root/"schedule_2026.json"]},
  "parameters":{"holdout_weeks":sorted(WEEKS),"unconditional_original_side_win_threshold":P_MIN,"reverse_incorrect_1_minus_p_more_retains":len(bad),"normalized_edge_sensitivity_threshold":EDGE_MIN},
  "all":tally(out),"p_policy":disp(out,"policy"),"edge_sensitivity_not_selected":disp(out,"edge_policy"),
+ "fixed_ui_gap_policy":disp(out,"ui_gap_policy"),
+ "opposing_direction_subset_passed":tally([r for r in out if r["ui_opposite_gap"]]),
  "cluster_95_interval_policy_rate_minus_all_rate":cluster_interval(out),
+ "cluster_95_interval_ui_gap_rate_minus_all_rate":cluster_interval(out,"ui_gap_policy"),
  "wrong_complement_misclassified":tally(bad),
- "groups":{g:{"all":tally(rr),"policy":disp(rr,"policy")} for g in sorted(set(GROUPS.values())) if (rr:=[r for r in out if GROUPS.get(r["target"])==g])},
+ "groups":{g:{"all":tally(rr),"policy":disp(rr,"policy"),"fixed_ui_gap_policy":disp(rr,"ui_gap_policy")} for g in sorted(set(GROUPS.values())) if (rr:=[r for r in out if GROUPS.get(r["target"])==g])},
  "outcomes_excluded_by_identity_validation":dict(skipped)},indent=2))
