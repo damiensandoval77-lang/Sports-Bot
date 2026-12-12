@@ -43,6 +43,7 @@ jobs:
           node --check docs/dames-picks/concept-3-connected.js
           node --check docs/dames-picks/unified-shell.js
           node --test tests/test_ds5_slate_context.cjs
+          node --test tests/test_dames_forward_pass.cjs
           python -m py_compile tests/test_ds5_first_concept_browser.py
       - name: Install headless browser
         run: |

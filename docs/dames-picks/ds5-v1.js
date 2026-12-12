@@ -81,6 +81,14 @@
  const foot=$(".footnote");
  const top=createPanel("Today’s Top 5","board",'<div id="ds5-top-cards" class="ds5-top-cards" aria-live="polite"></div><div id="ds5-pass-summary" class="ds5-model-only"></div><div id="ds5-model-only" class="ds5-model-only"></div>');
  top.classList.add("ds5-slate-top");top.id="ds5-top-five";
+ let onePerPlayer=false;
+ const topMode=el("button","ds5-top-mode","One pick per player");
+ topMode.type="button";topMode.setAttribute("aria-pressed","false");topMode.setAttribute("aria-controls","ds5-top-cards");
+ top.querySelector(".ds5-summary-head").append(topMode);
+ topMode.addEventListener("click",()=>{
+  onePerPlayer=!onePerPlayer;topMode.setAttribute("aria-pressed",String(onePerPlayer));
+  const s=source();if(s)renderPicks(s,cleanedPicks(s));
+ });
  main.append(title,top,feature,lower,tabs,researchTitle,gridtop,gridmid,gridbottom);
  if(foot)main.append(foot);
  main.append(footer);
@@ -113,7 +121,7 @@
    row.append(td);
   }
  }
- function reviewSlate(s,rows,now=Date.now(),estimate=p=>window.DamesPicksModel?.hitEstimate?.(p),decide=window.DamesPickPolicy?.decision){
+ function reviewSlate(s,rows,now=Date.now(),estimate=p=>window.DamesPicksModel?.hitEstimate?.(p),decide=window.DamesPickPolicy?.decision,distinctPlayers=false){
   const games=(s?.games||[]).filter(g=>g.state==="scheduled"&&stamp(g.start)>now&&etDate(g.start)===etDate(now));
   const latest=new Map(), ambiguous=new Set();
   for(const p of rows){
@@ -136,8 +144,14 @@
   const passes=reviewed.filter(x=>x.decision?.status==="pass");
   const qualified=reviewed.filter(({decision,hit})=>decision?.status==="lean"&&hit?.opponentAwareVerified===true&&
      hit.calibrated===true&&Number.isFinite(hit.rate)&&hit.rate>=0&&hit.rate<=1);
-  const list=qualified.sort((a,b)=>b.hit.rate-a.hit.rate||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,5);
-  return {list,passes,reviewed:reviewed.length,qualified:qualified.length,unverified:reviewed.length-passes.length-qualified.length};
+  const ranked=qualified.sort((a,b)=>b.hit.rate-a.hit.rate||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat));
+  const list=ranked.slice(0,5),players=new Set();
+  const topList=distinctPlayers?ranked.filter(({p})=>{
+   const id=String(p.playerId).trim();
+   if(!id||players.has(id))return false;
+   players.add(id);return true;
+  }).slice(0,5):list;
+  return {list,topList,passes,reviewed:reviewed.length,qualified:qualified.length,unverified:reviewed.length-passes.length-qualified.length};
  }
  function quoteEvidence(p){
   const t=stamp(p.quoteObservedAt);
@@ -154,7 +168,7 @@
   host.replaceChildren();cards.replaceChildren();
   const priorPassOpen=$("#ds5-pass-summary details")?.open===true;
   const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();
-  const {list,passes,reviewed,qualified,unverified}=reviewSlate(s,rows);
+  const {list,topList,passes,reviewed,qualified,unverified}=reviewSlate(s,rows,undefined,undefined,undefined,onePerPlayer);
   if(passPanel){
    passPanel.append(el("p","ds5-subtitle",reviewed+" fresh standard lines reviewed · "+qualified+" qualified · "+passes.length+" passed"+
      (unverified?" · "+unverified+" without a qualifying estimate":"")));
@@ -184,6 +198,11 @@
    const tr=el("tr"),lean=p.direction==="MORE"?"More":"Less",pct=Math.round(hit.rate*100)+"%";
    const context=p.opponent+" · "+matchupTime(game);
    setCells(tr,[[p.player,"",context],[p.stat,""],[fmt(p.line),""],[fmt(p.projection),""],[pct,""],[lean,p.direction==="LESS"?"ds5-bad":"ds5-good"]]);host.append(tr);
+  }
+  if(!topList.length){cards.append(el("p","ds5-empty","No verified picks with a valid player ID for this view."));return;}
+  for(const {p,game,hit} of topList){
+   const lean=p.direction==="MORE"?"More":"Less",pct=Math.round(hit.rate*100)+"%";
+   const context=p.opponent+" · "+matchupTime(game);
    const card=el("article","ds5-top-card");
    card.append(el("h3","",p.player+" · "+p.stat),el("b",p.direction==="LESS"?"ds5-bad":"ds5-good",lean+" "+fmt(p.line)+" · "+pct+" estimated"),
     el("small","","Projection "+fmt(p.projection)+" · vs "+context),el("small","","Last 5 completed · compared with "+fmt(p.line)));
