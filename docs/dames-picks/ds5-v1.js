@@ -128,6 +128,8 @@
    }else if(seen===old.seen&&captured===old.captured&&(num(p.line)!==num(old.p.line)||p.direction!==old.p.direction))ambiguous.add(key);
   }
   const reviewed=[...latest.entries()].filter(([key])=>!ambiguous.has(key)).map(([,row])=>{
+   const out=row.p.sport==="NBA"&&globalThis.DS5OfficialAvailability?.out(row.p,row.game,now);
+   if(out)return {...row,hit:null,decision:{status:"pass",code:"official-out",reason:"The official NBA report lists this player Out."}};
    const hit=estimate(row.p);
    return {...row,hit,decision:decide?.(row.p,{now,hit})};
   });
@@ -216,13 +218,15 @@
   const title=el("details","");title.open=wasOpen;title.append(el("summary","","Model-only projections · no line or hit estimate"));host.append(title);
   if(!modelOnly){title.append(el("p","","Loading published forecasts…"));return;}
   const now=Date.now(),games=s.games.filter(g=>g.state==="scheduled"&&stamp(g.start)>now&&etDate(g.start)===etDate(now));
-  const group=new Map();
+  const group=new Map(), officialExclusions=new Set();
   for(const p of modelOnly){
    if(p.is_pregame_prediction!==true||p.line!==null||p.direction!==null||num(p.projection)===null||!(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
    const game=games.find(g=>stamp(g.start)===stamp(p.start)&&p.game===g.away+" @ "+g.home&&[g.away_code,g.home_code].includes(p.team));if(!game)continue;
    const key=[game.id,p.player_id,p.stat].join("|"),old=group.get(key);
+   if(window.DS5OfficialAvailability?.out(p,game,now)){officialExclusions.add(key);continue;}
    if(!old||stamp(p.captured_at)>stamp(old.p.captured_at))group.set(key,{p,game});
   }
+  if(officialExclusions.size)title.append(el("p","","Officially Out: "+officialExclusions.size+" stat forecasts hidden from today’s view. Archive unchanged."));
   if(!group.size){title.append(el("p","","No published model-only forecasts for today’s remaining games."));return;}
   const ul=el("ul","");
   for(const {p,game} of [...group.values()].sort((a,b)=>stamp(a.game.start)-stamp(b.game.start)||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,20))

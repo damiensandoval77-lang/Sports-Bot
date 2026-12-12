@@ -1,6 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {lineCoverage,stories}=require("../docs/dames-picks/slate-context.js");
+const {lineCoverage,stories,officialOut}=require("../docs/dames-picks/slate-context.js");
 const now=Date.parse("2026-12-12T15:25:00Z");
 const start="2026-12-12T22:00:00Z", other="2026-12-13T00:00:00Z";
 const game={id:"a",state:"scheduled",start,away_code:"MIL",home_code:"MEM",away_name:"Milwaukee Bucks",home_name:"Memphis Grizzlies"};
@@ -41,4 +41,16 @@ test("only official, relevant, pregame reports tied to actual rotations generate
  assert.deepEqual(stories(s,{...official,source_pdf:"https://nba.com.evil/injury.pdf"},null,now),[]);
  assert.deepEqual(stories(s,{...official,report_issued_at:"2026-12-12T15:30:00Z"},null,now),[]);
  assert.deepEqual(stories({...s,formPlayers:[]},official,null,now),[]);
+});
+
+test("official Out is exact across player, team and ET date; stale and conflicting evidence never veto",()=>{
+ const row={player_id:"7",team:"MIL",game_date:"2026-12-12",status:"Out"};
+ const r={status:"OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified:true,
+  report_issued_at:"2026-12-12T15:00:00Z",players:[row]};
+ assert.equal(officialOut(r,{playerId:"7",team:"MIL"},game,now),true);
+ assert.equal(officialOut(r,{player_id:"7",team:"MIL"},game,now),true);
+ assert.equal(officialOut(r,{playerId:"9",team:"MIL"},game,now),false);
+ assert.equal(officialOut(r,{playerId:"7",team:"MEM"},game,now),false);
+ assert.equal(officialOut({...r,players:[row,{...row,status:"Available"}]},{playerId:"7",team:"MIL"},game,now),false);
+ assert.equal(officialOut({...r,report_issued_at:"2026-12-12T07:00:00Z"},{playerId:"7",team:"MIL"},game,now),false);
 });
