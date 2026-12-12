@@ -64,6 +64,8 @@ def main():
                         route.fulfill(status=200,body=json.dumps(fixtures[key]),content_type="application/json")
                     else:
                         route.continue_()
+            # Only the isolated mocked roster/photo fixture opts into licensed photos.
+            page.add_init_script("window.DAMES_ENABLE_LICENSED_PLAYER_PHOTOS = true")
             page.route("**/*",fixture_route)
             page.goto(base,wait_until="domcontentloaded")
             for _ in range(300):
@@ -71,9 +73,14 @@ def main():
                 time.sleep(.1)
             else:
                 raise AssertionError("Connected NBA view did not finish: "+page.locator(".connected-banner").inner_text())
+            assert page.locator(".hero h1").inner_text()=="No player selected"
+            search=page.locator("#search") if page.locator("#search").is_visible() else page.locator("#mobile-player-search")
+            search.fill("LeBron James")
+            search.press("Enter")
             assert page.locator(".hero h1").inner_text().startswith("LeBron James")
             assert "PHI" in page.locator(".hero .player-name small").inner_text()
             assert "BOS" in page.locator(".next-match").inner_text()
+            assert "BOS" in page.locator("#matchup .charttitle").inner_text()
             assert page.locator(".bar").count()==2
             photo=page.locator(".portrait img")
             photo.wait_for(state="visible",timeout=10000)
