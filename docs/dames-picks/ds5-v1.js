@@ -231,7 +231,31 @@
   const note=el("p","");note.style.marginTop="12px";note.textContent="Player pace and actual totals are shown only in the verified live tracker. No projections are presented as live results.";
   info.append(note);
  }
+ function nflSeasonGrades(x){
+  if(x?.official_grading_scope!=="FROZEN_STANDARD_LINE_ONLY"||x.source_snapshot_status!=="verified"||x.season!==2026)return null;
+  const {standard_wins:w,standard_settled:n,standard_graded_picks_including_pushes:including,standard_pending_picks:p}=x;
+  if(![w,n,including,p].every(v=>Number.isInteger(v)&&v>=0)||w>n||including<n)return null;
+  const percent=n?w/n*100:null;
+  if(n&&(!Number.isFinite(x.standard_hit_rate)||Math.abs(x.standard_hit_rate-percent)>.011))return null;
+  return {wins:w,losses:n-w,decisions:n,pushes:including-n,pending:p,percent};
+ }
  function renderGrades(s,rows){
+  const title=grade.querySelector("h2"),btn=grade.querySelector("button");
+  title.textContent=s?.league==="NFL"?"NFL grading (2026 season)":"Grading (Last 30 Days)";
+  btn.setAttribute("aria-label",s?.league==="NFL"?"Open NFL grading":"Open Grading (Last 30 Days)");
+  if(s?.league==="NFL"){
+   const pub=nflSeasonGrades(s.nflGrading);
+   setBodyText("#ds5-grade-rate",pub&&pub.percent!==null?pub.percent.toFixed(2)+"%":"—");
+   setBodyText("#ds5-grade-total",pub?String(pub.decisions):"—");
+   setBodyText("#ds5-grade-hits",pub?String(pub.wins):"—");
+   setBodyText("#ds5-grade-misses",pub?String(pub.losses):"—");
+   setBodyText("#ds5-grade-note",pub?("Published 2026 frozen standard lines · "+pub.pushes+
+      " pushes excluded · "+pub.pending+" pending, not counted as losses"):
+      s.nflGradingStatus==="loading"?"Loading published NFL grades…":"Published NFL grading totals unavailable.");
+   const ring=$("#ds5-grade-rate")?.parentElement;
+   if(ring)ring.style.borderColor=pub&&pub.percent!==null?(pub.percent>=50?"#38e8a6":"#ff6687"):"#34273c";
+   return;
+  }
   const cutoff=Date.now()-30*24*3600*1000;
   const graded=rows.filter(p=>p.grade==="GRADED" && typeof p.hit==="boolean" && num(p.actual)!==null && stamp(p.start)>=cutoff && stamp(p.start)<=Date.now());
   const dedup=new Map();
