@@ -15,7 +15,7 @@
  const actions=el("div","ds5-odds-actions");
  const league=el("select","");league.setAttribute("aria-label","Select sport for verified provider lines");
  for(const name of ["NBA","NFL"]){const opt=el("option","",name);opt.value=name;league.append(opt)}
- const refresh=el("button","","Refresh quotes");refresh.type="button";
+ const refresh=el("button","","Recheck published lines");refresh.type="button";
  const link=el("a","","Full Market Explorer");
  link.href=API+"/dames-picks/market-explorer.html";
  link.rel="noopener noreferrer";link.target="_blank";
@@ -96,7 +96,7 @@
   document.dispatchEvent(new CustomEvent("ds5:market-cache-updated",{detail:publicSnapshot()}));
  }
  league.addEventListener("change",render);
- refresh.addEventListener("click",update);
+ refresh.addEventListener("click",()=>{update();document.dispatchEvent(new Event("ds5:recheck-published-lines"));});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&
   (!state.lastFetch||Date.now()-Date.parse(state.lastFetch)>60000))update()});
  setInterval(()=>{if(!document.hidden)update()},60000);
