@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime
-from iphone_bot.workload_challenger import candidate, evaluate, freeze
+from iphone_bot.workload_challenger import candidate, evaluate, freeze, grade_shadow
 
 class WorkloadTests(unittest.TestCase):
     def test_stationary_role(self):
@@ -35,6 +35,18 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual(len(freeze([row],cache,[game],now)["rows"]),1)
         self.assertEqual(freeze([row],cache,[game],datetime.fromisoformat(game["start"]))["rows"],[])
         self.assertEqual(freeze([row],cache,[game,{**game,"id":"2"}],now)["rows"],[])
+
+    def test_grade_shadow_excludes_conflicting_finals_and_rejects_after_tip(self):
+        row={"player_id":"1","team":"BOS","game":"Test @ Boston","start":"2026-12-12T22:00:00+00:00",
+             "stat":"REB","baseline_captured_at":"2026-12-12T12:00:00+00:00",
+             "baseline_projection":6,"workload_proxy":7}
+        snap={"captured_at":"2026-12-12T13:00:00+00:00","rows":[row]}
+        final={**row,"status":"GRADED","actual":7,"final_source":"NBA_CDN_FINAL","source_game_id":"2"}
+        result=grade_shadow(snap,[final])
+        self.assertEqual(result["markets"]["REB"]["workload_proxy_mae"],0.0)
+        self.assertEqual(grade_shadow(snap,[final,{**final,"actual":8}])["unresolved_or_conflicting"],1)
+        with self.assertRaises(ValueError):
+            grade_shadow({**snap,"captured_at":row["start"]},[final])
 
 if __name__ == "__main__":
     unittest.main()
