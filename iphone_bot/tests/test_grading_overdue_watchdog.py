@@ -1,6 +1,7 @@
 import datetime as dt
 import unittest
-from iphone_bot.grading_overdue_watchdog import assess
+from collections import Counter
+from iphone_bot.grading_overdue_watchdog import assess, verified_schedule
 
 START="2026-11-10T00:00:00+00:00"
 GAME="Cleveland Cavaliers @ Charlotte Hornets"
@@ -12,6 +13,19 @@ P={"player_id":"123","player":"Test Player","team":"CLE","game":GAME,
    "is_pregame_prediction":True,"captured_at":"2026-11-09T23:30:00+00:00"}
 A={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":[P]}
 F={"version":1,"records":[]}
+
+def season_fixture(game, count=1231):
+    start=dt.datetime.fromisoformat("2027-01-01T21:00:00+00:00")
+    game_list=[{**game,"id":"older"}]
+    for i in range(count-1):
+        tip=start+dt.timedelta(minutes=2*i)
+        game_list.append({"id":str(i),"game":"Future matchup "+str(i),
+                          "start":tip.isoformat(),"date_eastern":(tip-dt.timedelta(hours=5)).date().isoformat()})
+    days=Counter(g["date_eastern"] for g in game_list)
+    return {"status":"VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE",
+            "season":"2026-27","coverage":"PUBLISHED_FIXED_REGULAR_SEASON_GAMES_ONLY",
+            "total_games":count,"teams":30,"daily_counts":dict(days),
+            "first_day":min(days),"last_day":max(days),"games":game_list}
 
 class OverdueGradeChecks(unittest.TestCase):
     def test_after_four_hours_ungraded_is_explicit_error(self):
@@ -41,10 +55,7 @@ class OverdueGradeChecks(unittest.TestCase):
                  "date_eastern":"2026-11-11","start":"2026-11-12T01:00:00+00:00"}
         rolled={**S,"games":[upcoming]}
         self.assertEqual(assess(rolled,A,F,now)["status"],"NO_OVERDUE_PENDING")
-        season={"status":"VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE",
-                "season":"2026-27",
-                "coverage":"PUBLISHED_FIXED_REGULAR_SEASON_GAMES_ONLY",
-                "total_games":1200,"games":[game]+[upcoming]*1199}
+        season=season_fixture(game)
         frozen={**P,"game":game["game"],"team":"MIL",
                 "start":game["start"],
                 "captured_at":"2026-11-10T23:00:00+00:00"}
@@ -124,5 +135,23 @@ class OverdueGradeChecks(unittest.TestCase):
         shifted={**S['games'][0],'start':'2026-11-09T19:10:00-05:00'}
         result=assess({**S,'games':[shifted]},A,F,NOW)
         self.assertEqual(result['totals']['overdue_forecasts'],1)
+
+    def test_late_published_season_and_duplicate_event(self):
+        for count in (1200,1230,1231):
+            season=season_fixture(S["games"][0],count)
+            self.assertTrue(verified_schedule(season))
+            season["games"][-1]={**season["games"][-1],"id":season["games"][-2]["id"]}
+            self.assertFalse(verified_schedule(season))
+
+    def test_conflicting_verified_grades_do_not_clear_overdue(self):
+        final={**P,"status":"GRADED","actual":19,"final_source":"NBA_CDN_FINAL",
+               "source_game_id":"0022600204"}
+        result=assess(S,A,{"records":[final,{**final,"actual":18}]},NOW)
+        self.assertEqual(result["totals"]["overdue_forecasts"],1)
+        self.assertEqual(result["games"][0]["conflicting_records"],1)
+
+    def test_not_captured_is_not_settled(self):
+        result=assess(S,{**A,"predictions":[]},F,NOW)
+        self.assertEqual(result["games"][0]["status"],"NO_SAVED_PREGAME_AI_FORECASTS")
 
 if __name__=="__main__":unittest.main()

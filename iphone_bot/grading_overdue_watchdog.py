@@ -6,7 +6,8 @@ final verification and settlement for investigation. Never grades forecasts.
 import datetime as dt
 import json
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+from iphone_bot.reconcile_grading_production import observed_final
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -25,92 +26,116 @@ def timestamp(value):
 def identity(row):
     return tuple(str(row.get(k) or "") for k in ("player_id","team","game","start","stat"))
 
-def assess(schedule,archive,ledger,now=None):
-    now=now or dt.datetime.now(dt.timezone.utc)
-    # The short rolling schedule advances at midnight and MUST NOT erase
-    # unfinished prior-day games from grading monitoring. Use the retained
-    # verified 1,200-game 2026-27 season baseline for the rolling 48h window.
-    rolling=(schedule.get("status")=="THIRD_PARTY_NBA_SCHEDULE_ONLY"
-             and schedule.get("coverage_complete") is True)
-    season=(schedule.get("status")=="VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE"
+def event_key(row):
+    start=timestamp(row.get("start"))
+    return (row.get("game"),start) if row.get("game") and start else None
+
+def event_day(key):
+    return key[1].astimezone(ET).date().isoformat()
+
+def verified_schedule(schedule):
+    games=schedule.get("games")
+    if not isinstance(games,list):
+        return False
+    if schedule.get("status")=="THIRD_PARTY_NBA_SCHEDULE_ONLY":
+        return schedule.get("coverage_complete") is True
+    if not (schedule.get("status")=="VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE"
             and schedule.get("season")=="2026-27"
             and schedule.get("coverage")=="PUBLISHED_FIXED_REGULAR_SEASON_GAMES_ONLY"
-            and schedule.get("total_games")==1200
-            and len(schedule.get("games") or [])==1200)
-    if not (rolling or season):
+            and schedule.get("total_games")==len(games)
+            and 1200<=len(games)<=1231):
+        return False
+    # The producer starts with 1,200 fixtures and publishes the remaining
+    # regular-season fixtures as assigned. The feed can include the Cup final.
+    # Validate the supplied season and unique events, not the opening-day count.
+    keys=[event_key(g) if isinstance(g,dict) else None for g in games]
+    if None in keys or len(set(keys))!=len(games):
+        return False
+    ids=[g.get("id") for g in games]
+    if any(not x for x in ids) or len(set(ids))!=len(games):
+        return False
+    counts=Counter(event_day(k) for k in keys)
+    return (schedule.get("teams")==30 and dict(counts)==schedule.get("daily_counts")
+            and min(counts)==schedule.get("first_day") and max(counts)==schedule.get("last_day")
+            and all(event_day(k)==g.get("date_eastern") for k,g in zip(keys,games)))
+
+def assess(schedule,archive,ledger,now=None):
+    now=now or dt.datetime.now(dt.timezone.utc)
+    baseline=verified_schedule(schedule)
+    if not baseline:
         return {"status":"OVERDUE_MONITOR_SOURCE_ERROR","checked_at":now.isoformat(),
                 "errors":["VERIFIED_ROLLING_OR_SEASON_SCHEDULE_REQUIRED"],"games":[]}
-    if archive.get("status")!="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE":
+    if archive.get("status")!="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE" or not isinstance(archive.get("predictions"),list):
         return {"status":"OVERDUE_MONITOR_SOURCE_ERROR","checked_at":now.isoformat(),
                 "errors":["PREGAME_AI_ARCHIVE_UNAVAILABLE"],"games":[]}
-    finals={identity(x):x for x in ledger.get("records",[])
-            if x.get("status") in {"GRADED","EXCLUDED_VERIFIED_DNP","EXCLUDED_VERIFIED_NONPARTICIPANT"}
-            and x.get("source_game_id") and x.get("final_source")}
-    # Persist overdue checks for every game with an archived pretip AI
-    # forecast, even after it ages out of the ordinary 48h game window.
-    # Otherwise a missing final quietly becomes a false green two days later.
-    archived_games={}
-    for p in archive.get("predictions",[]):
-        if (isinstance(p,dict) and p.get("is_pregame_prediction") is True
-                and p.get("line") is None and p.get("game")):
-            tip=timestamp(p.get("start"))
-            if tip:
-                archived_games.setdefault(p["game"],set()).add(tip)
-    scoped={}
-    for g in schedule.get("games",[]):
-        if not isinstance(g,dict) or not g.get("game") or not g.get("date_eastern"):
+    if not isinstance(ledger.get("records"),list):
+        return {"status":"OVERDUE_MONITOR_SOURCE_ERROR","checked_at":now.isoformat(),
+                "errors":["FORECAST_GRADE_LEDGER_UNAVAILABLE"],"games":[]}
+    final_signatures=defaultdict(set)
+    for x in ledger["records"]:
+        if isinstance(x,dict) and observed_final(x):
+            final_signatures[identity(x)].add((x["status"],x.get("actual")))
+
+    scheduled={}
+    by_matchup_day=defaultdict(set)
+    for g in schedule["games"]:
+        k=event_key(g) if isinstance(g,dict) else None
+        if k is None or event_day(k)!=g.get("date_eastern"):
             continue
-        start=timestamp(g.get("start"))
-        if not start or start>now-MAX_DELAY:
+        scheduled[k]=g
+        by_matchup_day[(k[0],event_day(k))].add(k)
+
+    forecasts=defaultdict(dict)
+    conflict_keys=set()
+    unmatched=0
+    for p in archive["predictions"]:
+        if (not isinstance(p,dict) or p.get("is_pregame_prediction") is not True
+            or p.get("line") is not None or p.get("stat") not in ("PTS","REB","AST","PRA")
+            or not p.get("player_id") or not p.get("team")):
             continue
-        has_archive=any(abs((start-tip).total_seconds())<=1800
-                        for tip in archived_games.get(g["game"],()))
-        if (now-start).total_seconds()>2*86400 and not has_archive:
+        k=event_key(p);captured=timestamp(p.get("captured_at"))
+        if not k or not captured or not captured<k[1] or k[1]>now-MAX_DELAY:
             continue
-        if start.astimezone(ET).date().isoformat()!=g["date_eastern"]:
+        candidates=[event for event in by_matchup_day[(k[0],event_day(k))]
+                    if abs((event[1]-k[1]).total_seconds())<=1800]
+        if len(candidates)!=1:
+            # The rolling input is intentionally incomplete. The persistent
+            # season source, however, must explain every archived prediction.
+            if schedule["status"]!="THIRD_PARTY_NBA_SCHEDULE_ONLY":
+                unmatched+=1
             continue
-        # Teams meet repeatedly throughout the season. Names alone neither
-        # identify the archived meeting nor preserve separate overdue games.
-        scoped[(g["game"],start)]=g
-    forecast={}
-    for p in archive.get("predictions",[]):
-        if (not isinstance(p,dict) or
-            p.get("is_pregame_prediction") is not True or p.get("line") is not None or
-            p.get("stat") not in ("PTS","REB","AST","PRA")):
+        event=candidates[0]
+        if event[1]>now-MAX_DELAY:
             continue
-        captured=timestamp(p.get("captured_at"));tip=timestamp(p.get("start"))
-        if not captured or not tip or not captured<tip:
-            continue
-        matches=[key for key in scoped if key[0]==p.get("game")
-                 and abs((tip-key[1]).total_seconds())<=1800]
-        if len(matches)!=1:
-            continue
-        k=identity(p)
-        if k in forecast and forecast[k]!=p:
-            forecast[k]=None
-        else:
-            forecast.setdefault(k,p)
+        ik=identity(p)
+        old=forecasts[event].setdefault(ik,p)
+        if old!=p:
+            conflict_keys.add(ik)
+
+    scoped=[k for k in scheduled if k[1]<=now-MAX_DELAY and
+            (k in forecasts or now-k[1]<=dt.timedelta(days=2))]
     report={"status":"NO_OVERDUE_PENDING","checked_at":now.isoformat(),
             "threshold_minutes":int(MAX_DELAY.total_seconds()/60),"games":[],"issues":[],
-            "schedule_source":schedule["status"],"note":"Persistent season schedule preserves games after rolling schedule resets. Overdue age is not proof of completion; only verified final player rows settle grades."}
-    for (game,start),g in sorted(scoped.items()):
-        selected=[p for p in forecast.values() if p is not None and p["game"]==game
-                  and abs((timestamp(p["start"])-start).total_seconds())<=1800]
+            "schedule_source":schedule["status"],"note":"Each meeting is scoped by schedule and start time. Only a trusted final player row settles an archived forecast."}
+    if unmatched:
+        report["issues"].append(f"{unmatched} ARCHIVED_FORECASTS_WITHOUT_UNIQUE_SCHEDULE_MATCH")
+    for k in sorted(scoped,key=lambda v:(v[1],v[0])):
+        g=scheduled[k];selected=forecasts[k]
+        ambiguous=sum(ik in conflict_keys or len(final_signatures[ik])>1 for ik in selected)
+        unresolved=sum(ik in conflict_keys or len(final_signatures[ik])!=1 for ik in selected)
         if not selected:
-            report["issues"].append(game+": NO_SAVED_PREGAME_AI_FORECASTS")
-        unresolved=[p for p in selected if identity(p) not in finals]
-        row={"game":game,"start":g["start"],
-             "eligible_saved_forecasts":len(selected),
-             "settled_verified":len(selected)-len(unresolved),
-             "overdue_unresolved":len(unresolved),
-             "status":"OVERDUE_UNGRADED" if unresolved else "SETTLED"}
-        report["games"].append(row)
+            report["issues"].append(k[0]+" "+g["start"]+": NO_SAVED_PREGAME_AI_FORECASTS")
         if unresolved:
-            report["issues"].append(game+": "+str(len(unresolved))+" FORECASTS_OVERDUE_FINAL_VERIFICATION")
+            report["issues"].append(k[0]+" "+g["start"]+f": {unresolved} FORECASTS_OVERDUE_FINAL_VERIFICATION")
+        report["games"].append({"game":k[0],"start":g["start"],"event_id":g.get("id"),
+             "eligible_saved_forecasts":len(selected),"settled_verified":len(selected)-unresolved,
+             "overdue_unresolved":unresolved,"conflicting_records":ambiguous,
+             "status":"OVERDUE_UNGRADED" if unresolved else ("SETTLED" if selected else "NO_SAVED_PREGAME_AI_FORECASTS")})
     report["totals"]={
         "scanned_game_count":len(report["games"]),
         "overdue_game_count":sum(x["overdue_unresolved"]>0 for x in report["games"]),
-        "overdue_forecasts":sum(x["overdue_unresolved"] for x in report["games"]),
+        "overdue_forecasts":sum(x["overdue_unresolved"] for x in report["games"])+unmatched,
+        "unmatched_archived_forecasts":unmatched,
         "settled_forecasts":sum(x["settled_verified"] for x in report["games"])}
     if report["issues"]:
         report["status"]="OVERDUE_UNGRADED"
