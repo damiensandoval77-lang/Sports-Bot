@@ -33,6 +33,55 @@ def box():
              "rushing_tds":0,"receiving_tds":1}}}
 
 class PublicNFLGradeTests(unittest.TestCase):
+    def test_scoped_receiving_repair_requires_full_totals_and_exact_standard_line(self):
+        fixture=Path(__file__).resolve().parents[1]/"docs/nfl/data/verified_zero_snap_stats_2026.json"
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            (root/fixture.name).write_text(fixture.read_text())
+            reviewed={}
+            legacy=verified_zero_snaps(root,reviewed)
+        self.assertEqual(len(reviewed),4)
+        self.assertTrue(all(k[0]=="2026_14_MIN_NE" for k in reviewed))
+        self.assertIn(("2026_09_BUF_MIN","00-0040154"),legacy)
+        self.assertNotIn(("2026_14_MIN_NE","00-0040154"),legacy)
+        games={"2026_14_MIN_NE":{"game_id":"2026_14_MIN_NE","week":14,"status":"final",
+                               "home":"NE","away":"MIN","home_score":9,"away_score":10,
+                               "kickoff_utc":"2026-12-11T01:15:00Z"}}
+        rows=[]
+        for key in reviewed:
+            gid,ident,team,target,line,side=key
+            rows.append({**bet(target,str(line),captured="2026-12-10T21:00:00Z"),"game_id":gid,
+                         "week":"14","player_id":ident,"team":team,"opponent":"NE" if team=="MIN" else "MIN",
+                         "player":"Tai Felton" if team=="MIN" else "Eli Raridon","pick":side})
+        # Same player, team, line and side still must not touch alternate history.
+        rows.append({**rows[0],"odds_type":"demon"})
+        rows.append({**rows[0],"target":"ANY_TD","stat":"Touchdowns"})
+        # A nearby standard line, even with identical identity, is not reviewed.
+        wrong_line={**rows[0],"line":"7.5"}
+        wrong_side={**rows[0],"pick":"Less"}
+        hist,_=collect_history([],rows,games)
+        observed={"2026_14_MIN_NE":{
+            "a":{"team":"MIN","targets":37,"receptions":24,"receiving_yards":266},
+            "b":{"team":"NE","targets":32,"receptions":16,"receiving_yards":163}}}
+        graded,pending,_=grade_finals(hist,games,observed,set(),zero_snaps=legacy,scoped_zero_snaps=reviewed)
+        self.assertEqual(len(graded),4)
+        self.assertTrue(all(x["result"]=="Less" and x["won"]=="0" and x["actual"]=="0" for x in graded))
+        self.assertEqual(len(pending),2)
+        for case in (wrong_line,wrong_side):
+            data,_=collect_history([],[case],games)
+            self.assertEqual(grade_finals(data,games,observed,set(),scoped_zero_snaps=reviewed)[0],[])
+        observed["2026_14_MIN_NE"]["a"]["targets"]=36
+        self.assertEqual(len(grade_finals(hist,games,observed,set(),scoped_zero_snaps=reviewed)[0]),2)
+        self.assertFalse(grade_finals(hist,games,observed,{"2026_14_MIN_NE"},scoped_zero_snaps=reviewed)[0])
+
+    def test_zero_receiving_candidate_scan_cannot_remove_or_admit_reviewed_rows(self):
+        from recover_nfl_zero_stat_snaps import review_queue
+        prior={"zero_receiving_players":[{"game_id":"old","player_id":"settled"}]}
+        lead={"game_id":"new","player_id":"unreviewed"}
+        self.assertEqual(review_queue(prior,[lead]),[lead])
+        self.assertEqual(review_queue(prior,[]),[])
+        self.assertEqual(prior,{"zero_receiving_players":[{"game_id":"old","player_id":"settled"}]})
+
     def test_pending_standard_scope_excludes_alternative_tiers(self):
         rows=[dict(odds_type=t,grade_status="boxscore_not_yet_published")
               for t in ("standard","demon","goblin","standard")]
