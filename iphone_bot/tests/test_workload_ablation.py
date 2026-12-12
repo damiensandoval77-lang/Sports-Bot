@@ -23,9 +23,14 @@ class AblationTests(unittest.TestCase):
         before=dt.datetime.fromisoformat("2026-12-12T13:00:00+00:00")
         snap=freeze_v2([baseline],cache,[g],before)
         self.assertEqual(len(snap["rows"]),1)
-        self.assertEqual(settle_v2(snap,[final],cache,[g])["regular"]["paired"],1)
+        all_snap=freeze_v2([{**baseline,"stat":stat} for stat in ("PTS","REB","AST","PRA")],cache,[g],before,
+                           ("PTS","REB","AST","PRA"))
+        self.assertEqual({r["stat"] for r in all_snap["rows"]},{"PTS","REB","AST","PRA"})
+        by_market={r["stat"]:r["forecast"]["combined"] for r in all_snap["rows"]}
+        self.assertEqual(by_market["PRA"],sum(by_market[m] for m in ("PTS","REB","AST")))
+        self.assertEqual(settle_v2(snap,[final],cache,[g])["regular"]["REB"]["paired"],1)
         bad={**snap,"rows":[{**snap["rows"][0],"event_id":"4012"}]}
-        self.assertEqual(settle_v2(bad,[final],cache,[g])["regular"]["paired"],0)
+        self.assertEqual(settle_v2(bad,[final],cache,[g])["regular"]["REB"]["paired"],0)
         wrong={**final,"source_game_id":"0022600002"}
-        self.assertEqual(settle_v2(snap,[wrong],cache,[g])["regular"]["paired"],0)
+        self.assertEqual(settle_v2(snap,[wrong],cache,[g])["regular"]["REB"]["paired"],0)
         self.assertEqual(freeze_v2([baseline],cache,[g],dt.datetime.fromisoformat("2026-12-12T22:01:00+00:00"))["rows"],[])
