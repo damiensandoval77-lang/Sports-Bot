@@ -146,24 +146,59 @@ def freeze(archive, cache, schedule, now):
             "date_eastern":day,"production_changed":False,"rows":sorted(rows,key=lambda r:(
              r["start"],r["event_id"],r["team"],r["player_id"],r["stat"]))}
 
+def grade_shadow(snapshot, actual):
+    captured=stamp(snapshot.get("captured_at"))
+    outcomes=defaultdict(set)
+    for r in actual:
+        if observed_final(r):
+            outcomes[identity(r)].add((r["status"],r.get("actual")))
+    scored=defaultdict(list)
+    counts=defaultdict(int)
+    seen=set()
+    for r in snapshot["rows"]:
+        key=identity(r)
+        start=stamp(r.get("start")); baseline_time=stamp(r.get("baseline_captured_at"))
+        if not captured or not start or not baseline_time or not baseline_time<=captured<start or key in seen:
+            raise ValueError("Snapshot row is duplicated or lacks original pretip evidence")
+        seen.add(key)
+        matches=outcomes[key]
+        if len(matches)!=1:
+            counts["unresolved_or_conflicting"]+=1
+            continue
+        status, total=next(iter(matches))
+        if status!="GRADED":
+            counts["verified_exclusion"]+=1
+            continue
+        scored[r["stat"]].append((abs(total-r["baseline_projection"]),abs(total-r["workload_proxy"])))
+    return {"scope":"PROSPECTIVE_FROZEN_MODEL_ONLY_MAE", "frozen":len(seen),
+            "markets":{k:{"graded":len(scored[k]),
+                          "baseline_mae":round(mean(x[0] for x in scored[k]),4) if scored[k] else None,
+                          "workload_proxy_mae":round(mean(x[1] for x in scored[k]),4) if scored[k] else None}
+                       for k in MARKETS}, "verified_exclusions":counts["verified_exclusion"],
+            "unresolved_or_conflicting":counts["unresolved_or_conflicting"],
+            "hit_rate":None,"production_changed":False}
+
 def main():
     import argparse
     p=argparse.ArgumentParser()
-    p.add_argument("--archive", required=True, type=Path)
+    p.add_argument("--archive", type=Path)
+    p.add_argument("--frozen-shadow", type=Path)
     p.add_argument("--actual", type=Path)
     p.add_argument("--schedule", type=Path)
-    p.add_argument("--cache", required=True, type=Path)
+    p.add_argument("--cache", type=Path)
     p.add_argument("--day", action="append")
     a=p.parse_args()
     load=lambda path,key: json.loads(path.read_text())[key]
-    if a.schedule:
+    if a.frozen_shadow and a.actual:
+        result=grade_shadow(json.loads(a.frozen_shadow.read_text()),load(a.actual,"records"))
+    elif a.archive and a.cache and a.schedule:
         result=freeze(load(a.archive,"predictions"),load(a.cache,"rows"),
                       load(a.schedule,"games"),datetime.now(ET))
-    elif a.actual and a.day:
+    elif a.archive and a.cache and a.actual and a.day:
         result=evaluate(load(a.archive,"predictions"),load(a.actual,"records"),
                         load(a.cache,"rows"),set(a.day))
     else:
-        p.error("Supply --schedule for a pretip snapshot or --actual with --day for retrospective testing.")
+        p.error("Supply --archive/--cache/--schedule to freeze, --frozen-shadow/--actual to settle, or --archive/--cache/--actual/--day to backtest.")
     print(json.dumps(result,indent=2))
 
 if __name__ == "__main__":
