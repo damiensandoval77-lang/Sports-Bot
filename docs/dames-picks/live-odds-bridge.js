@@ -27,6 +27,9 @@
  const mainTitle=root.querySelector(".ds5-titlebar");
  if(mainTitle)mainTitle.after(section);else root.prepend(section);
  const state={NBA:[],NFL:[],lastFetch:null,loading:false,error:null};
+ const health={NBA:{status:"loading",quotes:[]},NFL:{status:"loading",quotes:[]}};
+ const publicSnapshot=()=>Object.fromEntries(Object.entries(health).map(([k,v])=>[k,{...v,quotes:[...v.quotes]}]));
+ window.DS5MarketCacheSnapshot=publicSnapshot;
  const readableTime=iso=>{const d=Date.parse(iso||"");
   return Number.isFinite(d)?new Intl.DateTimeFormat("en-US",{
     timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"
@@ -36,14 +39,14 @@
     Number.isFinite(Number(p.line))&&p.line!==null&&typeof p.player==="string"&&
     typeof p.market_key==="string"&&Number.isFinite(Date.parse(p.event_start))&&
     Date.parse(p.event_start)>now&&Number.isFinite(Date.parse(p.observed_at))&&
-    Date.parse(p.observed_at)>now-90*60000&&Date.parse(p.observed_at)<Date.parse(p.event_start);
+    Date.parse(p.observed_at)>now-90*60000&&Date.parse(p.observed_at)<=now&&Date.parse(p.observed_at)<Date.parse(p.event_start);
  }
  function render(){
   const sport=league.value,quotes=state[sport],now=Date.now();
   const fresh=quotes.filter(q=>valid(q,now));
   grid.replaceChildren();
   if(state.loading&&!state.lastFetch){status.textContent="Reading cached Cloudflare market data…";return}
-  if(state.error&&!state.lastFetch){status.textContent="Cloudflare market cache unavailable. No unverified lines shown.";return}
+  if(health[sport].status==="unavailable"){status.textContent="Market cache unavailable for "+sport+". No unverified lines shown.";return}
   status.textContent=fresh.length
    ?fresh.length+" source-verified standard "+sport+" market rows · last cache check "+readableTime(state.lastFetch)
    :"No recent source-verified standard "+sport+" lines are available. Unverified lines are not displayed.";
@@ -67,7 +70,7 @@
       cache:"no-store",signal:ctl.signal});
     if(!response.ok)throw Error("Market cache unavailable");
     const json=await response.json();
-    if(!json||!Array.isArray(json.quotes))throw Error("Invalid market board");
+    if(!json||!Array.isArray(json.quotes)||!["available","no_recent_standard_lines"].includes(json.status))throw Error("Invalid or unavailable market board");
     return json.quotes;
    }finally{clearTimeout(timer)}
  }
@@ -77,11 +80,20 @@
   const all=await Promise.allSettled([get("NBA"),get("NFL")]);
   let succeeded=false;
   for(const [i,sport] of ["NBA","NFL"].entries()){
-   if(all[i].status==="fulfilled"){state[sport]=all[i].value;succeeded=true}
+   if(all[i].status==="fulfilled"){
+    state[sport]=all[i].value;succeeded=true;
+    const rows=state[sport];
+    const older=(health[sport].quotes||[]).filter(q=>Date.parse(q.observed_at)<=Date.now()-90*60000);
+    health[sport]={status:rows.length?"available":"empty",quotes:rows.length?rows:older};
+   }else{
+    state[sport]=[];
+    health[sport]={status:"unavailable",quotes:[]};
+   }
   }
   state.lastFetch=succeeded?new Date().toISOString():state.lastFetch;
   state.error=!succeeded;
   state.loading=false;refresh.disabled=false;render();
+  document.dispatchEvent(new CustomEvent("ds5:market-cache-updated",{detail:publicSnapshot()}));
  }
  league.addEventListener("change",render);
  refresh.addEventListener("click",update);
