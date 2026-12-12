@@ -54,6 +54,16 @@
   return {status, fresh, expired, backupCount, unassigned, covered:ids.size,total:games.length,observed,books:[...books],
    cacheError:snapshot?.status==="unavailable",sourceState:snapshot?.status??"loading"};
  }
+ function officialOut(injuries,p,g,now){
+  const issued=dateTime(injuries?.report_issued_at), tip=dateTime(g?.start);
+  const id=String(p?.playerId??p?.player_id??"");
+  if(injuries?.status!=="OFFICIAL_NBA_REPORT_VERIFIED"||injuries.injury_data_verified!==true||
+     !(issued<=now&&now-issued<=8*3600000&&issued<tip&&now<tip)||
+     !/^\d+$/.test(id)||!p.team||![g.away_code,g.home_code].includes(p.team))return false;
+  const statuses=new Set((injuries.players||[]).filter(x=>String(x.player_id)===id&&x.team===p.team&&x.game_date===etDay(tip))
+    .map(x=>String(x.status||"").trim().toUpperCase()));
+  return statuses.size===1&&statuses.has("OUT");
+ }
  function stories(s,injuries,changes,now) {
   const games=slate(s.games,now), issued=dateTime(injuries?.report_issued_at), day=etDay(now);
   if(s.league!=="NBA"||injuries?.status!=="OFFICIAL_NBA_REPORT_VERIFIED"||injuries?.injury_data_verified!==true||
@@ -83,7 +93,7 @@
   }
   return [...byTeam.values()].sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title)).slice(0,3);
  }
- if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate};
+ if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate,officialOut};
  if(typeof document==="undefined")return;
  const box=root.document?.querySelector(".ds5-main"),side=document.querySelector(".ds5-sidebar"),top=document.querySelector("#ds5-top-five");
  if(!box||!side||!top)return;
@@ -94,6 +104,7 @@
  const scrollPos=()=>{if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
  const mq=matchMedia("(max-width: 720px)");mq.addEventListener("change",scrollPos);scrollPos();top.before(primary);
  const state={market:null,backup:null,injuries:null,changes:null};
+ root.DS5OfficialAvailability={out:(p,g,now)=>officialOut(state.injuries,p,g,now)};
  let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false;
  async function read(path){
   try{const out=await fetch(new URL(path,location.href),{cache:"no-store",signal:AbortSignal.timeout(7000)});return out.ok?await out.json():null;}catch{return null;}
@@ -104,6 +115,7 @@
   const [backup,injuries,changes]=await Promise.all([read("nba-free-backup.json"),read("../injury_context.json"),read("../free_nba_injury_watch.json")]);
   state.backup=backup??state.backup;state.injuries=injuries??state.injuries;state.changes=changes??state.changes;
   cacheStamp=Date.now();pullBusy=false;render();
+  if(injuries)document.dispatchEvent(new Event("ds5:data-updated"));
  }
  function render(){
   const source=root.DS5DashboardSource?.();if(!source)return;
@@ -122,7 +134,8 @@
     q.cacheError&&q.covered?"Market cache unavailable; only verified backup coverage is shown.":null,
     "Fresh lines are not picks. Top 5 still requires a qualifying calibrated estimate."
    ].filter(Boolean);
-   primary.replaceChildren(title,signal,...notes.map(x=>node("p",x)));
+   const movement=node("a","Line history");movement.href="line-history.html";
+   primary.replaceChildren(title,signal,...notes.map(x=>node("p",x)),movement);
   }
   const items=stories(source,state.injuries,state.changes,now), key=JSON.stringify([source.league,items,source.status]);
   if(lastNews===key)return;lastNews=key;
