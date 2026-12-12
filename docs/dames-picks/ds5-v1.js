@@ -221,7 +221,8 @@
   const group=new Map(), officialExclusions=new Set();
   for(const p of modelOnly){
    if(p.is_pregame_prediction!==true||p.line!==null||p.direction!==null||num(p.projection)===null||!(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
-   const game=games.find(g=>stamp(g.start)===stamp(p.start)&&p.game===g.away+" @ "+g.home&&[g.away_code,g.home_code].includes(p.team));if(!game)continue;
+   const matches=games.filter(g=>window.DS5CurrentSlate?.modelOnlyMatches(p,g));if(matches.length!==1)continue;
+   const [game]=matches;
    const key=[game.id,p.player_id,p.stat].join("|"),old=group.get(key);
    if(window.DS5OfficialAvailability?.out(p,game,now)){officialExclusions.add(key);continue;}
    if(!old||stamp(p.captured_at)>stamp(old.p.captured_at))group.set(key,{p,game});
