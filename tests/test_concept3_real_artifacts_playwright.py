@@ -35,8 +35,14 @@ def main():
                 if banner.startswith("Connected view failed"): raise AssertionError(banner)
                 time.sleep(0.1)
             else: raise AssertionError("Real artifact stage failed to load: "+banner)
-            assert "LeBron James" in page.locator(".hero h1").inner_text()
-            assert "PHI" in page.locator(".hero .player-name small").inner_text()
+            assert page.locator(".hero h1").inner_text()=="No player selected"
+            current=json.loads((ROOT/"current_form.json").read_text())
+            player=next(p for p in current["players"] if p["player"]=="LeBron James")
+            search=page.locator("#search") if page.locator("#search").is_visible() else page.locator("#mobile-player-search")
+            search.fill(player["player"])
+            search.press("Enter")
+            assert player["player"] in page.locator(".hero h1").inner_text()
+            assert player["team"] in page.locator(".hero .player-name small").inner_text()
             assert page.locator(".bar").count()>0, "Actual current_form player logs were not rendered"
             assert page.locator(".player-stats b").first.inner_text() != "25.8", "Old hardcoded design number leaked"
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow"
