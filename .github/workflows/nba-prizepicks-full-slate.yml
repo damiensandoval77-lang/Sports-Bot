@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'iphone_bot/fetch_native_prizepicks.py'
+      - 'iphone_bot/native_prizepicks_refresh_window.py'
+      - 'iphone_bot/tests/test_native_prizepicks_refresh_window.py'
       - 'iphone_bot/prizepicks_provenance.py'
       - 'iphone_bot/tests/test_native_prizepicks.py'
       - 'iphone_bot/preserve_research_inputs.py'
@@ -13,12 +15,11 @@ on:
   push:
     branches: ['main']
     paths:
+      # Code-only pushes must never cause provider requests.
       - 'docs/prizepicks_manual_refresh_request.json'
-      - 'iphone_bot/fetch_native_prizepicks.py'
-      - '.github/workflows/nba-prizepicks-full-slate.yml'
   schedule:
-    # One free public request every 30 minutes in pretip windows.
-    # Keeps the source inside its 60-minute readiness TTL; no paid fallback.
+    # Scheduled wake opportunities; GitHub does not guarantee execution cadence.
+    # The read-only preflight checks the current window and provider-denial hold before any request.
     - cron: '28,58 0,16-23 * * *'
 permissions:
   contents: write
@@ -39,16 +40,20 @@ jobs:
           python-version: '3.11'
       - name: Test strict native quote provenance and existing publisher compatibility
         run: |
-          python -m unittest iphone_bot.tests.test_native_prizepicks iphone_bot.tests.test_fetch_prizepicks iphone_bot.tests.test_build_prizepicks_model_input iphone_bot.tests.test_publish_prizepicks_site iphone_bot.tests.test_validate_prizepicks_publish iphone_bot.tests.test_archive_prizepicks_pregame_lines -v
+          python -m unittest iphone_bot.tests.test_native_prizepicks_refresh_window iphone_bot.tests.test_native_prizepicks iphone_bot.tests.test_fetch_prizepicks iphone_bot.tests.test_build_prizepicks_model_input iphone_bot.tests.test_publish_prizepicks_site iphone_bot.tests.test_validate_prizepicks_publish iphone_bot.tests.test_archive_prizepicks_pregame_lines -v
+      - name: Check scheduled NBA window and explicit prior provider denial without network
+        id: preflight
+        if: github.event_name != 'pull_request'
+        run: python -m iphone_bot.native_prizepicks_refresh_window
       - name: Fetch free public standard NBA quotes (no paid fallback)
         id: native_fetch
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.preflight.outputs.request_allowed == 'true'
         run: python -m iphone_bot.fetch_native_prizepicks
       - name: Archive original independent pick'em lines and tiers
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.native_fetch.outcome == 'success'
         run: python -u iphone_bot/preserve_research_inputs.py prizepicks
       - name: Save real PrizePicks observations without modifying sportsbook odds
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.native_fetch.outcome == 'success'
         id: publish
         run: |
           set -euo pipefail
