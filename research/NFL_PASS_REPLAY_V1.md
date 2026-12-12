@@ -27,3 +27,14 @@ The fixed UI screen retained 60.93% of all frozen finals and 60.16% of decisions
 All 14 gradeable Fantasy/TD rows are Anytime TD, not fantasy scores; 221 in that group were pending. High apparent rates on sparse slices aren't evidence of an advantage. Coverage and both sides of the filter must be reported alongside the result. If deployed as UX, label this an abstention policy, not improved hit rate. Keep immutable picks, original directions and all historical settlements, and evaluate a forward sample rather than tuning these thresholds on hindsight.
 
 Reproduce with `python research/nfl_pass_replay.py /path/to/pinned/nfl/data`. JSON includes input SHA-256s, complete partition counts and secondary statistics. The analyzer has no network or file writes.
+
+## Absolute-gap display variants
+
+A saved probability-side direction can reasonably differ from the raw point estimate. These variants therefore check closeness only; they neither change direction nor automatically pass opposing estimates.
+
+| Absolute gap variant | Frozen finals retained | Decisions retained | Retained record | Passed record | Passed pushes / pending |
+|---|---:|---:|---:|---:|---:|
+| Pass at gap ≤ 0.25 | 982 / 1,162 (84.51%) | 730 / 866 | 375–355 (51.37%) | 77–59 | 10 / 34 |
+| Pass at gap ≤ max(0.25, 4% of the line) | 856 / 1,162 (73.67%) | 622 / 866 | 310–312 (49.84%) | 142–102 | 10 / 52 |
+
+Both retained cohorts had 17 pushes. Paired cluster 95% intervals versus the overall 52.19% were −2.48 to +0.84 pp for the narrow rule and −5.67 to +1.08 pp for the broad rule. The narrow rule changes fewer displays. Neither is evidence of improving accuracy.
