@@ -63,22 +63,27 @@ def validate_injuries(injuries, now):
     if not report_at or not dt.timedelta(0) <= now - report_at <= dt.timedelta(hours=8):
         raise ValueError("official player status stale")
 
-def build(page, schedule, fallback, injuries, now):
+def build(page, schedule, fallback, injuries, now, *, slate_day=DAY, max_observation_age=None):
     validate_injuries(injuries, now)
     games = {}
     for game in schedule["games"]:
         start = provider.timeparse(game.get("start"))
-        if start and start > now and date(start) == DAY and game.get("id"):
+        if start and start > now and date(start) == slate_day and game.get("id"):
             games[game["game"]] = game
     if not games:
         raise ValueError("no verified remaining fixture for this slate")
     source = page.get("data", [])
+    if max_observation_age is not None:
+        source = [r for r in source if isinstance(r, dict)
+                  and (seen := provider.timeparse(r.get("observed_at")))
+                  and dt.timedelta(0) <= now-seen <= max_observation_age]
+        page = {**page, "data":source}
     ids = [r.get("id") for r in source if isinstance(r, dict) and r.get("id")]
     if len(ids) != len(set(ids)):
         raise ValueError("ambiguous duplicate quote id")
     board = validate_board(page, {"games": list(games.values())}, now)
     out = {(provider.norm(p.get("player")), p.get("team"))
-           for p in injuries.get("players", []) if p.get("game_date") == DAY
+           for p in injuries.get("players", []) if p.get("game_date") == slate_day
            and str(p.get("status")).upper() == "OUT"}
     forecasts = {}
     for p in fallback.get("predictions", []):
@@ -132,7 +137,7 @@ def build(page, schedule, fallback, injuries, now):
         if not prev or (row["observed"], row["player"]) > (prev["observed"], prev["player"]):
             opts[group] = row
     rows = sorted(opts.values(), key=lambda x:(x["start"],x["stat"],x["player"]))[:32]
-    return {"status":"VERIFIED_BACKUP_COMPARISONS", "date":DAY,
+    return {"status":"VERIFIED_BACKUP_COMPARISONS", "date":slate_day,
             "publishedAt":now.isoformat(),"gamesCovered":len(covered),
             "scheduledGames":len(games),"matchedComparisons":matched,
             "rows":rows,"sourcePageIncomplete":bool(page["meta"].get("next_cursor"))
