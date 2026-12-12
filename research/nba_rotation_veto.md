@@ -59,3 +59,37 @@ This diagnostic cannot support promotion. A subsequent promotion study must
 lock a complete eligible standard-line capture, control for the same unchanged
 center, and compare later predeclared holds by market with game/date
 clustering and coverage, not overwrite tonight's snapshot or reuse it for tuning.
+
+## Further simulations, before any Dec. 12 results
+
+On the same original 25 directional backup comparisons (18 in the identical
+baseline subset), use fixed half, three-quarter, original, 1.25x and 1.5x
+widths. Width changes apply to the anchored envelope around the displayed
+forecast, including any qualified alternate context. They are not refits.
+Held candidates are 21/15/13/10/9 across all 25, and 17/12/10/8/8 in
+the strict subset. No wins/losses are known.
+
+At the original width, a simpler near-line rule set to **the same number of
+Passes in each market** selects 11 of the same 12 vetoes (PTS 4/4, REB 1/2,
+AST no veto, PRA 6/6); the strict identical-baseline subset selects 7 of the
+same 8. Only one swap (in rebounds) differentiates the approaches at equal
+coverage; there is no reason yet to prefer extra complexity. The benchmark
+selects closest gaps without outcomes, and reports any cutoff ties separately.
+
+A separate Nov. 6–7 official teammate-OUT ledger contains 70 settled player
+forecasts across nine games and 3 verified DNPs. Simulating 25%, 50%, 75%,
+and 100% of the originally frozen minutes shift made mean absolute minutes
+error **worse** by 0.055, 0.169, 0.354, and 0.669 minutes, respectively;
+at full scale the game-cluster interval is −0.083 to +1.545 minutes. This
+is a small already-seen descriptive sensitivity study, not live accuracy,
+not injury causality, and not a reason to tune to one of the tested widths.
+The early minutes ledger ends Nov. 7; the verified exact standard archive
+starts Nov. 9, so their exact player-game cohorts do not overlap. Other
+early lines are multisportbook consensus rather than verified standard
+PrizePicks, and cannot serve as replacements. No retrospective injury
+hit rate is claimed.
+
+```sh
+python -m iphone_bot.nba_rotation_stress research/nba_rotation_veto_2026-12-12_pretip.json \
+  --minutes-ledger docs/injury_minutes_ledger.json
+```
