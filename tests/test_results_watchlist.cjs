@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 const fs=require("node:fs");
 const path=require("node:path");
-const {nbaRows,nflRows,summarize,exactGameProjections}=require("../docs/dames-picks/results-watchlist.js");
+const {nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections}=require("../docs/dames-picks/results-watchlist.js");
 const docs=path.join(__dirname,"../docs");
 const read=name=>fs.readFileSync(path.join(docs,name),"utf8");
 const common={player_id:"id",team:"NYK",game:"NYK @ BOS",stat:"AST",start:"2026-12-13T02:00:00Z",line:7,
@@ -46,4 +46,15 @@ test("game view cannot reuse a stale matchup, alternate or post-tip projection",
  const game={id:"exact",start:common.start}, base={sport:"NBA",gameId:"exact",line:12,projection:14,captured:common.captured_at};
  const picks=[base,{...base,gameId:"other"},{...base,sport:"NFL"},{...base,captured:common.start},{...base,marketTier:"demon"}];
  assert.deepEqual(exactGameProjections({league:"NBA",picks,matchEvent:(p,g)=>p.gameId===g.id},game),[base]);
+});
+test("compact NFL export is reproducible and fails closed when the official publication differs",()=>{
+ const raw=read("nfl/data/standard_results_breakdown_2026.json");
+ assert.ok(Buffer.byteLength(raw)<100_000);
+ const snapshot=JSON.parse(raw), health=JSON.parse(read("nfl/data/grading_health_2026.json"));
+ assert.deepEqual(snapshot,require("../scripts/export_nfl_standard_results.cjs").build());
+ const compact=nflGradeBuckets(snapshot,health);
+ assert.equal(summarize(compact).win,health.standard_wins);
+ assert.throws(()=>nflGradeBuckets(snapshot,{...health,standard_wins:health.standard_wins-1}));
+ assert.throws(()=>nflGradeBuckets({...snapshot,status:"unavailable"},health));
+ assert.throws(()=>nflGradeBuckets({...snapshot,rows:[...snapshot.rows,snapshot.rows[0]]},health));
 });

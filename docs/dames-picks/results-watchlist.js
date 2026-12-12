@@ -25,21 +25,39 @@ function nbaRows(ledger) {
   return result?[{key:JSON.stringify([r.player_id,r.team,r.game,r.start,r.stat,r.line]),day:eventDate,stat:r.stat,result}]:[];
  }));
 }
+// Keep only the columns used by this view. The publisher's full CSV also
+// embeds scoring provenance on every row; retaining it costs phone memory.
 function parseCSV(csv) {
- const rows=[];let record=[], field="", quoted=false;
+ const needed=new Set(["grade_status","game_id","odds_type","target","line","player_id","captured_at","actual","result","won"]);
+ const header=[],rows=[];
+ let cols=null,column=0,row={},field="",quoted=false,started=false;
+ const keep=()=>!cols||needed.has(cols[column]);
+ function finishField(){
+  if(!cols)header.push(field);
+  else if(keep())row[cols[column]]=field;
+  column++;field="";started=false;
+ }
+ function finishRow(){
+  finishField();
+  if(!cols){
+   if(![...needed].every(k=>header.includes(k)))throw Error("Unknown published CSV layout");
+   cols=header;
+  }else if(column===cols.length&&row.odds_type==="standard") rows.push(row);
+  column=0;row={};
+ }
  for(let i=0;i<csv.length;i++){
   const c=csv[i];
-  if(quoted){if(c==='"' && csv[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}
-  else if(c==='"' && !field)quoted=true;
-  else if(c===','){record.push(field);field="";}
-  else if(c==='\n'){record.push(field.replace(/\r$/,""));rows.push(record);record=[];field="";}
-  else field+=c;
+  if(quoted){if(c==='"'&&csv[i+1]==='"'){if(keep())field+='"';i++;}else if(c==='"')quoted=false;else if(keep())field+=c;}
+  else if(c==='"'&&!started){quoted=true;started=true;}
+  else if(c===',')finishField();
+  else if(c==='\n')finishRow();
+  else if(c==='\r'&&csv[i+1]==='\n')continue;
+  else {started=true;if(keep())field+=c;}
  }
- if(quoted) throw Error("Incomplete published CSV");
- if(record.length||field)rows.push([...record,field.replace(/\r$/,"")]);
- const header=rows.shift()||[];
- if(!["grade_status","game_id","odds_type","target","line","player_id"].every(k=>header.includes(k)))throw Error("Unknown published CSV layout");
- return rows.filter(r=>r.length===header.length).map(r=>Object.fromEntries(header.map((k,i)=>[k,r[i]])));
+ if(quoted)throw Error("Incomplete published CSV");
+ if(column||started)finishRow();
+ if(!cols)throw Error("Empty published CSV");
+ return rows;
 }
 function unique(rows){
  const map=new Map();
@@ -49,7 +67,7 @@ function unique(rows){
 function nflRows(graded, pending, schedule){
  if(!Array.isArray(schedule?.games))throw Error("NFL schedule unavailable");
  const dates=new Map(schedule.games.map(g=>[g.game_id,g.kickoff_utc]));
- return unique([...[...parseCSV(graded)].map(r=>[r,false]),...parseCSV(pending).map(r=>[r,true])].flatMap(([r,isPending])=>{
+ return unique([...parseCSV(graded).map(r=>[r,false]),...parseCSV(pending).map(r=>[r,true])].flatMap(([r,isPending])=>{
   const kickoff=dates.get(r.game_id),day=dateET(kickoff);
   if(r.odds_type!=="standard" || !r.player_id || !r.target || !validNumber(r.line) || !day || !(date(r.captured_at)<date(kickoff)))return [];
   let result=isPending && r.grade_status&&!r.result&&!r.won?"pending":null;
@@ -63,15 +81,31 @@ function nflRows(graded, pending, schedule){
   return result?[{key:JSON.stringify([r.game_id,r.player_id,r.target,Number(r.line)]),day,stat:r.target,result}]:[];
  }));
 }
+function nflGradeBuckets(snapshot,health){
+ if(snapshot?.schema!=="NFL_FROZEN_STANDARD_DAY_STAT_V1"||snapshot?.status!=="verified"||!Array.isArray(snapshot.rows)||
+    health?.official_grading_scope!=="FROZEN_STANDARD_LINE_ONLY"||health.source_snapshot_status!=="verified"||
+    snapshot.season!==2026||health.season!==snapshot.season||snapshot.rows.length>20000)throw Error("Published NFL result detail unavailable");
+ const seen=new Set(),results=new Set(["win","loss","push","void","pending"]);
+ for(const r of snapshot.rows){
+  const key=JSON.stringify([r?.day,r?.stat,r?.result]);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r?.day)||!/^[-A-Z0-9_]+$/.test(r?.stat)||!results.has(r?.result)||
+     !Number.isSafeInteger(r?.count)||r.count<1||r.count>100000||seen.has(key))throw Error("Invalid published NFL result detail");
+  seen.add(key);
+ }
+ const t=summarize(snapshot.rows);
+ if(t.win!==health.standard_wins||t.decisions!==health.standard_settled||t.decisions+t.push!==health.standard_graded_picks_including_pushes||
+   t.pending!==health.standard_pending_picks||t.voided>health.void_picks)throw Error("Published NFL result detail is out of sync");
+ return snapshot.rows;
+}
 function summarize(rows,{stat="",from="",to=""}={}){
  let win=0,loss=0,push=0,voided=0,pending=0;
  for(const r of rows){
   if((stat&&stat!==r.stat)||(from&&r.day<from)||(to&&r.day>to))continue;
-  if(r.result==="win")win++;
-  if(r.result==="loss")loss++;
-  if(r.result==="push")push++;
-  if(r.result==="void")voided++;
-  if(r.result==="pending")pending++;
+  if(r.result==="win")win+=r.count??1;
+  if(r.result==="loss")loss+=r.count??1;
+  if(r.result==="push")push+=r.count??1;
+  if(r.result==="void")voided+=r.count??1;
+  if(r.result==="pending")pending+=r.count??1;
  }
  const decisions=win+loss;
  return {win,loss,push,voided,pending,decisions,rate:decisions?100*win/decisions:null};
@@ -81,21 +115,21 @@ function exactGameProjections(source,game){
   validNumber(p.line) && date(p.captured)<date(game.start) &&
   !/demon|goblin|alternate|alt[ _-]?line/i.test(p.marketTier||p.lineVariant||p.lineType||p.variant||"") && source.matchEvent?.(p,game));
 }
-if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,summarize,exactGameProjections,dateET};return;}
+if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,dateET};return;}
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const btn=(text,action)=>{const e=h("button",text);e.type="button";e.addEventListener("click",action);return e;};
 const q=s=>document.querySelector(s);
 const pubRoot=new URL("../",document.currentScript.src);
-const get=async(path,text=false)=>{
+const get=async(path)=>{
  const r=await fetch(new URL(path,pubRoot),{cache:"no-store",signal:AbortSignal.timeout(20000)});
  if(!r.ok)throw Error("Published source unavailable");
- return text?r.text():r.json();
+ return r.json();
 };
 const loads=new Map();
 function load(sport){
  if(!loads.has(sport))loads.set(sport,(sport==="NBA"?get("lagged_matchup_all_market_ledger.json").then(nbaRows):
-  Promise.all([get("nfl/data/pp_graded_2026.csv",true),get("nfl/data/pp_grading_pending_2026.csv",true),get("nfl/data/schedule_2026.json")]).then(x=>nflRows(...x)))
+  Promise.all([get("nfl/data/standard_results_breakdown_2026.json"),get("nfl/data/grading_health_2026.json")]).then(x=>nflGradeBuckets(...x)))
   .catch(e=>{loads.delete(sport);throw e;}));
  return loads.get(sport);
 }
