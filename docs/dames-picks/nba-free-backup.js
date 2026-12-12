@@ -7,7 +7,7 @@
     data.calibrated!==false||!Array.isArray(data.rows)||data.rows.length>32)return [];
   return data.rows.filter(r=>{
    const observed=Date.parse(r.observed),start=Date.parse(r.start);
-   return Number.isFinite(r.line)&&Number.isFinite(r.projection)&&observed<=now&&now-observed<=90*60000&&
+   return Number.isFinite(r.line)&&Number.isFinite(r.projection)&&observed<=now&&now-observed<=30*60000&&
     observed<start&&start>now&&(home.games||[]).filter(g=>String(g.id)===String(r.gameId)&&Date.parse(g.start)===start&&
      g.away_code===r.away&&g.home_code===r.home&&g.state==="scheduled").length===1;
   });
