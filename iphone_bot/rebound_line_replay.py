@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import mean
 import json
 import sys
-from iphone_bot.workload_ablation import ET, factors, stamp, identity, prepare_cache
+from iphone_bot.workload_ablation import ET, MARKETS, factors, stamp, identity, prepare_cache
 
 def check_earliest(rows):
     ranked=sorted(rows,key=lambda r:stamp(r["captured_at"]))
@@ -32,15 +32,15 @@ def replay(sch,archive,cache,forms):
         for player in form["players"]:
             pid,team=str(player.get("player_id","")),player.get("team")
             if not pid or not team:continue
-            for day,opp,_,reb,ast,_,mins in player.get("log",[]):
-                if type(mins) not in (int,float) or not 0<mins<=60 or type(reb) not in (float,int) or type(ast) not in (float,int):continue
+            for day,opp,pts,reb,ast,pra,mins in player.get("log",[]):
+                if (type(mins) not in (int,float) or not 0<mins<=60 or any(type(x) not in (float,int) or x<0 for x in (pts,reb,ast,pra)) or pts+reb+ast!=pra):continue
                 if len(games[(team,day,opp)])!=1:continue
-                metrics[(pid,team)][day].add((float(mins),float(reb),float(ast)))
+                metrics[(pid,team)][day].add(tuple(float(x) for x in (mins,pts,reb,ast,pra)))
     sides,final_rows,_=prepare_cache(cache)
     locked=defaultdict(list)
     excluded=Counter()
     for r in archive:
-        if r.get("stat")!="REB" or r.get("pickem_tier")!="standard" or r.get("standard_line_two_sided_verified") is not True:
+        if r.get("stat") not in MARKETS or r.get("pickem_tier")!="standard" or r.get("standard_line_two_sided_verified") is not True:
             continue
         seen,captured,tip=(stamp(r.get(x)) for x in ("market_updated","captured_at","start"))
         if not all((seen,captured,tip)) or not seen<=captured<tip or r.get("estimated_hit_chance",{}).get("modeled_direction") not in ("More","Less"):
@@ -58,19 +58,19 @@ def replay(sch,archive,cache,forms):
         g=evt[0]
         day=g["date_eastern"]
         base=(day,r.get("final_source"),str(r.get("source_game_id","")))
-        team=r["team"];opp=r["opponent"];pid=str(r["player_id"])
-        if set(sides[base])!={g["away_abbreviation"],g["home_abbreviation"]} or any(len(s)<7 for s in sides[base].values()) or final_rows[(*base,team,opp,pid,"REB")]!={float(r["actual"])}:
+        team=r["team"];opp=r["opponent"];pid=str(r["player_id"]);stat=r["stat"]
+        if set(sides[base])!={g["away_abbreviation"],g["home_abbreviation"]} or any(len(s)<7 for s in sides[base].values()) or final_rows[(*base,team,opp,pid,stat)]!={float(r["actual"])}:
             excluded["final_source_not_independently_confirmed"]+=1;continue
         cutoff=stamp(r["captured_at"]).astimezone(ET).date().isoformat()
         history=metrics[(pid,team)]
-        prior=[dict(zip(("MIN","REB","AST"),next(iter(v)))) for d,v in sorted(history.items()) if d<cutoff and len(v)==1]
-        preds=factors(prior,"REB",r["projection"])
+        prior=[dict(zip(("MIN",*MARKETS),next(iter(v)))) for d,v in sorted(history.items()) if d<cutoff and len(v)==1]
+        preds=factors(prior,stat,r["projection"])
         if preds is None:
             excluded["insufficient_prior_games"]+=1;continue
         line=r["line"];actual=r["actual"]
         group={"game":g["id"],"push":actual==line,"actual":actual,"line":line,
                "baseline_more":r["estimated_hit_chance"]["modeled_direction"]=="More","preds":preds}
-        groups[day].append(group)
+        groups[(day,stat)].append(group)
     def describe(rows):
         eligible=[r for r in rows if not r["push"]]
         res={}
@@ -83,10 +83,10 @@ def replay(sch,archive,cache,forms):
                     "abstained":len(eligible)-n,"pushes":len(rows)-len(eligible),
                     "baseline_hit":round(orig/n,5) if n else None,"challenger_hit":round(win/n,5) if n else None}
         return res
-    result={"scope":"EXPLORATORY_ARCHIVED_ORIGINAL_STANDARD_NBA_REB_QUOTES",
-            "production_changed":False,"excluded":dict(excluded),"distinct_dates":len(groups),
-            "first_quote_only":True,"results":describe([r for rr in groups.values() for r in rr]),
-            "by_date":{k:describe(v) for k,v in sorted(groups.items())},
+    result={"scope":"EXPLORATORY_ARCHIVED_ORIGINAL_STANDARD_NBA_FOUR_MARKETS",
+            "production_changed":False,"excluded":dict(excluded),"distinct_dates":len({day for day,_ in groups}),
+            "first_quote_only":True,"results":{stat:describe([r for (day,s),rr in groups.items() if s==stat for r in rr]) for stat in MARKETS},
+            "by_date":{day:{stat:describe(groups[(day,stat)]) for stat in MARKETS} for day in sorted({d for d,_ in groups})},
             "note":"Post hoc challenger on archived exact lines. No change to published grades. No current PrizePicks availability. Past log availability as of the original capture is not proven."}
     return result
 
