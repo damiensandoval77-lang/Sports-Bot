@@ -1,6 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {lineCoverage,stories,officialOut}=require("../docs/dames-picks/slate-context.js");
+const {lineCoverage,stories,officialOut,modelOnlyMatches}=require("../docs/dames-picks/slate-context.js");
 const now=Date.parse("2026-12-12T15:25:00Z");
 const start="2026-12-12T22:00:00Z", other="2026-12-13T00:00:00Z";
 const game={id:"a",state:"scheduled",start,away_code:"MIL",home_code:"MEM",away_name:"Milwaukee Bucks",home_name:"Memphis Grizzlies"};
@@ -53,4 +53,25 @@ test("official Out is exact across player, team and ET date; stale and conflicti
  assert.equal(officialOut(r,{playerId:"7",team:"MEM"},game,now),false);
  assert.equal(officialOut({...r,players:[row,{...row,status:"Available"}]},{playerId:"7",team:"MIL"},game,now),false);
  assert.equal(officialOut({...r,report_issued_at:"2026-12-12T07:00:00Z"},{playerId:"7",team:"MIL"},game,now),false);
+});
+
+test("archived model-only name matches canonical full names, exact tip, ordered teams and player team",()=>{
+ const p={game:"Milwaukee Bucks @ Memphis Grizzlies",team:"MIL",start};
+ assert.equal(modelOnlyMatches(p,{...game,away:"MIL",home:"MEM"}),true);
+ assert.equal(modelOnlyMatches({...p,game:"Memphis Grizzlies @ Milwaukee Bucks"},game),false);
+ assert.equal(modelOnlyMatches({...p,start:other},game),false);
+ assert.equal(modelOnlyMatches({...p,team:"NYK"},game),false);
+ assert.equal(modelOnlyMatches(p,{...game,away_name:""}),false);
+});
+
+test("legacy verified standard rows still require exact matchup, participants and tip",()=>{
+ const js=require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../docs/dames-picks/concept-3-connected.js"),"utf8");
+ const fn=js.slice(js.indexOf("function matchesEvent("),js.indexOf("function renderPlayer("));
+ const match=new Function("validDate","norm",fn+";return matchesEvent;")(Date.parse,x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,""));
+ const row={sport:"NBA",playerId:"7",start,team:"MIL",opponent:"MEM",game:"Milwaukee Bucks @ Memphis Grizzlies"};
+ assert.equal(match({...row,gameId:row.game},{...game,away:"MIL",home:"MEM"}),true);
+ assert.equal(match({...row,gameId:row.game,opponent:"WAS"},game),false);
+ assert.equal(match({...row,gameId:row.game,start:other},game),false);
+ const reversed="Memphis Grizzlies @ Milwaukee Bucks";
+ assert.equal(match({...row,game:reversed,gameId:reversed},game),false);
 });

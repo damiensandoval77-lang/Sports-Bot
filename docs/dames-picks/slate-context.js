@@ -64,6 +64,12 @@
     .map(x=>String(x.status||"").trim().toUpperCase()));
   return statuses.size===1&&statuses.has("OUT");
  }
+ function modelOnlyMatches(p,g){
+  if(!p||!g||!g.away_name||!g.home_name||!g.away_code||!g.home_code)return false;
+  const tip=dateTime(g.start);
+  return Number.isFinite(tip)&&tip===dateTime(p.start)&&
+    p.game===g.away_name+" @ "+g.home_name&&[g.away_code,g.home_code].includes(p.team);
+ }
  function stories(s,injuries,changes,now) {
   const games=slate(s.games,now), issued=dateTime(injuries?.report_issued_at), day=etDay(now);
   if(s.league!=="NBA"||injuries?.status!=="OFFICIAL_NBA_REPORT_VERIFIED"||injuries?.injury_data_verified!==true||
@@ -93,7 +99,7 @@
   }
   return [...byTeam.values()].sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title)).slice(0,3);
  }
- if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate,officialOut};
+ if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate,officialOut,modelOnlyMatches};
  if(typeof document==="undefined")return;
  const box=root.document?.querySelector(".ds5-main"),side=document.querySelector(".ds5-sidebar"),top=document.querySelector("#ds5-top-five");
  if(!box||!side||!top)return;
@@ -104,6 +110,7 @@
  const scrollPos=()=>{if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
  const mq=matchMedia("(max-width: 720px)");mq.addEventListener("change",scrollPos);scrollPos();top.before(primary);
  const state={market:null,backup:null,injuries:null,changes:null};
+ root.DS5CurrentSlate={modelOnlyMatches};
  root.DS5OfficialAvailability={out:(p,g,now)=>officialOut(state.injuries,p,g,now)};
  let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false;
  async function read(path){

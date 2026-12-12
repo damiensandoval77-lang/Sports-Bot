@@ -138,7 +138,9 @@ function matchesEvent(p,g){
  if(String(p.gameId)===String(g.id))return true;
  // Legacy NBA records use matchup text. Also require exact start and ordered schedule names.
  return p.sport==="NBA"&&p.gameId===p.game&&
-   (norm(p.game)===norm(g.away+" @ "+g.home)||norm(p.game)===norm(g.away_code+" @ "+g.home_code));
+   [g.away+" @ "+g.home,g.away_code+" @ "+g.home_code,
+    g.away_name&&g.home_name?g.away_name+" @ "+g.home_name:null]
+   .filter(Boolean).some(label=>norm(p.game)===norm(label));
 }
 function renderPlayer(){
  const item=state.league==="NBA"?state.selected:state.nflSelected;
