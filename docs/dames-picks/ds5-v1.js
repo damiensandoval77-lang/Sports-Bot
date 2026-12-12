@@ -47,7 +47,7 @@
  sidebar.append(logo,nav,el("p","ds5-side-footer","DS5 Sports Media · NBA / NFL intelligence and verified-data research"));
  const main=el("div","ds5-main");
  const title=el("header","ds5-titlebar");
- title.innerHTML='<div><h1>PLAYER <span>INTELLIGENCE</span></h1><p>Matchups. Projections. Every angle.</p></div><div class="ds5-dames-stamp">DAME\'S PICKS<small>AI PROJECTIONS · PROP EDGES · GRADES</small></div>';
+ title.innerHTML='<div><h1>TODAY’S <span>SLATE</span></h1><p>Verified lines, form and matchup context.</p></div><div class="ds5-dames-stamp">DAME\'S PICKS<small>PROJECTIONS · MATCHUPS · GRADES</small></div>';
  const feature=el("div","ds5-feature-grid");
  const left=el("div","ds5-player-feature"),right=el("div","ds5-matchup-feature");
  const next=hero.querySelector(".hero-tile:not(.focus)");
@@ -68,7 +68,7 @@
   btn.addEventListener("click",()=>window.DamesUnifiedUI?.open(target));head.append(btn);
   sec.append(head);const body=el("div");body.innerHTML=html;sec.append(body);return sec;
  }
- const props=createPanel("Today's Player Props","board",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Edge</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
+ const props=createPanel("Today's Player Props","board",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
  const live=createPanel("Live Tracker","tracker",'<div id="ds5-live-info" class="ds5-empty">Waiting for independently verified game and player totals…</div>');
  const grade=createPanel("Grading (Last 30 Days)","saved",'<div class="ds5-grade-meter"><div class="ds5-grade-ring"><strong id="ds5-grade-rate">—</strong><small>HIT RATE</small></div><div class="ds5-grade-stats"><div><b id="ds5-grade-total">—</b> graded</div><div><b id="ds5-grade-hits">—</b> hits</div><div><b id="ds5-grade-misses">—</b> misses</div></div></div><div class="ds5-subtitle" id="ds5-grade-note">Verified settled predictions only. Incomplete results are excluded.</div>');
  lower.append(props,live,grade);
@@ -79,7 +79,9 @@
  wrap.insertBefore(board,tabs);
  board.append(sidebar,main);
  const foot=$(".footnote");
- main.append(title,feature,lower,tabs,researchTitle,gridtop,gridmid,gridbottom);
+ const top=createPanel("Today’s Top 5","board",'<div id="ds5-top-cards" class="ds5-top-cards" aria-live="polite"></div><div id="ds5-model-only" class="ds5-model-only"></div>');
+ top.classList.add("ds5-slate-top");top.id="ds5-top-five";
+ main.append(title,top,feature,lower,tabs,researchTitle,gridtop,gridmid,gridbottom);
  if(foot)main.append(foot);
  main.append(footer);
 
@@ -111,40 +113,86 @@
    row.append(td);
   }
  }
+ function selectTop(s,rows,now=Date.now(),estimate=p=>window.DamesPicksModel?.hitEstimate?.(p)){
+  const games=(s?.games||[]).filter(g=>g.state==="scheduled"&&stamp(g.start)>now&&etDate(g.start)===etDate(now));
+  const latest=new Map(), ambiguous=new Set();
+  for(const p of rows){
+   if(p.sport!==s.league||p.source!=="PrizePicks"||p.marketTier!=="standard"||p.quoteOnly||
+     !p.playerId||num(p.projection)===null||!["MORE","LESS"].includes(p.direction))continue;
+   const seen=stamp(p.quoteObservedAt),captured=stamp(p.captured);
+   if(!(seen<=captured&&captured<=now&&now-seen<=90*60000))continue;
+   const targets=games.filter(g=>s.matchEvent?.(p,g));if(targets.length!==1)continue;
+   const game=targets[0],key=[game.id,p.playerId,p.stat].join("|"),old=latest.get(key);
+   if(!old||seen>old.seen||(seen===old.seen&&captured>old.captured)){
+    latest.set(key,{p,game,seen,captured});ambiguous.delete(key);
+   }else if(seen===old.seen&&captured===old.captured&&(num(p.line)!==num(old.p.line)||p.direction!==old.p.direction))ambiguous.add(key);
+  }
+  return [...latest.entries()].filter(([key])=>!ambiguous.has(key)).map(([,row])=>({...row,hit:estimate(row.p)}))
+   .filter(({p,hit})=>hit?.opponentAwareVerified===true&&hit.calibrated===true&&Number.isFinite(hit.rate)&&hit.rate>=0&&hit.rate<=1&&
+     !p.injuryUncertainty&&!p.opponentContextUnavailable&&!p.singleSourceHistory)
+   .sort((a,b)=>b.hit.rate-a.hit.rate||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,5);
+ }
+ function matchupTime(game){
+   return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(stamp(game.start)))+" ET";
+ }
  function renderPicks(s,rows){
-  const host=$("#ds5-props-rows");if(!host)return;
-  host.replaceChildren();
-  const upcoming=rows.filter(p=>etDate(p.start)===today() && stamp(p.start)>=Date.now()-300000 &&
-    p.quoteOnly!==true && num(p.projection)!==null &&
-    (p.direction==="MORE"||p.direction==="LESS"));
-  const dedup=new Map();
-  for(const p of upcoming){
-   const key=[p.sport||s.league,p.player,p.gameId||p.game||p.start,p.stat,p.line].join("|");
-   const old=dedup.get(key);
-   if(!old || stamp(p.captured)>stamp(old.captured))dedup.set(key,p);
-  }
-  const list=[...dedup.values()].sort((a,b)=>{
-   const aedge=(a.direction==="LESS"?num(a.line)-num(a.projection):num(a.projection)-num(a.line));
-   const bedge=(b.direction==="LESS"?num(b.line)-num(b.projection):num(b.projection)-num(b.line));
-   return bedge-aedge || String(a.player).localeCompare(String(b.player));
-  }).slice(0,6);
+  const host=$("#ds5-props-rows"),cards=$("#ds5-top-cards");if(!host||!cards)return;
+  host.replaceChildren();cards.replaceChildren();
+  const list=selectTop(s,rows);
   if(!list.length){
-   const tr=el("tr");
-   const td=el("td","ds5-empty",s?.status==="loading"?"Loading the current standard-line board…":"No verified, still-pregame standard props available for today's slate.");
-   td.colSpan=6;tr.append(td);host.append(tr);return;
+   const msg=s.status==="loading"?"Loading the current slate…":"No verified picks yet. A fresh standard line and calibrated hit estimate are required.";
+   const tr=el("tr"),td=el("td","ds5-empty",msg);td.colSpan=6;tr.append(td);host.append(tr);
+   cards.append(el("p","ds5-empty",msg));return;
   }
-  for(const p of list){
-   const tr=el("tr");
-   const rawEdge=p.direction==="LESS"?num(p.line)-num(p.projection):num(p.projection)-num(p.line);
-   const lean=p.direction==="MORE"?"OVER":"UNDER";
-   const market=String(p.stat||"—");
-   const descr=[String(p.team||""),p.opponent?("vs "+p.opponent):""].filter(Boolean).join(" ");
-   setCells(tr,[
-    [p.player,"",descr],[market,""],[fmt(p.line),""],[fmt(p.projection),"ds5-good"],
-    [(rawEdge>=0?"+":"")+fmt(rawEdge),rawEdge>=0?"ds5-good":"ds5-bad"],[lean,lean==="OVER"?"ds5-good":"ds5-bad"]
-   ]);
-   host.append(tr);
+  for(const {p,game,hit} of list){
+   const tr=el("tr"),lean=p.direction==="MORE"?"More":"Less",pct=Math.round(hit.rate*100)+"%";
+   const context=p.opponent+" · "+matchupTime(game);
+   setCells(tr,[[p.player,"",context],[p.stat,""],[fmt(p.line),""],[fmt(p.projection),""],[pct,""],[lean,p.direction==="LESS"?"ds5-bad":"ds5-good"]]);host.append(tr);
+   const card=el("article","ds5-top-card");
+   card.append(el("h3","",p.player+" · "+p.stat),el("b",p.direction==="LESS"?"ds5-bad":"ds5-good",lean+" "+fmt(p.line)+" · "+pct+" estimated"),
+    el("small","","Projection "+fmt(p.projection)+" · vs "+context),el("small","","Last 5 completed · compared with "+fmt(p.line)));
+   const logs=(Array.isArray(p.logs)?p.logs:[]).filter(x=>num(x?.actual)!==null&&Number.isFinite(stamp(x.date))&&stamp(x.date)<stamp(game.start))
+     .sort((a,b)=>stamp(b.date)-stamp(a.date)).slice(0,5).reverse();
+   const log=el("div","ds5-top-log");
+   for(const x of logs){
+    const value=num(x.actual),line=num(p.line),state=value===line?"Push":((p.direction==="MORE"?value>line:value<line)?"Cleared":"Did not clear");
+    const chip=el("span",state==="Cleared"?"ds5-good":state==="Push"?"":"ds5-bad",fmt(value));
+    chip.title=[x.date,x.opponent||x.label,state].filter(Boolean).join(" · ");chip.setAttribute("aria-label",chip.title+" · "+fmt(value));log.append(chip);
+   }
+   card.append(logs.length?log:el("small","","Verified game logs unavailable"));
+   const factors=p.matchupEstimate?.factors;
+   const display=[["projected_minutes","Projected minutes"],["usage_opportunities","Usage / opportunities"],["opponent_position_defense","Opponent vs position"],["pace_possessions","Projected possessions"]]
+     .filter(([k])=>num(factors?.[k]?.matchup)!==null).map(([k,name])=>name+": "+fmt(factors[k].matchup));
+   card.append(el("small","",display.join(" · ")||"Advanced matchup stats unavailable"));
+   const detail=el("button","","Player details");detail.type="button";detail.addEventListener("click",()=>s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
   }
+ }
+ let modelOnlyPromise,modelOnly;
+ function renderModelOnly(s){
+  const host=$("#ds5-model-only");if(!host)return;
+  const wasOpen=host.querySelector("details")?.open===true;
+  host.replaceChildren();
+  if(s.league!=="NBA"){host.append(el("small","","No separate verified NFL model-only feed is available here."));return;}
+  if(!modelOnlyPromise){
+   modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
+    .then(x=>{modelOnly=x?.status==="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"&&Array.isArray(x.predictions)?x.predictions:[];refresh()})
+    .catch(()=>{modelOnly=[];refresh()});
+  }
+  const title=el("details","");title.open=wasOpen;title.append(el("summary","","Model-only projections · no line or hit estimate"));host.append(title);
+  if(!modelOnly){title.append(el("p","","Loading published forecasts…"));return;}
+  const now=Date.now(),games=s.games.filter(g=>g.state==="scheduled"&&stamp(g.start)>now&&etDate(g.start)===etDate(now));
+  const group=new Map();
+  for(const p of modelOnly){
+   if(p.is_pregame_prediction!==true||p.line!==null||p.direction!==null||num(p.projection)===null||!(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
+   const game=games.find(g=>stamp(g.start)===stamp(p.start)&&p.game===g.away+" @ "+g.home&&[g.away_code,g.home_code].includes(p.team));if(!game)continue;
+   const key=[game.id,p.player_id,p.stat].join("|"),old=group.get(key);
+   if(!old||stamp(p.captured_at)>stamp(old.p.captured_at))group.set(key,{p,game});
+  }
+  if(!group.size){title.append(el("p","","No published model-only forecasts for today’s remaining games."));return;}
+  const ul=el("ul","");
+  for(const {p,game} of [...group.values()].sort((a,b)=>stamp(a.game.start)-stamp(b.game.start)||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,20))
+   ul.append(el("li","",p.player+" · "+p.stat+" "+fmt(p.projection)+" · "+game.away_code+" @ "+game.home_code));
+  title.append(el("p","",group.size+" forecasts · showing up to 20 in game order, not ranked picks."),ul);
  }
  function renderLive(s){
   const info=$("#ds5-live-info");if(!info)return;
@@ -194,10 +242,11 @@
  function refresh(){
   const s=source();if(!s)return;
   const rows=cleanedPicks(s);
-  renderPicks(s,rows);renderLive(s);renderGrades(s,rows);renderTake(s,rows);
+  renderPicks(s,rows);renderModelOnly(s);renderLive(s);renderGrades(s,rows);renderTake(s,rows);
  }
  document.addEventListener("ds5:data-updated",refresh);
  refresh();
+ setInterval(()=>{if(!document.hidden){const s=source();if(s)renderPicks(s,cleanedPicks(s));}},30000);
  /* Updates to direct ESPN scores do not alter models or consume paid odds credits. */
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
  window.DS5ConceptOne={refresh,version:"first-concept-20261117"};

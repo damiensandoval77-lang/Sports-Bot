@@ -123,18 +123,27 @@ function picksOfSelected(){
 }
 function chosenPick(){
  const rows=picksOfSelected().filter(p=>p.stat===state.stat&&n(p.line)!==null);
- return rows.sort((a,b)=>{
-  const fa=validDate(a.start)>=Date.now(),fb=validDate(b.start)>=Date.now();
-  if(fa!==fb)return fa?-1:1;
-  const x=validDate(a.start),y=validDate(b.start);
-  return fa?x-y:y-x;
- })[0]||null;
+ const event=selectedEvent(state.league==="NBA"?state.selected:state.nflSelected);
+ return event?rows.filter(p=>matchesEvent(p,event)&&validDate(p.captured)<=Date.now())
+  .sort((a,b)=>validDate(b.captured)-validDate(a.captured))[0]||null:null;
+}
+function selectedEvent(item){
+ const now=Date.now(),team=String(item?.team||"").toUpperCase();
+ return gameRows().filter(g=>team&&(g.home_code===team||g.away_code===team)&&g.state==="scheduled"&&validDate(g.start)>now).sort((a,b)=>validDate(a.start)-validDate(b.start))[0]||null;
+}
+function matchesEvent(p,g){
+ if(!p?.playerId||!g?.id||!Number.isFinite(validDate(p.start))||validDate(p.start)!==validDate(g.start))return false;
+ const sides=[String(g.away_code).toUpperCase(),String(g.home_code).toUpperCase()];
+ if(sides[0]===sides[1]||!sides.includes(p.team)||!sides.includes(p.opponent)||p.team===p.opponent)return false;
+ if(String(p.gameId)===String(g.id))return true;
+ // Legacy NBA records use matchup text. Also require exact start and ordered schedule names.
+ return p.sport==="NBA"&&p.gameId===p.game&&
+   (norm(p.game)===norm(g.away+" @ "+g.home)||norm(p.game)===norm(g.away_code+" @ "+g.home_code));
 }
 function renderPlayer(){
  const item=state.league==="NBA"?state.selected:state.nflSelected;
  if(!item){text(one(".hero h1"),"No player selected");return}
- const games=gameRows(),team=String(item.team||"").toUpperCase();
- const next=games.filter(g=>(g.home_code===team||g.away_code===team)&&validDate(g.start)>Date.now()-3*3600000).sort((a,b)=>validDate(a.start)-validDate(b.start))[0]||null;
+ const team=String(item.team||"").toUpperCase(),next=selectedEvent(item);
  text(one(".hero h1"),item.player+" ☆");
  text(one(".hero .player-name small"),(state.league==="NBA"?"NBA":"NFL")+" · "+team+(item.position?" · "+item.position:""));
  text(one(".hero .subline"),"Published "+(state.league==="NBA"?"player logs":"frozen NFL records")+" · "+(state.form?.updated_at?new Date(state.form.updated_at).toLocaleDateString():"source time unavailable"));
@@ -151,7 +160,7 @@ function logsOfSelected(){
   const x=state.selected?.log;
   return Array.isArray(x)?x.filter(row=>Array.isArray(row)&&row.length>=7&&n(row[supported[state.stat][1]])!==null&&Number.isFinite(validDate(row[0]))).map(row=>({date:row[0],opp:String(row[1]||""),value:n(row[supported[state.stat][1]]),minutes:n(row[6])})).sort((a,b)=>validDate(a.date)-validDate(b.date)):[];
  }
- const p=chosenPick();return Array.isArray(p?.logs)?p.logs.filter(x=>n(x?.actual)!==null).map((x,i)=>({date:x.date||"Week "+String(x.week??i+1),opp:x.opponent||"",value:n(x.actual),minutes:null})):[];
+ const p=chosenPick()||picksOfSelected().filter(x=>x.stat===state.stat&&Array.isArray(x.logs)).sort((a,b)=>validDate(b.captured)-validDate(a.captured))[0];return Array.isArray(p?.logs)?p.logs.filter(x=>n(x?.actual)!==null).map((x,i)=>({date:x.date||"Week "+String(x.week??i+1),opp:x.opponent||"",value:n(x.actual),minutes:null})):[];
 }
 function renderBars(rows,line){
  const chart=$("bars"),labels=$("barlabels");
@@ -197,8 +206,9 @@ function makeStats(){
   text(one("#teammates h2"),"Teammate Impact");setTable("#teammates tbody",3,"NFL teammate on/off not in current published feed");
   rowTable("#splits tbody",[["Published season",p?.form?.games??"—",fmt(p?.form?.season),"—"],["Recent logs",logs.length,logs.length?fmt(logs.reduce((a,b)=>a+b.value,0)/logs.length):"—",historical(logs,p)]]);
  }
- const mm=one("#matchup .charttitle");
- text(mm,item.player+" vs "+(p?.opponent||"scheduled opponent not verified"));
+ const mm=one("#matchup .charttitle"),event=selectedEvent(item);
+ const opp=event&&(event.away_code===String(item.team||"").toUpperCase()?event.home_code:event.away_code);
+ text(mm,opp?item.player+" vs "+opp+" · no verified matchup comparison published":"Scheduled opponent not verified");
  rowTable("#matchup tbody",stats.map(k=>[k,fmt(item.metrics?.[k]?.season),"—","—"]));
  const cols=all("#matchup th");if(cols[1])text(cols[1],item.team||"Player");if(cols[2])text(cols[2],"Opp defense");if(cols[3])text(cols[3],"Edge");
  const context=one(".contextlist");context.replaceChildren();
@@ -253,17 +263,20 @@ function answer(mode="stats"){
  const metric=item.metrics?.[state.stat],v=logs.slice(-10);
  text($("aianswer"),item.player+" ("+item.team+"): "+state.stat+". "+(metric?.l5!==undefined?"L5 average "+fmt(metric.l5)+"; ":"")+(metric?.l10!==undefined?"L10 average "+fmt(metric.l10)+"; ":"")+(v.length?v.length+" completed game logs available. ":"No verified recent logs. ")+(p&&n(p.projection)!==null?"Frozen projection "+fmt(p.projection)+" against standard "+fmt(p.line)+". ":"No current verified frozen projection. ")+"Source: "+(state.form?.source||"published frozen NFL record")+". No unsupported injury/defense claims.");
 }
-function choose(name){
+function choose(name,market,playerId,team){
  const group=state.league==="NBA"?state.form?.players:state.nflPicks;
  if(!Array.isArray(group))return;
- const found=group.find(p=>norm(p.player)===norm(name));
+ const found=group.find(p=>norm(p.player)===norm(name)&&(!playerId||String(p.player_id||p.playerId)===String(playerId))&&(!team||p.team===team));
  if(!found){changeNotice("Player not found in available "+state.league+" feed");return}
- if(state.league==="NBA")state.selected=found;else {state.nflSelected=found;state.stat=found.stat;wireNFLStat()}
+ if(state.league==="NBA"){state.selected=found;if(market&&supported[market]){state.stat=market;wireNBAStat()}}else {state.nflSelected=found;state.stat=market||found.stat;wireNFLStat()}
  $("search").value=found.player;
- render();
+ render();$("intelligence")?.scrollIntoView({block:"start"});
 }
 function render(){
- renderNum++;renderGames();renderPlayer();makeStats();renderProp();answer(); 
+ renderNum++;renderGames();
+ const selected=state.league==="NBA"?state.selected:state.nflSelected;
+ document.body.classList.toggle("ds5-no-selected-player",!selected);
+ if(selected){renderPlayer();makeStats();renderProp();answer()} 
  const available=(state.league==="NBA"?state.form?.players||[]:state.nflPicks);
  list.replaceChildren(...available.slice(0,1000).map(p=>{const o=document.createElement("option");o.value=p.player;return o}));
  document.dispatchEvent(new Event("ds5:data-updated"));
@@ -318,11 +331,11 @@ async function loadNFL(){
  else {changeNotice("NFL schedule unavailable; original app remains accessible");return}
  const chunks=[];
  if(arch.status==="fulfilled"&&arch.value?.scope==="EXACT_ARCHIVED_PREGAME_ROWS"&&Array.isArray(arch.value.records))chunks.push(arch.value.records);
- const files=manifest.status==="fulfilled"&&Array.isArray(manifest.value.files)?manifest.value.files.slice(0,16):[];
+ const files=manifest.status==="fulfilled"&&Array.isArray(manifest.value.files)?manifest.value.files:[];
  const sets=await Promise.allSettled(files.map(async name=>m.csv(await get("nfl/data/"+name,"text"))));
  chunks.push(...sets.filter(x=>x.status==="fulfilled").map(x=>x.value));
  state.nflPicks=m.nfl(chunks,state.nflSchedule);
- state.nflSelected=state.nflPicks.find(p=>validDate(p.start)>=Date.now())||state.nflPicks[0]||null;
+ state.nflSelected=null;
  if(state.nflSelected)state.stat=state.nflSelected.stat;
  if(!supported[state.stat]){const newStat=state.stat;supported[newStat]=[newStat.toLowerCase(),2];}
  wireNFLStat();
@@ -361,9 +374,9 @@ async function loadNBA(){
  if(form.status==="fulfilled"&&Array.isArray(form.value?.players))state.form=form.value;
  if(schedule.status==="fulfilled"&&Array.isArray(schedule.value?.games))state.schedule=schedule.value;
  if(scores.status==="fulfilled")state.scores=scores.value;
- state.selected=state.form?.players.find(p=>norm(p.player)==="lebronjames")||state.form?.players[0]||null;
+ state.selected=null;
  state.load=state.form?"partial":"failed";
- if(state.form)render();else renderGames();
+ render();
  refreshDirectScores();
  changeNotice(state.form?"NBA player logs linked; fetching frozen forecasts and standard lines…":"NBA player feed unavailable; no example statistics shown");
  const [ledger,archive,confidence]=await Promise.allSettled([get("lagged_matchup_all_market_ledger.json","json",24000),get("prizepicks_pregame_line_archive.json","json",20000),get("nba_confidence_calibration.json")]);
@@ -374,14 +387,15 @@ async function loadNBA(){
  if(window.DamesPicksLineHistory&&state.form)picks=window.DamesPicksLineHistory.attachGameLogs(picks,state.form);
  state.picks=Array.isArray(picks)?picks:[];
  state.load=state.form?"complete":"failed";
- if(state.selected)render();
+ render();
  changeNotice("NBA connected · "+(state.form?.players.length||0)+" logged players · "+state.picks.length+" validated standard-line records · "+(ledger.status==="fulfilled"?"model ledger read":"model ledger unavailable")+" · "+(archive.status==="fulfilled"?"standard archive read":"standard archive unavailable")+". Player photos are disabled until image rights are cleared.");
 }
 /* Read-only, source-grounded adapter for the DS5 summary cards. The underlying model and ledgers are not modified. */
 window.DS5DashboardSource=()=>({
  league:state.league,status:state.load,
  picks:state.league==="NBA"?state.picks:state.nflPicks,
- games:gameRows(),selectedPick:chosenPick(),
+ games:gameRows(),selectedPick:chosenPick(),matchEvent:matchesEvent,selectPlayer:choose,
+ formPlayers:state.league==="NBA"?state.form?.players||[]:[],
  selectedPlayer:(state.league==="NBA"?state.selected:state.nflSelected)?.player||null
 });
 loadNBA().catch(e=>{document.body.classList.add("is-connected");changeNotice("Connected view failed safely: "+(e?.message||"unknown error")+". No example numbers displayed.")});
