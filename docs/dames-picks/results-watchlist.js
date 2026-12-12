@@ -149,7 +149,7 @@ function toggle(bucket,sport,id,label){
  else {storageMessage="Watchlist is full. Remove an item first.";return;}
  try{localStorage.setItem(key,JSON.stringify(state));storageMessage="";}catch{storageMessage="Browser storage unavailable; changes last only in this tab.";}
 }
-function field(label,input){const el=h("label",label);el.append(input);return el;}
+function field(label,input){const el=h("label",label);input.setAttribute("aria-label",label);el.append(input);return el;}
 const select=opts=>{const el=h("select");for(const [value,label] of opts){const o=h("option",label);o.value=value;el.append(o);}return el;};
 function panel(id,title){
  const el=h("section");el.className="ds5-summary ds5-extra-panel";el.id=id;
