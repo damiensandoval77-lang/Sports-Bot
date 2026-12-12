@@ -3,6 +3,8 @@
 // Read-only transformation of the existing public NFL settlement inputs. The
 // only permitted output is stdout or the explicitly named compact derivative.
 const fs = require("node:fs");
+const {execFileSync}=require("node:child_process");
+const {createHash}=require("node:crypto");
 const path = require("node:path");
 require("../docs/dames-picks/feeds.js");
 const {csv, reconcileNFLSettlementCards} = globalThis.DamesPicksModel;
@@ -49,7 +51,22 @@ function csvSource(text){
     if (!header.includes(k)) throw Error("Missing NFL settlement column: "+k);
   return csv(text);
 }
+function dated(date,commit) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)|| !/^[0-9a-f]{40}$/.test(commit))
+    throw Error("Expected yyyy-mm-dd and exact Git commit");
+  const sources=["schedule_2026.json","pp_graded_2026.csv","pp_grading_pending_2026.csv"];
+  const bytes=sources.map(file=>execFileSync("git",["show",commit+":docs/nfl/data/"+file],{maxBuffer:64*1024*1024}));
+  const out=build(JSON.parse(bytes[0].toString("utf8")),csvSource(bytes[1].toString("utf8")),csvSource(bytes[2].toString("utf8")));
+  if (!out.records.length) throw Error("No validated NFL frozen rows for dated snapshot");
+  return {snapshot_date:date,source_commit:commit,
+    source_sha256:Object.fromEntries(sources.map((f,i)=>[f,createHash("sha256").update(bytes[i]).digest("hex")])),...out};
+}
 function main() {
+  if (process.argv.length===5 && process.argv[2]==="--dated") {
+    process.stdout.write(JSON.stringify(dated(process.argv[3],process.argv[4]))+"\n");
+    return;
+  }
+
   const directory=path.resolve(__dirname,"../docs/nfl/data");
   const filename=path.join(directory,"standard_frozen_line_history_2026.json");
   const read=(f)=>fs.readFileSync(path.join(directory,f),"utf8");
@@ -59,7 +76,7 @@ function main() {
   const body=JSON.stringify(out)+"\n";
   if (process.argv.length===2) process.stdout.write(body);
   else if (process.argv.length===3 && process.argv[2]==="--write") fs.writeFileSync(filename,body);
-  else throw Error("Usage: export_nfl_standard_frozen_lines.cjs [--write]");
+  else throw Error("Usage: export_nfl_standard_frozen_lines.cjs [--write | --dated YYYY-MM-DD SOURCE_COMMIT]");
 }
 module.exports={build,csvSource};
 if (require.main === module) main();
