@@ -1,0 +1,2278 @@
+{
+  "scope": "RESEARCH_ONLY_REUSED_COHORT_NO_PROMOTION",
+  "hashes": {
+    "schedule_2026.json": "ce8017acce783f56fc457b01901e0fd68b3f40d36fdd3a93093b18ec1668042d",
+    "players.csv": "6137cad6a341ab8e3ded983d313109bdd8207c5fa9d12d19a056264ce05a003d",
+    "snap_counts_2026.csv": "f9bee6b28136ab0abc3751a4dfba1653bf4465d1e203b27a2f69e607270b8366",
+    "stats_player_week_2026.csv": "b91264045fcea951040c1daf66a4a038961f319315d39cbcf1a4665fa9f94b20",
+    "stats_team_week_2026.csv": "9800c32b00fd9e1691fe1610755a8e156f8dd25f34f1a4c9020355a191d68b19",
+    "pp_graded_2026.csv": "a077706c9560d25bcd886f6d420794d4a9cc4028f0fad75fc2de06321135b387",
+    "pp_grading_pending_2026.csv": "7ca38453311510008a881bfdd20fea62255c85264360d9e7849b990df338d797"
+  },
+  "simulation_draws": 1500,
+  "policy": "unchanged side on missing inputs and exact projection ties; no line/pick/grade writes",
+  "blocks": {
+    "weeks9_11_descriptive|REC|INCOMPLETE_MEASURED_OPPORTUNITIES": 18,
+    "weeks9_11_descriptive|REC_YDS|INCOMPLETE_MEASURED_OPPORTUNITIES": 49,
+    "weeks9_11_descriptive|REC_YDS|INSUFFICIENT_PRIOR_APPEARANCES": 29,
+    "weeks9_11_descriptive|REC|INSUFFICIENT_PRIOR_APPEARANCES": 12,
+    "weeks9_11_descriptive|TGT|INSUFFICIENT_PRIOR_APPEARANCES": 13,
+    "weeks9_11_descriptive|TGT|INCOMPLETE_MEASURED_OPPORTUNITIES": 17,
+    "weeks12_14_reused_holdout|TGT|INCOMPLETE_MEASURED_OPPORTUNITIES": 11,
+    "weeks12_14_reused_holdout|REC_YDS|INCOMPLETE_MEASURED_OPPORTUNITIES": 16,
+    "weeks12_14_reused_holdout|REC_YDS|INSUFFICIENT_PRIOR_APPEARANCES": 6,
+    "weeks12_14_reused_holdout|REC|INSUFFICIENT_PRIOR_APPEARANCES": 5,
+    "weeks12_14_reused_holdout|TGT|INSUFFICIENT_PRIOR_APPEARANCES": 3,
+    "weeks12_14_reused_holdout|REC|INCOMPLETE_MEASURED_OPPORTUNITIES": 4
+  },
+  "arms": {
+    "weeks9_11_descriptive": {
+      "long_chain": {
+        "all": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 340,
+          "net_wins": -15,
+          "paired_rate_change": -0.021337126600284494,
+          "flipped": 221,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 340,
+          "net_wins": -15,
+          "paired_rate_change": -0.021337126600284494,
+          "flipped": 221,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 640,
+          "decisions": 584,
+          "baseline_wins": 288,
+          "challenger_wins": 273,
+          "net_wins": -15,
+          "paired_rate_change": -0.025684931506849314,
+          "flipped": 221,
+          "games": 28,
+          "pushes": 23,
+          "voids": 15,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.06456456456456457,
+          0.022222222222222223
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.07785467128027682,
+          0.026455026455026454
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 176,
+              "decisions": 151,
+              "baseline_wins": 78,
+              "challenger_wins": 68,
+              "net_wins": -10,
+              "paired_rate_change": -0.06622516556291391,
+              "flipped": 52,
+              "games": 28,
+              "pushes": 13,
+              "voids": 6,
+              "pending": 6,
+              "baseline_mae": 1.7809166826548821,
+              "challenger_mae": 1.7945187407921528
+            },
+            "eligible": {
+              "rows": 146,
+              "decisions": 127,
+              "baseline_wins": 65,
+              "challenger_wins": 55,
+              "net_wins": -10,
+              "paired_rate_change": -0.07874015748031496,
+              "flipped": 52,
+              "games": 28,
+              "pushes": 12,
+              "voids": 4,
+              "pending": 3,
+              "baseline_mae": 1.864268995712055,
+              "challenger_mae": 1.88044152152881
+            },
+            "paired_eligible_95_ci": [
+              -0.18032786885245902,
+              0.02112676056338028
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 139,
+              "brier": 0.611911309352518,
+              "actual_pushes": 12,
+              "mean_predicted_push": 0.06568824940047961
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 378,
+              "decisions": 349,
+              "baseline_wins": 170,
+              "challenger_wins": 171,
+              "net_wins": 1,
+              "paired_rate_change": 0.0028653295128939827,
+              "flipped": 115,
+              "games": 28,
+              "pushes": 0,
+              "voids": 9,
+              "pending": 20,
+              "baseline_mae": 20.821494300824092,
+              "challenger_mae": 20.53241916711757
+            },
+            "eligible": {
+              "rows": 300,
+              "decisions": 282,
+              "baseline_wins": 133,
+              "challenger_wins": 134,
+              "net_wins": 1,
+              "paired_rate_change": 0.0035460992907801418,
+              "flipped": 115,
+              "games": 28,
+              "pushes": 0,
+              "voids": 7,
+              "pending": 11,
+              "baseline_mae": 22.004470906258856,
+              "challenger_mae": 21.64671480106887
+            },
+            "paired_eligible_95_ci": [
+              -0.05653710247349823,
+              0.06440677966101695
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 282,
+              "brier": 0.5405238203309692,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 224,
+              "decisions": 203,
+              "baseline_wins": 107,
+              "challenger_wins": 101,
+              "net_wins": -6,
+              "paired_rate_change": -0.029556650246305417,
+              "flipped": 54,
+              "games": 22,
+              "pushes": 11,
+              "voids": 5,
+              "pending": 5,
+              "baseline_mae": 2.3149555289546844,
+              "challenger_mae": 2.380205713657288
+            },
+            "eligible": {
+              "rows": 194,
+              "decisions": 175,
+              "baseline_wins": 90,
+              "challenger_wins": 84,
+              "net_wins": -6,
+              "paired_rate_change": -0.03428571428571429,
+              "flipped": 54,
+              "games": 22,
+              "pushes": 11,
+              "voids": 4,
+              "pending": 4,
+              "baseline_mae": 2.342275074405497,
+              "challenger_mae": 2.417965288660518
+            },
+            "paired_eligible_95_ci": [
+              -0.11891891891891893,
+              0.05583756345177665
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 186,
+              "brier": 0.5807144898446834,
+              "actual_pushes": 11,
+              "mean_predicted_push": 0.06378136200716845
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 53,
+          "mae": 7.5033692722371965
+        }
+      },
+      "recent_pass_volume_only": {
+        "all": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 337,
+          "net_wins": -18,
+          "paired_rate_change": -0.025604551920341393,
+          "flipped": 206,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 337,
+          "net_wins": -18,
+          "paired_rate_change": -0.025604551920341393,
+          "flipped": 206,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 640,
+          "decisions": 584,
+          "baseline_wins": 288,
+          "challenger_wins": 270,
+          "net_wins": -18,
+          "paired_rate_change": -0.030821917808219176,
+          "flipped": 206,
+          "games": 28,
+          "pushes": 23,
+          "voids": 15,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.05939226519337017,
+          0.007987220447284345
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.07178631051752922,
+          0.009419152276295133
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 176,
+              "decisions": 151,
+              "baseline_wins": 78,
+              "challenger_wins": 65,
+              "net_wins": -13,
+              "paired_rate_change": -0.08609271523178808,
+              "flipped": 45,
+              "games": 28,
+              "pushes": 13,
+              "voids": 6,
+              "pending": 6,
+              "baseline_mae": 1.7809166826548821,
+              "challenger_mae": 1.7826829433445752
+            },
+            "eligible": {
+              "rows": 146,
+              "decisions": 127,
+              "baseline_wins": 65,
+              "challenger_wins": 52,
+              "net_wins": -13,
+              "paired_rate_change": -0.10236220472440945,
+              "flipped": 45,
+              "games": 28,
+              "pushes": 12,
+              "voids": 4,
+              "pending": 3,
+              "baseline_mae": 1.864268995712055,
+              "challenger_mae": 1.866369037949407
+            },
+            "paired_eligible_95_ci": [
+              -0.19444444444444445,
+              -0.008403361344537815
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 139,
+              "brier": 0.605392274980016,
+              "actual_pushes": 12,
+              "mean_predicted_push": 0.06590887290167866
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 378,
+              "decisions": 349,
+              "baseline_wins": 170,
+              "challenger_wins": 174,
+              "net_wins": 4,
+              "paired_rate_change": 0.011461318051575931,
+              "flipped": 110,
+              "games": 28,
+              "pushes": 0,
+              "voids": 9,
+              "pending": 20,
+              "baseline_mae": 20.821494300824092,
+              "challenger_mae": 20.487880482575836
+            },
+            "eligible": {
+              "rows": 300,
+              "decisions": 282,
+              "baseline_wins": 133,
+              "challenger_wins": 137,
+              "net_wins": 4,
+              "paired_rate_change": 0.014184397163120567,
+              "flipped": 110,
+              "games": 28,
+              "pushes": 0,
+              "voids": 7,
+              "pending": 11,
+              "baseline_mae": 22.004470906258856,
+              "challenger_mae": 21.591594230483533
+            },
+            "paired_eligible_95_ci": [
+              -0.04421768707482993,
+              0.07342657342657342
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 282,
+              "brier": 0.540259596532703,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 224,
+              "decisions": 203,
+              "baseline_wins": 107,
+              "challenger_wins": 98,
+              "net_wins": -9,
+              "paired_rate_change": -0.04433497536945813,
+              "flipped": 51,
+              "games": 22,
+              "pushes": 11,
+              "voids": 5,
+              "pending": 5,
+              "baseline_mae": 2.3149555289546844,
+              "challenger_mae": 2.3834140884014405
+            },
+            "eligible": {
+              "rows": 194,
+              "decisions": 175,
+              "baseline_wins": 90,
+              "challenger_wins": 81,
+              "net_wins": -9,
+              "paired_rate_change": -0.05142857142857143,
+              "flipped": 51,
+              "games": 22,
+              "pushes": 11,
+              "voids": 4,
+              "pending": 4,
+              "baseline_mae": 2.342275074405497,
+              "challenger_mae": 2.421687003363735
+            },
+            "paired_eligible_95_ci": [
+              -0.12337662337662338,
+              0.01764705882352941
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 186,
+              "brier": 0.5923840669056153,
+              "actual_pushes": 11,
+              "mean_predicted_push": 0.06467025089605735
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 53,
+          "mae": 7.0251572327044025
+        }
+      },
+      "recent_target_share_only": {
+        "all": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 351,
+          "net_wins": -4,
+          "paired_rate_change": -0.005689900426742532,
+          "flipped": 234,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 351,
+          "net_wins": -4,
+          "paired_rate_change": -0.005689900426742532,
+          "flipped": 234,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 640,
+          "decisions": 584,
+          "baseline_wins": 288,
+          "challenger_wins": 284,
+          "net_wins": -4,
+          "paired_rate_change": -0.00684931506849315,
+          "flipped": 234,
+          "games": 28,
+          "pushes": 23,
+          "voids": 15,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.05135520684736091,
+          0.0405616224648986
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.06209150326797386,
+          0.048818897637795275
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 176,
+              "decisions": 151,
+              "baseline_wins": 78,
+              "challenger_wins": 66,
+              "net_wins": -12,
+              "paired_rate_change": -0.07947019867549669,
+              "flipped": 58,
+              "games": 28,
+              "pushes": 13,
+              "voids": 6,
+              "pending": 6,
+              "baseline_mae": 1.7809166826548821,
+              "challenger_mae": 1.8184946002734041
+            },
+            "eligible": {
+              "rows": 146,
+              "decisions": 127,
+              "baseline_wins": 65,
+              "challenger_wins": 53,
+              "net_wins": -12,
+              "paired_rate_change": -0.09448818897637795,
+              "flipped": 58,
+              "games": 28,
+              "pushes": 12,
+              "voids": 4,
+              "pending": 3,
+              "baseline_mae": 1.864268995712055,
+              "challenger_mae": 1.9089482520931325
+            },
+            "paired_eligible_95_ci": [
+              -0.2033898305084746,
+              0.014598540145985401
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 139,
+              "brier": 0.6305821646682653,
+              "actual_pushes": 12,
+              "mean_predicted_push": 0.062081534772182256
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 378,
+              "decisions": 349,
+              "baseline_wins": 170,
+              "challenger_wins": 175,
+              "net_wins": 5,
+              "paired_rate_change": 0.014326647564469915,
+              "flipped": 115,
+              "games": 28,
+              "pushes": 0,
+              "voids": 9,
+              "pending": 20,
+              "baseline_mae": 20.821494300824092,
+              "challenger_mae": 20.896525672392873
+            },
+            "eligible": {
+              "rows": 300,
+              "decisions": 282,
+              "baseline_wins": 133,
+              "challenger_wins": 138,
+              "net_wins": 5,
+              "paired_rate_change": 0.01773049645390071,
+              "flipped": 115,
+              "games": 28,
+              "pushes": 0,
+              "voids": 7,
+              "pending": 11,
+              "baseline_mae": 22.004470906258856,
+              "challenger_mae": 22.097328880292558
+            },
+            "paired_eligible_95_ci": [
+              -0.05190311418685121,
+              0.09090909090909091
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 282,
+              "brier": 0.5627197131599685,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 224,
+              "decisions": 203,
+              "baseline_wins": 107,
+              "challenger_wins": 110,
+              "net_wins": 3,
+              "paired_rate_change": 0.014778325123152709,
+              "flipped": 61,
+              "games": 22,
+              "pushes": 11,
+              "voids": 5,
+              "pending": 5,
+              "baseline_mae": 2.3149555289546844,
+              "challenger_mae": 2.423759099882868
+            },
+            "eligible": {
+              "rows": 194,
+              "decisions": 175,
+              "baseline_wins": 90,
+              "challenger_wins": 93,
+              "net_wins": 3,
+              "paired_rate_change": 0.017142857142857144,
+              "flipped": 61,
+              "games": 22,
+              "pushes": 11,
+              "voids": 4,
+              "pending": 4,
+              "baseline_mae": 2.342275074405497,
+              "challenger_mae": 2.4684872166821905
+            },
+            "paired_eligible_95_ci": [
+              -0.07734806629834254,
+              0.10227272727272728
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 186,
+              "brier": 0.5906072640382318,
+              "actual_pushes": 11,
+              "mean_predicted_push": 0.06180645161290323
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 53,
+          "mae": 7.5033692722371965
+        }
+      },
+      "recent_catch_rate_only": {
+        "all": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 338,
+          "net_wins": -17,
+          "paired_rate_change": -0.02418207681365576,
+          "flipped": 219,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 338,
+          "net_wins": -17,
+          "paired_rate_change": -0.02418207681365576,
+          "flipped": 219,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 640,
+          "decisions": 584,
+          "baseline_wins": 288,
+          "challenger_wins": 271,
+          "net_wins": -17,
+          "paired_rate_change": -0.02910958904109589,
+          "flipped": 219,
+          "games": 28,
+          "pushes": 23,
+          "voids": 15,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.06437125748502993,
+          0.014824797843665768
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.07760141093474426,
+          0.018018018018018018
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 176,
+              "decisions": 151,
+              "baseline_wins": 78,
+              "challenger_wins": 65,
+              "net_wins": -13,
+              "paired_rate_change": -0.08609271523178808,
+              "flipped": 51,
+              "games": 28,
+              "pushes": 13,
+              "voids": 6,
+              "pending": 6,
+              "baseline_mae": 1.7809166826548821,
+              "challenger_mae": 1.8620973813929127
+            },
+            "eligible": {
+              "rows": 146,
+              "decisions": 127,
+              "baseline_wins": 65,
+              "challenger_wins": 52,
+              "net_wins": -13,
+              "paired_rate_change": -0.10236220472440945,
+              "flipped": 51,
+              "games": 28,
+              "pushes": 12,
+              "voids": 4,
+              "pending": 3,
+              "baseline_mae": 1.864268995712055,
+              "challenger_mae": 1.9607909288572725
+            },
+            "paired_eligible_95_ci": [
+              -0.1937984496124031,
+              -0.00847457627118644
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 139,
+              "brier": 0.6462871814548361,
+              "actual_pushes": 12,
+              "mean_predicted_push": 0.0643453237410072
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 378,
+              "decisions": 349,
+              "baseline_wins": 170,
+              "challenger_wins": 172,
+              "net_wins": 2,
+              "paired_rate_change": 0.0057306590257879654,
+              "flipped": 114,
+              "games": 28,
+              "pushes": 0,
+              "voids": 9,
+              "pending": 20,
+              "baseline_mae": 20.821494300824092,
+              "challenger_mae": 20.99815080194623
+            },
+            "eligible": {
+              "rows": 300,
+              "decisions": 282,
+              "baseline_wins": 133,
+              "challenger_wins": 135,
+              "net_wins": 2,
+              "paired_rate_change": 0.0070921985815602835,
+              "flipped": 114,
+              "games": 28,
+              "pushes": 0,
+              "voids": 7,
+              "pending": 11,
+              "baseline_mae": 22.004470906258856,
+              "challenger_mae": 22.223098987434838
+            },
+            "paired_eligible_95_ci": [
+              -0.04878048780487805,
+              0.06296296296296296
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 282,
+              "brier": 0.5587737714736013,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 224,
+              "decisions": 203,
+              "baseline_wins": 107,
+              "challenger_wins": 101,
+              "net_wins": -6,
+              "paired_rate_change": -0.029556650246305417,
+              "flipped": 54,
+              "games": 22,
+              "pushes": 11,
+              "voids": 5,
+              "pending": 5,
+              "baseline_mae": 2.3149555289546844,
+              "challenger_mae": 2.380205713657288
+            },
+            "eligible": {
+              "rows": 194,
+              "decisions": 175,
+              "baseline_wins": 90,
+              "challenger_wins": 84,
+              "net_wins": -6,
+              "paired_rate_change": -0.03428571428571429,
+              "flipped": 54,
+              "games": 22,
+              "pushes": 11,
+              "voids": 4,
+              "pending": 4,
+              "baseline_mae": 2.342275074405497,
+              "challenger_mae": 2.417965288660518
+            },
+            "paired_eligible_95_ci": [
+              -0.11891891891891893,
+              0.05583756345177665
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 186,
+              "brier": 0.5807144898446834,
+              "actual_pushes": 11,
+              "mean_predicted_push": 0.06378136200716845
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 53,
+          "mae": 7.5033692722371965
+        }
+      },
+      "recent_yards_per_catch_only": {
+        "all": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 342,
+          "net_wins": -13,
+          "paired_rate_change": -0.01849217638691323,
+          "flipped": 215,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 342,
+          "net_wins": -13,
+          "paired_rate_change": -0.01849217638691323,
+          "flipped": 215,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 640,
+          "decisions": 584,
+          "baseline_wins": 288,
+          "challenger_wins": 275,
+          "net_wins": -13,
+          "paired_rate_change": -0.02226027397260274,
+          "flipped": 215,
+          "games": 28,
+          "pushes": 23,
+          "voids": 15,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.058823529411764705,
+          0.022288261515601784
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.0708955223880597,
+          0.026845637583892617
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 176,
+              "decisions": 151,
+              "baseline_wins": 78,
+              "challenger_wins": 68,
+              "net_wins": -10,
+              "paired_rate_change": -0.06622516556291391,
+              "flipped": 52,
+              "games": 28,
+              "pushes": 13,
+              "voids": 6,
+              "pending": 6,
+              "baseline_mae": 1.7809166826548821,
+              "challenger_mae": 1.7945187407921528
+            },
+            "eligible": {
+              "rows": 146,
+              "decisions": 127,
+              "baseline_wins": 65,
+              "challenger_wins": 55,
+              "net_wins": -10,
+              "paired_rate_change": -0.07874015748031496,
+              "flipped": 52,
+              "games": 28,
+              "pushes": 12,
+              "voids": 4,
+              "pending": 3,
+              "baseline_mae": 1.864268995712055,
+              "challenger_mae": 1.88044152152881
+            },
+            "paired_eligible_95_ci": [
+              -0.18032786885245902,
+              0.02112676056338028
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 139,
+              "brier": 0.611911309352518,
+              "actual_pushes": 12,
+              "mean_predicted_push": 0.06568824940047961
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 378,
+              "decisions": 349,
+              "baseline_wins": 170,
+              "challenger_wins": 173,
+              "net_wins": 3,
+              "paired_rate_change": 0.008595988538681949,
+              "flipped": 109,
+              "games": 28,
+              "pushes": 0,
+              "voids": 9,
+              "pending": 20,
+              "baseline_mae": 20.821494300824092,
+              "challenger_mae": 20.78273779376998
+            },
+            "eligible": {
+              "rows": 300,
+              "decisions": 282,
+              "baseline_wins": 133,
+              "challenger_wins": 136,
+              "net_wins": 3,
+              "paired_rate_change": 0.010638297872340425,
+              "flipped": 109,
+              "games": 28,
+              "pushes": 0,
+              "voids": 7,
+              "pending": 11,
+              "baseline_mae": 22.004470906258856,
+              "challenger_mae": 21.95650629291884
+            },
+            "paired_eligible_95_ci": [
+              -0.043010752688172046,
+              0.06439393939393939
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 282,
+              "brier": 0.5588048888888889,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 224,
+              "decisions": 203,
+              "baseline_wins": 107,
+              "challenger_wins": 101,
+              "net_wins": -6,
+              "paired_rate_change": -0.029556650246305417,
+              "flipped": 54,
+              "games": 22,
+              "pushes": 11,
+              "voids": 5,
+              "pending": 5,
+              "baseline_mae": 2.3149555289546844,
+              "challenger_mae": 2.380205713657288
+            },
+            "eligible": {
+              "rows": 194,
+              "decisions": 175,
+              "baseline_wins": 90,
+              "challenger_wins": 84,
+              "net_wins": -6,
+              "paired_rate_change": -0.03428571428571429,
+              "flipped": 54,
+              "games": 22,
+              "pushes": 11,
+              "voids": 4,
+              "pending": 4,
+              "baseline_mae": 2.342275074405497,
+              "challenger_mae": 2.417965288660518
+            },
+            "paired_eligible_95_ci": [
+              -0.11891891891891893,
+              0.05583756345177665
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 186,
+              "brier": 0.5807144898446834,
+              "actual_pushes": 11,
+              "mean_predicted_push": 0.06378136200716845
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 53,
+          "mae": 7.5033692722371965
+        }
+      },
+      "recent_all": {
+        "all": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 344,
+          "net_wins": -11,
+          "paired_rate_change": -0.015647226173541962,
+          "flipped": 203,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 778,
+          "decisions": 703,
+          "baseline_wins": 355,
+          "challenger_wins": 344,
+          "net_wins": -11,
+          "paired_rate_change": -0.015647226173541962,
+          "flipped": 203,
+          "games": 28,
+          "pushes": 24,
+          "voids": 20,
+          "pending": 31,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 640,
+          "decisions": 584,
+          "baseline_wins": 288,
+          "challenger_wins": 277,
+          "net_wins": -11,
+          "paired_rate_change": -0.018835616438356163,
+          "flipped": 203,
+          "games": 28,
+          "pushes": 23,
+          "voids": 15,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.05754276827371695,
+          0.025222551928783383
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.06965174129353234,
+          0.030816640986132512
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 176,
+              "decisions": 151,
+              "baseline_wins": 78,
+              "challenger_wins": 65,
+              "net_wins": -13,
+              "paired_rate_change": -0.08609271523178808,
+              "flipped": 49,
+              "games": 28,
+              "pushes": 13,
+              "voids": 6,
+              "pending": 6,
+              "baseline_mae": 1.7809166826548821,
+              "challenger_mae": 1.8649843320072932
+            },
+            "eligible": {
+              "rows": 146,
+              "decisions": 127,
+              "baseline_wins": 65,
+              "challenger_wins": 52,
+              "net_wins": -13,
+              "paired_rate_change": -0.10236220472440945,
+              "flipped": 49,
+              "games": 28,
+              "pushes": 12,
+              "voids": 4,
+              "pending": 3,
+              "baseline_mae": 1.864268995712055,
+              "challenger_mae": 1.9642234449420872
+            },
+            "paired_eligible_95_ci": [
+              -0.18803418803418803,
+              -0.016260162601626018
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 139,
+              "brier": 0.6513259728217426,
+              "actual_pushes": 12,
+              "mean_predicted_push": 0.06391846522781774
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 378,
+              "decisions": 349,
+              "baseline_wins": 170,
+              "challenger_wins": 169,
+              "net_wins": -1,
+              "paired_rate_change": -0.0028653295128939827,
+              "flipped": 101,
+              "games": 28,
+              "pushes": 0,
+              "voids": 9,
+              "pending": 20,
+              "baseline_mae": 20.821494300824092,
+              "challenger_mae": 21.727491286382932
+            },
+            "eligible": {
+              "rows": 300,
+              "decisions": 282,
+              "baseline_wins": 133,
+              "challenger_wins": 132,
+              "net_wins": -1,
+              "paired_rate_change": -0.0035460992907801418,
+              "flipped": 101,
+              "games": 28,
+              "pushes": 0,
+              "voids": 7,
+              "pending": 11,
+              "baseline_mae": 22.004470906258856,
+              "challenger_mae": 23.125722494769622
+            },
+            "paired_eligible_95_ci": [
+              -0.06909090909090909,
+              0.059233449477351915
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 282,
+              "brier": 0.6010232056737589,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 224,
+              "decisions": 203,
+              "baseline_wins": 107,
+              "challenger_wins": 110,
+              "net_wins": 3,
+              "paired_rate_change": 0.014778325123152709,
+              "flipped": 53,
+              "games": 22,
+              "pushes": 11,
+              "voids": 5,
+              "pending": 5,
+              "baseline_mae": 2.3149555289546844,
+              "challenger_mae": 2.4100112674609306
+            },
+            "eligible": {
+              "rows": 194,
+              "decisions": 175,
+              "baseline_wins": 90,
+              "challenger_wins": 93,
+              "net_wins": 3,
+              "paired_rate_change": 0.017142857142857144,
+              "flipped": 53,
+              "games": 22,
+              "pushes": 11,
+              "voids": 4,
+              "pending": 4,
+              "baseline_mae": 2.342275074405497,
+              "challenger_mae": 2.452539731072743
+            },
+            "paired_eligible_95_ci": [
+              -0.060240963855421686,
+              0.0935672514619883
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 186,
+              "brier": 0.5984291804062126,
+              "actual_pushes": 11,
+              "mean_predicted_push": 0.06284587813620071
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 53,
+          "mae": 7.0251572327044025
+        }
+      }
+    },
+    "weeks12_14_reused_holdout": {
+      "long_chain": {
+        "all": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 216,
+          "net_wins": -9,
+          "paired_rate_change": -0.01978021978021978,
+          "flipped": 173,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 216,
+          "net_wins": -9,
+          "paired_rate_change": -0.01978021978021978,
+          "flipped": 173,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 464,
+          "decisions": 421,
+          "baseline_wins": 208,
+          "challenger_wins": 199,
+          "net_wins": -9,
+          "paired_rate_change": -0.021377672209026127,
+          "flipped": 173,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.08816705336426914,
+          0.0378619153674833
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.0945945945945946,
+          0.04
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 131,
+              "decisions": 116,
+              "baseline_wins": 61,
+              "challenger_wins": 48,
+              "net_wins": -13,
+              "paired_rate_change": -0.11206896551724138,
+              "flipped": 47,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 5,
+              "baseline_mae": 1.7348531884593223,
+              "challenger_mae": 1.838808930543848
+            },
+            "eligible": {
+              "rows": 122,
+              "decisions": 108,
+              "baseline_wins": 58,
+              "challenger_wins": 45,
+              "net_wins": -13,
+              "paired_rate_change": -0.12037037037037036,
+              "flipped": 47,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 4,
+              "baseline_mae": 1.7293266706194765,
+              "challenger_mae": 1.8409828380435969
+            },
+            "paired_eligible_95_ci": [
+              -0.25742574257425743,
+              0.009433962264150943
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 118,
+              "brier": 0.5986645574387948,
+              "actual_pushes": 10,
+              "mean_predicted_push": 0.0702316384180791
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 221,
+              "decisions": 204,
+              "baseline_wins": 100,
+              "challenger_wins": 106,
+              "net_wins": 6,
+              "paired_rate_change": 0.029411764705882353,
+              "flipped": 88,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 17,
+              "baseline_mae": 22.47274528193814,
+              "challenger_mae": 22.995743569996964
+            },
+            "eligible": {
+              "rows": 199,
+              "decisions": 188,
+              "baseline_wins": 90,
+              "challenger_wins": 96,
+              "net_wins": 6,
+              "paired_rate_change": 0.031914893617021274,
+              "flipped": 88,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 11,
+              "baseline_mae": 22.74371484795926,
+              "challenger_mae": 23.31122362861884
+            },
+            "paired_eligible_95_ci": [
+              -0.032432432432432434,
+              0.1
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 188,
+              "brier": 0.5251676690307329,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 157,
+              "decisions": 135,
+              "baseline_wins": 64,
+              "challenger_wins": 62,
+              "net_wins": -2,
+              "paired_rate_change": -0.014814814814814815,
+              "flipped": 38,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 7,
+              "baseline_mae": 2.1271288297897333,
+              "challenger_mae": 2.187233413472172
+            },
+            "eligible": {
+              "rows": 143,
+              "decisions": 125,
+              "baseline_wins": 60,
+              "challenger_wins": 58,
+              "net_wins": -2,
+              "paired_rate_change": -0.016,
+              "flipped": 38,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 3,
+              "baseline_mae": 2.1345556772330236,
+              "challenger_mae": 2.1994686276100577
+            },
+            "paired_eligible_95_ci": [
+              -0.09923664122137404,
+              0.056451612903225805
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 140,
+              "brier": 0.6087487555555555,
+              "actual_pushes": 15,
+              "mean_predicted_push": 0.07526666666666666
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 42,
+          "mae": 7.5148809523809526
+        }
+      },
+      "recent_pass_volume_only": {
+        "all": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 230,
+          "net_wins": 5,
+          "paired_rate_change": 0.01098901098901099,
+          "flipped": 161,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 230,
+          "net_wins": 5,
+          "paired_rate_change": 0.01098901098901099,
+          "flipped": 161,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 464,
+          "decisions": 421,
+          "baseline_wins": 208,
+          "challenger_wins": 213,
+          "net_wins": 5,
+          "paired_rate_change": 0.011876484560570071,
+          "flipped": 161,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.04056795131845842,
+          0.05689277899343545
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.044186046511627906,
+          0.06082725060827251
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 131,
+              "decisions": 116,
+              "baseline_wins": 61,
+              "challenger_wins": 53,
+              "net_wins": -8,
+              "paired_rate_change": -0.06896551724137931,
+              "flipped": 40,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 5,
+              "baseline_mae": 1.7348531884593223,
+              "challenger_mae": 1.7686089221932817
+            },
+            "eligible": {
+              "rows": 122,
+              "decisions": 108,
+              "baseline_wins": 58,
+              "challenger_wins": 50,
+              "net_wins": -8,
+              "paired_rate_change": -0.07407407407407407,
+              "flipped": 40,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 4,
+              "baseline_mae": 1.7293266706194765,
+              "challenger_mae": 1.76558282907447
+            },
+            "paired_eligible_95_ci": [
+              -0.1792452830188679,
+              0.020833333333333332
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 118,
+              "brier": 0.5769995404896422,
+              "actual_pushes": 10,
+              "mean_predicted_push": 0.0711864406779661
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 221,
+              "decisions": 204,
+              "baseline_wins": 100,
+              "challenger_wins": 114,
+              "net_wins": 14,
+              "paired_rate_change": 0.06862745098039216,
+              "flipped": 78,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 17,
+              "baseline_mae": 22.47274528193814,
+              "challenger_mae": 22.72619230935793
+            },
+            "eligible": {
+              "rows": 199,
+              "decisions": 188,
+              "baseline_wins": 90,
+              "challenger_wins": 104,
+              "net_wins": 14,
+              "paired_rate_change": 0.07446808510638298,
+              "flipped": 78,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 11,
+              "baseline_mae": 22.74371484795926,
+              "challenger_mae": 23.018731835159464
+            },
+            "paired_eligible_95_ci": [
+              0.015873015873015872,
+              0.13829787234042554
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 188,
+              "brier": 0.5246552718676123,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 157,
+              "decisions": 135,
+              "baseline_wins": 64,
+              "challenger_wins": 63,
+              "net_wins": -1,
+              "paired_rate_change": -0.007407407407407408,
+              "flipped": 43,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 7,
+              "baseline_mae": 2.1271288297897333,
+              "challenger_mae": 2.1807073778775568
+            },
+            "eligible": {
+              "rows": 143,
+              "decisions": 125,
+              "baseline_wins": 60,
+              "challenger_wins": 59,
+              "net_wins": -1,
+              "paired_rate_change": -0.008,
+              "flipped": 43,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 3,
+              "baseline_mae": 2.1345556772330236,
+              "challenger_mae": 2.192420509167873
+            },
+            "paired_eligible_95_ci": [
+              -0.09302325581395349,
+              0.06837606837606838
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 140,
+              "brier": 0.6120757396825397,
+              "actual_pushes": 15,
+              "mean_predicted_push": 0.07494285714285714
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 42,
+          "mae": 7.182539682539683
+        }
+      },
+      "recent_target_share_only": {
+        "all": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 213,
+          "net_wins": -12,
+          "paired_rate_change": -0.026373626373626374,
+          "flipped": 176,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 213,
+          "net_wins": -12,
+          "paired_rate_change": -0.026373626373626374,
+          "flipped": 176,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 464,
+          "decisions": 421,
+          "baseline_wins": 208,
+          "challenger_wins": 196,
+          "net_wins": -12,
+          "paired_rate_change": -0.028503562945368172,
+          "flipped": 176,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.09643605870020965,
+          0.04265402843601896
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.1056701030927835,
+          0.04513064133016627
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 131,
+              "decisions": 116,
+              "baseline_wins": 61,
+              "challenger_wins": 46,
+              "net_wins": -15,
+              "paired_rate_change": -0.12931034482758622,
+              "flipped": 47,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 5,
+              "baseline_mae": 1.7348531884593223,
+              "challenger_mae": 1.963024238841986
+            },
+            "eligible": {
+              "rows": 122,
+              "decisions": 108,
+              "baseline_wins": 58,
+              "challenger_wins": 43,
+              "net_wins": -15,
+              "paired_rate_change": -0.1388888888888889,
+              "flipped": 47,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 4,
+              "baseline_mae": 1.7293266706194765,
+              "challenger_mae": 1.974399280289745
+            },
+            "paired_eligible_95_ci": [
+              -0.27450980392156865,
+              -0.008849557522123894
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 118,
+              "brier": 0.6374081657250471,
+              "actual_pushes": 10,
+              "mean_predicted_push": 0.06797740112994351
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 221,
+              "decisions": 204,
+              "baseline_wins": 100,
+              "challenger_wins": 103,
+              "net_wins": 3,
+              "paired_rate_change": 0.014705882352941176,
+              "flipped": 87,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 17,
+              "baseline_mae": 22.47274528193814,
+              "challenger_mae": 24.08555043371269
+            },
+            "eligible": {
+              "rows": 199,
+              "decisions": 188,
+              "baseline_wins": 90,
+              "challenger_wins": 93,
+              "net_wins": 3,
+              "paired_rate_change": 0.015957446808510637,
+              "flipped": 87,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 11,
+              "baseline_mae": 22.74371484795926,
+              "challenger_mae": 24.493780012650795
+            },
+            "paired_eligible_95_ci": [
+              -0.06532663316582915,
+              0.0979381443298969
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 188,
+              "brier": 0.5645266430260047,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 157,
+              "decisions": 135,
+              "baseline_wins": 64,
+              "challenger_wins": 64,
+              "net_wins": 0,
+              "paired_rate_change": 0,
+              "flipped": 42,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 7,
+              "baseline_mae": 2.1271288297897333,
+              "challenger_mae": 2.330075669725008
+            },
+            "eligible": {
+              "rows": 143,
+              "decisions": 125,
+              "baseline_wins": 60,
+              "challenger_wins": 60,
+              "net_wins": 0,
+              "paired_rate_change": 0,
+              "flipped": 42,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 3,
+              "baseline_mae": 2.1345556772330236,
+              "challenger_mae": 2.35373826436312
+            },
+            "paired_eligible_95_ci": [
+              -0.09821428571428571,
+              0.10236220472440945
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 140,
+              "brier": 0.6456936571428571,
+              "actual_pushes": 15,
+              "mean_predicted_push": 0.07391428571428571
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 42,
+          "mae": 7.5148809523809526
+        }
+      },
+      "recent_catch_rate_only": {
+        "all": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 223,
+          "net_wins": -2,
+          "paired_rate_change": -0.004395604395604396,
+          "flipped": 174,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 223,
+          "net_wins": -2,
+          "paired_rate_change": -0.004395604395604396,
+          "flipped": 174,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 464,
+          "decisions": 421,
+          "baseline_wins": 208,
+          "challenger_wins": 206,
+          "net_wins": -2,
+          "paired_rate_change": -0.004750593824228029,
+          "flipped": 174,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.05639913232104121,
+          0.04772727272727273
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.061611374407582936,
+          0.05102040816326531
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 131,
+              "decisions": 116,
+              "baseline_wins": 61,
+              "challenger_wins": 52,
+              "net_wins": -9,
+              "paired_rate_change": -0.07758620689655173,
+              "flipped": 49,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 5,
+              "baseline_mae": 1.7348531884593223,
+              "challenger_mae": 1.836105811236078
+            },
+            "eligible": {
+              "rows": 122,
+              "decisions": 108,
+              "baseline_wins": 58,
+              "challenger_wins": 49,
+              "net_wins": -9,
+              "paired_rate_change": -0.08333333333333333,
+              "flipped": 49,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 4,
+              "baseline_mae": 1.7293266706194765,
+              "challenger_mae": 1.8380794876759918
+            },
+            "paired_eligible_95_ci": [
+              -0.20952380952380953,
+              0.04065040650406504
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 118,
+              "brier": 0.6057061468926553,
+              "actual_pushes": 10,
+              "mean_predicted_push": 0.06975706214689266
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 221,
+              "decisions": 204,
+              "baseline_wins": 100,
+              "challenger_wins": 109,
+              "net_wins": 9,
+              "paired_rate_change": 0.04411764705882353,
+              "flipped": 87,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 17,
+              "baseline_mae": 22.47274528193814,
+              "challenger_mae": 23.25527777660799
+            },
+            "eligible": {
+              "rows": 199,
+              "decisions": 188,
+              "baseline_wins": 90,
+              "challenger_wins": 99,
+              "net_wins": 9,
+              "paired_rate_change": 0.047872340425531915,
+              "flipped": 87,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 11,
+              "baseline_mae": 22.74371484795926,
+              "challenger_mae": 23.59284585281378
+            },
+            "paired_eligible_95_ci": [
+              -0.025380710659898477,
+              0.11891891891891893
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 188,
+              "brier": 0.5298906004728132,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 157,
+              "decisions": 135,
+              "baseline_wins": 64,
+              "challenger_wins": 62,
+              "net_wins": -2,
+              "paired_rate_change": -0.014814814814814815,
+              "flipped": 38,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 7,
+              "baseline_mae": 2.1271288297897333,
+              "challenger_mae": 2.187233413472172
+            },
+            "eligible": {
+              "rows": 143,
+              "decisions": 125,
+              "baseline_wins": 60,
+              "challenger_wins": 58,
+              "net_wins": -2,
+              "paired_rate_change": -0.016,
+              "flipped": 38,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 3,
+              "baseline_mae": 2.1345556772330236,
+              "challenger_mae": 2.1994686276100577
+            },
+            "paired_eligible_95_ci": [
+              -0.09923664122137404,
+              0.056451612903225805
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 140,
+              "brier": 0.6087487555555555,
+              "actual_pushes": 15,
+              "mean_predicted_push": 0.07526666666666666
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 42,
+          "mae": 7.5148809523809526
+        }
+      },
+      "recent_yards_per_catch_only": {
+        "all": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 221,
+          "net_wins": -4,
+          "paired_rate_change": -0.008791208791208791,
+          "flipped": 170,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 221,
+          "net_wins": -4,
+          "paired_rate_change": -0.008791208791208791,
+          "flipped": 170,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 464,
+          "decisions": 421,
+          "baseline_wins": 208,
+          "challenger_wins": 204,
+          "net_wins": -4,
+          "paired_rate_change": -0.009501187648456057,
+          "flipped": 170,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.07311827956989247,
+          0.045871559633027525
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.07971014492753623,
+          0.049019607843137254
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 131,
+              "decisions": 116,
+              "baseline_wins": 61,
+              "challenger_wins": 48,
+              "net_wins": -13,
+              "paired_rate_change": -0.11206896551724138,
+              "flipped": 47,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 5,
+              "baseline_mae": 1.7348531884593223,
+              "challenger_mae": 1.838808930543848
+            },
+            "eligible": {
+              "rows": 122,
+              "decisions": 108,
+              "baseline_wins": 58,
+              "challenger_wins": 45,
+              "net_wins": -13,
+              "paired_rate_change": -0.12037037037037036,
+              "flipped": 47,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 4,
+              "baseline_mae": 1.7293266706194765,
+              "challenger_mae": 1.8409828380435969
+            },
+            "paired_eligible_95_ci": [
+              -0.25742574257425743,
+              0.009433962264150943
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 118,
+              "brier": 0.5986645574387948,
+              "actual_pushes": 10,
+              "mean_predicted_push": 0.0702316384180791
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 221,
+              "decisions": 204,
+              "baseline_wins": 100,
+              "challenger_wins": 111,
+              "net_wins": 11,
+              "paired_rate_change": 0.05392156862745098,
+              "flipped": 85,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 17,
+              "baseline_mae": 22.47274528193814,
+              "challenger_mae": 22.691210690888894
+            },
+            "eligible": {
+              "rows": 199,
+              "decisions": 188,
+              "baseline_wins": 90,
+              "challenger_wins": 101,
+              "net_wins": 11,
+              "paired_rate_change": 0.05851063829787234,
+              "flipped": 85,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 11,
+              "baseline_mae": 22.74371484795926,
+              "challenger_mae": 22.980773057671783
+            },
+            "paired_eligible_95_ci": [
+              0,
+              0.11224489795918367
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 188,
+              "brier": 0.5206116973995272,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 157,
+              "decisions": 135,
+              "baseline_wins": 64,
+              "challenger_wins": 62,
+              "net_wins": -2,
+              "paired_rate_change": -0.014814814814814815,
+              "flipped": 38,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 7,
+              "baseline_mae": 2.1271288297897333,
+              "challenger_mae": 2.187233413472172
+            },
+            "eligible": {
+              "rows": 143,
+              "decisions": 125,
+              "baseline_wins": 60,
+              "challenger_wins": 58,
+              "net_wins": -2,
+              "paired_rate_change": -0.016,
+              "flipped": 38,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 3,
+              "baseline_mae": 2.1345556772330236,
+              "challenger_mae": 2.1994686276100577
+            },
+            "paired_eligible_95_ci": [
+              -0.09923664122137404,
+              0.056451612903225805
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 140,
+              "brier": 0.6087487555555555,
+              "actual_pushes": 15,
+              "mean_predicted_push": 0.07526666666666666
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 42,
+          "mae": 7.5148809523809526
+        }
+      },
+      "recent_all": {
+        "all": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 229,
+          "net_wins": 4,
+          "paired_rate_change": 0.008791208791208791,
+          "flipped": 174,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "supported": {
+          "rows": 509,
+          "decisions": 455,
+          "baseline_wins": 225,
+          "challenger_wins": 229,
+          "net_wins": 4,
+          "paired_rate_change": 0.008791208791208791,
+          "flipped": 174,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 29,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "eligible": {
+          "rows": 464,
+          "decisions": 421,
+          "baseline_wins": 208,
+          "challenger_wins": 212,
+          "net_wins": 4,
+          "paired_rate_change": 0.009501187648456057,
+          "flipped": 174,
+          "games": 21,
+          "pushes": 25,
+          "voids": 0,
+          "pending": 18,
+          "baseline_mae": null,
+          "challenger_mae": null
+        },
+        "game_cluster_paired_95_ci_all": [
+          -0.04856512141280353,
+          0.06956521739130435
+        ],
+        "game_cluster_paired_95_ci_eligible": [
+          -0.052995391705069124,
+          0.07366071428571429
+        ],
+        "target": {
+          "REC": {
+            "all": {
+              "rows": 131,
+              "decisions": 116,
+              "baseline_wins": 61,
+              "challenger_wins": 56,
+              "net_wins": -5,
+              "paired_rate_change": -0.04310344827586207,
+              "flipped": 43,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 5,
+              "baseline_mae": 1.7348531884593223,
+              "challenger_mae": 1.863303609843998
+            },
+            "eligible": {
+              "rows": 122,
+              "decisions": 108,
+              "baseline_wins": 58,
+              "challenger_wins": 53,
+              "net_wins": -5,
+              "paired_rate_change": -0.046296296296296294,
+              "flipped": 43,
+              "games": 21,
+              "pushes": 10,
+              "voids": 0,
+              "pending": 4,
+              "baseline_mae": 1.7293266706194765,
+              "challenger_mae": 1.8672919380326467
+            },
+            "paired_eligible_95_ci": [
+              -0.1651376146788991,
+              0.08035714285714286
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 118,
+              "brier": 0.627294274952919,
+              "actual_pushes": 10,
+              "mean_predicted_push": 0.06841242937853108
+            }
+          },
+          "REC_YDS": {
+            "all": {
+              "rows": 221,
+              "decisions": 204,
+              "baseline_wins": 100,
+              "challenger_wins": 109,
+              "net_wins": 9,
+              "paired_rate_change": 0.04411764705882353,
+              "flipped": 83,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 17,
+              "baseline_mae": 22.47274528193814,
+              "challenger_mae": 23.500406705630226
+            },
+            "eligible": {
+              "rows": 199,
+              "decisions": 188,
+              "baseline_wins": 90,
+              "challenger_wins": 99,
+              "net_wins": 9,
+              "paired_rate_change": 0.047872340425531915,
+              "flipped": 83,
+              "games": 20,
+              "pushes": 0,
+              "voids": 0,
+              "pending": 11,
+              "baseline_mae": 22.74371484795926,
+              "challenger_mae": 23.858836818348546
+            },
+            "paired_eligible_95_ci": [
+              -0.026041666666666668,
+              0.11602209944751381
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 188,
+              "brier": 0.5559648888888888,
+              "actual_pushes": 0,
+              "mean_predicted_push": 0
+            }
+          },
+          "TGT": {
+            "all": {
+              "rows": 157,
+              "decisions": 135,
+              "baseline_wins": 64,
+              "challenger_wins": 64,
+              "net_wins": 0,
+              "paired_rate_change": 0,
+              "flipped": 48,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 7,
+              "baseline_mae": 2.1271288297897333,
+              "challenger_mae": 2.265740741668575
+            },
+            "eligible": {
+              "rows": 143,
+              "decisions": 125,
+              "baseline_wins": 60,
+              "challenger_wins": 60,
+              "net_wins": 0,
+              "paired_rate_change": 0,
+              "flipped": 48,
+              "games": 16,
+              "pushes": 15,
+              "voids": 0,
+              "pending": 3,
+              "baseline_mae": 2.1345556772330236,
+              "challenger_mae": 2.2842565420621725
+            },
+            "paired_eligible_95_ci": [
+              -0.09401709401709402,
+              0.0975609756097561
+            ],
+            "experimental_three_way_brier": {
+              "predictions_including_push": 140,
+              "brier": 0.6406290095238095,
+              "actual_pushes": 15,
+              "mean_predicted_push": 0.07358571428571428
+            }
+          }
+        },
+        "pass_volume_mae": {
+          "n_team_games": 42,
+          "mae": 7.182539682539683
+        }
+      }
+    }
+  }
+}
