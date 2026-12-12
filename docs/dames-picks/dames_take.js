@@ -154,6 +154,34 @@ function forSlate(rows){
  }
  return out;
 }
+// Forward recommendation policy only. This never mutates a frozen forecast,
+// historical direction, grade, or hit-rate denominator.
+const PASS_POLICY="DS5_FORWARD_PASS_V1";
+const passReasons={
+ thin:"The projection is too close to the line.",
+ context:"The player’s role or matchup inputs aren’t verified.",
+ stale:"A fresh, verified standard line isn’t available.",
+};
+function decision(p,{now=Date.now(),requireFresh=true}={}){
+ const end=Date.parse(p?.start),cap=Date.parse(p?.captured);
+ if(!Number.isFinite(end)||end<=now)return {status:"archive",version:PASS_POLICY};
+ const line=number(p?.line),proj=number(p?.projection),side=p?sideOf(p):null;
+ if(p?.quoteOnly||line===null||proj===null||!side||!Number.isFinite(cap)||!(cap<=now&&cap<end))
+  return {status:"unavailable",version:PASS_POLICY};
+ const pass=(code)=>({status:"pass",reason:passReasons[code],code,version:PASS_POLICY});
+ // Only flag a point forecast within a quarter stat unit of the line.
+ // A distribution-based saved side may legitimately differ from the mean.
+ // This is a visible abstention rule, not a validated accuracy upgrade.
+ if(Math.abs(proj-line)<=.25+1e-9)return pass("thin");
+ if(p.injuryUncertainty||p.opponentContextUnavailable||p.singleSourceHistory||
+    p.matchupPreview?.playingTimeUncertain===true||
+    ["OUT","DOUBTFUL","QUESTIONABLE"].includes(String(p.injury?.status||"").toUpperCase()))return pass("context");
+ const seen=Date.parse(p.quoteObservedAt);
+ if(requireFresh&&(p.marketTier!=="standard"||p.source!=="PrizePicks"||
+   !Number.isFinite(seen)||seen>cap||now-seen>90*60000))return pass("stale");
+ return {status:"lean",side,version:PASS_POLICY};
+}
+root.DamesPickPolicy={decision,version:PASS_POLICY};
 root.DamesTake={POOL,tierFor,support,damesTake,forSlate};
 })(typeof window!=="undefined"?window:globalThis);
 
