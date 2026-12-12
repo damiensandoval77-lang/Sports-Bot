@@ -10,6 +10,7 @@ QUARANTINE={}
 EXTRA=[
     "python -m unittest iphone_bot.tests.test_pj_final_correction -v",
     "node --test iphone_bot/tests/test_nba_quote_freshness.cjs",
+    "node --test tests/test_dames_forward_pass.cjs",
     "node --test iphone_bot/tests/test_game_detail_actual.cjs",
     "python -m unittest discover -s tests -p test_verify_legacy_pages_release.py -v",
     "node --test iphone_bot/tests/test_coverage_banner.cjs",
