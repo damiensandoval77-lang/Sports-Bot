@@ -279,7 +279,8 @@ function render(){
  renderNum++;renderGames();
  const selected=state.league==="NBA"?state.selected:state.nflSelected;
  document.body.classList.toggle("ds5-no-selected-player",!selected);
- if(selected){renderPlayer();makeStats();renderProp();answer()} 
+ if(selected){renderPlayer();makeStats();renderProp();answer()}
+ else text(one(".hero h1"),"No player selected"); 
  const available=(state.league==="NBA"?state.form?.players||[]:state.nflPicks);
  list.replaceChildren(...available.slice(0,1000).map(p=>{const o=document.createElement("option");o.value=p.player;return o}));
  document.dispatchEvent(new Event("ds5:data-updated"));
