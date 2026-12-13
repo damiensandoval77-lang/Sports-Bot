@@ -177,3 +177,25 @@ body:not(.unified-tool-mode) .unified-navigation{display:none}
  .ds5-main{width:100%;max-width:100%;min-width:0}
  .ds5-main > .ds5-summary{box-sizing:border-box;max-width:100%}
 }
+
+/* Matchup headers and compact, one-player projection cards. */
+#ds5-model-only{min-width:0;scroll-margin-top:7rem}
+#ds5-model-only .ds5-projection-hint,#ds5-model-only [role=status]{color:#b7aac9;font-size:.82rem;line-height:1.45;margin:.45rem 0}
+#ds5-model-only .ds5-projection-controls:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#ds5-model-only .ds5-projection-controls>*{width:100%;min-width:0}
+#ds5-model-only .ds5-projection-controls input{grid-column:1/-1}
+.ds5-projection-games{display:grid;gap:.95rem;min-width:0;margin:.8rem 0}
+.ds5-projection-game-head,.ds5-projection-player-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;min-width:0}
+.ds5-projection-game-head{padding:0 .18rem .48rem}
+.ds5-projection-game-head h3,.ds5-projection-player-head h4{margin:0;color:#f4edff;line-height:1.25;overflow-wrap:anywhere}
+.ds5-projection-game-head h3{font-size:.92rem;font-weight:800;letter-spacing:.045em}
+.ds5-projection-game-status,.ds5-projection-player-head>span{color:#cab5ed;font-size:.67rem;font-weight:750;letter-spacing:.04em;text-align:right}
+.ds5-projection-deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr));gap:.5rem}
+.ds5-projection-player{min-width:0;padding:.64rem .68rem .56rem;border:1px solid #49345f;border-radius:.65rem;background:linear-gradient(145deg,#25183b,#191327 70%)}
+.ds5-projection-player-head h4{font-size:.94rem;font-weight:760}
+.ds5-projection-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;margin:.47rem 0 0}
+.ds5-projection-stat{min-width:0;padding:.29rem .12rem;text-align:center;border-radius:.36rem;background:#302047}
+.ds5-projection-stat dt{font-size:.64rem;color:#cab5ed;letter-spacing:.05em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds5-projection-stat dd{margin:.12rem 0 0;color:#fff;font-size:.96rem;line-height:1.15;font-variant-numeric:tabular-nums;font-weight:800}
+#ds5-model-only .ds5-projection-more:not([hidden]){display:block;width:100%;margin-top:.7rem}
+@media(max-width:560px){.ds5-projection-deck{grid-template-columns:minmax(0,1fr)}}
