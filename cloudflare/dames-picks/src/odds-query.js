@@ -69,9 +69,27 @@ export async function readOddsBudget(db,env={},now=Date.now()){
    month_utc:month,used_credits:0,reserved_credits:0,
    daily_used:0,daily_reserved:0,provider_remaining:null
   },independently_verified_provider_balance:Boolean(row&&row.provider_remaining!==null)};
- }catch(_){
-  return {status:"market_schema_unavailable",config,usage:null};
+ }catch(error){
+  return {status:"market_schema_unavailable",config,usage:null,database_error:budgetDatabaseError(error)};
  }
+}
+function budgetDatabaseError(error){
+ // Publish only fixed categories. D1 messages can contain SQL, bindings or data.
+ // Include legacy cause.message internally; never return either raw message.
+ const detail=[error?.message,error?.cause?.message].filter(x=>typeof x==="string")
+  .join(" ").slice(0,6000).toLowerCase();
+ const code=Number(error?.code??error?.cause?.code);
+ if(/daily row read limit/.test(detail))return "daily_read_limit";
+ if(/daily row write limit/.test(detail))return "daily_write_limit";
+ if(/maximum account storage limit|exceeded maximum db size/.test(detail))return "storage_limit";
+ if(/no such table/.test(detail))return "missing_table";
+ if(/no such column|d1_column_notfound/.test(detail))return "missing_column";
+ if(code===7404||/database not found|no d1 database|database .* does not exist/.test(detail))return "database_not_found";
+ if(code===7403||code===10000||/service authorization failure/.test(detail))return "database_authorization_failed";
+ if(/d1_type_error/.test(detail))return "query_type_error";
+ if(code===7429||/network connection lost|replica disconnected|cannot resolve d1 db|d1 db is overloaded|caused object to be reset|d1 db reset/.test(detail))
+  return "database_unavailable";
+ return "unknown_database_error";
 }
 export function readOddsCatalog(){
  return {...apiCatalog(),

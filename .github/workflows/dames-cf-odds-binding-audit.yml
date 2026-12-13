@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Compare live Worker version, HTTP secret visibility, and persisted Cron auth
+      - name: Verify live Worker handoff configuration and preserved quota
         env:
           ROOT: https://dames-picks-staging.damiensandoval77.workers.dev
         run: |
@@ -51,12 +51,16 @@ jobs:
               "monthly_credit_cap":budget.get("config",{}).get("monthly_cap"),
               "daily_credit_cap":budget.get("config",{}).get("daily_cap")
           }
+          report["github_handoff"]=health.get("github_handoff")
           print(json.dumps(report,indent=2),flush=True)
           if not connection.get("http_worker_version"):
               sys.exit("FAIL: new Cloudflare version metadata was not deployed; check Deployments")
-          if connection.get("http_cron_binding_mismatch"):
-              sys.exit("FAIL: active HTTP Worker does not see Odds API key, even though prior Cron authenticated")
-          if not connection.get("scheduled_cron_authentication_verified"):
-              sys.exit("FAIL: no recent authenticated zero-credit Cron receipt")
-          print("PASS: HTTP and Cron agree on Odds API binding (no paid calls made)")
+          if (health.get("paid_provider_calls")!="disabled" or health.get("provider_collection_configured") is not False
+              or health.get("github_handoff",{}).get("enabled") is not True):
+              sys.exit("FAIL: Worker provider collection is not disabled for the shared GitHub collector")
+          if (budget.get("status")!="ok" or report["collector_enabled"] is not False
+              or report["monthly_credit_cap"]!=100 or report["daily_credit_cap"]!=12):
+              sys.exit("FAIL: preserved usage and approved quota are not readable")
+          print("PASS: disabled Worker handoff configuration and quota verified (no provider calls made)")
+          print("Collection readiness separately requires two recent disabled Cron receipts from this deployment.")
           PY
