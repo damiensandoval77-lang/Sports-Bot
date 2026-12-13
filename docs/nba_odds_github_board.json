@@ -1,9 +1,19 @@
 {
   "schema": 1,
   "source": "the_odds_api",
-  "status": "worker_handoff_verified",
+  "status": "claimed",
   "generated_at": null,
-  "attempts": [],
+  "attempts": [
+    {
+      "event_id": "e7d2881a1bd0c61f732933569147c0e1",
+      "canonical_id": "401910098",
+      "claimed_at": "2026-12-13T19:47:03.226663+00:00",
+      "cutoff": "2026-12-13T20:00:00+00:00",
+      "outcome": "claimed",
+      "maximum_reserved": 1,
+      "provider_used_before": 1
+    }
+  ],
   "quotes": [],
   "handoff_observation": {
     "method": "http_disabled_observations",
@@ -90,5 +100,23 @@
       "usage": null
     },
     "note": "Imported actual HTTP observations at their original recorded times. The first handoff time is the later response. Budget configuration proves only disabled flags and credit caps; unavailable usage is not a fresh balance. This is not a Cron receipt."
+  },
+  "provider_ledger": {
+    "2026-12": {
+      "last_used": 1,
+      "last_remaining": 499,
+      "last_observed_at": "2026-12-13T19:47:03.226663+00:00",
+      "daily_baselines": {
+        "2026-12-13": 0
+      }
+    }
+  },
+  "credit_upper_bounds": {
+    "month_utc": "2026-12",
+    "day_utc": "2026-12-13",
+    "monthly": 98,
+    "daily": 1,
+    "monthly_cap": 100,
+    "daily_cap": 12
   }
 }
