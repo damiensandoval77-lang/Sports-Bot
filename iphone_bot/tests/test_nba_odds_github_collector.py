@@ -50,7 +50,9 @@ class SharedCollectorTests(unittest.TestCase):
         if path=="/events":
             return [self.event],{"x-requests-last":"0","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
         self.assertEqual(self.commits[-1]["attempts"][-1]["outcome"],"claimed")
-        self.assertEqual(params,{"bookmakers":"prizepicks","markets":"player_points"})
+        claim=self.commits[-1]["attempts"][-1]
+        self.assertEqual(params,{"bookmakers":"prizepicks","markets":",".join(claim["requested_markets"])})
+        self.assertEqual(claim["maximum_reserved"],len(claim["requested_markets"]))
         self.used+=1
         return self.data,{"x-requests-last":"1","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
     def run_once(self):
@@ -244,19 +246,54 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertNotIn("credits",self.state["attempts"][0])
         self.assertNotIn("private credential",str(self.state))
         self.assertEqual(self.run_once(),"no_eligible_pregame_event")
-        self.assertEqual(credit_upper_bounds(self.state,1,self.now),(99,2))
+        self.assertEqual(credit_upper_bounds(self.state,1,self.now),(102,5))
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
     def test_unexpected_provider_charge_halts_all_later_collection(self):
         def get(path,params,key):
             payload,headers=self.get(path,params,key)
             if path.endswith("/odds"):
-                headers.update({"x-requests-last":"2","x-requests-used":"3","x-requests-remaining":"497"})
+                headers.update({"x-requests-last":"5","x-requests-used":"6","x-requests-remaining":"494"})
             return payload,headers
         result=once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now)
         self.assertEqual(result,"quota_receipt_uncertain")
         self.assertEqual(self.run_once(),"quota_receipt_uncertain")
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
         self.assertEqual(self.state["quotes"],[])
+    def test_all_four_market_quotes_and_receipt_keep_exact_market_keys(self):
+        original=self.data["bookmakers"][0]["markets"][0]
+        for key in ("player_rebounds","player_assists","player_points_rebounds_assists"):
+            self.data["bookmakers"][0]["markets"].append({**deepcopy(original),"key":key})
+        def get(path,params,key):
+            if path=="/events": return self.get(path,params,key)
+            self.calls.append(path)
+            claim=self.commits[-1]["attempts"][-1]
+            self.assertEqual(claim["maximum_reserved"],4)
+            self.assertEqual(params["markets"],",".join(claim["requested_markets"]))
+            return self.data,{"x-requests-last":"4","x-requests-used":"5","x-requests-remaining":"495"}
+        self.assertEqual(once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now),"verified")
+        claim=self.state["attempts"][0]
+        self.assertEqual(claim["credits"],4)
+        self.assertEqual(set(claim["verified_rows_by_market"].values()),{1})
+        self.assertEqual(len({q["market_key"] for q in self.state["quotes"]}),4)
+        self.assertTrue(all(q["hit_estimate"] is None for q in self.state["quotes"]))
+
+    def test_slate_shares_daily_budget_before_requesting_more_markets(self):
+        for delta in (60,75,90,105,120):
+            self.schedule["games"].append({**self.fixture,"id":str(401900000+delta),
+                "start":(self.now+dt.timedelta(minutes=delta)).isoformat()})
+        self.assertEqual(self.run_once(),"verified")
+        claim=self.state["attempts"][0]
+        self.assertEqual(claim["maximum_reserved"],1)
+        self.assertEqual(claim["requested_markets"],["player_points"])
+
+    def test_stale_market_does_not_discard_other_verified_markets(self):
+        original=self.data["bookmakers"][0]["markets"][0]
+        self.data["bookmakers"][0]["markets"].append({**deepcopy(original),"key":"player_assists",
+            "last_update":(self.now-dt.timedelta(minutes=31)).isoformat()})
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["attempts"][0]["verified_rows_by_market"],
+            {"player_points":1,"player_rebounds":0,"player_assists":0,"player_points_rebounds_assists":0})
+
     def test_no_posttip_or_ambiguous_pairs(self):
         self.assertEqual(eligible_rows(self.data,self.event,self.fixture["id"],self.tip,self.tip),[])
         self.data["bookmakers"][0]["markets"][0]["outcomes"].extend([
