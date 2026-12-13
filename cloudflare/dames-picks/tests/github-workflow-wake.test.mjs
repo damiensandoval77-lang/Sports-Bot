@@ -27,7 +27,7 @@ function fake({schedule=fixture(),runs={},status={},postStatus=204,fail}={}){
  const fetchImpl=async(url,options)=>{
   calls.push({url,options});
   assert.equal(new URL(url).origin,"https://api.github.com");
-  assert.equal(options.redirect,"error");
+  assert.equal(options.redirect,"manual");
   assert.ok(options.signal instanceof AbortSignal);
   if(fail)throw Error("unsafe transport details "+TOKEN);
   if(url.includes("/contents/")){

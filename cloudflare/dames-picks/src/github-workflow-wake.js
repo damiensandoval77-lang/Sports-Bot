@@ -72,7 +72,9 @@ function githubClient(token, fetchImpl) {
     if (body) headers["Content-Type"] = "application/json";
     try {
       const response = await fetchImpl(API + path, {
-        method: body ? "POST" : "GET", headers, redirect: "error",
+        // This compatibility date supports manual redirects. The exact status
+        // checks below reject every 3xx without following its Location header.
+        method: body ? "POST" : "GET", headers, redirect: "manual",
         signal: AbortSignal.timeout(6000), ...(body ? {body: JSON.stringify(body)} : {})
       });
       if (body ? ![200, 204].includes(response.status) : response.status !== 200) {
