@@ -5,7 +5,7 @@ from scripts.mobile_card_scope import BOARD_CARDS, BOARD_GAMES
 
 class CardScopeTests(unittest.TestCase):
     def test_selectors_exclude_retained_detail_and_hidden_board(self):
-        self.assertEqual(BOARD_CARDS, '#board:not(.hidden) #cards button.pick')
+        self.assertEqual(BOARD_CARDS, '#board:not(.hidden) #cards button[data-id]')
         self.assertEqual(BOARD_GAMES, '#board:not(.hidden) #cards [data-game]')
 
     def test_every_canary_pick_and_game_locator_is_scoped(self):
