@@ -179,28 +179,31 @@ try:
                    picks:Array.from({length:16},(_,i)=>({sport:'NFL',source:'PrizePicks',marketTier:'standard',
                     chanceMethod:'NFL_FROZEN_MODEL',gameId:game.id,player:'NFL Fixture '+i,playerId:'n'+i,
                     team:'BUF',opponent:'MIA',start,captured,stat:'Passing Yards',line:25+i,projection:28+i,direction:'MORE'}))};
+                  source.picks.push({...source.picks[0],stat:'Passing Touchdowns',line:1.5,projection:1.8});
                   source.picks.push({...source.picks[0],player:'Not a standard line',playerId:'invalid',marketTier:'goblin'});
                   source.picks.push({...source.picks[0],player:'Archived Fixture',playerId:'archive',
                    gameId:past.id,team:past.away_code,opponent:past.home_code,start:past.start});
                   window.DS5DashboardSource=()=>source;
                   document.dispatchEvent(new Event('ds5:data-updated'));
                 }""")
-                expect(page.locator("#ds5-frozen-props-note")).to_contain_text("17 saved PrizePicks standard lines across 2 of 2")
-                expect(page.locator("#ds5-line-freshness")).to_contain_text("16 saved NFL standard lines in 1 of 1")
-                expect(page.locator("#ds5-props-rows tr")).to_have_count(12)
+                expect(page.locator("#ds5-frozen-props-note")).to_contain_text("18 saved PrizePicks standard lines across 2 of 2")
+                expect(page.locator("#ds5-line-freshness")).to_contain_text("17 saved NFL standard lines in 1 of 1")
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(8)
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player").filter(has_text="NFL Fixture 0").locator(".ds5-stat-box")).to_have_count(2)
+                expect(page.locator("#ds5-props-rows .ds5-projection-game-head h3")).to_have_text(["BUF @ MIA"])
                 expect(page.locator("#ds5-top-cards article")).to_have_count(0)
                 expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
                 page.get_by_role("button", name="Show more", exact=True).click()
-                expect(page.locator("#ds5-props-rows tr")).to_have_count(17)
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(17)
                 page.get_by_role("searchbox", name="Filter NFL props by player or market").fill("NFL Fixture 15")
-                expect(page.locator("#ds5-props-rows tr")).to_have_count(1)
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(1)
                 expect(page.locator("#ds5-props-rows")).to_contain_text("Not calibrated")
                 expect(page.locator("#ds5-props-rows")).to_contain_text("NFL Fixture 15")
                 page.get_by_role("searchbox", name="Filter NFL props by player or market").fill("")
                 games = page.get_by_role("combobox", name="Filter NFL props by game")
                 expect(games.locator("option", has_text="NYG @ PHI")).to_contain_text("Archived")
                 games.select_option("nfl-started")
-                expect(page.locator("#ds5-props-rows tr")).to_have_count(1)
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(1)
                 expect(page.locator("#ds5-props-rows")).to_contain_text("Archived Fixture")
                 expect(page.locator("#ds5-props-rows")).to_contain_text("Archived pregame")
                 expect(page.locator("#ds5-frozen-props-note")).to_contain_text("not live odds or calibrated picks")
