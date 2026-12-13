@@ -118,14 +118,19 @@ function renderGames(){
  slate.classList.toggle("slate-full",shown.length>5);
  text(one(".slate-label .muted"),(state.league==="NBA"?"NBA":"NFL")+" · "+(day||"No scheduled slate")+(state.scores?.is_live_score_source===true?" · Score source available":" · Schedule only"));
  for(const g of shown){
-  const box=document.createElement("div");box.className="game";
-  const label=document.createElement("div");label.className="status";
+  const box=document.createElement("button");box.className="game";box.type="button";
+  const gameId=String(g.id||""),league=state.league;
+  box.dataset.ds5GameId=gameId;box.dataset.ds5League=league;
+  box.setAttribute("aria-haspopup","dialog");
+  box.setAttribute("aria-description","Open standard player lines for this game");
+  box.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{gameId,league}})));
+  const label=document.createElement("span");label.className="status";
   const tip=validDate(g.start);
   label.textContent=g.state==="live"?"LIVE · verified":g.state==="final"?"Final · verified":new Date(tip).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET";
   if(g.state==="scheduled"&&tip<=Date.now())label.textContent="Awaiting score";
   box.append(label);
   for(const [t,score,odds] of [[g.away_code||g.away,g.awayScore,g.moneyline?.away],[g.home_code||g.home,g.homeScore,g.moneyline?.home]]){
-   const side=document.createElement("div");side.className="team";
+   const side=document.createElement("span");side.className="team";
    const team=document.createElement("span");team.className="teamtxt";
    const emblem=gameTeamEmblem(state.league,t);
    team.append(emblem,document.createTextNode(String(t||"—")));
@@ -134,10 +139,8 @@ function renderGames(){
   }
   if(g.moneyline){
    const source=document.createElement("small");source.className="status";
-   const checked=new Date(g.moneyline.observed_at).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
-   source.textContent=g.moneyline.book+" · ML";source.title="DraftKings via ESPN · checked "+checked+" ET";source.setAttribute("aria-label",source.title);
-   const seen=document.createElement("small");seen.className="status";seen.textContent="Checked "+checked+" ET";
-   box.append(source,seen);
+   source.textContent=g.moneyline.book+" · ML";source.title=g.moneyline.book+" via ESPN";
+   box.append(source);
   }
   slate.insertBefore(box,$("games-btn"));
  }
