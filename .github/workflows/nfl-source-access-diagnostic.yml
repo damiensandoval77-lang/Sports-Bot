@@ -22,7 +22,8 @@ jobs:
           python-version: '3.11'
       - name: Verify no-secret-output diagnostic tests
         run: python -m unittest discover -s tests -p 'test_nfl_source_access_diagnosis.py' -v
-      - name: Read-only diagnosis using the scheduled relay credential
+      # A new queued run validates the latest saved repository secret.
+      - name: Verify the newly saved relay credential in a fresh run
         env:
           NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_TOKEN }}
         run: python scripts/diagnose_nfl_source_access.py
