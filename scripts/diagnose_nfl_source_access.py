@@ -32,6 +32,10 @@ def token_metadata(raw):
         "has_bearer_wrapper": cleaned.lower().startswith("bearer "),
         "has_quote_wrapper": len(cleaned) >= 2 and cleaned[0] in "\"'" and cleaned[-1] == cleaned[0],
         "credential_family": next((label for prefix, label in families if cleaned.startswith(prefix)), "unrecognized"),
+        # Format clues only: a matching shape never proves authentication.
+        "ascii_token_characters": bool(re.fullmatch(r"[A-Za-z0-9_]+", cleaned)),
+        "fine_grained_expected_shape": (bool(re.fullmatch(r"github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}", cleaned))
+            if cleaned.startswith("github_pat_") else None),
     }
 
 
