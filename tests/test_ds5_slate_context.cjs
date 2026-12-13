@@ -117,3 +117,31 @@ test("NFL homepage frozen board accepts only day's exact intact captured pregame
  assert.equal(frozenNFLBoard({...data,picks},Date.parse(start)).rows.length,0);
  assert.equal(frozenNFLBoard({...data,picks},Date.parse("2026-12-12T13:00:00Z")).rows.length,0);
 });
+
+
+test("full NFL board keeps upcoming first and shows only exact archived pregame cohorts for started games",()=>{
+ const {frozenNFLBoard}=require("../docs/dames-picks/slate-context.js");
+ const early={id:"early",start:"2026-12-12T17:00:00Z",state:"live",away_code:"BUF",home_code:"MIA"};
+ const later={id:"later",start:"2026-12-12T21:00:00Z",state:"scheduled",away_code:"NYG",home_code:"PHI"};
+ const savedEarly="2026-12-12T16:00:00Z", savedLater="2026-12-12T18:00:00Z";
+ const base={sport:"NFL",source:"PrizePicks",marketTier:"standard",chanceMethod:"NFL_FROZEN_MODEL",
+  gameId:"early",team:"BUF",opponent:"MIA",start:early.start,playerId:"1",player:"Early Player",
+  stat:"Receptions",line:4.5,projection:5,direction:"MORE",captured:savedEarly};
+ const upcoming={...base,playerId:"2",player:"Later Player",gameId:"later",start:later.start,
+  team:"NYG",opponent:"PHI",captured:savedLater};
+ const data={league:"NFL",games:[early,later],nflFrozenCapture:savedLater,
+  matchEvent:(p,g)=>p.start===g.start&&p.team===g.away_code&&p.opponent===g.home_code,
+  picks:[base,upcoming,{...base,playerId:"3",captured:early.start},{...base,playerId:"4",marketTier:"goblin"},
+   {...base,playerId:"5",captured:"2026-12-12T15:00:00Z"},{...base,playerId:"6",opponent:"HOU"},
+   {...upcoming,playerId:"7",captured:savedEarly}]};
+ const checkTime=Date.parse("2026-12-12T19:00:00Z");
+ const full=frozenNFLBoard(data,checkTime,{includeStarted:true});
+ assert.equal(full.archivedCount,1);
+ assert.equal(full.covered,2);
+ assert.deepEqual(full.rows.map(({p,archived,received})=>[p.playerId,archived,received]),
+  [["2",false,Date.parse(savedLater)],["1",true,Date.parse(savedEarly)]]);
+ assert.deepEqual(frozenNFLBoard(data,checkTime).rows.map(({p})=>p.playerId),["2"]);
+ const expired=frozenNFLBoard(data,Date.parse(later.start),{includeStarted:true});
+ assert.equal(expired.archivedCount,2);
+ assert.equal(frozenNFLBoard({...data,nflFrozenCapture:null},checkTime,{includeStarted:true}).rows.length,1);
+});
