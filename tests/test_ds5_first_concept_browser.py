@@ -109,12 +109,13 @@ try:
                 }""")
                 cards = page.locator("#ds5-top-cards article")
                 expect(cards).to_have_count(4)
-                expect(cards.nth(1)).to_contain_text("Same Name · PTS")
+                expect(cards.nth(1).get_by_role("heading", name="Same Name")).to_be_visible()
+                expect(cards.nth(1).locator("h5")).to_have_text("Points")
                 button.click()
                 expect(button).to_have_attribute("aria-pressed", "true")
                 expect(cards).to_have_count(3)
-                expect(cards.nth(0)).to_contain_text("Same Name · AST")
-                expect(cards.nth(1)).to_contain_text("Same Name · REB")
+                expect(cards.nth(0).locator("h5")).to_have_text("Assists")
+                expect(cards.nth(1).locator("h5")).to_have_text("Rebounds")
                 expect(page.locator("#ds5-props-rows tr")).to_have_count(4)
                 expect(page.get_by_text("Why the bot passed (1)", exact=True)).to_be_visible()
                 button.click()
@@ -258,8 +259,10 @@ try:
                 expect(panel.locator(".ds5-projection-player")).to_have_count(8)
                 first = panel.locator(".ds5-projection-player").first
                 expect(first.get_by_role("heading", name="Player 00")).to_be_visible()
-                expect(first.locator("dt")).to_have_text(["PTS", "REB"])
-                expect(first.locator("dd")).to_have_text(["20.0", "7.0"])
+                expect(first.locator("h5")).to_have_text(["Points", "Rebounds"])
+                expect(first.locator("dt")).to_have_text(["Line", "Projection", "Line", "Projection"])
+                expect(first.locator("dd")).to_have_text(["—", "20.0", "—", "7.0"])
+                expect(first.locator(".ds5-nfl-hit-estimate strong")).to_have_text(["Unavailable", "Unavailable"])
                 expect(panel.locator(".ds5-projection-game").first.get_by_role("heading", name="BOS @ BKN")).to_be_visible()
                 assert first.bounding_box()["x"] + first.bounding_box()["width"] <= viewport["width"] + 1
                 expect(panel).not_to_contain_text("Officially Out")
@@ -280,7 +283,7 @@ try:
                 panel.get_by_role("combobox", name="Filter NBA projections by stat").select_option("AST")
                 expect(panel.locator(".ds5-projection-player")).to_have_count(1)
                 expect(panel.locator(".ds5-projection-player").get_by_role("heading", name="Player 25")).to_be_visible()
-                expect(panel.locator(".ds5-projection-player dt")).to_have_text("AST")
+                expect(panel.locator(".ds5-projection-player h5")).to_have_text("Assists")
                 page.evaluate("""() => {
                     Date.now=()=>Date.parse('2026-12-13T21:05:00Z');
                     window.DS5ConceptOne.refresh();
@@ -394,7 +397,7 @@ try:
                 expect(heading).to_have_text("Live Tracker")
                 expect(frame.locator("#section-title")).to_have_text("Frozen pick tracker")
                 expect(tools.get_by_role("link", name=re.compile("Open Live Tracker in new tab"))).to_have_attribute(
-                    "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-cards-20261213$"))
+                    "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-player-tiles-20261213$"))
                 tools.get_by_role("button", name="Back to dashboard").click()
                 expect(page.locator(".ds5-main")).to_be_visible()
                 expect(advanced).to_be_focused()
@@ -406,7 +409,7 @@ try:
                 direct_tab.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
                 if not os.environ.get("DS5_BASE_URL"):
                     direct_tab.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
-                deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-cards-20261213"
+                deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-player-tiles-20261213"
                 direct_tab.goto(deep, wait_until="domcontentloaded", timeout=60000)
                 expect(direct_tab.locator("#section-title")).to_have_text("Saved props")
                 expect(direct_tab.locator("[data-league=\"NFL\"]")).to_have_class("active")

@@ -51,7 +51,7 @@
  function url(key,embedded=false){
   const u=new URL("classic.html",location.href);
   u.searchParams.set("league",league());u.searchParams.set("view",key==="player"?"board":key);
-  u.searchParams.set("layout","workspace-cards-20261213");
+  u.searchParams.set("layout","workspace-player-tiles-20261213");
   if(embedded)u.searchParams.set("embedded","1");
   return u.href;
  }
@@ -115,6 +115,6 @@
  const link=document.querySelector(".legacy-link");
  if(link){link.href=url("board");link.textContent="Prop Board ↗";link.addEventListener("click",e=>{e.preventDefault();activate("board",true);});}
  window.addEventListener("popstate",()=>activate(route(),false));
- window.DamesUnifiedUI={open:(key,opener)=>activate(key,true,opener),current:()=>current,version:"workspace-cards-20261213"};
+ window.DamesUnifiedUI={open:(key,opener)=>activate(key,true,opener),current:()=>current,version:"workspace-player-tiles-20261213"};
  activate(current,false);
 })();

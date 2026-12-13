@@ -276,3 +276,9 @@ body:not(.unified-tool-mode) .unified-navigation{display:none}
  .ds5-nfl-hit-estimate,.ds5-nfl-market-values dt{font-size:.71rem}
  .ds5-nfl-market-heading h5{font-size:.76rem}
 }
+
+/* Identical tile geometry for both sports; one market uses the card width. */
+.ds5-projection-player .ds5-nfl-market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.ds5-projection-player .ds5-nfl-market-grid:has(> :only-child){grid-template-columns:minmax(0,1fr)}
+.ds5-top-card>.ds5-nfl-market-tile{margin:.35rem 0}
+@media(max-width:350px){.ds5-projection-player .ds5-nfl-market-grid{grid-template-columns:minmax(0,1fr)}}
