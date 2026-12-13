@@ -33,6 +33,8 @@ async function verify(browser,name,viewport){
  // Enter it through visible navigation, not a direct classic.html test URL.
  await page.locator(".sport-nav").getByRole("button", {name:"NFL",exact:true}).click();
  await page.getByRole("button", {name:"Open Today's Player Props", exact:true}).click();
+ assert(await page.getByRole("button", {name:"Collapse Today's Player Props", exact:true}).isVisible(),name+' native expanded props missing');
+ await page.locator(".ds5-inline-expanded").getByRole("button", {name:"Advanced prop tools", exact:true}).click();
  const boardFrame=await (await page.locator('#unified-frame').elementHandle()).contentFrame();
  assert(boardFrame,name+' prop-board iframe missing');
  await boardFrame.waitForURL('**/classic.html**',{timeout:15000});
