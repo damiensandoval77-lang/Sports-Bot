@@ -205,6 +205,70 @@ try:
                 print(f"PASS {name}: upcoming and archived NFL lines are findable without qualifying uncalibrated picks")
 
 
+            if not os.environ.get("DS5_BASE_URL"):
+                # Exercise the real desktop/phone entry point, exact game matching,
+                # exclusion, searching beyond the first page, and tipoff removal.
+                bos = dict(id="nba-fixture-a", start="2026-12-13T21:00:00Z", state="scheduled",
+                           away_name="Boston Celtics", home_name="Brooklyn Nets", away_code="BOS", home_code="BKN")
+                tor = dict(id="nba-fixture-b", start="2026-12-13T22:00:00Z", state="scheduled",
+                           away_name="Toronto Raptors", home_name="Oklahoma City Thunder", away_code="TOR", home_code="OKC")
+                def forecast(g, i, **changes):
+                    return dict(dict(is_pregame_prediction=True, line=None, direction=None, projection=17.5,
+                                     captured_at="2026-12-13T18:00:00Z", start=g["start"],
+                                     game=f'{g["away_name"]} @ {g["home_name"]}', team=g["away_code"],
+                                     player=f"Player {i:02}", player_id=str(i), stat="PTS"), **changes)
+                predictions = [forecast(bos, i) for i in range(25)]
+                predictions += [forecast(tor, 25, stat="AST"), forecast(bos, 26, player="Officially Out"),
+                                forecast(tor, 27, player="Mismatched Game", game="Other @ Teams"),
+                                forecast(tor, 28, player="Line-backed Not Forecast", line=17.5),
+                                forecast(bos, 0, projection=20, captured_at="2026-12-13T18:05:00Z")]
+                page.route("**/ai_no_line_pregame_archive.json", lambda route: route.fulfill(
+                    json={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":predictions}))
+                page.reload(wait_until="domcontentloaded")
+                page.wait_for_selector("#ds5-model-only", state="attached")
+                page.evaluate("""(games) => {
+                    Date.now=()=>Date.parse('2026-12-13T20:00:00Z');
+                    window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games,picks:[]});
+                    window.DS5OfficialAvailability={out:p=>p.player_id==='26'};
+                    window.DS5ConceptOne.refresh();
+                }""", [bos,tor])
+                panel = page.locator("#ds5-model-only")
+                expect(panel).to_be_visible()
+                expect(panel).to_contain_text("26 published forecasts across 2 upcoming games")
+                expect(panel.locator("li")).to_have_count(20)
+                expect(panel).to_contain_text("Player 00 · Points 20.0")
+                expect(panel).not_to_contain_text("Officially Out")
+                expect(panel).not_to_contain_text("Line-backed Not Forecast")
+                assert panel.bounding_box()["width"] <= viewport["width"] + 1
+                panel.get_by_role("button", name="Show more NBA projections").click()
+                expect(panel.locator("li")).to_have_count(26)
+                search = panel.get_by_role("searchbox", name="Filter NBA projections by player")
+                search.fill("Player 24")
+                expect(panel.locator("li")).to_have_count(1)
+                expect(panel.locator("li")).to_contain_text("Player 24")
+                page.evaluate("window.DS5ConceptOne.refresh()")
+                expect(search).to_be_focused()
+                search.clear()
+                panel.get_by_role("combobox", name="Filter NBA projections by game").select_option("nba-fixture-b")
+                panel.get_by_role("combobox", name="Filter NBA projections by stat").select_option("AST")
+                expect(panel.locator("li")).to_have_count(1)
+                expect(panel.locator("li")).to_contain_text("Player 25 · Assists")
+                page.evaluate("""() => {
+                    Date.now=()=>Date.parse('2026-12-13T21:05:00Z');
+                    window.DS5ConceptOne.refresh();
+                }""")
+                expect(panel).to_contain_text("1 published forecast across 1 upcoming game")
+                assert panel.get_by_role("option", name="BOS @ BKN").count()==0
+                archive_toggle = panel.get_by_role("button", name="Show archived pregame projections")
+                archive_toggle.click()
+                expect(archive_toggle).to_have_attribute("aria-pressed", "true")
+                expect(panel).to_contain_text("25 published forecasts across 1 started game")
+                expect(panel).to_contain_text("Saved before tip; not live projections")
+                expect(panel).not_to_contain_text("Player 25")
+                archive_toggle.click()
+                expect(panel).to_contain_text("1 published forecast across 1 upcoming game")
+                print(f"PASS {name}: every eligible forecast browsable, filters retained, tipped projections separately archived")
+
             if os.environ.get("DS5_REQUIRE_TOP_MODE") == "true":
                 button = page.get_by_role("button", name="One pick per player", exact=True)
                 expect(button).to_have_attribute("aria-pressed", "false")

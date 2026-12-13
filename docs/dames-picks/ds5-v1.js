@@ -274,35 +274,89 @@
    const detail=el("button","","Player details");detail.type="button";detail.addEventListener("click",()=>s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
   }
  }
- let modelOnlyPromise,modelOnly;
+ let modelOnlyPromise,modelOnly,modelGameSignature="",modelStatSignature="",modelLimit=20,modelArchived=false;
+ const modelHost=$("#ds5-model-only");
+ const modelPanel=el("details","");
+ modelPanel.open=true;
+ modelPanel.append(el("summary","","NBA model projections · no line or hit estimate"));
+ const modelModeRow=el("div","ds5-frozen-controls");
+ const modelMode=el("button","","Show archived pregame projections");modelMode.type="button";
+ modelMode.setAttribute("aria-pressed","false");modelMode.setAttribute("aria-controls","ds5-model-forecast-list");modelModeRow.append(modelMode);
+ const modelControls=el("div","ds5-frozen-controls");
+ const modelGame=el("select");modelGame.setAttribute("aria-label","Filter NBA projections by game");
+ const modelStat=el("select");modelStat.setAttribute("aria-label","Filter NBA projections by stat");
+ const modelSearch=el("input");modelSearch.type="search";modelSearch.placeholder="Find a player";
+ modelSearch.setAttribute("aria-label","Filter NBA projections by player");
+ const modelMore=el("button","","Show more NBA projections");modelMore.type="button";
+ const modelNote=el("p","","Loading published forecasts…");modelNote.setAttribute("role","status");
+ const modelList=el("ul","");modelList.id="ds5-model-forecast-list";
+ modelControls.append(modelGame,modelStat,modelSearch,modelMore);
+ modelControls.hidden=true;
+ modelPanel.append(modelModeRow,modelControls,modelNote,modelList);modelHost?.append(modelPanel);
+ const modelStatName={PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"Points + rebounds + assists"};
+ function modelOptions(select,label,options){
+  const last=select.value;
+  const all=el("option","",label);all.value="";select.replaceChildren(all);
+  for(const [id,name] of options){const x=el("option","",name);x.value=id;select.append(x);}
+  if(options.some(([id])=>id===last))select.value=last;
+ }
+ for(const [control,event] of [[modelGame,"change"],[modelStat,"change"],[modelSearch,"input"]]){
+  control.addEventListener(event,()=>{modelLimit=20;const s=source();if(s)renderModelOnly(s);});
+ }
+ modelMode.addEventListener("click",()=>{
+  modelArchived=!modelArchived;modelMode.setAttribute("aria-pressed",String(modelArchived));
+  modelLimit=20;modelGame.value="";modelStat.value="";modelSearch.value="";const s=source();if(s)renderModelOnly(s);
+ });
+ modelMore.addEventListener("click",()=>{modelLimit+=25;const s=source();if(s)renderModelOnly(s);});
  function renderModelOnly(s){
-  const host=$("#ds5-model-only");if(!host)return;
-  const wasOpen=host.querySelector("details")?.open===true;
-  host.replaceChildren();
-  if(s.league!=="NBA")return;
+  if(!modelHost)return;
+  modelHost.hidden=s.league!=="NBA";
+  if(modelHost.hidden)return;
   if(!modelOnlyPromise){
    modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
-    .then(x=>{modelOnly=x?.status==="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"&&Array.isArray(x.predictions)?x.predictions:[];refresh()})
-    .catch(()=>{modelOnly=[];refresh()});
+    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");modelOnly=new Map();for(const p of x.predictions){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
+    .catch(()=>{modelOnly=null;}).finally(()=>refresh());
   }
-  const title=el("details","");title.open=wasOpen;title.append(el("summary","","Model-only projections · no line or hit estimate"));host.append(title);
-  if(!modelOnly){title.append(el("p","","Loading published forecasts…"));return;}
-  const now=Date.now(),games=s.games.filter(g=>g.state==="scheduled"&&stamp(g.start)>now&&etDate(g.start)===etDate(now));
-  const group=new Map(), officialExclusions=new Set();
-  for(const p of modelOnly){
-   if(p.is_pregame_prediction!==true||p.line!==null||p.direction!==null||num(p.projection)===null||!(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
+  modelList.replaceChildren();
+  if(modelOnly===undefined){modelNote.textContent="Loading published forecasts…";return;}
+  if(modelOnly===null){modelNote.textContent="The published NBA projection archive is unavailable.";return;}
+  const now=Date.now(),day=etDate(now);
+  const games=s.games.filter(g=>{
+   const tip=stamp(g.start);
+   if(!Number.isFinite(tip)||etDate(tip)!==day)return false;
+   if(modelArchived)return g.state==="live"||g.state==="final"||g.state==="scheduled"&&tip<=now;
+   return g.state==="scheduled"&&tip>now;
+  });
+  const group=new Map(),officialExclusions=new Set();
+  for(const p of modelOnly.get(day)||[]){
+   if(p.is_pregame_prediction!==true||p.line!==null||p.direction!==null||num(p.projection)===null||!p.player_id||typeof p.player!=="string"||!p.player.trim()||typeof p.stat!=="string"||!/^[A-Z][A-Z0-9_ +.-]{1,23}$/i.test(p.stat)||!(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
    const matches=games.filter(g=>window.DS5CurrentSlate?.modelOnlyMatches(p,g));if(matches.length!==1)continue;
    const [game]=matches;
    const key=[game.id,p.player_id,p.stat].join("|"),old=group.get(key);
-   if(window.DS5OfficialAvailability?.out(p,game,now)){officialExclusions.add(key);continue;}
+   if(window.DS5OfficialAvailability?.out(p,game,Math.min(now,stamp(game.start)-1))){officialExclusions.add(key);continue;}
    if(!old||stamp(p.captured_at)>stamp(old.p.captured_at))group.set(key,{p,game});
   }
-  if(officialExclusions.size)title.append(el("p","","Officially Out: "+officialExclusions.size+" stat forecasts hidden from today’s view. Archive unchanged."));
-  if(!group.size){title.append(el("p","","No published model-only forecasts for today’s remaining games."));return;}
-  const ul=el("ul","");
-  for(const {p,game} of [...group.values()].sort((a,b)=>stamp(a.game.start)-stamp(b.game.start)||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)).slice(0,20))
-   ul.append(el("li","",p.player+" · "+p.stat+" "+fmt(p.projection)+" · "+game.away_code+" @ "+game.home_code));
-  title.append(el("p","",group.size+" forecasts · showing up to 20 in game order, not ranked picks."),ul);
+  for(const k of officialExclusions)group.delete(k);
+  const rows=[...group.values()].sort((a,b)=>stamp(a.game.start)-stamp(b.game.start)||a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat));
+  const labels=new Map(rows.map(({game})=>[String(game.id),game.away_code+" @ "+game.home_code]));
+  const signature=JSON.stringify([...labels]);
+  if(modelGameSignature!==signature){modelOptions(modelGame,"All games",[...labels]);modelGameSignature=signature;}
+  const stats=[...new Set(rows.map(({p})=>p.stat))].sort().map(stat=>[stat,modelStatName[stat]||stat]);
+  const statSignature=JSON.stringify(stats);
+  if(modelStatSignature!==statSignature){modelOptions(modelStat,"All stats",stats);modelStatSignature=statSignature;}
+  modelControls.hidden=!rows.length;
+  if(!rows.length){modelNote.textContent=modelArchived?"No saved pregame projections for today’s started games.":"No published model-only forecasts for today’s remaining games.";return;}
+  const query=modelSearch.value.trim().toLowerCase();
+  const filtered=rows.filter(({p,game})=>(!modelGame.value||String(game.id)===modelGame.value)&&
+   (!modelStat.value||p.stat===modelStat.value)&&(!query||p.player.toLowerCase().includes(query)));
+  const displayed=filtered.slice(0,modelLimit);
+  for(const {p,game} of displayed)
+   modelList.append(el("li","",p.player+" · "+(modelStatName[p.stat]||p.stat)+" "+fmt(p.projection)+" · "+game.away_code+" @ "+game.home_code));
+  const exclusions=officialExclusions.size?" "+officialExclusions.size+" officially out forecasts hidden.":"";
+  modelNote.textContent=rows.length+" published forecast"+(rows.length===1?"":"s")+" across "+labels.size+(modelArchived?" started game":" upcoming game")+(labels.size===1?"":"s")+
+   ". "+(modelArchived?"Saved before tip; not live projections. ":"")+(filtered.length?"Showing "+displayed.length+" of "+filtered.length+" matching forecasts.":"No forecasts match these filters.")+
+   exclusions+" Projections only, not ranked picks.";
+  modelMore.hidden=filtered.length<=displayed.length;
  }
  function renderLive(s){
   const info=$("#ds5-live-info");if(!info)return;
@@ -377,7 +431,7 @@
  }
  document.addEventListener("ds5:data-updated",refresh);
  refresh();
- setInterval(()=>{if(!document.hidden){const s=source();if(s)renderPicks(s,cleanedPicks(s));}},30000);
+ setInterval(()=>{if(!document.hidden){const s=source();if(s){renderPicks(s,cleanedPicks(s));renderModelOnly(s);}}},30000);
  /* Updates to direct ESPN scores do not alter models or consume paid odds credits. */
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
  window.DS5ConceptOne={refresh,version:"first-concept-20261117"};
