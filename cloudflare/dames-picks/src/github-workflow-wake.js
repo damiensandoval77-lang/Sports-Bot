@@ -12,7 +12,9 @@ const TARGETS = Object.freeze({
   relay: ["Sports-Bot", "nfl-private-sync.yml"],
   schedule: ["Sports-Bot", "nfl-schedule-publish.yml"]
 });
-const SCHEDULE_PATH = `/repos/${OWNER}/Sports-Bot/contents/docs/nfl/data/schedule_2026.json?ref=main`;
+// Read the same public file directly instead of depending on an unauthenticated
+// REST API request. This one fixed URL never receives the Actions token.
+const SCHEDULE_URL = `https://raw.githubusercontent.com/${OWNER}/Sports-Bot/main/docs/nfl/data/schedule_2026.json`;
 const time = value => typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(value)
   ? Date.parse(value) : NaN;
 const safeFailure = reason => ({status: "blocked", reason});
@@ -74,7 +76,7 @@ function githubClient(token, fetchImpl) {
     if (!publicSchedule) headers.Authorization = `Bearer ${token}`;
     if (body) headers["Content-Type"] = "application/json";
     try {
-      const response = await fetchImpl(API + path, {
+      const response = await fetchImpl(publicSchedule ? SCHEDULE_URL : API + path, {
         // This compatibility date supports manual redirects. The exact status
         // checks below reject every 3xx without following its Location header.
         method: body ? "POST" : "GET", headers, redirect: "manual",
@@ -97,7 +99,7 @@ function githubClient(token, fetchImpl) {
   }
   return {
     requests: () => requests,
-    schedule: () => request(SCHEDULE_PATH, {publicSchedule: true}),
+    schedule: () => request("", {publicSchedule: true}),
     async runs(target) {
       const data = await request(workflowPath(target) + "/runs?branch=main&per_page=10");
       if (!Array.isArray(data?.workflow_runs) || data.workflow_runs.length > 10) {

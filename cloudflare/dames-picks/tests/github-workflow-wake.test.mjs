@@ -6,6 +6,7 @@ import {githubWakeConfiguration,nflWindow,wakeGithubWorkflows} from "../src/gith
 const MINUTE=60_000, HOUR=60*MINUTE;
 const NOW=Date.parse("2026-12-13T21:00:00.000Z");
 const TOKEN="github_pat_test_only_do_not_use_123456789";
+const SCHEDULE_URL="https://raw.githubusercontent.com/damiensandoval77-lang/Sports-Bot/main/docs/nfl/data/schedule_2026.json";
 const CRON="*/15 * * * *";
 const env={GITHUB_ACTIONS_WAKE:"enabled",GITHUB_ACTIONS_WAKE_TOKEN:TOKEN,
  PAID_PROVIDER_REQUESTS:"disabled",ODDS_API_COLLECTION:"disabled",ODDS_API_GITHUB_HANDOFF:"enabled",
@@ -26,12 +27,13 @@ function fake({schedule=fixture(),scheduleStatus=200,runs={},status={},postStatu
  const calls=[];
  const fetchImpl=async(url,options)=>{
   calls.push({url,options});
-  assert.equal(new URL(url).origin,"https://api.github.com");
+  assert.ok(url===SCHEDULE_URL||new URL(url).origin==="https://api.github.com","Only the exact public schedule URL and GitHub Actions API are allowed");
   assert.equal(options.redirect,"manual");
   assert.ok(options.signal instanceof AbortSignal);
   if(fail)throw Error("unsafe transport details "+TOKEN);
-  if(url.includes("/contents/")){
+  if(url===SCHEDULE_URL){
    assert.equal(options.headers.Authorization,undefined,"Public schedule must not need Contents token access");
+   assert.equal(options.method,"GET");
    return new Response(scheduleStatus===200?JSON.stringify(schedule):TOKEN,{status:scheduleStatus});
   }
   assert.equal(options.headers.Authorization,"Bearer "+TOKEN);
@@ -90,7 +92,8 @@ test("outside the NFL window only NBA wakes and its unchanged collector decides 
  const f=fake({schedule:fixture(NOW,3*HOUR)});const r=await wake(f);
  assert.deepEqual(f.posts().map(p=>p.target),["nba"]);
  assert.equal(r.workflows.nfl.reason,"outside_nfl_window");
- assert.ok(f.calls.every(c=>new URL(c.url).hostname==="api.github.com"));
+ assert.equal(f.calls.filter(c=>c.url===SCHEDULE_URL).length,1);
+ assert.ok(f.calls.every(c=>c.url===SCHEDULE_URL||new URL(c.url).hostname==="api.github.com"));
 });
 test("all four grade slots wake existing grade mode only in the first fifteen minutes outside pregame",async()=>{
  for(const hour of [5,11,17,23]){
@@ -192,7 +195,7 @@ test("stale, future, incomplete or duplicate schedules block NFL capture and req
  assert.equal(f.posts().some(p=>p.target==="schedule"),false,"A recent refresh cannot loop every fifteen minutes");
 });
 test("public schedule HTTP failures keep their safe reason separate from validation and never expose the response body",async()=>{
- for(const scheduleStatus of [401,403,429,503]){
+ for(const scheduleStatus of [301,302,303,307,308,401,403,429,503]){
   const f=fake({scheduleStatus});const r=await wake(f);
   assert.deepEqual(r.schedule_read,{status:"blocked",reason:`github_http_${scheduleStatus}`});
   assert.equal(r.workflows.nfl.reason,"schedule_unverified");

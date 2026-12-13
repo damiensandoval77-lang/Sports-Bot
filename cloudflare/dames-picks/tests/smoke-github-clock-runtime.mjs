@@ -8,6 +8,7 @@ import {Miniflare,Log,LogLevel} from "miniflare";
 
 const root=resolve(import.meta.dirname,"..");
 const TOKEN="github_pat_runtime_test_only_123456789";
+const SCHEDULE_URL="https://raw.githubusercontent.com/damiensandoval77-lang/Sports-Bot/main/docs/nfl/data/schedule_2026.json";
 const MINUTE=60_000,HOUR=60*MINUTE;
 const iso=value=>new Date(value).toISOString();
 
@@ -35,7 +36,7 @@ export async function verifyGithubClockRuntime(){
    }};
   `}});
  const cases=[...[null,301,302,303,307,308].map(redirectStatus=>({redirectStatus})),
-  {redirectStatus:null,scheduleStatus:403},{redirectStatus:null,invalidSchedule:true}];
+  {redirectStatus:null,scheduleStatus:403},{redirectStatus:null,scheduleStatus:302},{redirectStatus:null,invalidSchedule:true}];
  for(const {redirectStatus,scheduleStatus,invalidSchedule} of cases){
   const now=Date.now(),scheduled=now-1000,calls=[];
   const schedule={season:2026,game_count:272,generated_at:iso(now-HOUR),
@@ -50,10 +51,11 @@ export async function verifyGithubClockRuntime(){
    outboundService:async request=>{
     const url=new URL(request.url);
     calls.push({url:request.url,method:request.method});
-    assert.equal(url.origin,"https://api.github.com","No redirect or provider destination may be contacted");
-    if(url.pathname.includes("/contents/")){
+    assert.ok(request.url===SCHEDULE_URL||url.origin==="https://api.github.com","No other public path, redirect or provider destination may be contacted");
+    if(request.url===SCHEDULE_URL){
      assert.equal(request.headers.get("Authorization"),null);
-     if(scheduleStatus)return new Response(TOKEN,{status:scheduleStatus});
+     assert.equal(request.method,"GET");
+     if(scheduleStatus)return new Response(TOKEN,{status:scheduleStatus,headers:{Location:"https://redirect.invalid/never-contact"}});
      return Response.json(invalidSchedule?{}:schedule);
     }
     assert.equal(request.headers.get("Authorization"),"Bearer "+TOKEN);
@@ -79,7 +81,8 @@ export async function verifyGithubClockRuntime(){
    if(calls.length!==expectedCalls)console.log("Runtime test safe receipt:",receipt);
    assert.equal(calls.length,expectedCalls,"Only existing reads, NBA dispatch and optional schedule recovery may run");
    assert.equal(calls.filter(call=>call.method==="POST").length,1);
-   assert.ok(calls.every(call=>new URL(call.url).origin==="https://api.github.com"));
+   assert.equal(calls.filter(call=>call.url===SCHEDULE_URL).length,1);
+   assert.ok(calls.every(call=>call.url===SCHEDULE_URL||new URL(call.url).origin==="https://api.github.com"));
    assert.equal(JSON.stringify(receipt).includes(TOKEN),false);
    assert.deepEqual(receipt.schedule_read,scheduleStatus?{status:"blocked",reason:`github_http_${scheduleStatus}`}:
     invalidSchedule?{status:"blocked",reason:"schedule_validation_failed"}:{status:"verified"});
