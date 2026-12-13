@@ -31,7 +31,7 @@ def request(path, params, key):
             raise ValueError("response limit")
         return json.loads(payload), response.headers
 
-def evaluate(data, event, now):
+def evaluate(data, event, now, market_key=MARKET):
     if not isinstance(data, dict) or any(data.get(key) != event.get(key) for key in
             ("id","home_team","away_team")) or when(data.get("commence_time")) != when(event.get("commence_time")):
         return {"status":"event_mismatch","fresh_standard_pairs":0}
@@ -40,7 +40,7 @@ def evaluate(data, event, now):
     books = [b for b in data.get("bookmakers", []) if b.get("key") == "prizepicks"]
     if len(books) != 1:
         return {"status":"book_missing_or_ambiguous","fresh_standard_pairs":0}
-    markets = [m for m in books[0].get("markets", []) if m.get("key") == MARKET]
+    markets = [m for m in books[0].get("markets", []) if m.get("key") == market_key]
     if len(markets) != 1:
         return {"status":"standard_market_missing_or_ambiguous","fresh_standard_pairs":0}
     market = markets[0]
