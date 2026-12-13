@@ -344,6 +344,11 @@ try:
                 expect(frame.locator("body")).to_have_class(re.compile(r"ds5-workspace-embed"))
                 expect(frame.locator(".nav")).to_be_hidden()
                 expect(frame.locator(".head .brand")).to_be_hidden()
+                expect(frame.locator('[data-league="NFL"]')).to_be_visible()
+                frame.locator('[data-league="NFL"]').click()
+                expect(page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True)).to_have_class("selected")
+                frame.locator('[data-league="NBA"]').click()
+                expect(page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True)).to_have_class("selected")
                 expect(frame.locator("#section-title")).to_contain_text("Pregame board")
                 assert frame.locator(".metric").first.evaluate("(n) => getComputedStyle(n).backgroundColor")=="rgb(38, 35, 51)"
                 assert frame.locator(".metric").first.evaluate("(n) => getComputedStyle(n).borderTopWidth")=="1px"
