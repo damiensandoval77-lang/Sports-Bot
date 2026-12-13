@@ -18,7 +18,8 @@
 body{background:var(--ink);color:var(--fg)}
 .app{max-width:1440px;padding:22px clamp(14px,3vw,32px) 88px}
 .ds5-workspace-embed .app{padding-top:14px;padding-bottom:24px;min-height:0}
-.ds5-workspace-embed .nav,.ds5-workspace-embed .head .brand,.ds5-workspace-embed .selector{display:none}
+.ds5-workspace-embed .nav,.ds5-workspace-embed .head .brand{display:none}
+.ds5-workspace-embed .selector{max-width:18rem;margin-bottom:10px}
 .head{align-items:center;margin:0 0 14px}.head .date{font-size:.78rem;color:var(--grey)}
 .brand{font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.025em;color:var(--fg);margin:4px 0}
 .brand .marker{padding:0;color:var(--violet);background:none;transform:none;box-shadow:none}
@@ -424,7 +425,7 @@ function renderDetail(){
 function back(){state.gamePicked=null;state.picked=null;$("detail").classList.add("hidden");$("board").classList.remove("hidden");render()}
 $("back").onclick=back;$("bookmark").onclick=()=>{const p=state.picked;if(!p)return;const k=m.key(p);state.selected.has(k)?state.selected.delete(k):state.selected.add(k);saveBookmarks();renderDetail()};
 $("refresh").onclick=refresh;$("query").oninput=render;
-for(const b of document.querySelectorAll("[data-league]"))b.onclick=()=>{state.league=b.dataset.league;document.querySelectorAll("[data-league]").forEach(x=>x.classList.toggle("active",x===b));back()};
+for(const b of document.querySelectorAll("[data-league]"))b.onclick=()=>{const changed=state.league!==b.dataset.league;state.league=b.dataset.league;document.querySelectorAll("[data-league]").forEach(x=>x.classList.toggle("active",x===b));back();if(changed&&EMBEDDED_WORKSPACE)window.parent.postMessage({type:"dames:workspace-league",league:state.league},location.origin);};
 for(const b of document.querySelectorAll("[data-view]"))b.onclick=()=>{state.mode=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));back()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(()=>{})});
 setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},120000);
