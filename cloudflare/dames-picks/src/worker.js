@@ -1,7 +1,7 @@
 import {BOOTSTRAP_0001_SQL} from "./bootstrap-0001.js";
 import {BOOTSTRAP_0002_ODDS_SQL} from "./bootstrap-0002-odds.js";
 import {readOddsCatalog,readMarketBoard,readOddsBudget} from "./odds-query.js";
-import {collectOddsIfEnabled,isCollectionEnabled} from "./odds-collector.js";
+import {collectOddsIfEnabled,isCollectionEnabled,creditBudget} from "./odds-collector.js";
 import {freeKeyProbeStatus,probeFreeKeyOnCron} from "./odds-free-key-check.js";
 import {readOddsDiagnostics} from "./odds-diagnostics.js";
 /**
@@ -120,8 +120,10 @@ function githubHandoffEnabled(env){
 }
 async function githubHandoffReceipts(env){
   const version=env?.CF_VERSION_METADATA?.id;
+  const caps=creditBudget(env);
   const out={enabled:githubHandoffEnabled(env),worker_version:version||null,
-    receipt_mode:GITHUB_HANDOFF_MODE,cron_disabled_receipts:[],cron_worker_versions:[]};
+    receipt_mode:GITHUB_HANDOFF_MODE,credit_caps:{monthly:caps.monthly_cap,daily:caps.daily_cap},
+    cron_disabled_receipts:[],cron_worker_versions:[]};
   if(!out.enabled||!version||!hasD1(env))return out;
   try{
     const rows=await env.DB.prepare(
