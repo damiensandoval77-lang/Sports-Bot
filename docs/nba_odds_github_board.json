@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "the_odds_api",
-  "status": "worker_collection_not_disabled",
+  "status": "worker_handoff_waiting_for_elapsed_time",
   "generated_at": "2026-12-13T19:47:04.744033+00:00",
   "attempts": [
     {
@@ -266,7 +266,19 @@
       "grade": null
     }
   ],
-  "handoff_observation": {},
+  "handoff_observation": {
+    "method": "http_disabled_observations",
+    "mode": "github-shared-nba-v1",
+    "first_observed_at": "2026-12-13T20:05:07.818545+00:00",
+    "last_observed_at": "2026-12-13T20:05:07.818545+00:00",
+    "first_worker_version": "cae75dc5-929a-481e-8028-5d7c4bfdf5af",
+    "last_worker_version": "cae75dc5-929a-481e-8028-5d7c4bfdf5af",
+    "credit_caps": {
+      "monthly": 450,
+      "daily": 12
+    },
+    "required_elapsed_minutes": 20
+  },
   "legacy_budget": {
     "status": "verified_cutover_budget",
     "source": "cloudflare_d1_audit",
