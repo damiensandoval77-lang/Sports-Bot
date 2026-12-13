@@ -309,7 +309,8 @@ function marketTile(p,{attribute="data-id",gameView=false,actual=null,pace=null,
  const choice=currentDirectionMark(p),rate=certifiedCardEstimate(p);
  const direction=!p.quoteOnly&&Number.isFinite(p.line)&&choice.mark!=="pass"?choice.mark:"pass";
  const text=direction==="over"?"Over":direction==="under"?"Under":"Pass";
- const context=choice.reason?escapeText(choice.reason):"";
+ const provenance=p.quoteOnly?"SAVED PRETIP LINE · NO AI FORECAST":p.grade==="EXCLUDED_VERIFIED_DNP"?"VERIFIED DNP · VOID":"";
+ const context=escapeText(provenance||choice.reason||"");
  const tag=detail?"div":"button", attrs=detail?' class="classic-market-tile classic-market-detail"':' type="button" class="classic-market-tile" '+attribute+'="'+escapeText(m.key(p))+'"';
  return '<'+tag+attrs+(context?' title="'+context+'"':"")+'><span class="classic-market-heading"><strong>'+escapeText(marketName(p))+'</strong><span class="classic-market-badge '+direction+'">'+text+'</span></span>'+
   '<span class="classic-market-values"><span data-metric="line"><small>Line</small><strong>'+fmt(p.line)+'</strong></span><span data-metric="projection"><small>Projection</small><strong>'+fmt(p.projection)+'</strong></span></span>'+
