@@ -21,5 +21,5 @@ test("scope labels and cached league re-entry use separate state",()=>{
  assert.match(ds,/Published NFL grading totals unavailable/);
  const source=fs.readFileSync(path.join(folder,"concept-3-connected.js"),"utf8");
  assert.match(source,/get\("nfl\/data\/grading_health_2026.json"/);
- assert.match(source,/if\(state.nflReady\)\{changeNotice\(nflLoadedNotice\(\)\)/);
+ assert.match(source,/if\(!force&&state\.nflReady&&Date\.now\(\)-lastNFLLoad<300000\)\{if\(state\.league==="NFL"\)\{changeNotice\(nflLoadedNotice\(\)\);render\(\);\}return\}/);
 });

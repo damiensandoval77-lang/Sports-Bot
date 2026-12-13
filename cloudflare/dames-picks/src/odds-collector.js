@@ -11,6 +11,8 @@
 import {CORE_MARKET_KEYS,BOOKMAKERS,catalogFor,isStandardPlayerMarket} from "./odds-catalog.js";
 import {normalizeEventQuotes} from "./odds-normalize.js";
 
+import {SCHEDULE_URL,matchPregame,sameQuoteEvent,eligibleQuote,verifiedStarterQuota} from "./nba-prizepicks-schedule.js";
+const starterNBA=env=>env?.ODDS_API_NBA_PRIZEPICKS_STARTER_ONLY==="enabled";
 const ODDS_HOST="https://api.the-odds-api.com";
 const boundedInt=(v,min,max)=>v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isSafeInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
 const utcDay=ms=>new Date(ms).toISOString().slice(0,10);
@@ -53,9 +55,10 @@ export function chooseUpcomingEvent(events,now=Date.now(),lastAttemptById=new Ma
   .sort((a,b)=>scoreTime(a.commence_time)-scoreTime(b.commence_time))[0]||null;
 }
 export function creditBudget(env){
- const monthly=boundedInt(env?.ODDS_API_MONTHLY_CREDIT_CAP,1,100000);
- const daily=boundedInt(env?.ODDS_API_DAILY_CREDIT_CAP,1,10000);
- return {monthly_cap:monthly,daily_cap:daily,run_cap:7,provider_group:BOOKMAKERS.join(","),
+ const monthly=boundedInt(env?.ODDS_API_MONTHLY_CREDIT_CAP,1,starterNBA(env)?450:100000);
+ const daily=boundedInt(env?.ODDS_API_DAILY_CREDIT_CAP,1,starterNBA(env)?12:10000);
+ return {monthly_cap:monthly,daily_cap:daily,run_cap:starterNBA(env)?1:7,
+  provider_group:starterNBA(env)?"prizepicks":BOOKMAKERS.join(","),
   price_quote_policy:"DFS prices indicative; not model probabilities",
   source:"The Odds API",collection_enabled:isCollectionEnabled(env)};
 }
@@ -93,22 +96,24 @@ export async function fetchOddsJSON(fetcher,url,key){
  try{
   const response=await fetcher(url.toString(),{
    headers:{"x-api-key":key,"accept":"application/json"},
-   cache:"no-store",signal:controller.signal
+   cache:"no-store",redirect:"error",signal:controller.signal
   });
   if(!response.ok)throw Error("ODDS_API_HTTP_"+response.status);
   const body=await response.json();
   const last=boundedInt(response.headers?.get?.("x-requests-last"),0,1000);
   const remaining=boundedInt(response.headers?.get?.("x-requests-remaining"),0,10000000);
-  return {body,last,remaining};
+  const used=boundedInt(response.headers?.get?.("x-requests-used"),0,10000000);
+  return {body,last,remaining,used};
  }finally{clearTimeout(timer)}
 }
-export function oddsURL(league,eventId,marketKeys){
+export function oddsURL(league,eventId,marketKeys,{pointsOnly=false}={}){
  const sport=catalogFor(league)?.sport_key;
  if(!sport||!/^[a-zA-Z0-9]{8,80}$/.test(eventId))throw Error("Invalid event or league");
  if(!Array.isArray(marketKeys)||!marketKeys.length||marketKeys.length>7||
   marketKeys.some(k=>!isStandardPlayerMarket(league,k)))throw Error("Market keys are not allowed");
  const u=new URL(ODDS_HOST+"/v4/sports/"+sport+"/events/"+eventId+"/odds");
- u.searchParams.set("bookmakers",BOOKMAKERS.join(","));
+ if(pointsOnly&&(league!=="NBA"||marketKeys.join(",")!=="player_points"))throw Error("Unexpected Starter market scope");
+ u.searchParams.set("bookmakers",pointsOnly?"prizepicks":BOOKMAKERS.join(","));
  u.searchParams.set("markets",marketKeys.join(","));
  u.searchParams.set("oddsFormat","american");
  u.searchParams.set("includeMultipliers","false");
@@ -146,21 +151,35 @@ async function insertQuotes(db,records){
  return count;
 }
 export async function collectOddsIfEnabled(env,{
- fetcher=fetch,now=Date.now(),leagueOrder=["NBA","NFL"]
+ fetcher=fetch,now=Date.now(),clock=Date.now,leagueOrder=["NBA","NFL"]
 }={}){
  if(!isCollectionEnabled(env))return {status:"disabled",paid_requests:0,reason:"no_owner_opt_in"};
  if(env.APP_STAGE!=="staging")return {status:"disabled",paid_requests:0,reason:"not_staging"};
- const monthly=Number(env.ODDS_API_MONTHLY_CREDIT_CAP),daily=Number(env.ODDS_API_DAILY_CREDIT_CAP);
+ const starter=starterNBA(env), budget=creditBudget(env);
+ const monthly=budget.monthly_cap,daily=budget.daily_cap;
+ if(starter&&(!monthly||!daily))return {status:"disabled",paid_requests:0,reason:"starter_caps_invalid"};
  const db=env.DB;
  try{await db.prepare("SELECT month_utc FROM odds_api_budget LIMIT 1").all()}
  catch(_){return {status:"unavailable",paid_requests:0,reason:"odds_d1_schema_not_installed"}}
  const discovery=[];
- for(const league of leagueOrder){
+ let schedule;
+ if(starter){
+  try{
+   const res=await fetcher(SCHEDULE_URL,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+   if(!res.ok)throw Error("schedule unavailable");
+   schedule=await res.json();
+   await db.prepare("CREATE TABLE IF NOT EXISTS nba_starter_event_claims (event_id TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)").run();
+  }catch(_){return {status:"unavailable",paid_requests:0,reason:"trusted_schedule_or_claim_store_unavailable"};}
+ }
+ for(const league of starter?["NBA"]:leagueOrder){
   if(!catalogFor(league))continue;
   // Free event discovery is mandatory before reserving any paid credits.
   let events;
   try {
-   events=(await fetchOddsJSON(fetcher,eventsURL(league),env.ODDS_API_KEY)).body;
+   const response=await fetchOddsJSON(fetcher,eventsURL(league),env.ODDS_API_KEY);
+   if(starter&&!verifiedStarterQuota(response))
+    return {status:"budget_blocked",paid_requests:0,league,reason:"starter_allowance_not_verified"};
+   events=response.body;
    if(!Array.isArray(events))throw Error("ODDS_API_INVALID_EVENTS_RESPONSE");
   }catch(error){
    // Only internally generated error codes are returned, never provider payloads,
@@ -172,20 +191,43 @@ export async function collectOddsIfEnabled(env,{
    continue;
   }
   const prior=await recentAttempts(db,league,now);
-  const event=chooseUpcomingEvent(events,now,prior);
+  if(starter){
+   const claims=await db.prepare("SELECT event_id FROM nba_starter_event_claims WHERE claimed_at>=?").bind(iso(now-24*3600000)).all();
+   for(const claim of claims?.results||[])prior.set(claim.event_id,now);
+  }
+  const candidate=starter?matchPregame(events,schedule,now,prior)[0]:null;
+  const event=starter?candidate?.event:chooseUpcomingEvent(events,now,prior);
   discovery.push({league,status:event?"eligible":"no_eligible_event",event_count:events.length});
   if(!event)continue;
-  const keys=requestMarketKeys(league,env),max=keys.length;
+  const keys=starter?["player_points"]:requestMarketKeys(league,env),max=keys.length;
+  if(starter){
+   const claim=await db.prepare("INSERT OR IGNORE INTO nba_starter_event_claims(event_id,claimed_at) VALUES(?,?)").bind(event.id,iso(now)).run();
+   if(Number(claim?.meta?.changes)!==1)
+    return {status:"no_eligible_events",paid_requests:0,discovery,reason:"event_already_claimed"};
+  }
   if(!await reserveCredits(db,now,max,monthly,daily))
    return {status:"budget_blocked",paid_requests:0,league};
   let charged=max,remaining=null,normalized=null,outcome="unknown_cost",note="",stored=0;
   try{
-   const response=await fetchOddsJSON(fetcher,oddsURL(league,event.id,keys),env.ODDS_API_KEY);
+   const response=await fetchOddsJSON(fetcher,oddsURL(league,event.id,keys,{pointsOnly:starter}),env.ODDS_API_KEY);
    if(response.last!==null)charged=Math.min(max,response.last);
    remaining=response.remaining;
    if(response.last!==null&&response.last>max)throw Error("Provider quota anomaly");
    if(response.body?.id!==event.id)throw Error("Event identity mismatch");
-   normalized=normalizeEventQuotes(response.body,{league,collectedAt:iso(Date.now())});
+   const collected=clock();
+   if(starter&&(response.last===null||!sameQuoteEvent(response.body,event,candidate.deadline,collected)))
+    throw Error("Starter quota receipt or pregame event mismatch");
+   normalized=normalizeEventQuotes(response.body,{league,collectedAt:iso(collected)});
+   if(starter){
+    const byPlayer=new Map();
+    for(const record of normalized.records.filter(r=>eligibleQuote(r,candidate.deadline,collected))){
+     const key=record.player_key, group=byPlayer.get(key)||[];
+     group.push(record);byPlayer.set(key,group);
+    }
+    const valid=[...byPlayer.values()].filter(group=>group.length===1).map(([record])=>
+     ({...record,event_start:iso(candidate.deadline)}));
+    normalized={...normalized,records:valid};
+   }
    if(normalized.records.length){
     stored=await insertQuotes(db,normalized.records);
     outcome=stored>0?"ok":"empty";
@@ -198,7 +240,7 @@ export async function collectOddsIfEnabled(env,{
     await db.prepare(
      "INSERT INTO odds_api_attempts(month_utc,league,event_id,requested_markets,bookmaker_group,requested_at,resolved_at,maximum_reserved,charged_credits,outcome,quotes_stored,provider_remaining,note) "+
      "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)"
-    ).bind(utcMonth(now),league,event.id,keys.join(","),BOOKMAKERS.join(","),iso(now),iso(Date.now()),
+    ).bind(utcMonth(now),league,event.id,keys.join(","),starter?"prizepicks":BOOKMAKERS.join(","),iso(now),iso(Date.now()),
       max,charged,outcome,stored,remaining,note).run();
    }catch(_){return {status:"attempt_log_failed",paid_requests:1,league}}
   }

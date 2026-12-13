@@ -282,18 +282,25 @@ export default {
       // positive persisted monthly/daily caps. Defaults spend exactly zero.
       if(!isCollectionEnabled(env))return;
       try{
-        const run=await collectOddsIfEnabled(env);
-        const at=new Date().toISOString();
+        // Several NBA games can share a tip. Each loop still needs its own
+        // unique durable event claim, verified free allowance, and reservation.
+        const maxRuns=env.ODDS_API_NBA_PRIZEPICKS_STARTER_ONLY==="enabled"?4:1;
+        for(let i=0;i<maxRuns;i++){
+         const run=await collectOddsIfEnabled(env);
+         const at=new Date().toISOString();
         await env.DB.prepare(
          "INSERT INTO scheduler_runs(job,scheduled_at,completed_at,outcome,detail) VALUES(?,?,?,?,?)"
         ).bind("odds-api-budgeted-collector",new Date(Number(controller?.scheduledTime)||Date.now()).toISOString(),
          at,run.status==="ok"?"success":
          ["empty","no_eligible_events","budget_blocked","disabled"].includes(run.status)?"skipped":"failure",
          JSON.stringify({
-           status:run.status,league:run.league??null,credits:run.credits_charged??0,
+           status:run.status,reason:run.reason??null,league:run.league??null,credits:run.credits_charged??0,
            quotes:run.quotes_stored??0,discovery:run.discovery??[],
            providers_seen:run.providers_seen??[],rejected:run.rejected??null
          }).slice(0,2000)).run();
+         // Stop on a provider or ledger error; never spend past an uncertain receipt.
+         if(!["ok","empty"].includes(run.status))break;
+        }
       }catch(_){console.error("Dame's Picks optional Odds API collector failed safely")}
     })());
   }
