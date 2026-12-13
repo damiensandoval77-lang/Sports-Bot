@@ -5,13 +5,25 @@ import json
 import os
 import tempfile
 import urllib.request
-from datetime import datetime,timezone
+from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 YEAR=2026
 SOURCE="https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"
 OUTPUT=Path("docs/nfl/data/schedule_2026.json")
+
+def unchanged_and_recent(previous, payload):
+    """An unchanged source still needs a bounded-age verification receipt."""
+    try:
+        before=datetime.fromisoformat(previous['generated_at'].replace('Z','+00:00'))
+        current=datetime.fromisoformat(payload['generated_at'].replace('Z','+00:00'))
+        if not before.tzinfo or not current.tzinfo or not timedelta(0)<=current-before<timedelta(hours=24):
+            return False
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return False
+    return {k:v for k,v in previous.items() if k!='generated_at'}=={
+        k:v for k,v in payload.items() if k!='generated_at'}
 
 def run():
     request=urllib.request.Request(SOURCE,headers={"User-Agent":"DamesPicks-NFLSchedule/1.0"})
@@ -47,13 +59,14 @@ def run():
              "games":games,"coverage":{"scheduled_games":len(games),
                                       "note":"Availability of PrizePicks props tracked separately in NFL dashboard"}}
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
-    # Ignore timestamp-only changes so routine runs do not cause Pages deploy churn.
+    # Suppress routine timestamp churn, but renew a verified receipt daily so
+    # an unchanged schedule cannot deadlock the independent 36-hour clock gate.
     if OUTPUT.exists():
-        previous=json.loads(OUTPUT.read_text())
-        previous.pop("generated_at",None)
-        comparable=dict(payload)
-        comparable.pop("generated_at",None)
-        if previous==comparable:
+        try:
+            previous=json.loads(OUTPUT.read_text())
+        except (OSError,ValueError,TypeError):
+            previous={}
+        if unchanged_and_recent(previous,payload):
             print("NFL schedule unchanged; no commit")
             return
     with tempfile.NamedTemporaryFile("w",dir=str(OUTPUT.parent),delete=False,encoding="utf-8") as tmp:

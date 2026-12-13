@@ -1,5 +1,69 @@
 # Dame's Picks on Cloudflare — safe migration, phase 1
 
+## Independent clock for the existing GitHub collectors
+
+The current handoff runs the NBA collector and private NFL capture on their
+existing GitHub Actions runners, with the same Python versions, source code and
+repository secrets used by manual runs. Cloudflare's existing 15-minute Cron
+only asks GitHub to start those workflows. It does not access D1 or an odds
+provider on this path. The Worker provider flags remain disabled; the NBA
+collector retains the approved 450/month and 12/day application limits.
+
+`GITHUB_ACTIONS_WAKE=enabled` is a configuration switch, not proof of a working
+clock. Without the separate encrypted Worker secret `GITHUB_ACTIONS_WAKE_TOKEN`,
+the Cron returns `secret_missing` before any request. `/healthz` reports only
+configuration, including whether this secret binding is present. A real Cron
+followed by a matching GitHub run named with `cloudflare-cron:<UTC ISO slot>`
+must be observed before calling the external clock verified.
+
+The dedicated fine-grained GitHub token needs **Actions: Read and write**, with
+repository access restricted to **Sports-Bot** and **Nfl-Bot**. Metadata read is
+implicit. It does not need Contents write or access to unrelated repositories.
+Do not alter or reuse `NFL_PRIVATE_READ_T0KEN`, copy ChatGPT authorization, or
+put token values in source, logs, URLs, chat, or ordinary Wrangler `vars`.
+The owner enters the new token directly into Cloudflare's encrypted
+**dames-picks-staging → Settings → Variables and Secrets** as
+`GITHUB_ACTIONS_WAKE_TOKEN` and deploys that secret-bearing version. The new
+token is a credential setup step; no paid service or billing upgrade is used.
+
+The module allows only four main-branch workflows: the existing shared NBA
+collector, private NFL logger, public NFL relay, and free NFL schedule publisher.
+It uses the GitHub Actions API on `api.github.com`, disables redirects, pins the
+API version, times out individual requests after six seconds, and permits at
+most nine requests and one dispatch per target per Cron. Active or recently
+started production runs and an exact previously seen wake-slot title suppress
+duplicate wakes. This history check is not an atomic exactly-once guarantee:
+existing GitHub concurrency, NBA durable claims and the private automatic
+receiver's fresh-snapshot guard provide the downstream protections.
+
+NBA eligibility and credit accounting stay in the existing collector. NFL
+`mode=auto` requires a verified public 272-game schedule less than 36 hours old
+and a kickoff in the next two hours; the private workflow repeats the check at
+actual execution time. Manual `mode=capture` remains available. Outside pregame,
+the clock can request existing `mode=grade` only at 05:00, 11:00, 17:00 and 23:00
+UTC during the first fifteen minutes, subject to the same active/recent guard.
+Automatic NFL capture, grade and schedule recovery retain the existing
+January/February/September–December season-month restriction.
+Private grading refreshes its free schedule. The relay waits for a successful
+private completion newer than its last successful source read.
+
+Public NFL schedule reads use unauthenticated raw content from main, so neither
+Contents permission nor a fresh Pages deployment is required. A stale or invalid
+schedule blocks automatic capture and can wake the existing free schedule
+publisher at most once per hour. Its successful source verification renews an
+unchanged schedule's receipt after 24 hours, preventing a permanent stale gate.
+`Date.now()` controls eligibility; the original Cron slot is only a receipt.
+
+Deployment order: merge the private workflow's guarded `mode=auto` contract,
+then this public Worker change; confirm the deployed health configuration;
+finally enter the new encrypted secret. Verify the next real Cron and matching
+GitHub run, then distinguish an eligible fresh capture from a correct no-op.
+
+Official setup references: [GitHub workflow dispatch permissions](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event)
+and [Cloudflare encrypted Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
+
+## Earlier staging setup notes
+
 **Status (November 17, 2026):** The separate `dames-picks-staging` Worker is deployed and its public website verified. The owner created D1 database `dames-picks-staging-db` and connected it through the Cloudflare dashboard as `DB`. The database ID is versioned in `wrangler.jsonc` and the scheduled Worker will perform a one-time, idempotent staging-schema bootstrap. Actual table creation and Cron writes must be verified on the live Worker after this configuration deploys. The existing GitHub Pages sports website and Federal Briefing remain unchanged.
 
 ## Keep both sites in one Cloudflare account — without coupling them
