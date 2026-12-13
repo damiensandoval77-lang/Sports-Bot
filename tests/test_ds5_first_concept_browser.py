@@ -12,6 +12,88 @@ import sys
 import time
 from playwright.sync_api import sync_playwright, expect
 
+def verify_live_market_cards(browser, viewport, url, production):
+    page = browser.new_page(viewport=viewport, device_scale_factor=1)
+    try:
+        page.add_init_script("""window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;
+            window.DAMES_DISABLE_DIRECT_SCORES=true;
+            window.ds5TestNow=Date.parse('2026-12-13T21:42:00Z');
+            Date.now=()=>window.ds5TestNow;""")
+        if not production:
+            origin = url.split("/dames-picks/")[0] + "/"
+            page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+        # Actual authorized 28-row DET–IND standard quote fixture, frozen in
+        # repository receipt ff6d246d18b8a025e5eea4a5898894ef064a8e21.
+        rows = [
+        ("Pascal Siakam", "player_points", 21),
+        ("Isaiah Joe", "player_points", 17.5),
+        ("Daniss Jenkins", "player_points", 15.5),
+        ("Duncan Robinson", "player_points", 14.5),
+        ("John Collins", "player_points", 13.5),
+        ("Aaron Nesmith", "player_points", 12.5),
+        ("Andrew Nembhard", "player_points", 12.5),
+        ("Kelly Oubre Jr.", "player_points", 12.5),
+        ("Ivica Zubac", "player_points", 11.5),
+        ("Ausar Thompson", "player_points", 11),
+        ("Kevin Huerter", "player_points", 9.5),
+        ("T.J. McConnell", "player_points", 8.5),
+        ("Tolu Smith", "player_points", 7.5),
+        ("Ron Holland", "player_points", 6.5),
+        ("Ausar Thompson", "player_rebounds", 8),
+        ("Pascal Siakam", "player_rebounds", 6),
+        ("Kelly Oubre Jr.", "player_rebounds", 4.5),
+        ("Kevin Huerter", "player_rebounds", 3.5),
+        ("Isaiah Joe", "player_rebounds", 3.5),
+        ("Ron Holland", "player_rebounds", 3.5),
+        ("Duncan Robinson", "player_rebounds", 2.5),
+        ("Ivica Zubac", "player_rebounds", 11),
+        ("Tolu Smith", "player_rebounds", 6),
+        ("Aaron Nesmith", "player_rebounds", 4),
+        ("Andrew Nembhard", "player_assists", 6.5),
+        ("Daniss Jenkins", "player_assists", 4.5),
+        ("Pascal Siakam", "player_assists", 3),
+        ("Ausar Thompson", "player_assists", 6),
+        ]
+        quotes = [dict(league="NBA", event_id="da1f721bc9aa6db90dd73d1f7796417b",
+                       canonical_game_id="401910100", matchup="Detroit Pistons @ Indiana Pacers",
+                       event_start="2026-12-13T22:00:00+00:00", observed_at="2026-12-13T21:33:51+00:00",
+                       captured_at="2026-12-13T21:34:48+00:00", bookmaker="prizepicks",
+                       market_key=market, player=player, line=line, source="the_odds_api",
+                       is_standard=True, player_identity_verified=False,
+                       model_projection=None, hit_estimate=None, grade=None) for player, market, line in rows]
+        page.route("**/nba_odds_github_board.json", lambda route: route.fulfill(
+            json={"schema": 1, "source": "the_odds_api", "quotes": quotes}))
+        page.route("**/api/v1/odds/board?*", lambda route: route.fulfill(
+            json={"status": "no_recent_standard_lines", "quotes": []}))
+        page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        if production:
+            # Push/dispatch runs can start before the controlled Pages rollout.
+            # Check the actual branded homepage before exercising the new module;
+            # PR jobs verify the candidate from their local server, not production.
+            token = 'script[src*="layout=player-cards-20261213"]'
+            for attempt in range(15):
+                if page.locator(token).count():
+                    break
+                time.sleep(6)
+                page.reload(wait_until="domcontentloaded", timeout=20000)
+            else:
+                raise AssertionError("Public NBA Live Market Lines card assets did not deploy")
+        market = page.locator("#ds5-odds-market")
+        expect(market.get_by_role("heading", name="Detroit Pistons @ Indiana Pacers")).to_be_visible()
+        expect(market.locator(".ds5-nba-live-player")).to_have_count(14)
+        expect(market.locator(".ds5-nfl-market-tile")).to_have_count(28)
+        expect(market.locator(".ds5-nfl-hit-estimate strong").first).to_have_text("Unavailable")
+        expect(market.get_by_text("Projection", exact=True).first).to_be_visible()
+        assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
+        assert page.locator("#ds5-top-five .ds5-nba-live-player").count() == 0
+        assert market.locator(".ds5-nba-live-player").first.bounding_box()["width"] <= viewport["width"]
+        page.evaluate("window.ds5TestNow=Date.parse('2026-12-13T22:00:00Z')")
+        market.get_by_role("button", name="Recheck published lines").click()
+        expect(market.locator(".ds5-nba-live-player")).to_have_count(0)
+        expect(market.get_by_role("status")).to_contain_text("No recent source-verified standard NBA lines")
+    finally:
+        page.close()
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("DS5_SCREENSHOT_DIR", "/tmp/ds5-first-concept"))
 OUT.mkdir(parents=True, exist_ok=True)
@@ -38,6 +120,10 @@ try:
             ("desktop", {"width": 1560, "height": 1000}),
             ("phone", {"width": 390, "height": 844})
         ]:
+            production = bool(os.environ.get("DS5_BASE_URL"))
+            if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+                verify_live_market_cards(browser, viewport, url, production)
+                print(f"PASS {name}: 28 verified NBA quote tiles in Live Market Lines; expire at tip", flush=True)
             page = browser.new_page(viewport=viewport, device_scale_factor=1)
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))

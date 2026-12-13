@@ -217,7 +217,7 @@
   const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
   const heading=el("header","ds5-nfl-market-heading");
   const badge=el("span","ds5-nfl-lean ds5-nfl-lean-"+signal.color,signal.text);
-  badge.setAttribute("aria-label",signal.text==="No line"?"Verified line unavailable":"Projection lean: "+signal.text);
+  badge.setAttribute("aria-label",signal.text==="No line"?"Verified line unavailable":signal.text==="Quote only"?"Source-verified quote, no prediction":"Projection lean: "+signal.text);
   heading.append(el("h5","",market),badge);
   const values=el("dl","ds5-nfl-market-values");
   for(const [caption,value] of [["Line",num(line)===null?"—":String(line)],["Projection",fmt(projection)]]){
@@ -227,6 +227,16 @@
   confidence.append(el("span","","Hit estimate"),el("strong","",Number.isFinite(estimate)?Math.round(estimate*100)+"%":unknown));
   tile.append(heading,values,confidence);return tile;
  }
+ function playerMarketCard({player,context,markets,className=""}){
+  const card=el("article","ds5-projection-player "+className);
+  const head=el("header","ds5-projection-player-head");
+  head.append(el("h4","",player),el("span","",context));
+  const tiles=el("div","ds5-nfl-market-grid");
+  for(const market of markets)tiles.append(playerMarketTile(market));
+  card.append(head,tiles);
+  return card;
+ }
+ window.DS5PlayerMarketCard=playerMarketCard;
  function renderFrozenNFL(s,host,games){
   propsNote.hidden=false;propsCtl.hidden=!games?.rows.length;showMore.hidden=true;
   if(!games?.rows.length){
@@ -270,15 +280,11 @@
     group.append(el("h3","",game.away_code+" @ "+game.home_code),state);
     appendRow(group,"ds5-nfl-game-row");
    }
-   const player=el("article","ds5-projection-player ds5-nfl-player");
-   const head=el("header","ds5-projection-player-head");
-   head.append(el("h4","",p.player),el("span","",p.team));
-   const tiles=el("div","ds5-nfl-market-grid");
-   for(const market of lines){
-    const signal=nflProjectionLean(market);
-    tiles.append(playerMarketTile({market:market.stat,line:market.line,projection:market.projection,signal,estimate:signal.estimate}));
-   }
-   player.append(head,tiles);
+   const player=playerMarketCard({player:p.player,context:p.team,className:"ds5-nfl-player",
+    markets:lines.map(market=>{
+     const signal=nflProjectionLean(market);
+     return {market:market.stat,line:market.line,projection:market.projection,signal,estimate:signal.estimate};
+    })});
    appendRow(player,"ds5-nfl-player-row");
   }
   if(!visible.length)appendRow(el("p","ds5-empty","No saved lines match these filters."),"ds5-nfl-game-row");
