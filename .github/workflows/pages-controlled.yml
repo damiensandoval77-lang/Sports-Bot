@@ -153,3 +153,45 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
+      - name: Record sanitized Pages deployment status
+        if: always() && steps.mode.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.error, urllib.request
+          token = os.environ['GH_TOKEN']
+          deployment = os.environ['GITHUB_SHA']
+          repository = os.environ['GITHUB_REPOSITORY']
+          assert re.fullmatch(r'[0-9a-f]{40}', deployment)
+          assert re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository)
+          def safe(value):
+              if isinstance(value, str):
+                  value = value.replace(token, '[redacted]')
+                  value = re.sub(r'https?://\S+', '[url]', value)
+                  value = re.sub(r'(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]+', '[redacted]', value)
+                  return value[:500]
+              if isinstance(value, dict):
+                  return {k: safe(v) for k, v in value.items()
+                          if k in ('status', 'state', 'error', 'errors', 'code', 'message', 'reason', 'description')}
+              if isinstance(value, list):
+                  return [safe(v) for v in value[:10]]
+              return value if value is None or isinstance(value, (bool, int, float)) else type(value).__name__
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          request = urllib.request.Request(
+              f'https://api.github.com/repos/{repository}/pages/deployments/{deployment}',
+              headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json',
+                       'User-Agent': 'SportsBot-Pages-Status/1.0', 'X-GitHub-Api-Version': '2022-11-28'})
+          receipt = {'deployment_id': deployment}
+          try:
+              with urllib.request.build_opener(NoRedirect).open(request, timeout=20) as response:
+                  receipt['http_status'] = response.status
+                  receipt['response'] = safe(json.load(response))
+          except urllib.error.HTTPError as error:
+              receipt['http_status'] = error.code
+          except Exception as error:
+              receipt['diagnostic_error'] = type(error).__name__
+          print(json.dumps(receipt, sort_keys=True))
+          PY
