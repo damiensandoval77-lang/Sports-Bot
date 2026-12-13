@@ -478,6 +478,15 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppRe
 setInterval(checkAppRelease,120000);
 checkAppRelease();
 /* OPEN_TAB_RELEASE_WATCH_END */
+function runtimeScriptMatches(script,name,version){
+ const source=script.getAttribute("src");
+ if(!source)return false;
+ try{
+  const actual=new URL(source,window.location.href),expected=new URL(name,window.location.href);
+  return actual.origin===expected.origin&&actual.pathname===expected.pathname&&!actual.hash&&
+   actual.searchParams.getAll("bundle").length===1&&actual.searchParams.get("bundle")===version;
+ }catch(_){return false}
+}
 $("verify-app").onclick=async()=>{
  const el=$("verify-result");el.textContent=" · Checking published release…";
  try{
@@ -493,7 +502,7 @@ $("verify-app").onclick=async()=>{
   const scripts=[...document.scripts];
   const activeScriptsCorrect=bundles.every(name=>
     runtime[name]===RELEASE_ID&&
-    scripts.some(script=>script.getAttribute("src")===name+"?bundle="+RELEASE_ID));
+    scripts.some(script=>runtimeScriptMatches(script,name,RELEASE_ID)));
   const match=latest?.release_id===RELEASE_ID&&latest?.runtime_bundle_id===RELEASE_ID&&
     meta?.[1]===RELEASE_ID&&activeScriptsCorrect&&
     current.includes("HIT EST.")&&current.includes("Hit est.")&&

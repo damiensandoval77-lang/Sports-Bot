@@ -1,7 +1,10 @@
 import json
+import subprocess
 import unittest
+from html.parser import HTMLParser
+from urllib.parse import parse_qs,urljoin,urlsplit
 
-from scripts.verify_public_dames_release import FILES,inspect,evaluate,git_blob_digest,validate_manifest
+from scripts.verify_public_dames_release import FILES,PINNED_FILES,inspect,evaluate,git_blob_digest,validate_manifest
 
 
 class PublicReleaseGateTest(unittest.TestCase):
@@ -9,9 +12,11 @@ class PublicReleaseGateTest(unittest.TestCase):
         html=b'<meta name="dames-release" content="dp-hit-est-20261111-r1"> Hit est. HIT EST.'
         data={name:b"verified asset" for name in FILES}
         data["index.html"]=html
+        data["classic.html"]=html
         data["release.json"]=json.dumps({
             "release_id":"dp-hit-est-20261111-r1",
-            "asset_blob_sha1":{p:git_blob_digest(data[p]) for p in FILES if p!="release.json"}
+            "runtime_bundle_id":"dp-hit-est-20261111-r1",
+            "asset_blob_sha1":{p:git_blob_digest(data[p]) for p in PINNED_FILES}
         }).encode()
         return data
 
@@ -21,9 +26,27 @@ class PublicReleaseGateTest(unittest.TestCase):
 
     def test_manifests_must_change_with_updated_ui(self):
         local=self.files()
-        local["index.html"]=local["index.html"]+b" updated"
-        self.assertIn("index.html: LOCAL_MANIFEST_FILE_HASH_MISMATCH",
+        local["classic.html"]=local["classic.html"]+b" updated"
+        self.assertIn("classic.html: LOCAL_MANIFEST_FILE_HASH_MISMATCH",
                       validate_manifest(local))
+
+    def test_homepage_bytes_remain_required_outside_classic_manifest_scope(self):
+        local=self.files()
+        local["index.html"]=b"updated DS5 branded homepage"
+        self.assertEqual(validate_manifest(local),[])
+        remote={**local,"index.html":b"old homepage","folder-root.html":b"old homepage"}
+        self.assertIn("index.html: PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",evaluate(local,remote))
+        self.assertIn("PUBLIC_FOLDER_ROOT_IS_STALE",evaluate(local,remote))
+
+    def test_incomplete_manifest_or_runtime_version_mismatch_fails_closed(self):
+        local=self.files()
+        manifest=json.loads(local["release.json"])
+        del manifest["asset_blob_sha1"]["classic.html"]
+        manifest["runtime_bundle_id"]="old"
+        local["release.json"]=json.dumps(manifest).encode()
+        self.assertIn("LOCAL_MANIFEST_ASSET_SCOPE_MISMATCH",validate_manifest(local))
+        self.assertIn("classic.html: LOCAL_MANIFEST_FILE_HASH_MISMATCH",validate_manifest(local))
+        self.assertIn("LOCAL_RUNTIME_BUNDLE_ID_MISMATCH",validate_manifest(local))
 
     def test_current_public_bytes_are_verified(self):
         local=self.files()
@@ -32,14 +55,14 @@ class PublicReleaseGateTest(unittest.TestCase):
 
     def test_stale_phone_page_cannot_pass_repository_only_unit_test(self):
         local=self.files()
-        remote={**local,"index.html":b"Sim est. SIM EST. old deployment"}
+        remote={**local,"classic.html":b"Sim est. SIM EST. old deployment"}
         reasons=inspect(local,remote)
-        self.assertIn("index.html: PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",reasons)
+        self.assertIn("classic.html: PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",reasons)
         self.assertIn("PUBLIC_OLD_SIM_ESTIMATE_LABEL",reasons)
 
     def test_css_and_js_file_changes_are_hard_failures(self):
         local=self.files()
-        for name in ("feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js","tennis.js"):
+        for name in PINNED_FILES:
             remote=dict(local)
             remote[name]=b"old cached JavaScript"
             self.assertIn(name+": PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",
@@ -84,8 +107,22 @@ class PhoneRuntimeBundleTests(unittest.TestCase):
         self.assertIn("activeScriptsCorrect", html)
         self.assertIn("runtime[name]===RELEASE_ID", html)
         self.assertIn("latest?.runtime_bundle_id===RELEASE_ID", html)
-        for filename in ("feeds.js", "live_direct.js", "dames_take.js", "provisional.js","short_history.js","tennis.js"):
-            self.assertIn('src="' + filename + '?bundle=' + version + '"', html)
+        class Scripts(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.urls=[]
+            def handle_starttag(self,tag,attrs):
+                if tag=="script" and dict(attrs).get("src"):
+                    self.urls.append(dict(attrs)["src"])
+        scripts=Scripts()
+        scripts.feed(html)
+        base="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
+        for filename in PINNED_FILES[1:]:
+            expected=urlsplit(urljoin(base,filename))
+            matches=[urlsplit(urljoin(base,url)) for url in scripts.urls]
+            self.assertTrue(any(url.netloc==expected.netloc and url.path==expected.path
+                and not url.fragment and parse_qs(url.query).get("bundle")==[version]
+                for url in matches),filename+": missing exact runtime bundle version")
             source = (root / filename).read_text()
             self.assertIn('globalThis.__damesRunningAssets[' + json.dumps(filename) + ']=' + json.dumps(version), source)
 
@@ -93,22 +130,37 @@ class PhoneRuntimeBundleTests(unittest.TestCase):
         from pathlib import Path
         root = Path(__file__).resolve().parents[2] / "docs" / "dames-picks"
         version = json.loads((root / "release.json").read_text())["release_id"]
-        required = ("feeds.js", "live_direct.js", "dames_take.js", "provisional.js","short_history.js","tennis.js")
-        def matches(runtime, script_urls):
-            return all(runtime.get(name) == version and
-                       name + "?bundle=" + version in script_urls
-                       for name in required)
-        urls = {name + "?bundle=" + version for name in required}
-        runtime = dict.fromkeys(required, version)
-        self.assertTrue(matches(runtime, urls))
-        for name in required:
-            stale = dict(runtime)
-            stale[name] = "old-release"
-            self.assertFalse(matches(stale, urls))
-            missing = dict(runtime)
-            missing.pop(name)
-            self.assertFalse(matches(missing, urls))
-            self.assertFalse(matches(runtime, urls - {name + "?bundle=" + version}))
+        html=(root/"classic.html").read_text()
+        # Execute the actual phone URL helper and runtime predicate, rather
+        # than a test-side reimplementation that can drift from production.
+        helper="function runtimeScriptMatches"+html.split("function runtimeScriptMatches",1)[1].split('$("verify-app").onclick',1)[0]
+        predicate=html.split("const activeScriptsCorrect=",1)[1].split(";\n",1)[0]
+        program="""
+        const assert=require('node:assert/strict');
+        globalThis.window={location:{href:'https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/classic.html'}};
+        const RELEASE_ID=VERSION,bundles=BUNDLES;
+        HELPER
+        function matches(runtime,urls){
+          const scripts=urls.map(src=>({getAttribute:()=>src}));
+          return PREDICATE;
+        }
+        const urls=bundles.map(name=>name+'?bundle='+RELEASE_ID),runtime=Object.fromEntries(bundles.map(name=>[name,RELEASE_ID]));
+        assert.ok(matches(runtime,urls));
+        const withPolicy=urls.map(src=>src.startsWith('dames_take.js?')?src+'&policy=pass-v1':src);
+        assert.ok(matches(runtime,withPolicy),'valid additional cache key must not flag an outdated phone');
+        for(const name of bundles){
+          assert.equal(matches({...runtime,[name]:'old-release'},urls),false);
+          const missing={...runtime};delete missing[name];assert.equal(matches(missing,urls),false);
+          assert.equal(matches(runtime,urls.filter(src=>!src.startsWith(name+'?'))),false);
+          for(const bad of [name,name+'?bundle=old',name+'?bundle='+RELEASE_ID+'&bundle=old',
+              name+'?bundle='+RELEASE_ID+'&bundle='+RELEASE_ID,name+'?bundle='+RELEASE_ID+'#other',
+              'https://untrusted.example/'+name+'?bundle='+RELEASE_ID,
+              '../'+name+'?bundle='+RELEASE_ID]){
+            assert.equal(matches(runtime,urls.map(src=>src.startsWith(name+'?')?bad:src)),false,bad);
+          }
+        }
+        """.replace("VERSION",json.dumps(version)).replace("BUNDLES",json.dumps(PINNED_FILES[1:])).replace("HELPER",helper).replace("PREDICATE",predicate)
+        subprocess.run(["node","-e",program],check=True,capture_output=True,text=True)
 
 
 if __name__=="__main__":

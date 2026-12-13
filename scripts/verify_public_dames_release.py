@@ -14,7 +14,10 @@ import urllib.request
 from pathlib import Path
 
 BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
-FILES=("index.html","feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js","tennis.js","release.json")
+PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js")
+# The branded homepage is checked byte-for-byte independently from the pinned
+# classic runtime. Retired sports are not required assets of the NBA/NFL app.
+FILES=("index.html",*PINNED_FILES,"release.json")
 
 
 def digest(data):
@@ -31,16 +34,20 @@ def validate_manifest(expected):
     try:
         manifest=json.loads(expected["release.json"])
         pins=manifest["asset_blob_sha1"]
-        for name in FILES:
-            if name=="release.json":
-                continue
+        if not isinstance(pins,dict):
+            raise TypeError("manifest asset pins must be an object")
+        if set(pins)!=set(PINNED_FILES):
+            reasons.append("LOCAL_MANIFEST_ASSET_SCOPE_MISMATCH")
+        for name in PINNED_FILES:
             if pins.get(name)!=git_blob_digest(expected[name]):
                 reasons.append(name+": LOCAL_MANIFEST_FILE_HASH_MISMATCH")
         release=manifest.get("release_id")
         if not isinstance(release,str) or not release:
             reasons.append("LOCAL_RELEASE_ID_MISSING")
-        elif release.encode() not in expected["index.html"]:
+        elif release.encode() not in expected["classic.html"]:
             reasons.append("LOCAL_HTML_VERSION_MISMATCH")
+        if manifest.get("runtime_bundle_id")!=release:
+            reasons.append("LOCAL_RUNTIME_BUNDLE_ID_MISMATCH")
     except (KeyError,ValueError,TypeError):
         reasons.append("LOCAL_RELEASE_MANIFEST_INVALID")
     return reasons
@@ -53,7 +60,7 @@ def inspect(expected, observed):
             reasons.append(name+": PUBLIC_FILE_UNAVAILABLE")
         elif expected.get(name)!=observed[name]:
             reasons.append(name+": PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN")
-    html=observed.get("index.html",b"")
+    html=observed.get("classic.html",b"")
     if b"SIM EST." in html or b"Sim est." in html:
         reasons.append("PUBLIC_OLD_SIM_ESTIMATE_LABEL")
     if b"HIT EST." not in html or b"Hit est." not in html:
