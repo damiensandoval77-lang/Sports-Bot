@@ -9,6 +9,7 @@ import {mkdtempSync,writeFileSync,rmSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
+import {verifyGithubClockRuntime} from "./smoke-github-clock-runtime.mjs";
 
 const root=resolve(import.meta.dirname,"..");
 const temp=mkdtempSync(join(tmpdir(),"dames-d1-local-smoke-"));
@@ -29,6 +30,7 @@ async function get(path){
  finally{clearTimeout(timer)}
 }
 try{
+ await verifyGithubClockRuntime();
  child=spawn(cmd,["dev","--local","--test-scheduled","--ip","127.0.0.1",
    "--port","8789","--config",configPath,"--persist-to",temp],{
    cwd:root,env:{...process.env,WRANGLER_SEND_METRICS:"false"},
