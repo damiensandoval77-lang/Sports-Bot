@@ -16,6 +16,7 @@ import subprocess
 import re
 from datetime import datetime,timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT=Path("docs/nfl/data")
 ARCHIVE_COMPRESS_BYTES=80*1024*1024
@@ -125,6 +126,19 @@ def collect_history(existing,snapshot,schedule):
         rows[key]=r
     ordered=sorted(rows.values(),key=lambda r:(r["captured_at"],r["game_id"],r["player_id"],r["target"],r["odds_type"],float(r["line"])))
     return ordered,rejected
+
+def dashboard_archive_game_ids(schedule, now):
+    """Keep started games plus today's completed games on the same ET slate."""
+    eastern = ZoneInfo("America/New_York")
+    today = now.astimezone(eastern).date()
+    ids = set()
+    for gid, game in schedule.items():
+        kickoff = utc(game.get("kickoff_utc"))
+        if kickoff and kickoff <= now and (game.get("status") != "final"
+                or kickoff.astimezone(eastern).date() == today):
+            ids.add(gid)
+    return ids
+
 
 def closing(history,final_games):
     # Keep the last pre-kickoff standard line per game/player/market.
@@ -584,12 +598,10 @@ def run(root=ROOT,recovery_ref=None):
     # Fail closed on a bad new snapshot while still grading already archived
     # predictions; never destroy previous frozen history.
     write_csv_if_changed(archive_path,history,FIELDS)
-    # Small durable active-game feed survives latest-snapshot rotation. Final
-    # cards come from grade/pending ledgers with the same evidence columns.
+    # Keep today's saved pregame cards even after official finals arrive.
+    # Only the display feed changes; official final grading uses final_ids.
     now=datetime.now(timezone.utc)
-    active_ids={gid for gid,g in schedule.items() if g.get("status")!="final"
-                and utc(g.get("kickoff_utc")) and utc(g["kickoff_utc"])<=now}
-    active=closing(history,active_ids)
+    active=closing(history,dashboard_archive_game_ids(schedule,now))
     active=[r for r in active if r["odds_type"]=="standard"]
     write_json_if_changed(Path(root)/"active_frozen_2026.json",
                           {"season":2026,"scope":"EXACT_ARCHIVED_PREGAME_ROWS","records":active})

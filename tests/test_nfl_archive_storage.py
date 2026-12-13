@@ -5,12 +5,25 @@ import io
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import reconcile_nfl_picks as r
 
 class StorageTests(unittest.TestCase):
+    def test_archive_keeps_same_eastern_slate_finals_without_mixing_future_or_old_finals(self):
+        now=datetime(2026,12,14,3,0,tzinfo=timezone.utc)  # Dec. 13, 10 p.m. ET
+        schedule={
+            "IND_PHI":{"status":"final","kickoff_utc":"2026-12-13T18:00:00+00:00"},
+            "late_today":{"status":"final","kickoff_utc":"2026-12-14T01:20:00+00:00"},
+            "last_night":{"status":"final","kickoff_utc":"2026-12-13T01:20:00+00:00"},
+            "ongoing":{"status":"started_unconfirmed","kickoff_utc":"2026-12-14T01:15:00+00:00"},
+            "future":{"status":"scheduled","kickoff_utc":"2026-12-14T04:00:00+00:00"},
+            "unknown":{"status":"final","kickoff_utc":None},
+        }
+        self.assertEqual(r.dashboard_archive_game_ids(schedule,now),{"IND_PHI","late_today","ongoing"})
+
     def test_migration_append_and_idempotence(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/r.ARCHIVE.name
