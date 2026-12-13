@@ -16,6 +16,7 @@ on:
       - "Sync private NFL lines for public grading"
       - "Publish full NBA daily schedule (independent of sportsbook)"
       - "Publish lightweight PrizePicks site data and per-game coverage"
+      - "Shared NBA standard points collector"
     types: [completed]
   schedule:
     # Publish all NBA/NFL static data at a predictable cadence even while
@@ -30,6 +31,8 @@ on:
       - 'docs/dames-picks/dames_take.js'
       - 'docs/dames-picks/feeds.js'
       - 'docs/dames-picks/live_direct.js'
+      - 'docs/dames-picks/live-odds-bridge.js'
+      - 'docs/nba_odds_github_board.json'
       - '.github/workflows/pages-controlled.yml'
       - 'scripts/verify_legacy_pages_release.py'
       - 'tests/test_verify_legacy_pages_release.py'
