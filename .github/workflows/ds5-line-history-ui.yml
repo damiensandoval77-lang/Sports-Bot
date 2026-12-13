@@ -1,0 +1,29 @@
+name: DS5 standalone line history browser test
+on:
+  pull_request:
+    paths:
+      - 'docs/dames-picks/*line-history*'
+      - 'tests/test_ds5_line_history_browser.py'
+      - '.github/workflows/ds5-line-history-ui.yml'
+  workflow_dispatch:
+    inputs:
+      public:
+        description: Check the published routes instead of the local fixture
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install headless Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify both history pages
+        env:
+          DS5_LINE_HISTORY_URL: ${{ inputs.public && 'https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/' || '' }}
+        run: python tests/test_ds5_line_history_browser.py

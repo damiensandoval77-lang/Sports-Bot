@@ -41,7 +41,11 @@
     if(!picked)return;
     $("title").textContent=picked.player+" · "+picked.stat;
     $("game").textContent=picked.team+" vs "+picked.opponent+" · "+date.format(picked.kickoff);
-    $("line").replaceChildren(...picked.picks.map(p=>node("li",p.pick+" "+p.line+" · saved "+date.format(p.at)+" ET")));
+    $("line").replaceChildren(...picked.picks.map(p=>{
+      const row=node("li",""), value=node("strong",p.pick+" "+p.line), meta=node("span","Saved "+date.format(p.at)+" ET");
+      value.className="evidence-line";meta.className="evidence-meta";
+      row.append(value,meta);return row;
+    }));
   }
   function render(){
     const tokens=$("query").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
