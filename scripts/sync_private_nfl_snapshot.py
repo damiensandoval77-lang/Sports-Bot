@@ -12,6 +12,7 @@ import os
 import re
 import tempfile
 import urllib.request
+import urllib.error
 from datetime import datetime,timezone
 from pathlib import Path
 
@@ -22,29 +23,50 @@ REQUIRED={"captured_at","game_id","player_id","target","line",
           "projection_id","pick","model_pct"}
 SAFE=re.compile(r"^latest_2026_\d{2}\.csv$")
 
-def request_bytes(relative, token):
-    url=f"https://api.github.com/repos/{SOURCE_REPO}/contents/docs/data/{relative}?ref=main"
+class PrivateAccessRejected(Exception):
+    """Non-retryable authorization or repository access rejection."""
+
+def github_json(url, token):
     req=urllib.request.Request(url,headers={
         "Authorization":"Bearer "+token,
         "Accept":"application/vnd.github+json",
         "User-Agent":"DamesPicks-NFL-Private-Snapshot-Relay",
         "X-GitHub-Api-Version":"2022-11-28"})
-    with urllib.request.urlopen(req,timeout=35) as response:
-        data=json.load(response)
+    try:
+        with urllib.request.urlopen(req,timeout=35) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401,403,404):
+            raise PrivateAccessRejected(
+                f"Private NFL source HTTP {exc.code}; verify approved read-only repository access") from None
+        raise
+
+def resolve_source_commit(token):
+    data=github_json(f"https://api.github.com/repos/{SOURCE_REPO}/git/ref/heads/main",token)
+    obj=data.get("object",{})
+    sha=obj.get("sha","")
+    if obj.get("type")!="commit" or not re.fullmatch(r"[0-9a-f]{40}",sha):
+        raise ValueError("Private NFL source did not resolve to a valid commit")
+    return sha
+
+def request_bytes(relative, token, source_commit):
+    if not re.fullmatch(r"[0-9a-f]{40}",source_commit):
+        raise ValueError("Invalid pinned source commit")
+    if relative!=f"latest_{YEAR}.json" and not SAFE.fullmatch(relative):
+        raise ValueError("Unsafe private NFL file name")
+    url=f"https://api.github.com/repos/{SOURCE_REPO}/contents/docs/data/{relative}?ref={source_commit}"
+    data=github_json(url,token)
     encoded=data.get("content")
     if not encoded and data.get("sha"):
-        # Fallback for GitHub contents API large-file encoding omissions.
-        url=f"https://api.github.com/repos/{SOURCE_REPO}/git/blobs/{data['sha']}"
-        req=urllib.request.Request(url,headers={
-            "Authorization":"Bearer "+token,
-            "Accept":"application/vnd.github+json",
-            "User-Agent":"DamesPicks-NFL-Private-Snapshot-Relay"})
-        with urllib.request.urlopen(req,timeout=35) as response:
-            data=json.load(response)
+        sha=data["sha"]
+        if not re.fullmatch(r"[0-9a-f]{40}",sha):
+            raise ValueError("Invalid private NFL blob identity")
+        data=github_json(f"https://api.github.com/repos/{SOURCE_REPO}/git/blobs/{sha}",token)
         encoded=data.get("content")
     if not encoded or data.get("encoding")!="base64":
         raise ValueError(f"No readable file bytes from private NFL snapshot: {relative}")
     return base64.b64decode(encoded)
+
 
 def timestamp(value):
     try:
@@ -153,5 +175,13 @@ def sync(fetch, dest=DEST):
 if __name__=="__main__":
     token=os.environ.get("NFL_PRIVATE_READ_TOKEN","")
     if not token:
-        raise SystemExit("NFL_PRIVATE_READ_TOKEN secret not configured in Sports-Bot. Private-to-public sync is NOT running. Preserve existing data.")
-    sync(lambda name:request_bytes(name,token))
+        print("NFL_PRIVATE_READ_TOKEN secret not configured; preserve existing data.")
+        raise SystemExit(78)
+    try:
+        source_commit=resolve_source_commit(token)
+        print("Pinned private NFL source commit:",source_commit)
+        result=sync(lambda name:request_bytes(name,token,source_commit))
+        print("NFL relay result:",result["reason"],"rows:",result["rows"])
+    except PrivateAccessRejected as exc:
+        print(str(exc))
+        raise SystemExit(78) from None
