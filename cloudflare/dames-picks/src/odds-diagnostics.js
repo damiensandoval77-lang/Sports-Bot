@@ -41,7 +41,8 @@ function safeReason(value){
  if(typeof value!=="string")return null;
  return /^ODDS_API_HTTP_[0-9]{3}$/.test(value)||[
   "ODDS_API_INVALID_EVENTS_RESPONSE","ODDS_API_DISCOVERY_FAILED",
-  "odds_d1_schema_not_installed","no_owner_opt_in","not_staging",
+  "trusted_schedule_unavailable","trusted_schedule_stale_or_invalid","claim_store_unavailable",
+  "starter_allowance_not_verified","odds_d1_schema_not_installed","no_owner_opt_in","not_staging",
   "Provider quota anomaly","Event identity mismatch"
  ].includes(value)?value:null;
 }
@@ -51,7 +52,7 @@ function parseReceipt(row){
  return {
   completed_at:row.completed_at||null,
   outcome:row.outcome==="success"?"success":row.outcome==="skipped"?"skipped":"failure",
-  status:cleanStatus(payload.status),
+  status:cleanStatus(payload.status),reason:safeReason(payload.reason),
   league:safeLeague(payload.league),
   credits_charged:safeInt(payload.credits),
   quotes_stored:safeInt(payload.quotes),
