@@ -148,7 +148,7 @@ function renderPlayer(){
  const team=String(item.team||"").toUpperCase(),next=selectedEvent(item);
  text(one(".hero h1"),item.player+" ☆");
  text(one(".hero .player-name small"),(state.league==="NBA"?"NBA":"NFL")+" · "+team+(item.position?" · "+item.position:""));
- text(one(".hero .subline"),"Published "+(state.league==="NBA"?"player logs":"frozen NFL records")+" · "+(state.form?.updated_at?new Date(state.form.updated_at).toLocaleDateString():"source time unavailable"));
+ text(one(".hero .subline"),"Published "+(state.league==="NBA"?"player logs":"frozen NFL records")+" · "+(state.league==="NFL"?(state.nflFrozenCapture?new Date(state.nflFrozenCapture).toLocaleDateString("en-US",{timeZone:"America/New_York"}):"source time unavailable"):(state.form?.updated_at?new Date(state.form.updated_at).toLocaleDateString():"source time unavailable")));
  const form=item.metrics||{};
  all(".player-stats b").forEach((b,i)=>text(b,fmt(form[stats[i]]?.season??(state.league==="NFL"&&i===0?chosenPick()?.form?.season:null))));
  text(one(".next-match"),next?String(next.away_code)+" @ "+String(next.home_code):"Next matchup not in schedule");
@@ -266,7 +266,7 @@ function answer(mode="stats"){
   text($("aianswer"),p&&n(p.line)!==null?"Standard "+state.stat+" line "+fmt(p.line)+(n(p.projection)!==null?", pregame frozen projection "+fmt(p.projection):", projection missing")+". Captured "+(p.captured||"timestamp unavailable")+". Historical hit percentages are not the model's matchup probability.":"No exact captured standard line to compare. No model value was inferred.");return
  }
  const metric=item.metrics?.[state.stat],v=logs.slice(-10);
- text($("aianswer"),item.player+" ("+item.team+"): "+state.stat+". "+(metric?.l5!==undefined?"L5 average "+fmt(metric.l5)+"; ":"")+(metric?.l10!==undefined?"L10 average "+fmt(metric.l10)+"; ":"")+(v.length?v.length+" completed game logs available. ":"No verified recent logs. ")+(p&&n(p.projection)!==null?"Frozen projection "+fmt(p.projection)+" against standard "+fmt(p.line)+". ":"No current verified frozen projection. ")+"Source: "+(state.form?.source||"published frozen NFL record")+". No unsupported injury/defense claims.");
+ text($("aianswer"),item.player+" ("+item.team+"): "+state.stat+". "+(metric?.l5!==undefined?"L5 average "+fmt(metric.l5)+"; ":"")+(metric?.l10!==undefined?"L10 average "+fmt(metric.l10)+"; ":"")+(v.length?v.length+" completed game logs available. ":"No verified recent logs. ")+(p&&n(p.projection)!==null?"Frozen projection "+fmt(p.projection)+" against standard "+fmt(p.line)+". ":"No current verified frozen projection. ")+"Source: "+(state.league==="NFL"?"Published frozen NFL standard-line records":state.form?.source||"verified completed-game logs")+". No unsupported injury/defense claims.");
 }
 function choose(name,market,playerId,team){
  const group=state.league==="NBA"?state.form?.players:state.nflPicks;
@@ -344,34 +344,47 @@ function refreshNFLGradeHealth(){
   if(state.league==="NFL")document.dispatchEvent(new Event("ds5:data-updated"));
  });
 }
-function nflLoadedNotice(){return "NFL linked: "+state.nflPicks.length+" valid standard-line records. No fabricated NFL game logs or probabilities."}
-async function loadNFL(){
+function nflLoadedNotice(){return state.nflFrozenStatus==="complete"?
+ "NFL linked: "+state.nflPicks.length+" valid standard-line records. No fabricated NFL game logs or probabilities.":
+ state.nflFrozenCapture?"NFL refresh unavailable; showing the prior saved snapshot by capture time.":
+ "NFL schedule and available archives loaded; the current saved prop snapshot is unavailable."}
+let lastNFLLoad=0;
+async function loadNFL(force=false){
  refreshNFLGradeHealth();
- if(state.nflReady){changeNotice(nflLoadedNotice());render();return}
  if(state.nflLoading)return;
- state.nflLoading=true;
- changeNotice("Loading archived NFL standard props and 2026 schedule…");
+ if(!force&&state.nflReady&&Date.now()-lastNFLLoad<300000){if(state.league==="NFL"){changeNotice(nflLoadedNotice());render();}return}
+ state.nflLoading=true;lastNFLLoad=Date.now();
+ if(state.league==="NFL"&&!state.nflReady)changeNotice("Loading published NFL standard props and 2026 schedule…");
  try{
- const m=window.DamesPicksModel;
- const [sched,manifest,arch]=await Promise.allSettled([get("nfl/data/schedule_2026.json"),get("nfl/data/latest_2026.json"),get("nfl/data/active_frozen_2026.json")]);
- if(sched.status==="fulfilled")state.nflSchedule=sched.value;
- else {changeNotice("NFL schedule unavailable; original app remains accessible");return}
- const chunks=[];
- if(arch.status==="fulfilled"&&arch.value?.scope==="EXACT_ARCHIVED_PREGAME_ROWS"&&Array.isArray(arch.value.records))chunks.push(arch.value.records);
- const files=manifest.status==="fulfilled"&&Array.isArray(manifest.value.files)?manifest.value.files:[];
- const sets=await Promise.allSettled(files.map(async name=>m.csv(await get("nfl/data/"+name,"text"))));
- chunks.push(...sets.filter(x=>x.status==="fulfilled").map(x=>x.value));
- state.nflPicks=m.nfl(chunks,state.nflSchedule);
- state.nflReady=true;
- state.nflSelected=null;
- if(state.nflSelected)state.stat=state.nflSelected.stat;
- if(!supported[state.stat]){const newStat=state.stat;supported[newStat]=[newStat.toLowerCase(),2];}
- wireNFLStat();
- render();
- refreshDirectScores();
- if(state.league==="NFL")changeNotice(nflLoadedNotice());
- }finally{state.nflLoading=false}
+  const m=window.DamesPicksModel;
+  const [sched,manifest,arch]=await Promise.allSettled([get("nfl/data/schedule_2026.json"),get("nfl/data/latest_2026.json"),get("nfl/data/active_frozen_2026.json")]);
+  if(sched.status==="fulfilled"&&Array.isArray(sched.value?.games)&&sched.value.games.length)state.nflSchedule=sched.value;
+  if(!state.nflSchedule){if(state.league==="NFL")changeNotice("NFL schedule unavailable; recheck published lines to retry.");return}
+  if(arch.status==="fulfilled"&&arch.value?.scope==="EXACT_ARCHIVED_PREGAME_ROWS"&&Array.isArray(arch.value.records))state.nflArchive=arch.value.records;
+  const candidate=manifest.status==="fulfilled"?manifest.value:null;
+  const files=candidate?.files,newer=validDate(candidate?.captured_at),previous=validDate(state.nflFrozenCapture);
+  const safeFiles=Array.isArray(files)&&files.length&&files.length<=40&&new Set(files).size===files.length&&files.every(f=>/^latest_2026_\d{2}\.csv$/.test(f));
+  state.nflFrozenStatus="unavailable";
+  if(candidate?.season===2026&&Number.isInteger(candidate.rows)&&candidate.rows>0&&safeFiles&&newer<=Date.now()&&(!Number.isFinite(previous)||newer>=previous)){
+   const sets=await Promise.allSettled(files.map(async name=>m.csv(await get("nfl/data/"+name,"text"))));
+   if(sets.every(x=>x.status==="fulfilled"&&x.value.length&&x.value.every(row=>row.captured_at===candidate.captured_at))&&
+      sets.reduce((sum,x)=>sum+x.value.length,0)===candidate.rows){
+    state.nflCurrentChunks=sets.map(x=>x.value);state.nflFrozenCapture=candidate.captured_at;state.nflFrozenStatus="complete";
+   }
+  }
+  state.nflPicks=m.nfl([state.nflArchive||[],...(state.nflCurrentChunks||[])],state.nflSchedule);
+  state.nflReady=true;
+  if(state.league==="NFL"){
+   wireNFLStat();render();refreshDirectScores();changeNotice(nflLoadedNotice());
+  }
+ }finally{
+  state.nflLoading=false;
+  if(state.league==="NFL")document.dispatchEvent(new Event("ds5:data-updated"));
+ }
 }
+document.addEventListener("ds5:recheck-published-lines",()=>{if(state.league==="NFL")loadNFL(true);});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.league==="NFL"&&Date.now()-lastNFLLoad>=300000)loadNFL();});
+setInterval(()=>{if(!document.hidden&&state.league==="NFL"&&Date.now()-lastNFLLoad>=300000)loadNFL();},60000);
 function wireNBAStat(){const keys=["PTS","REB","AST","PRA"];$("stat").replaceChildren(...keys.map(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;return o}));$("stat").value=state.stat;}
 function wireNFLStat(){
  const keys=[...new Set(state.nflPicks.filter(p=>norm(p.player)===norm(state.nflSelected?.player)).map(p=>p.stat))];
@@ -410,6 +423,7 @@ async function loadNBA(){
  changeNotice(state.form?"NBA player logs linked; fetching frozen forecasts and standard lines…":"NBA player feed unavailable; no example statistics shown");
  const [ledger,archive,confidence]=await Promise.allSettled([get("lagged_matchup_all_market_ledger.json","json",24000),get("prizepicks_pregame_line_archive.json","json",20000),get("nba_confidence_calibration.json")]);
  const m=window.DamesPicksModel;let picks=[];
+ if(ledger.status==="fulfilled")try{state.nbaGrading=window.DS5PublishedResults?.nbaSummary(ledger.value)||null;}catch(_){state.nbaGrading=null;}
  if(ledger.status==="fulfilled"&&state.form&&m?.nba)picks=m.nba(ledger.value,state.form);
  if(archive.status==="fulfilled"&&m?.includeArchivedStandard)picks=m.includeArchivedStandard(picks,archive.value);
  if(confidence.status==="fulfilled"&&m?.attachNBAConfidence)picks=m.attachNBAConfidence(picks,confidence.value);
@@ -423,6 +437,8 @@ async function loadNBA(){
 /* Read-only, source-grounded adapter for the DS5 summary cards. The underlying model and ledgers are not modified. */
 window.DS5DashboardSource=()=>({
  league:state.league,status:state.league==="NFL"?(state.nflReady?"complete":state.nflLoading?"loading":"failed"):state.load,
+ nbaGrading:state.nbaGrading||null,
+ nflFrozenCapture:state.nflFrozenCapture||null,nflFrozenStatus:state.nflFrozenStatus||"unavailable",
  nflGrading:state.nflGrading||null,nflGradingStatus:state.nflGradingStatus||"unavailable",
  picks:state.league==="NBA"?state.picks:state.nflPicks,
  games:gameRows(),selectedPick:chosenPick(),matchEvent:matchesEvent,selectPlayer:choose,

@@ -94,3 +94,26 @@ test("a new Pages backup updates coverage and comparison together without extend
  assert.equal(lineCoverage(s,null,republished,cutoff+1).backupCount,0);
  assert.equal(eligibleRows(newer,{...s,games:[game,game]},now).length,0);
 });
+
+test("NFL homepage frozen board accepts only day's exact intact captured pregame standards, separate from quotes",()=>{
+ const {frozenNFLBoard}=require("../docs/dames-picks/slate-context.js");
+ const a={...game,away_code:"BUF",home_code:"MIA"};
+ const b={...next,away_code:"SF",home_code:"LA"};
+ const data={league:"NFL",games:[a,b],nflFrozenCapture:"2026-12-12T14:00:00Z",
+  matchEvent:(p,g)=>p.start===g.start&&p.team===g.away_code&&p.opponent===g.home_code};
+ const base={sport:"NFL",source:"PrizePicks",marketTier:"standard",chanceMethod:"NFL_FROZEN_MODEL",
+  gameId:"a",team:"BUF",opponent:"MIA",start,playerId:"8",player:"Test Player",stat:"Pass Yards",line:195.5,
+  projection:205.5,direction:"MORE",captured:data.nflFrozenCapture};
+ const picks=[base,{...base},{...base,playerId:"9",marketTier:"goblin"},{...base,playerId:"10",gameId:"b"},
+  {...base,playerId:"11",captured:"2026-12-12T12:00:00Z"},{...base,playerId:"12",quoteOnly:true},
+  {...base,playerId:"13",opponent:"NYG"},{...base,playerId:"14",projection:200},{...base,playerId:"14",projection:205}];
+ const board=frozenNFLBoard({...data,picks},now);
+ assert.equal(board.total,2);
+ assert.equal(board.covered,1);
+ assert.equal(board.rows.length,1);
+ assert.equal(board.rows[0].p.line,195.5);
+ assert.equal(lineCoverage({...data,picks},{NFL:{status:"empty",quotes:[]}},null,now).fresh,0);
+ assert.equal(frozenNFLBoard({...data,picks,games:[a,a,b]},now).rows.length,0);
+ assert.equal(frozenNFLBoard({...data,picks},Date.parse(start)).rows.length,0);
+ assert.equal(frozenNFLBoard({...data,picks},Date.parse("2026-12-12T13:00:00Z")).rows.length,0);
+});

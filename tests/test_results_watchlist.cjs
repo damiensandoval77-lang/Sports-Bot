@@ -81,3 +81,16 @@ test("NBA model-only fallback joins exact ordered team names, tip and own team, 
   {rows:[{player:"Fixture",playerId:"1",stat:"AST",projection:6,line:null}],excluded:1});
  assert.deepEqual(exactGameModelOnly(archive(input),{...game,away_name:""},now),{rows:[],excluded:0});
 });
+
+test("NBA homepage summary counts verified 30 Eastern calendar dates independently of active slate picks",()=>{
+ const {nbaSummary}=require("../docs/dames-picks/results-watchlist.js");
+ const capture="2026-11-14T21:40:00Z", tip="2026-11-15T00:00:00Z";
+ const line={pickem_tier:"standard",standard_line_two_sided_verified:true,research_only:true,
+  player_id:"123",game:"A @ B",team:"A",stat:"PTS",line:25.5,market_updated:capture,captured_at:capture,start:tip,
+  estimated_hit_chance:{modeled_direction:"More"},grade:"GRADED",source_game_id:"exact",final_source:"NBA_CDN_FINAL",
+  actual:27,direction_hit:true};
+ const rows=[line,{...line,player_id:"456",actual:21,direction_hit:false},{...line,player_id:"789",pickem_tier:"goblin"},
+  {...line,player_id:"909",market_updated:"2026-11-13T19:00:00Z",captured_at:"2026-11-13T20:00:00Z",start:"2026-11-14T00:00:00Z"}];
+ const result=nbaSummary({status:"FROZEN_NEW_AI_ALL_MARKET",records:rows},Date.parse("2026-12-13T14:40:00Z"));
+ assert.equal(result.decisions,2);assert.equal(result.rate,50);assert.equal(result.from,"2026-11-14");assert.equal(result.to,"2026-12-13");
+});
