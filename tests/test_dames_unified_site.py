@@ -41,7 +41,11 @@ def main():
             page.locator('[data-workspace="board"]').click()
             assert page.locator("#unified-workspace").is_visible()
             old=page.frame_locator("#unified-frame")
-            old.locator('[data-view="board"]').wait_for(timeout=35000)
+            # The visible parent toolbar replaces the redundant embedded bottom bar;
+            # wait for the rendered data view instead of the hidden legacy node.
+            expect(old.locator('#section-title')).to_contain_text('Pregame board',timeout=35000)
+            expect(page.locator('[data-workspace="board"]')).to_have_attribute('aria-pressed','true')
+            expect(old.locator('.nav')).to_be_hidden()
             expect(old.locator('[data-view="board"]')).to_have_class("active",timeout=10000)
             expect(old.locator('[data-league="NBA"]')).to_have_class("active",timeout=10000)
             page.locator('[data-workspace="saved"]').click()
