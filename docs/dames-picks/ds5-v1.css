@@ -169,3 +169,11 @@ body:not(.unified-tool-mode) .unified-navigation{display:none}
 .ds5-frozen-controls[hidden],#ds5-frozen-props-note[hidden],.ds5-frozen-controls button[hidden]{display:none}
 .ds5-frozen-controls input,.ds5-frozen-controls select,.ds5-frozen-controls button{background:#22142d;color:#f1e7f6;border:1px solid #643587;border-radius:7px;padding:7px;min-width:0;max-width:100%;font-size:12px}
 .ds5-frozen-controls input{flex:1 1 120px}
+
+/* On phones, keep populated archived/standard tables inside the viewport.
+   Stretch the mobile flex column; the board itself owns horizontal table scrolling. */
+@media(max-width:720px){
+ .ds5-dashboard{align-items:stretch;min-width:0}
+ .ds5-main{width:100%;max-width:100%;min-width:0}
+ .ds5-main > .ds5-summary{box-sizing:border-box;max-width:100%}
+}
