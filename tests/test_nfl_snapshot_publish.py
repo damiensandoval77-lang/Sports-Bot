@@ -72,6 +72,20 @@ class SnapshotPublishTests(unittest.TestCase):
         self.assertEqual(MODULE.publish(self.worker), 75)
         self.assertEqual(self.git(self.worker, "rev-parse", "HEAD").strip(), self.original)
 
+    def test_validator_renamed_outside_protected_paths_requires_regeneration(self):
+        self.git(self.other, "mv", "scripts/audit_nfl_reliability.py", "validator.py")
+        self.commit(self.other, "move validator")
+        self.git(self.other, "push", "origin", "main")
+        self.assertEqual(MODULE.publish(self.worker), 75)
+        self.assertEqual(self.git(self.worker, "rev-parse", "HEAD").strip(), self.original)
+
+    def test_multiple_local_commits_are_never_pushed(self):
+        self.write(self.worker, "docs/nfl/data/extra.json", "second local change\n")
+        self.commit(self.worker, "another local commit")
+        self.assertEqual(MODULE.publish(self.worker), 75)
+        self.git(self.other, "fetch", "origin", "main")
+        self.assertEqual(self.git(self.other, "show", "origin/main:docs/nfl/data/latest_2026.json"), "old NFL\n")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,8 @@ def publish(repo=Path("."), attempts=4):
                               check=check)
 
     def paths(before, after):
-        return set(filter(None, git("diff", "--name-only", "-z", before, after).stdout.split("\0")))
+        # A protected file renamed elsewhere must still appear as a deletion.
+        return set(filter(None, git("diff", "--no-renames", "--name-only", "-z", before, after).stdout.split("\0")))
 
     try:
         if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
@@ -34,6 +35,9 @@ def publish(repo=Path("."), attempts=4):
         parents = git("rev-list", "--parents", "-n", "1", "HEAD").stdout.split()
         if len(parents) != 2:
             print("NFL publish requires one non-merge data commit; regenerate")
+            return 75
+        if git("rev-list", "--count", "origin/main..HEAD").stdout.strip() != "1":
+            print("NFL publish requires exactly one local commit; regenerate")
             return 75
         own = paths("HEAD^", "HEAD")
         if not own or any(not path.startswith(DATA_PREFIX) for path in own):
