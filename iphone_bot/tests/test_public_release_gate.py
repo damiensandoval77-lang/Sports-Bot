@@ -62,7 +62,7 @@ class PublicReleaseGateTest(unittest.TestCase):
 
     def test_css_and_js_file_changes_are_hard_failures(self):
         local=self.files()
-        for name in PINNED_FILES:
+        for name in (*PINNED_FILES,"live-odds-bridge.js"):
             remote=dict(local)
             remote[name]=b"old cached JavaScript"
             self.assertIn(name+": PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",
