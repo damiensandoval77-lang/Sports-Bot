@@ -6,6 +6,7 @@ import {githubWakeConfiguration,nflWindow,wakeGithubWorkflows} from "../src/gith
 const MINUTE=60_000, HOUR=60*MINUTE;
 const NOW=Date.parse("2026-12-13T21:00:00.000Z");
 const TOKEN="github_pat_test_only_do_not_use_123456789";
+const CRON="*/15 * * * *";
 const env={GITHUB_ACTIONS_WAKE:"enabled",GITHUB_ACTIONS_WAKE_TOKEN:TOKEN,
  PAID_PROVIDER_REQUESTS:"disabled",ODDS_API_COLLECTION:"disabled",ODDS_API_GITHUB_HANDOFF:"enabled",
  ODDS_API_MONTHLY_CREDIT_CAP:"450",ODDS_API_DAILY_CREDIT_CAP:"12"};
@@ -50,7 +51,7 @@ function fake({schedule=fixture(),runs={},status={},postStatus=204,fail}={}){
  }));
  return {fetchImpl,calls,posts};
 }
-const wake=(f,now=NOW,config=env)=>wakeGithubWorkflows({scheduledTime:now},config,{fetchImpl:f.fetchImpl,now});
+const wake=(f,now=NOW,config=env)=>wakeGithubWorkflows({cron:CRON,scheduledTime:now},config,{fetchImpl:f.fetchImpl,now});
 
 test("a first pregame tick starts the same NBA runner and guarded NFL auto mode without inventing a completed source",async()=>{
  const f=fake();const receipt=await wake(f);
@@ -58,6 +59,19 @@ test("a first pregame tick starts the same NBA runner and guarded NFL auto mode 
  assert.equal(receipt.workflows.relay.reason,"no_successful_private_run");
  assert.equal(receipt.wake_slot,"cloudflare-cron:2026-12-13T21:00:00.000Z");
  assert.equal(receipt.requests,6);
+});
+test("second and millisecond precision timestamps dispatch with one canonical slot and safe timing evidence",async()=>{
+ for(const offset of [46_000,1]){
+  const scheduled=NOW+offset,actual=scheduled+2_000;
+  const f=fake();
+  const receipt=await wakeGithubWorkflows({cron:CRON,scheduledTime:scheduled},env,{fetchImpl:f.fetchImpl,now:actual});
+  assert.deepEqual(f.posts().map(p=>[p.target,p.inputs.mode]),[["nba",undefined],["nfl","auto"]]);
+  assert.equal(receipt.wake_slot,"cloudflare-cron:"+iso(NOW));
+  assert.ok(f.posts().every(p=>p.inputs.wake_slot===receipt.wake_slot));
+  assert.equal(receipt.scheduled_time_ms,scheduled);
+  assert.equal(receipt.observed_time_ms,actual);
+  assert.equal(JSON.stringify(receipt).includes(TOKEN),false);
+ }
 });
 test("outside the NFL window only NBA wakes and its unchanged collector decides eligibility without odds calls here",async()=>{
  const f=fake({schedule:fixture(NOW,3*HOUR)});const r=await wake(f);
@@ -104,11 +118,14 @@ test("a redelivered canonical Cron slot is suppressed after cooldown using only 
  const completed=run({created_at:iso(NOW),run_started_at:iso(NOW),updated_at:iso(NOW+MINUTE),
   display_title:"Collector — "+marker});
  const f=fake({schedule:fixture(actual),runs:{nba:[completed],nfl:[completed],relay:[completed]}});
- const r=await wakeGithubWorkflows({scheduledTime:NOW},env,{fetchImpl:f.fetchImpl,now:actual});
- assert.equal(r.workflows.nba.reason,"wake_slot_already_seen");
- assert.equal(r.workflows.nfl.reason,"wake_slot_already_seen");
- assert.equal(r.workflows.relay.reason,"wake_slot_already_seen");
- assert.equal(f.posts().length,0);
+ for(const offset of [0,1,46_000]){
+  const r=await wakeGithubWorkflows({cron:CRON,scheduledTime:NOW+offset},env,{fetchImpl:f.fetchImpl,now:actual});
+  assert.equal(r.workflows.nba.reason,"wake_slot_already_seen");
+  assert.equal(r.workflows.nfl.reason,"wake_slot_already_seen");
+  assert.equal(r.workflows.relay.reason,"wake_slot_already_seen");
+  assert.equal(r.wake_slot,marker);
+  assert.equal(f.posts().length,0);
+ }
 });
 test("consecutive pregame ticks relay a capture completed between ticks while the next capture starts",async()=>{
  const first=fake();await wake(first);
@@ -160,19 +177,27 @@ test("stale, future, incomplete or duplicate schedules block NFL capture and req
  const f=fake({schedule:stale,runs:{schedule:[run()]}});await wake(f);
  assert.equal(f.posts().some(p=>p.target==="schedule"),false,"A recent refresh cannot loop every fifteen minutes");
 });
-test("strict kickoff boundaries and a noncanonical Cron slot never force a capture",async()=>{
+test("strict kickoff boundaries remain unchanged",()=>{
  assert.equal(nflWindow(fixture(NOW,0),NOW).pregame,false);
  assert.equal(nflWindow(fixture(NOW,2*HOUR),NOW).pregame,true);
  assert.equal(nflWindow(fixture(NOW,2*HOUR+1),NOW).pregame,false);
- for(const scheduledTime of [NOW+15*MINUTE,NOW+1,undefined]){
-  const f=fake();const r=await wakeGithubWorkflows({scheduledTime},env,{fetchImpl:f.fetchImpl,now:NOW});
-  assert.equal(r.reason,"invalid_cron_slot");assert.equal(f.calls.length,0);
+});
+test("wrong Cron expressions and malformed, negative or future timestamps fail closed without echoing input",async()=>{
+ const controllers=[
+  ...["* * * * *","0 * * * *",undefined,TOKEN].map(cron=>({cron,scheduledTime:NOW})),
+  ...[NOW+15*MINUTE,NOW+1,undefined,null,String(NOW),NaN,Infinity,-1,NOW+0.5,Number.MAX_SAFE_INTEGER+1]
+   .map(scheduledTime=>({cron:CRON,scheduledTime}))
+ ];
+ for(const controller of controllers){
+  const f=fake();const r=await wakeGithubWorkflows(controller,env,{fetchImpl:f.fetchImpl,now:NOW});
+  assert.deepEqual(r,{status:"blocked",reason:"invalid_cron_slot",requests:0});
+  assert.equal(f.calls.length,0);assert.equal(JSON.stringify(r).includes(TOKEN),false);
  }
 });
 test("a delayed Cron uses actual current time, never the scheduled time, for pregame eligibility",async()=>{
  const actual=NOW+30*MINUTE;
  const f=fake({schedule:fixture(NOW,5*MINUTE)});
- const r=await wakeGithubWorkflows({scheduledTime:NOW},env,{fetchImpl:f.fetchImpl,now:actual});
+ const r=await wakeGithubWorkflows({cron:CRON,scheduledTime:NOW+46_000},env,{fetchImpl:f.fetchImpl,now:actual});
  assert.equal(f.posts().some(p=>p.target==="nfl"),false);
  assert.equal(r.workflows.nfl.reason,"outside_nfl_window");
  assert.equal(r.wake_slot,"cloudflare-cron:2026-12-13T21:00:00.000Z");
@@ -203,7 +228,7 @@ test("the real scheduled entry reaches GitHub with an unusable D1 binding and ne
  t.mock.method(globalThis,"fetch",f.fetchImpl);t.mock.method(Date,"now",()=>NOW);
  const logs=[];t.mock.method(console,"info",value=>logs.push(value));
  const pending=[];
- worker.scheduled({scheduledTime:NOW},{...env,DB:{prepare(){dbCalls++;throw Error("daily D1 read limit")}}},
+ worker.scheduled({cron:CRON,scheduledTime:NOW},{...env,DB:{prepare(){dbCalls++;throw Error("daily D1 read limit")}}},
   {waitUntil:value=>pending.push(value)});
  await Promise.all(pending);
  assert.equal(dbCalls,0);assert.ok(f.posts().some(p=>p.target==="nba"));
