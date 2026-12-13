@@ -66,6 +66,18 @@ def verify_live_market_cards(browser, viewport, url, production):
         page.route("**/api/v1/odds/board?*", lambda route: route.fulfill(
             json={"status": "no_recent_standard_lines", "quotes": []}))
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        if production:
+            # Push/dispatch runs can start before the controlled Pages rollout.
+            # Check the actual branded homepage before exercising the new module;
+            # PR jobs verify the candidate from their local server, not production.
+            token = 'script[src*="layout=player-cards-20261213"]'
+            for attempt in range(15):
+                if page.locator(token).count():
+                    break
+                time.sleep(6)
+                page.reload(wait_until="domcontentloaded", timeout=20000)
+            else:
+                raise AssertionError("Public NBA Live Market Lines card assets did not deploy")
         market = page.locator("#ds5-odds-market")
         expect(market.get_by_role("heading", name="Detroit Pistons @ Indiana Pacers")).to_be_visible()
         expect(market.locator(".ds5-nba-live-player")).to_have_count(14)
@@ -108,7 +120,10 @@ try:
             ("desktop", {"width": 1560, "height": 1000}),
             ("phone", {"width": 390, "height": 844})
         ]:
-            verify_live_market_cards(browser, viewport, url, bool(os.environ.get("DS5_BASE_URL")))
+            production = bool(os.environ.get("DS5_BASE_URL"))
+            if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+                verify_live_market_cards(browser, viewport, url, production)
+                print(f"PASS {name}: 28 verified NBA quote tiles in Live Market Lines; expire at tip", flush=True)
             page = browser.new_page(viewport=viewport, device_scale_factor=1)
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
