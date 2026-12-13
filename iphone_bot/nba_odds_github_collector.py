@@ -22,6 +22,7 @@ UTC=dt.timezone.utc
 MIN=dt.timedelta(minutes=1)
 MAX_MONTH=100
 MAX_DAY=12
+HANDOFF_MODE="github-shared-nba-v1"
 WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"
 TEAM_ALIASES={"LA Clippers":"Los Angeles Clippers"}
 
@@ -48,8 +49,11 @@ def team_name(value):
 def handoff(health,budget,now):
     proof=health.get("github_handoff") or {}
     stamps=[when(x) for x in proof.get("cron_disabled_receipts",[])]
+    versions=proof.get("cron_worker_versions",[])
     if (health.get("paid_provider_calls")!="disabled" or health.get("provider_collection_configured") is not False
         or proof.get("enabled") is not True or not proof.get("worker_version")
+        or proof.get("receipt_mode")!=HANDOFF_MODE or not isinstance(versions,list)
+        or len(versions)!=2 or not all(isinstance(v,str) and v for v in versions)
         or len(stamps)!=2 or not all(stamps) or not stamps[1]+10*MIN<=stamps[0]<=now
         or now-stamps[0]>35*MIN or now-stamps[1]>50*MIN):
         return None

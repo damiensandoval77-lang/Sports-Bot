@@ -110,6 +110,9 @@ async function lastCollectorReceipt(env) {
 }
 // Handover receipt must originate from the actual disabled scheduled Worker,
 // not merely a new HTTP deployment or a repository configuration change.
+// Asset-only deployments change Worker IDs frequently. Keep this contract
+// stable across those deploys; bump it whenever collection/handoff semantics change.
+const GITHUB_HANDOFF_MODE="github-shared-nba-v1";
 function githubHandoffEnabled(env){
   return env?.ODDS_API_GITHUB_HANDOFF==="enabled" &&
     env?.PAID_PROVIDER_REQUESTS==="disabled" && env?.ODDS_API_COLLECTION==="disabled" &&
@@ -117,14 +120,20 @@ function githubHandoffEnabled(env){
 }
 async function githubHandoffReceipts(env){
   const version=env?.CF_VERSION_METADATA?.id;
-  const out={enabled:githubHandoffEnabled(env),worker_version:version||null,cron_disabled_receipts:[]};
+  const out={enabled:githubHandoffEnabled(env),worker_version:version||null,
+    receipt_mode:GITHUB_HANDOFF_MODE,cron_disabled_receipts:[],cron_worker_versions:[]};
   if(!out.enabled||!version||!hasD1(env))return out;
   try{
     const rows=await env.DB.prepare(
       "SELECT completed_at,detail FROM scheduler_runs WHERE job=? ORDER BY run_id DESC LIMIT 2"
     ).bind("odds-api-github-handoff").all();
-    out.cron_disabled_receipts=(rows.results||[]).filter(r=>r.detail===version)
-      .map(r=>r.completed_at);
+    for(const row of rows.results||[]){
+      let detail;try{detail=JSON.parse(row.detail)}catch(_){continue}
+      if(detail?.mode!==GITHUB_HANDOFF_MODE||typeof detail.worker_version!=="string"||
+        !detail.worker_version.trim())continue;
+      out.cron_disabled_receipts.push(row.completed_at);
+      out.cron_worker_versions.push(detail.worker_version);
+    }
   }catch(_){}
   return out;
 }
@@ -299,7 +308,7 @@ export default {
         if(version)await env.DB.prepare(
           "INSERT INTO scheduler_runs(job,scheduled_at,completed_at,outcome,detail) VALUES(?,?,?,?,?)"
         ).bind("odds-api-github-handoff",new Date(Number(controller?.scheduledTime)||Date.now()).toISOString(),
-          new Date().toISOString(),"success",version).run();
+          new Date().toISOString(),"success",JSON.stringify({mode:GITHUB_HANDOFF_MODE,worker_version:version})).run();
         return; // No provider requests from Cloudflare after the cutover.
       }
       // Zero-credit authentication check on Cloudflare's internal Cron only.

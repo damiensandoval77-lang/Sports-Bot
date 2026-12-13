@@ -206,31 +206,63 @@ test("handoff Cron writes actual completion receipts and never contacts a provid
  assert.ok(Date.parse(receipt[2])>=before&&Date.parse(receipt[2])<=after,
   "Handoff completion must use the actual execution time, not a supplied historical schedule");
  assert.equal(receipt[3],"success");
- assert.equal(receipt[4],"current-worker-version");
+ assert.deepEqual(JSON.parse(receipt[4]),{mode:"github-shared-nba-v1",worker_version:"current-worker-version"});
  const health=await(await worker.fetch(request("/healthz"),env)).json();
  assert.equal(health.provider_collection_configured,false);
  assert.equal(health.provider_collection_active,false);
  assert.equal(health.github_handoff.enabled,true);
  assert.equal(health.github_handoff.worker_version,"current-worker-version");
+ assert.equal(health.github_handoff.receipt_mode,"github-shared-nba-v1");
  assert.deepEqual(health.github_handoff.cron_disabled_receipts,[receipt[2]]);
+ assert.deepEqual(health.github_handoff.cron_worker_versions,["current-worker-version"]);
  assert.equal(runs.length,2,"Reading public health must not manufacture Cron receipts");
 });
-test("handoff health accepts only current deployment receipts among the most recent two Cron completions",async()=>{
+test("handoff health accepts the latest two disabled Cron receipts across asset-only Worker deployments",async()=>{
  const {db,runs}=fakeDb();
  const env=handoffEnv(db);
  const add=(completedAt,version)=>runs.push([
-  "odds-api-github-handoff",completedAt,completedAt,"success",version
+  "odds-api-github-handoff",completedAt,completedAt,"success",
+  JSON.stringify({mode:"github-shared-nba-v1",worker_version:version})
  ]);
- add("2026-12-13T15:15:00.000Z","current-worker-version");
- add("2026-12-13T15:30:00.000Z","old-worker-version");
- add("2026-12-13T15:45:00.000Z","current-worker-version");
- let health=await(await worker.fetch(request("/healthz"),env)).json();
- assert.deepEqual(health.github_handoff.cron_disabled_receipts,["2026-12-13T15:45:00.000Z"],
-  "A new deployment needs two new scheduled executions; older matching history cannot be reused");
- add("2026-12-13T16:00:00.000Z","current-worker-version");
- health=await(await worker.fetch(request("/healthz"),env)).json();
+ add("2026-12-13T15:15:00.000Z","oldest-assets-version");
+ add("2026-12-13T15:30:00.000Z","previous-assets-version");
+ add("2026-12-13T15:45:00.000Z","newer-assets-version");
+ const health=await(await worker.fetch(request("/healthz"),env)).json();
+ assert.equal(health.github_handoff.worker_version,"current-worker-version");
+ assert.equal(health.github_handoff.receipt_mode,"github-shared-nba-v1");
  assert.deepEqual(health.github_handoff.cron_disabled_receipts,
-  ["2026-12-13T16:00:00.000Z","2026-12-13T15:45:00.000Z"]);
+  ["2026-12-13T15:45:00.000Z","2026-12-13T15:30:00.000Z"]);
+ assert.deepEqual(health.github_handoff.cron_worker_versions,
+  ["newer-assets-version","previous-assets-version"]);
+});
+test("handoff rejects malformed, legacy or wrong-mode receipts without reaching further back in history",async()=>{
+ const valid=JSON.stringify({mode:"github-shared-nba-v1",worker_version:"receipt-worker"});
+ for(const invalid of ["legacy-worker-version","{bad json","null","[]",
+   JSON.stringify({mode:"github-shared-nba-v0",worker_version:"receipt-worker"}),
+   JSON.stringify({mode:"github-shared-nba-v1"}),
+   JSON.stringify({mode:"github-shared-nba-v1",worker_version:" "})]){
+  const {db,runs}=fakeDb();
+  for(const [at,detail] of [["2026-12-13T15:15:00.000Z",valid],
+    ["2026-12-13T15:30:00.000Z",invalid],["2026-12-13T15:45:00.000Z",valid]])
+   runs.push(["odds-api-github-handoff",at,at,"success",detail]);
+  const health=await(await worker.fetch(request("/healthz"),handoffEnv(db))).json();
+  assert.deepEqual(health.github_handoff.cron_disabled_receipts,["2026-12-13T15:45:00.000Z"],
+   "Invalid recent receipt must not be replaced by an older valid receipt");
+  assert.deepEqual(health.github_handoff.cron_worker_versions,["receipt-worker"]);
+ }
+});
+test("handoff receipts cannot authorize collection while current Worker disable flags are absent",async()=>{
+ const {db,runs}=fakeDb();
+ const at="2026-12-13T15:45:00.000Z";
+ runs.push(["odds-api-github-handoff",at,at,"success",
+  JSON.stringify({mode:"github-shared-nba-v1",worker_version:"old-assets-version"})]);
+ for(const override of [{ODDS_API_GITHUB_HANDOFF:"disabled"},
+   {PAID_PROVIDER_REQUESTS:"enabled"},{ODDS_API_COLLECTION:"enabled"}]){
+  const health=await(await worker.fetch(request("/healthz"),{...handoffEnv(db),...override})).json();
+  assert.equal(health.github_handoff.enabled,false);
+  assert.deepEqual(health.github_handoff.cron_disabled_receipts,[]);
+  assert.deepEqual(health.github_handoff.cron_worker_versions,[]);
+ }
 });
 test("handoff without deployment metadata stops provider calls but cannot claim a verified receipt",async(t)=>{
  let providerRequests=0;

@@ -14,6 +14,7 @@ class SharedCollectorTests(unittest.TestCase):
         self.schedule={"generated_at":self.now.isoformat(),"coverage_complete":True,"games":[self.fixture]}
         self.health={"paid_provider_calls":"disabled","provider_collection_configured":False,
             "github_handoff":{"enabled":True,"worker_version":"fixture-version",
+             "receipt_mode":"github-shared-nba-v1","cron_worker_versions":["asset-build-b","asset-build-a"],
              "cron_disabled_receipts":[(self.now-dt.timedelta(minutes=1)).isoformat(),(self.now-dt.timedelta(minutes=16)).isoformat()]}}
         self.budget={"status":"ok","config":{"collection_enabled":False,"monthly_cap":100,"daily_cap":12},
             "usage":{"month_utc":"2026-12","day_utc":"2026-12-13","used_credits":97,"daily_used":0,
@@ -56,6 +57,14 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.calls,[])
     def test_pending_d1_reservation_prevents_handoff(self):
         self.budget["usage"]["reserved_credits"]=1
+        self.assertEqual(self.run_once(),"worker_handoff_not_verified")
+        self.assertEqual(self.calls,[])
+    def test_wrong_handoff_mode_or_missing_cron_versions_prevents_requests(self):
+        self.health["github_handoff"]["receipt_mode"]="different-collection-mode"
+        self.assertEqual(self.run_once(),"worker_handoff_not_verified")
+        self.assertEqual(self.calls,[])
+        self.health["github_handoff"]["receipt_mode"]="github-shared-nba-v1"
+        self.health["github_handoff"]["cron_worker_versions"]=["asset-build-a"]
         self.assertEqual(self.run_once(),"worker_handoff_not_verified")
         self.assertEqual(self.calls,[])
     def test_existing_budget_not_reset_by_migration(self):
