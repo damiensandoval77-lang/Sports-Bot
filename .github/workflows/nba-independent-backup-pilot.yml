@@ -1,0 +1,80 @@
+name: Dormant seven-slate NBA backup comparison pilot
+on:
+  schedule:
+    - cron: '25,55 16-23,0-3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'iphone_bot/nba_independent_backup_pilot.py'
+      - 'iphone_bot/nba_free_backup.py'
+      - 'iphone_bot/tests/test_nba_independent_backup_pilot.py'
+      - '.github/workflows/nba-independent-backup-pilot.yml'
+permissions:
+  contents: read
+concurrency:
+  group: prizepicks-one-off-free-nba-backup
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest iphone_bot.tests.test_nba_free_backup iphone_bot.tests.test_nba_independent_backup_pilot -v
+  backup:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.NBA_BACKUP_PILOT_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      NBA_BACKUP_PILOT_APPROVED: ${{ vars.NBA_BACKUP_PILOT_APPROVED }}
+      NBA_BACKUP_PILOT_CONSENT: ${{ vars.NBA_BACKUP_PILOT_CONSENT }}
+      NBA_BACKUP_PILOT_BILLING_EVIDENCE: ${{ secrets.NBA_BACKUP_PILOT_BILLING_EVIDENCE }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - id: claim
+        name: Reserve exactly one eligible ET slate and persist the claim
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git reset --hard origin/main
+          if ! python -m iphone_bot.nba_independent_backup_pilot claim; then
+            echo 'durable=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/nba_independent_backup_pilot_ledger.json
+          git commit -m 'Reserve one approved NBA backup slate, no retry'
+          # Fast-forward only. If anything changes main concurrently, no contacting the supplier.
+          git push origin HEAD:main
+          git fetch origin main
+          git reset --hard origin/main
+          echo 'durable=true' >> "$GITHUB_OUTPUT"
+      - id: read
+        name: Read one authorized compact page, no data request retries
+        if: steps.claim.outputs.durable == 'true'
+        env:
+          PRIZEPICKS_API_KEY: ${{ secrets.PRIZEPICKS_API_KEY }}
+        run: python -m iphone_bot.nba_independent_backup_pilot fetch
+      - name: Publish only the bounded comparison and aggregate receipt
+        if: steps.read.outcome == 'success'
+        run: |
+          set -euo pipefail
+          git add docs/nba_independent_backup_pilot_ledger.json
+          if [ -f docs/dames-picks/nba-free-backup.json ]; then git add docs/dames-picks/nba-free-backup.json; fi
+          git diff --cached --quiet && exit 0
+          git commit -m 'Record bounded independent NBA comparison outcome'
+          git push origin HEAD:main
