@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-13T07:01:17.521574+00:00",
+  "checked_at": "2026-12-13T09:30:47.863358+00:00",
   "game_date_eastern": "2026-12-13",
   "status": "BLOCKED",
   "ready_for_trustworthy_picks": false,
@@ -10,24 +10,29 @@
   "next_tip_at": "2026-12-13T20:00:00+00:00",
   "components": {
     "schedule": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 107.1
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 256.6
     },
     "season_calendar": {
       "state": "BLOCKED",
       "required": true,
       "reasons": [
+        "SEASON_HORIZON_AUDIT_STALE",
         "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
       ],
-      "age_minutes": 403.7
+      "age_minutes": 553.2
     },
     "ai_forecasts": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 107.1
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 256.6
     },
     "prizepicks_lines": {
       "state": "DEGRADED",
@@ -38,33 +43,35 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 39425.9
+      "age_minutes": 39575.4
     },
     "pregame_capture": {
       "state": "DEGRADED",
       "required": true,
       "reasons": [
+        "CAPTURE_REPORT_STALE",
         "REQUIRED_PREGAME_PICK_ARTIFACT_MISSING",
         "UPCOMING_GAMES_WITHOUT_FROZEN_QUOTES",
         "UPCOMING_GAMES_WITHOUT_GRADEABLE_SAVED_PICKS",
         "NO_ARCHIVED_STANDARD_QUOTES",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 2.8
+      "age_minutes": 152.3
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 2.8
+      "age_minutes": 152.3
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
       "required": true,
       "reasons": [
-        "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
+        "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED",
+        "CURRENT_STANDARD_MODEL_COVERAGE_STALE"
       ],
-      "age_minutes": 2.8
+      "age_minutes": 152.3
     },
     "published_pick_settlement": {
       "state": "DEGRADED",
@@ -72,7 +79,7 @@
       "reasons": [
         "PUBLISHED_GRADEABILITY_AUDIT_STALE"
       ],
-      "age_minutes": 158.7
+      "age_minutes": 119.4
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -83,7 +90,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 50829.1
+      "age_minutes": 50978.6
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -97,18 +104,19 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 254.9
+      "age_minutes": 404.4
     },
     "public_browser": {
       "state": "DEGRADED",
       "required": true,
       "reasons": [
         "UNIFIED_BROWSER_NOT_VERIFIED",
+        "UNIFIED_BROWSER_PROBE_STALE",
         "UNIFIED_APP_TITLE_MISSING",
         "NBA_PUBLIC_FEED_UNVERIFIED",
         "NFL_PUBLIC_FEED_UNVERIFIED"
       ],
-      "age_minutes": 0.5
+      "age_minutes": 150.0
     },
     "scoreboard": {
       "state": "READY",
@@ -130,11 +138,13 @@
         "WRONG_GRADING_DATE",
         "PREVIOUS_DAY_MISSING_PAPER_AND_PRIZEPICKS_CAPTURES"
       ],
-      "age_minutes": 495.0
+      "age_minutes": 644.5
     }
   },
   "blocking_components": [
-    "season_calendar"
+    "schedule",
+    "season_calendar",
+    "ai_forecasts"
   ],
   "degraded_components": [
     "prizepicks_lines",
@@ -145,6 +155,6 @@
     "nightly_grades"
   ],
   "required_checks": 10,
-  "passing_required_checks": 3,
+  "passing_required_checks": 1,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance."
 }
