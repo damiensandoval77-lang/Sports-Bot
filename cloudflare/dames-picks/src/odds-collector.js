@@ -164,12 +164,25 @@ export async function collectOddsIfEnabled(env,{
  const discovery=[];
  let schedule;
  if(starter){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
   try{
-   const res=await fetcher(SCHEDULE_URL,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+   const res=await fetcher(SCHEDULE_URL,{cache:"no-store",redirect:"error",signal:controller.signal});
    if(!res.ok)throw Error("schedule unavailable");
    schedule=await res.json();
+  }catch(_){
+   try{
+    const res=await env.ASSETS.fetch(new Request(new URL("/nba_schedule.json",SCHEDULE_URL)));
+    if(!res.ok)throw Error("schedule asset unavailable");
+    schedule=await res.json();
+   }catch(_){return {status:"unavailable",paid_requests:0,reason:"trusted_schedule_unavailable"};}
+  }finally{clearTimeout(timer);}
+  const stamp=Date.parse(schedule?.generated_at);
+  if(!Array.isArray(schedule?.games)||!(stamp<=now&&now-stamp<=12*3600000))
+   return {status:"unavailable",paid_requests:0,reason:"trusted_schedule_stale_or_invalid"};
+  try{
    await db.prepare("CREATE TABLE IF NOT EXISTS nba_starter_event_claims (event_id TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)").run();
-  }catch(_){return {status:"unavailable",paid_requests:0,reason:"trusted_schedule_or_claim_store_unavailable"};}
+  }catch(_){return {status:"unavailable",paid_requests:0,reason:"claim_store_unavailable"};}
  }
  for(const league of starter?["NBA"]:leagueOrder){
   if(!catalogFor(league))continue;
