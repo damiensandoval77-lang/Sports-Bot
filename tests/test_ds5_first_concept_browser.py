@@ -199,6 +199,12 @@ try:
                 expect(page.locator("#ds5-props-rows .ds5-projection-game-head h3")).to_have_text(["BUF @ MIA"])
                 expect(page.locator("#ds5-top-cards article")).to_have_count(0)
                 expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
+                inline_open = page.get_by_role("button", name="Open Today's Player Props", exact=True)
+                inline_open.click()
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(17)
+                expect(page.locator("#unified-workspace")).to_be_hidden()
+                page.get_by_role("button", name="Collapse Today's Player Props", exact=True).click()
+                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(8)
                 page.get_by_role("button", name="Show more", exact=True).click()
                 expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(17)
                 page.get_by_role("searchbox", name="Filter NFL props by player or market").fill("NFL Fixture 15")
@@ -343,12 +349,20 @@ try:
             assert page.locator(".ds5-main").is_visible(), "could not return to dashboard"
             if not os.environ.get("DS5_BASE_URL") or os.environ.get("DS5_REQUIRE_WORKSPACE_CARDS") == "true":
                 # Real same-origin tool entry points with their native data/filters:
-                # every Open full view route shares the matte card layout.
+                # Full view expands natively; deeper advanced tools still share the matte layout.
                 tools = page.locator("#unified-workspace")
                 heading = tools.get_by_role("heading", level=1)
                 frame = tools.frame_locator("#unified-frame")
                 props_open = page.get_by_role("button", name="Open Today's Player Props", exact=True)
+                url_before = page.url
                 props_open.click()
+                expanded = page.get_by_role("button", name="Collapse Today's Player Props", exact=True)
+                expect(expanded).to_have_attribute("aria-expanded", "true")
+                expect(page.locator("#unified-workspace")).to_be_hidden()
+                expect(page.locator(".ds5-main")).to_be_visible()
+                assert page.url == url_before
+                advanced = page.locator(".ds5-inline-expanded").get_by_role("button", name="Advanced prop tools", exact=True)
+                advanced.click()
                 expect(heading).to_have_text("Prop Board")
                 expect(heading).to_be_focused()
                 expect(frame.locator("body")).to_have_class(re.compile(r"ds5-workspace-embed"))
@@ -383,7 +397,9 @@ try:
                     "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-cards-20261213$"))
                 tools.get_by_role("button", name="Back to dashboard").click()
                 expect(page.locator(".ds5-main")).to_be_visible()
-                expect(props_open).to_be_focused()
+                expect(advanced).to_be_focused()
+                expanded.click()
+                expect(props_open).to_have_attribute("aria-expanded", "false")
                 # The standalone deep link still works, with a standalone matte nav.
                 direct_context = browser.new_context(viewport=viewport, device_scale_factor=1)
                 direct_tab = direct_context.new_page()
