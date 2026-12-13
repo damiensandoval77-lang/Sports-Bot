@@ -90,6 +90,7 @@ test("verified final grades are not confused with pending and DNP",()=>{
  assert.equal(summary.pending,1);
 });
 test("public interface identifies frozen, unmodeled, and DNP status without synthetic wins",()=>{
+ const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
  assert.ok(html.includes('p.quoteOnly?"Line only"'));
  assert.ok(html.includes('p.grade==="EXCLUDED_VERIFIED_DNP"'));
  assert.ok(html.includes('class="classic-hit-estimate"')); // estimate is withheld when not calibrated
