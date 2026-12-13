@@ -58,7 +58,15 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if python scripts/sync_private_nfl_snapshot.py && node scripts/check_nfl_pregame_coverage.cjs; then exit 0; fi
+            if python scripts/sync_private_nfl_snapshot.py; then
+              if node scripts/check_nfl_pregame_coverage.cjs; then exit 0; fi
+            else
+              rc=$?
+              if [ "$rc" -eq 78 ]; then
+                echo "::error::Private NFL repository access rejected or not configured; no retry; last good public data preserved."
+                exit 78
+              fi
+            fi
             if [ "$attempt" -lt 3 ]; then sleep 60; fi
           done
           echo "::error::Pregame NFL coverage failed after three fresh-source checks; prior public snapshot retained."
