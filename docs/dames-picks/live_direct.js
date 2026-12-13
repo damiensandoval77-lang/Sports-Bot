@@ -41,13 +41,41 @@ function playerRows(summary){
  }
  return rows;
 }
+// Quote display only: use the two pregame sides in the existing ESPN response.
+function pregameMoneyline(event, nowMs){
+ const comp=event?.competitions?.[0],status=event?.status?.type,id=String(event?.id||"");
+ const start=stamp(event?.date),game=matchup(comp?.competitors);
+ if(status?.state!=="pre"||status?.completed||status?.name!=="STATUS_SCHEDULED"||
+    !/^\d+$/.test(id)||!game||!Number.isFinite(start)||start<=nowMs) return null;
+ const away=comp.competitors.find(x=>x.homeAway==="away"),home=comp.competitors.find(x=>x.homeAway==="home");
+ if(!away?.team?.id||!home?.team?.id||away.team.id===home.team.id)return null;
+ const fmt=v=>{
+  const s=String(v??"");if(!/^[+-][1-9]\d{2,4}$/.test(s))return null;return s;
+ };
+ for(const quote of Array.isArray(comp.odds)?comp.odds:[]){
+  if(String(quote?.provider?.id)!=="100"||quote.provider.name!=="DraftKings"||
+     String(quote.awayTeamOdds?.team?.id)!==String(away.team.id)||
+     String(quote.homeTeamOdds?.team?.id)!==String(home.team.id))continue;
+  const a=fmt(quote.moneyline?.away?.close?.odds),h=fmt(quote.moneyline?.home?.close?.odds);
+  if(a&&h)return {id,game,start:event.date,away:a,home:h,book:"DraftKings",observed_at:new Date(nowMs).toISOString()};
+ }
+ return null;
+}
+function moneylineForGame(quotes,scheduled,score,nowMs=Date.now()){
+ const start=stamp(scheduled?.start);
+ if(score||!Number.isFinite(start)||start<=nowMs||!Array.isArray(quotes))return null;
+ const quote=quotes.find(q=>q.id===String(scheduled.id)&&q.game===scheduled.game&&
+  Math.abs(stamp(q.start)-start)<=60000&&stamp(q.start)>nowMs&&
+  stamp(q.observed_at)<=nowMs&&nowMs-stamp(q.observed_at)<120000);
+ return quote||null;
+}
 function build(nowMs,events,summaries){
  const iso=new Date(nowMs).toISOString();
  const feed={status:STATUS,captured_at:iso,source:SOURCE,games:[],errors:[],
   player_totals_are_observations:true,not_live_sportsbook_odds:true,not_ai_predictions:true};
  const board={status:"OBSERVED_ESPN_SCOREBOARD_BROWSER_DIRECT",is_live_score_source:true,
   generated_at:iso,source:SOURCE,games:[]};
- const seen=new Set();
+ const pregameMoneylines=[],seen=new Set();
  for(const e of events||[]){
   const id=String(e?.id||""),st=e?.status?.type?.state;
   if(!/^\d+$/.test(id)||seen.has(id))continue;
@@ -63,6 +91,7 @@ function build(nowMs,events,summaries){
   // A fresh provider pregame observation remains authoritative even after
   // the advertised start time. Keep it status-only: no zero scores/stats.
   if(st==="pre"){
+   const quote=pregameMoneyline(e,nowMs);if(quote)pregameMoneylines.push(quote);
    feed.games.push({game,event_id:id,state:"pre",period:0,
     shortDetail:e.status?.type?.shortDetail||"Scheduled · awaiting tipoff",
     player_rows:[],observed_at:iso,stale:false,source_label:SOURCE});
@@ -98,7 +127,7 @@ function build(nowMs,events,summaries){
    shortDetail:status.type?.shortDetail||"Live · clock unavailable",away_score:score.away,home_score:score.home,
    player_rows:rows,observed_at:iso,stale:false,source_label:SOURCE});
  }
- return {feed,board};
+ return {feed,board,pregameMoneylines};
 }
 async function getJSON(url,fetchImpl,timeoutMs){
  const controller=typeof AbortController==="function"?new AbortController():null;
@@ -201,9 +230,10 @@ function nflPlayers(summary,away,home){
 async function fetchNFL(schedule,opts={}){
  const now=opts.now??Date.now(),fetchImpl=opts.fetch||root.fetch?.bind(root);if(!fetchImpl)return null;
  const iso=new Date(now).toISOString(),base='https://site.api.espn.com/apis/site/v2/sports/football/nfl';
- const games=(schedule?.games||[]).filter(g=>stamp(g.kickoff_utc)<=now+4*3600000&&stamp(g.kickoff_utc)>=now-20*3600000);
+ const games=(schedule?.games||[]).filter(g=>stamp(g.kickoff_utc)<=now+24*3600000&&stamp(g.kickoff_utc)>=now-20*3600000);
  if(!games.length)return null;
  const board=await getJSON(base+'/scoreboard',fetchImpl,opts.timeoutMs||12000);
+ const scoreboard=[];
  const out=await Promise.all((board.events||[]).map(async e=>{
   const sides=nflSides(e),state=e.status?.type?.state;
   if(!['pre','in','post'].includes(state)||!/^\d+$/.test(String(e.id)))return null;
@@ -211,16 +241,21 @@ async function fetchNFL(schedule,opts={}){
   if(matches.length!==1)return null;
   const g=matches[0],scores=scoresOf(e.competitions?.[0]?.competitors);
   if(scores.away===null||scores.home===null)return null;
+  const quote=state==="pre"?pregameMoneyline(e,now):null;
+  const game_id=g.game_id,baseRow={game_id,espn_event_id:String(e.id),status:state,status_text:e.status?.type?.shortDetail||state,period:e.status?.period,clock:e.status?.displayClock,away:sides.away,home:sides.home,
+   away_score:state==="pre"?null:scores.away,home_score:state==="pre"?null:scores.home,observed_at:iso,
+   moneyline:quote?{...quote,id:String(game_id),game:sides.away+" @ "+sides.home}:null};
   let players=[];
   if(state==='in'||state==='post')try{
    const s=await getJSON(base+'/summary?event='+e.id,fetchImpl,opts.timeoutMs||12000),ss=nflSides({competitions:s.header?.competitions});
    if(String(s.header?.id||s.header?.competitions?.[0]?.id)!==String(e.id)||ss.away!==sides.away||ss.home!==sides.home)return null;
    players=nflPlayers(s,sides.away,sides.home);
-  }catch(_){return null; /* Keep last verified snapshot when summary fetch is blocked. */}
-  return {game_id:g.game_id,espn_event_id:String(e.id),status:state,status_text:e.status?.type?.shortDetail||state,period:e.status?.period,clock:e.status?.displayClock,away:sides.away,home:sides.home,away_score:scores.away,home_score:scores.home,players,observed_at:iso};
+  }catch(_){scoreboard.push(baseRow);return null; /* Keep last verified player snapshot; the independently matched team score is usable. */}
+  scoreboard.push(baseRow);
+  return {...baseRow,players};
  }));
  const found=out.filter(Boolean);
- return found.length?{season:2026,status:'ok',source:'espn_browser_direct',checked_at:iso,games:found}:null;
+ return scoreboard.length?{season:2026,status:'ok',source:'espn_browser_direct',checked_at:iso,games:found,scoreboard}:null;
 }
 function mergeNFL(snapshot,direct,now=Date.now()){
  const games=new Map();
@@ -235,7 +270,7 @@ function mergeNFL(snapshot,direct,now=Date.now()){
  return {status:'ok',season:2026,source:'newest_verified_nfl_observations',checked_at:new Date(Math.max(...[...games.values()].map(g=>stamp(g.observed_at)))).toISOString(),games:[...games.values()]};
 }
 
-root.DamesPicksLive={fetchNFL,mergeNFL,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,STATUS};
+root.DamesPicksLive={fetchNFL,mergeNFL,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */

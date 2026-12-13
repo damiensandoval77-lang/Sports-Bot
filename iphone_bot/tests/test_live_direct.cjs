@@ -127,3 +127,41 @@ test("UI surfaces guarded pace on game rows and pick detail",()=>{
  assert.ok(html.includes('escapeText(versus+paceLabel)'));
  assert.equal((html.match(/Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes\./g)||[]).length,2);
 });
+
+test("pregame team moneylines remain separate and disappear at tip or when a score exists",()=>{
+ const start=NOW+60000,time=new Date(start).toISOString(),e=event("42","pre","Boston Celtics","Brooklyn Nets",0,0);
+ e.status.type.name="STATUS_SCHEDULED";e.date=time;
+ const comp=e.competitions[0];comp.competitors[0].team.id="2";comp.competitors[1].team.id="17";
+ const offer={provider:{id:"100",name:"DraftKings"},awayTeamOdds:{team:{id:"2"}},homeTeamOdds:{team:{id:"17"}},
+  moneyline:{away:{close:{odds:"-297"}},home:{close:{odds:"+242"}}}};
+ comp.odds=[offer];
+ const {feed,board,pregameMoneylines}=L.build(NOW,[e],{});
+ const g={id:"42",start:time,game:"Boston Celtics @ Brooklyn Nets"};
+ assert.equal(pregameMoneylines.length,1);assert.equal(board.games.length,0);assert.equal(feed.games[0].state,"pre");
+ assert.equal(L.moneylineForGame(pregameMoneylines,g,null,NOW).away,"-297");
+ assert.equal(L.moneylineForGame(pregameMoneylines,g,{},NOW),null);
+ assert.equal(L.moneylineForGame(pregameMoneylines,g,null,start),null);
+ assert.equal(L.moneylineForGame(pregameMoneylines,{...g,game:"Other @ Fixture"},null,NOW),null);
+ assert.equal(L.moneylineForGame([{...pregameMoneylines[0],observed_at:new Date(NOW-120001).toISOString()}],g,null,NOW),null);
+ e.status.type.state="in";assert.equal(L.build(NOW,[e],{}).pregameMoneylines.length,0);
+ e.status.type.state="post";assert.equal(L.build(NOW,[e],{}).pregameMoneylines.length,0);
+ e.status.type.state="pre";offer.awayTeamOdds.team.id="17";assert.equal(L.pregameMoneyline(e,NOW),null);
+ offer.awayTeamOdds.team.id="2";delete offer.moneyline.home.close;assert.equal(L.pregameMoneyline(e,NOW),null);
+});
+
+test("NFL reuses the existing scoreboard for later moneylines and in-progress scores without a box score",async()=>{
+ const upcoming=event("51","pre","Buffalo Bills","Green Bay Packers",0,0),live=event("52","in","Denver Broncos","New York Jets",14,7);
+ upcoming.date=new Date(NOW+5*3600000).toISOString();upcoming.status.type.name="STATUS_SCHEDULED";
+ live.date=new Date(NOW-3600000).toISOString();
+ for(const [e,teams] of [[upcoming,["BUF","GB"]],[live,["DEN","NYJ"]]])e.competitions[0].competitors.forEach((x,i)=>Object.assign(x.team,{id:String(i+1),abbreviation:teams[i]}));
+ upcoming.competitions[0].odds=[{provider:{id:"100",name:"DraftKings"},awayTeamOdds:{team:{id:"1"}},homeTeamOdds:{team:{id:"2"}},moneyline:{away:{close:{odds:"-130"}},home:{close:{odds:"+110"}}}}];
+ const schedule={games:[{game_id:"buf-gb",kickoff_utc:upcoming.date,away:"BUF",home:"GB"},{game_id:"den-nyj",kickoff_utc:live.date,away:"DEN",home:"NYJ"}]};
+ const paths=[];const result=await L.fetchNFL(schedule,{now:NOW,fetch:async url=>{
+  paths.push(url);if(url.includes("/summary"))throw Error("fixture: players feed unavailable");
+  return {ok:true,json:async()=>({events:[upcoming,live]})};
+ }});
+ const pre=result.scoreboard.find(g=>g.game_id==="buf-gb"),started=result.scoreboard.find(g=>g.game_id==="den-nyj");
+ assert.equal(pre.away_score,null);assert.equal(pre.moneyline.home,"+110");assert.equal(started.away_score,14);
+ assert.equal(started.moneyline,null);assert.equal(result.games.some(g=>g.game_id==="den-nyj"),false);
+ assert.equal(paths.length,2);
+});
