@@ -1,0 +1,28 @@
+name: Diagnose NFL source access
+on:
+  workflow_dispatch:
+  push:
+    branches: [repair/nfl-auth-diagnostic]
+    paths:
+      - 'scripts/diagnose_nfl_source_access.py'
+      - 'tests/test_nfl_source_access_diagnosis.py'
+      - '.github/workflows/nfl-source-access-diagnostic.yml'
+permissions:
+  contents: read
+jobs:
+  read-only-diagnosis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Verify no-secret-output diagnostic tests
+        run: python -m unittest discover -s tests -p 'test_nfl_source_access_diagnosis.py' -v
+      - name: Read-only diagnosis using the scheduled relay credential
+        env:
+          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_TOKEN }}
+        run: python scripts/diagnose_nfl_source_access.py
