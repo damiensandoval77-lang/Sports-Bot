@@ -7,7 +7,7 @@ import {BOOTSTRAP_0001_SQL} from "../src/bootstrap-0001.js";
 const request=(path,method="GET")=>new Request("https://dames-picks-staging.example"+path,{method});
 const statusRow={source_id:"nba_scores",league:"NBA",status:"ok",last_observed_at:"2026-11-17T10:00:00.000Z",
  last_success_at:"2026-11-17T10:00:00.000Z",last_attempt_at:null,max_age_minutes:10,records:12,note:"verified"};
-function fakeDb({empty=false,broken=false}={}){
+function fakeDb({empty=false,broken=false,failHandoffWrite=false}={}){
  const runs=[];
  let seeded=!empty,bootstraps=0;
  const db={
@@ -15,6 +15,10 @@ function fakeDb({empty=false,broken=false}={}){
    const stmt={sql,bind(...args){stmt.args=args;return stmt},
     async all(){
      if(!seeded)throw Error("no such table: source_health");
+     if(/FROM odds_api_(?:budget|quotes|attempts)\b/.test(sql))return {results:[]};
+     if(sql.includes("FROM scheduler_runs"))return {results:runs
+       .filter(row=>row[0]===stmt.args[0]).slice(-2).reverse()
+       .map(row=>({completed_at:row[2],detail:row[4]}))};
      assert.match(sql,/FROM source_health/);
      return {results:[statusRow]};
     },
@@ -28,6 +32,8 @@ function fakeDb({empty=false,broken=false}={}){
     async run(){
      if(!seeded)throw Error("no such table");
      assert.match(sql,/INSERT INTO scheduler_runs/);
+     if(failHandoffWrite&&stmt.args[0]==="odds-api-github-handoff")
+       throw Error("simulated handoff receipt write failure");
      runs.push(stmt.args);
      return {success:true};
     }
@@ -154,12 +160,13 @@ test("all other assets use the provided public site asset binding",async()=>{
  const r=await worker.fetch(request("/dames-picks/index.html"),{ASSETS:assets});
  assert.equal(await r.text(),"existing sports homepage");
 });
-test("only owner staging D1 is bound and provider collection is hard capped",()=>{
+test("only owner staging D1 is bound and GitHub handoff disables Worker collection without resetting caps",()=>{
  const config=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
  assert.equal(config.name,"dames-picks-staging");
  assert.notEqual(config.name,"federal-briefing-mvp");
- assert.equal(config.vars.PAID_PROVIDER_REQUESTS,"enabled");
- assert.equal(config.vars.ODDS_API_COLLECTION,"enabled");
+ assert.equal(config.vars.PAID_PROVIDER_REQUESTS,"disabled");
+ assert.equal(config.vars.ODDS_API_COLLECTION,"disabled");
+ assert.equal(config.vars.ODDS_API_GITHUB_HANDOFF,"enabled");
  assert.equal(config.vars.ODDS_API_MONTHLY_CREDIT_CAP,"100");
  assert.equal(config.vars.ODDS_API_DAILY_CREDIT_CAP,"12");
  assert.deepEqual(config.triggers.crons,["*/15 * * * *"]);
@@ -170,6 +177,115 @@ test("only owner staging D1 is bound and provider collection is hard capped",()=
   migrations_dir:"migrations"
  }]);
  assert.ok(!JSON.stringify(config).includes("api_key"));
+});
+
+const handoffEnv=(db,version="current-worker-version")=>({
+ DB:db,APP_STAGE:"staging",PAID_PROVIDER_REQUESTS:"disabled",ODDS_API_COLLECTION:"disabled",
+ ODDS_API_GITHUB_HANDOFF:"enabled",ODDS_API_KEY:"valid_test_only_secret_123",
+ ODDS_API_MONTHLY_CREDIT_CAP:"100",ODDS_API_DAILY_CREDIT_CAP:"12",
+ CF_VERSION_METADATA:version?{id:version}:undefined
+});
+async function runScheduled(env,scheduledTime=Date.now()){
+ const pending=[];
+ worker.scheduled({scheduledTime},env,{waitUntil:promise=>pending.push(promise)});
+ await Promise.all(pending);
+}
+test("handoff Cron writes actual completion receipts and never contacts a provider even with a configured key",async(t)=>{
+ let providerRequests=0;
+ t.mock.method(globalThis,"fetch",async()=>{providerRequests++;throw Error("provider must not be called")});
+ const {db,runs}=fakeDb();
+ const env=handoffEnv(db);
+ const before=Date.now();
+ const historicalScheduledAt="2026-11-17T10:15:00.000Z";
+ await runScheduled(env,Date.parse(historicalScheduledAt));
+ const after=Date.now();
+ assert.equal(providerRequests,0);
+ assert.deepEqual(runs.map(row=>row[0]),["staging-heartbeat","odds-api-github-handoff"]);
+ const receipt=runs[1];
+ assert.equal(receipt[1],historicalScheduledAt);
+ assert.ok(Date.parse(receipt[2])>=before&&Date.parse(receipt[2])<=after,
+  "Handoff completion must use the actual execution time, not a supplied historical schedule");
+ assert.equal(receipt[3],"success");
+ assert.deepEqual(JSON.parse(receipt[4]),{mode:"github-shared-nba-v1",worker_version:"current-worker-version"});
+ const health=await(await worker.fetch(request("/healthz"),env)).json();
+ assert.equal(health.provider_collection_configured,false);
+ assert.equal(health.provider_collection_active,false);
+ assert.equal(health.github_handoff.enabled,true);
+ assert.equal(health.github_handoff.worker_version,"current-worker-version");
+ assert.equal(health.github_handoff.receipt_mode,"github-shared-nba-v1");
+ assert.deepEqual(health.github_handoff.cron_disabled_receipts,[receipt[2]]);
+ assert.deepEqual(health.github_handoff.cron_worker_versions,["current-worker-version"]);
+ assert.equal(runs.length,2,"Reading public health must not manufacture Cron receipts");
+});
+test("handoff health accepts the latest two disabled Cron receipts across asset-only Worker deployments",async()=>{
+ const {db,runs}=fakeDb();
+ const env=handoffEnv(db);
+ const add=(completedAt,version)=>runs.push([
+  "odds-api-github-handoff",completedAt,completedAt,"success",
+  JSON.stringify({mode:"github-shared-nba-v1",worker_version:version})
+ ]);
+ add("2026-12-13T15:15:00.000Z","oldest-assets-version");
+ add("2026-12-13T15:30:00.000Z","previous-assets-version");
+ add("2026-12-13T15:45:00.000Z","newer-assets-version");
+ const health=await(await worker.fetch(request("/healthz"),env)).json();
+ assert.equal(health.github_handoff.worker_version,"current-worker-version");
+ assert.equal(health.github_handoff.receipt_mode,"github-shared-nba-v1");
+ assert.deepEqual(health.github_handoff.cron_disabled_receipts,
+  ["2026-12-13T15:45:00.000Z","2026-12-13T15:30:00.000Z"]);
+ assert.deepEqual(health.github_handoff.cron_worker_versions,
+  ["newer-assets-version","previous-assets-version"]);
+});
+test("handoff rejects malformed, legacy or wrong-mode receipts without reaching further back in history",async()=>{
+ const valid=JSON.stringify({mode:"github-shared-nba-v1",worker_version:"receipt-worker"});
+ for(const invalid of ["legacy-worker-version","{bad json","null","[]",
+   JSON.stringify({mode:"github-shared-nba-v0",worker_version:"receipt-worker"}),
+   JSON.stringify({mode:"github-shared-nba-v1"}),
+   JSON.stringify({mode:"github-shared-nba-v1",worker_version:" "})]){
+  const {db,runs}=fakeDb();
+  for(const [at,detail] of [["2026-12-13T15:15:00.000Z",valid],
+    ["2026-12-13T15:30:00.000Z",invalid],["2026-12-13T15:45:00.000Z",valid]])
+   runs.push(["odds-api-github-handoff",at,at,"success",detail]);
+  const health=await(await worker.fetch(request("/healthz"),handoffEnv(db))).json();
+  assert.deepEqual(health.github_handoff.cron_disabled_receipts,["2026-12-13T15:45:00.000Z"],
+   "Invalid recent receipt must not be replaced by an older valid receipt");
+  assert.deepEqual(health.github_handoff.cron_worker_versions,["receipt-worker"]);
+ }
+});
+test("handoff receipts cannot authorize collection while current Worker disable flags are absent",async()=>{
+ const {db,runs}=fakeDb();
+ const at="2026-12-13T15:45:00.000Z";
+ runs.push(["odds-api-github-handoff",at,at,"success",
+  JSON.stringify({mode:"github-shared-nba-v1",worker_version:"old-assets-version"})]);
+ for(const override of [{ODDS_API_GITHUB_HANDOFF:"disabled"},
+   {PAID_PROVIDER_REQUESTS:"enabled"},{ODDS_API_COLLECTION:"enabled"}]){
+  const health=await(await worker.fetch(request("/healthz"),{...handoffEnv(db),...override})).json();
+  assert.equal(health.github_handoff.enabled,false);
+  assert.deepEqual(health.github_handoff.cron_disabled_receipts,[]);
+  assert.deepEqual(health.github_handoff.cron_worker_versions,[]);
+ }
+});
+test("handoff without deployment metadata stops provider calls but cannot claim a verified receipt",async(t)=>{
+ let providerRequests=0;
+ t.mock.method(globalThis,"fetch",async()=>{providerRequests++;throw Error("provider must not be called")});
+ const {db,runs}=fakeDb();
+ const env=handoffEnv(db,null);
+ await runScheduled(env);
+ assert.equal(providerRequests,0);
+ assert.deepEqual(runs.map(row=>row[0]),["staging-heartbeat"]);
+ const health=await(await worker.fetch(request("/healthz"),env)).json();
+ assert.equal(health.github_handoff.worker_version,null);
+ assert.deepEqual(health.github_handoff.cron_disabled_receipts,[]);
+});
+test("failed handoff persistence rejects the scheduled run without a false success receipt or provider calls",async(t)=>{
+ let providerRequests=0;
+ t.mock.method(globalThis,"fetch",async()=>{providerRequests++;throw Error("provider must not be called")});
+ const {db,runs}=fakeDb({failHandoffWrite:true});
+ const env=handoffEnv(db);
+ await assert.rejects(runScheduled(env),/handoff receipt write failure/);
+ assert.equal(providerRequests,0);
+ assert.deepEqual(runs.map(row=>row[0]),["staging-heartbeat"]);
+ const health=await(await worker.fetch(request("/healthz"),env)).json();
+ assert.deepEqual(health.github_handoff.cron_disabled_receipts,[]);
 });
 
 test("configured collector is reported as configured, not falsely marked active without a real receipt",async()=>{

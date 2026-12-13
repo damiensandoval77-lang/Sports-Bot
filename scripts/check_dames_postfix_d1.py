@@ -41,21 +41,23 @@ def verify():
       "source_states":[{k:x.get(k) for k in ("source","league","status","records")}
            for x in status.get("sources",[])],
       "paid_calls":health.get("paid_provider_calls"),
+      "github_handoff":health.get("github_handoff"),
       "odds_d1_http":ocode,"odds_d1_status":odds.get("status"),
       "result":"incomplete"
     }
     errors=[]
     caps=odds.get("config",{})
-    if ocode!=200 or odds.get("status")!="ok" or caps.get("collection_enabled") is not True:
-        errors.append("Odds D1 0002 schema or capped collector not ready")
+    if ocode!=200 or odds.get("status")!="ok" or caps.get("collection_enabled") is not False:
+        errors.append("Odds D1 0002 schema unavailable or competing Worker collection still enabled")
     if caps.get("daily_cap")!=12 or caps.get("monthly_cap")!=100:
         errors.append("Odds staging quota differs from approved 12/day 100/month caps")
     if hcode!=200 or health.get("service")!="dames-picks-staging" or health.get("stage")!="staging":
         errors.append("Cloudflare Worker health check not correct")
     if health.get("database_binding_present") is not True:
         errors.append("DB binding not deployed or not visible in Worker runtime")
-    if health.get("paid_provider_calls")!="enabled" or health.get("provider_collection_configured") is not True:
-        errors.append("Capped odds collector not configured on active Worker")
+    if (health.get("paid_provider_calls")!="disabled" or health.get("provider_collection_configured") is not False
+            or health.get("github_handoff",{}).get("enabled") is not True):
+        errors.append("Active Worker has not disabled provider collection for the shared GitHub collector")
     if health.get("provider_collection_active") is True:
         print("NOTE: active odds collection reported; D1 quote verification is a separate gate",flush=True)
     if scode!=200 or status.get("database")!="connected":

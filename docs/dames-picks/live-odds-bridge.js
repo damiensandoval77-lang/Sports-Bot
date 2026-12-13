@@ -1,4 +1,4 @@
-/* DS5 verified market board: read-only Cloudflare D1 quotes, never a provider request.
+/* DS5 verified market board: read-only published GitHub NBA and Cloudflare NFL quotes, never a provider request.
    No AI projection, hit rate, grade, or player identity is inferred from a quote. */
 (()=>{
  "use strict";
@@ -20,7 +20,7 @@
  link.href=API+"/dames-picks/market-explorer.html";
  link.rel="noopener noreferrer";link.target="_blank";
  actions.append(league,refresh,link);head.append(title,actions);
- const status=el("p","ds5-odds-status","Checking Cloudflare D1 for verified standard lines…");
+ const status=el("p","ds5-odds-status","Checking published snapshots for verified standard lines…");
  status.setAttribute("role","status");
  const grid=el("div","ds5-odds-rows");
  section.append(head,status,grid);
@@ -39,18 +39,19 @@
     Number.isFinite(Number(p.line))&&p.line!==null&&typeof p.player==="string"&&
     typeof p.market_key==="string"&&Number.isFinite(Date.parse(p.event_start))&&
     Date.parse(p.event_start)>now&&Number.isFinite(Date.parse(p.observed_at))&&
-    Date.parse(p.observed_at)>now-90*60000&&Date.parse(p.observed_at)<=now&&Date.parse(p.observed_at)<Date.parse(p.event_start);
+    Date.parse(p.observed_at)>now-(p.league==="NBA"&&p.bookmaker==="prizepicks"?30:90)*60000&&Date.parse(p.observed_at)<=now&&Date.parse(p.observed_at)<Date.parse(p.event_start);
  }
  function render(){
   const sport=league.value,quotes=state[sport],now=Date.now();
   const fresh=quotes.filter(q=>valid(q,now));
+  link.hidden=sport==="NBA";
   grid.replaceChildren();
-  if(state.loading&&!state.lastFetch){status.textContent="Reading cached Cloudflare market data…";return}
+  if(state.loading&&!state.lastFetch){status.textContent="Reading published market data…";return}
   if(health[sport].status==="unavailable"){status.textContent="Market cache unavailable for "+sport+". No unverified lines shown.";return}
   status.textContent=fresh.length
    ?fresh.length+" source-verified standard "+sport+" market rows · last cache check "+readableTime(state.lastFetch)
    :"No recent source-verified standard "+sport+" lines are available. Unverified lines are not displayed.";
-  for(const q of fresh.slice(0,4)){
+  for(const q of (sport==="NBA"?fresh:fresh.slice(0,4))){
     const row=el("article","ds5-odds-row");
     const player=el("div","ds5-odds-player");
     player.append(el("strong","",q.player),el("small","",q.matchup||"Upcoming game"));
@@ -60,16 +61,21 @@
     const number=el("strong","ds5-odds-line",String(q.line));
     row.append(player,market,number);grid.append(row);
   }
-  if(fresh.length>4)grid.append(el("p","ds5-odds-more",
+  if(sport!=="NBA"&&fresh.length>4)grid.append(el("p","ds5-odds-more",
     "Showing 4 of "+fresh.length+" verified lines · open Market Explorer for all"));
  }
  async function get(sport){
    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),10000);
    try{
-    const response=await fetch(API+"/api/v1/odds/board?league="+sport+"&limit=100",{
+    const url=sport==="NBA"?"../nba_odds_github_board.json":API+"/api/v1/odds/board?league="+sport+"&limit=100";
+    const response=await fetch(url,{
       cache:"no-store",signal:ctl.signal});
     if(!response.ok)throw Error("Market cache unavailable");
     const json=await response.json();
+    if(sport==="NBA"){
+     if(json?.schema!==1||json.source!=="the_odds_api"||!Array.isArray(json.quotes))throw Error("Invalid NBA published board");
+     return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&q.market_key==="player_points"&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
+    }
     if(!json||!Array.isArray(json.quotes)||!["available","no_recent_standard_lines"].includes(json.status))throw Error("Invalid or unavailable market board");
     return json.quotes;
    }finally{clearTimeout(timer)}

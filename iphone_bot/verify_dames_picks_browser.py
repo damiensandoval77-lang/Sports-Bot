@@ -52,15 +52,50 @@ def check():
                 page.locator(".pick").first.click()
                 page.locator("#detail:not(.hidden)").wait_for()
                 assert page.locator("#detail-content .hero").count()==1,"NFL player detail did not render"
-                # UI-only fixture: actual hosted outputs are verified separately.
-                page.evaluate("""() => {state.picked={...state.picked,matchupPreview:{
-                    rate:0.61,asOf:state.picked.captured,sport:'NFL',
-                    method:'NFL_MATCHUP_RESIDUAL_V1',calibrated:false}};renderDetail();}""")
+                # UI-only eligible fixture: do not inherit today's first row's
+                # stale quote, abstention flags or another model estimate.
+                # No fixture is written to a feed or the saved-pick ledger.
+                eligibility=page.evaluate("""() => {
+                    const now=Date.now(),captured=new Date(now-60000).toISOString();
+                    state.picked={...state.picked,sport:'NFL',source:'PrizePicks',
+                        start:new Date(now+3600000).toISOString(),captured,
+                        quoteObservedAt:captured,marketTier:'standard',quoteOnly:false,
+                        line:49.5,projection:56,direction:'MORE',injury:null,
+                        injuryUncertainty:false,opponentContextUnavailable:false,singleSourceHistory:false,
+                        confidenceCorrection:null,matchupEstimate:null,
+                        matchupPreview:{rate:0.61,asOf:captured,sport:'NFL',
+                            method:'NFL_MATCHUP_RESIDUAL_V1',calibrated:false,playingTimeUncertain:false}};
+                    renderDetail();return forwardDecision(state.picked).status;
+                }""")
+                assert eligibility=='lean', 'The preview-rendering fixture must be an eligible model lean'
                 assert '~61%' in page.locator('#detail-content .hero').inner_text()
                 assert 'NFL ensemble estimate' in page.locator('#detail-content .hero').inner_text()
                 assert 'Uncalibrated research probability' in page.locator('#detail-content .hero').inner_text()
-                page.evaluate("() => {delete state.picked.matchupPreview;renderDetail();}")
-                assert 'MATCHUP HIT ESTIMATE UNAVAILABLE' in page.locator('#detail-content .hero').inner_text()
+
+                # The same estimate must disappear when the forward policy
+                # abstains; rendering a preview cannot bypass that policy.
+                page.evaluate("() => {state.picked.projection=49.6;renderDetail();}")
+                hero=page.locator('#detail-content .hero')
+                assert 'PASS' in hero.inner_text()
+                assert 'The projection is too close to the line.' in hero.inner_text()
+                assert '~61%' not in hero.inner_text()
+                assert hero.locator('.meter').count()==0
+                page.evaluate("() => {state.picked.projection=56;state.picked.opponentContextUnavailable=true;renderDetail();}")
+                assert 'PASS' in hero.inner_text()
+                assert 'The player’s role or matchup inputs aren’t verified.' in hero.inner_text()
+                assert '~61%' not in hero.inner_text()
+                page.evaluate("() => {state.picked.opponentContextUnavailable=false;state.picked.quoteObservedAt=new Date(Date.now()-91*60000).toISOString();renderDetail();}")
+                assert 'PASS' in hero.inner_text()
+                assert 'A fresh, verified standard line isn’t available.' in hero.inner_text()
+                assert '~61%' not in hero.inner_text()
+                page.evaluate("() => {state.picked.quoteObservedAt=state.picked.captured;delete state.picked.matchupPreview;renderDetail();}")
+                assert 'MATCHUP HIT ESTIMATE UNAVAILABLE' in hero.inner_text()
+                assert hero.locator('.meter').count()==0
+                page.evaluate("() => {state.picked.quoteOnly=true;state.picked.projection=null;state.picked.direction=null;renderDetail();}")
+                assert 'LINE ONLY' in hero.inner_text()
+                assert 'NO VERIFIED LEAN' in hero.inner_text()
+                assert '~61%' not in hero.inner_text()
+                assert hero.locator('.meter').count()==0
 
                 page.locator("#back").click()
                 page.locator('[data-view="live"]').click()

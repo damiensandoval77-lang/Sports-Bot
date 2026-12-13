@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local isolated browser QA for connected Concept #3. No external network or paid API calls."""
 import base64
+import csv
+import io
 import json
 import time
 import threading
@@ -13,6 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]/"docs"
 PNG=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6d7uoAAAAASUVORK5CYII=")
 start=(datetime.now(timezone.utc)+timedelta(hours=15)).isoformat()
+captured=(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat()
 form={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Test fixture, independent game logs",
       "players":[{"player":"LeBron James","player_id":"2544","team":"PHI","games":2,
                   "metrics":{"PTS":{"season":20,"l5":20,"l10":None},"REB":{"season":6.5,"l5":6.5},
@@ -22,6 +25,25 @@ schedule={"games":[{"id":"4019example","game":"Philadelphia 76ers @ Boston Celti
                     "home":"Boston Celtics","away":"Philadelphia 76ers",
                     "home_abbreviation":"BOS","away_abbreviation":"PHI","start":start,
                     "game_state":"pre","away_score":None,"home_score":None}]}
+# A successful NFL link requires the same complete schedule/manifest/chunk
+# contract as production. This synthetic row lives only in intercepted test
+# responses; it deliberately has no opponent-model probability or game logs.
+nfl_game_id="2026_14_PHI_DAL"
+nfl_row={"captured_at":captured,"season":2026,"week":14,"game_id":nfl_game_id,
+         "player_id":"fixture_nfl_player","player":"Fixture Receiver","position":"WR",
+         "team":"PHI","opponent":"DAL","stat":"Rec Yards","target":"REC_YDS",
+         "line":49.5,"odds_type":"standard","proj":55.5,"pick":"More","p_more":"",
+         "market_updated":captured,"season_game_log":"[]",
+         "matchup_evidence":json.dumps({
+             "provider_game_id":"NFL_fixture_game","provider_team":"PHI","provider_start_time":start,
+             "training_support":{"verified":True,"source":"NFL_TRAINING_RULES_V1",
+                 "target":"REC_YDS","position":"WR","position_allowed":True,
+                 "history_games":8,"current_season_history_games":4,
+                 "rules":{"TGT_L5":{"minimum":2,"value":6}}}})}
+nfl_csv_buffer=io.StringIO()
+nfl_csv_writer=csv.DictWriter(nfl_csv_buffer,fieldnames=list(nfl_row))
+nfl_csv_writer.writeheader()
+nfl_csv_writer.writerow(nfl_row)
 fixtures={
 "/current_form.json":form,
 "/nba_schedule.json":schedule,
@@ -29,8 +51,11 @@ fixtures={
 "/lagged_matchup_all_market_ledger.json":{"status":"FROZEN_NEW_AI_ALL_MARKET","records":[]},
 "/prizepicks_pregame_line_archive.json":{"quotes":[]},
 "/nba_confidence_calibration.json":{"status":"UNAVAILABLE","records":[]},
-"/nfl/data/schedule_2026.json":{"games":[]},
-"/nfl/data/latest_2026.json":{"files":[]},
+"/nfl/data/schedule_2026.json":{"season":2026,"games":[{
+    "game_id":nfl_game_id,"season":2026,"week":14,"kickoff_utc":start,
+    "home":"DAL","away":"PHI","status":"scheduled","home_score":None,"away_score":None}]},
+"/nfl/data/latest_2026.json":{"season":2026,"captured_at":captured,"rows":1,
+    "files":["latest_2026_00.csv"]},
 "/nfl/data/active_frozen_2026.json":{"scope":"EXACT_ARCHIVED_PREGAME_ROWS","records":[],"season":2026},
 }
 teams={"sports":[{"leagues":[{"teams":[{"team":{"id":"20","abbreviation":"PHI"}}]}]}]}
@@ -62,6 +87,8 @@ def main():
                     if key.startswith("/nfl/"): key=key
                     if key in fixtures:
                         route.fulfill(status=200,body=json.dumps(fixtures[key]),content_type="application/json")
+                    elif key=="/nfl/data/latest_2026_00.csv":
+                        route.fulfill(status=200,body=nfl_csv_buffer.getvalue(),content_type="text/csv")
                     else:
                         route.continue_()
             # Only the isolated mocked roster/photo fixture opts into licensed photos.
@@ -97,6 +124,7 @@ def main():
                     time.sleep(.1)
                 else:
                     raise AssertionError("NFL view did not link: "+page.locator(".connected-banner").inner_text())
+                assert "NFL linked: 1 valid standard-line records" in page.locator(".connected-banner").inner_text()
                 page.locator(".sport-nav button",has_text="NBA").click()
                 assert 'NBA' in page.locator('.connected-banner').inner_text() or page.locator('.sport-nav button.selected').inner_text() == 'NBA'
             assert not errors, errors

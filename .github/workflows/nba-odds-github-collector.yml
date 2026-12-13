@@ -1,0 +1,48 @@
+name: Shared NBA standard points collector
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  pull_request:
+    paths:
+      - 'iphone_bot/nba_odds_github_collector.py'
+      - 'iphone_bot/nba_odds_standard_source_probe.py'
+      - 'iphone_bot/tests/test_nba_odds_github_collector.py'
+      - 'iphone_bot/tests/test_nba_odds_standard_source_probe.py'
+      - '.github/workflows/nba-odds-github-collector.yml'
+permissions:
+  contents: read
+concurrency:
+  group: shared-nba-github-collector
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest iphone_bot.tests.test_nba_odds_github_collector iphone_bot.tests.test_nba_odds_standard_source_probe -v
+  collect:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Run exact same collection path for manual and scheduled runs
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python -m iphone_bot.nba_odds_github_collector

@@ -108,6 +108,35 @@ async function lastCollectorReceipt(env) {
     };
   }catch(_){return null}
 }
+// Handover receipt must originate from the actual disabled scheduled Worker,
+// not merely a new HTTP deployment or a repository configuration change.
+// Asset-only deployments change Worker IDs frequently. Keep this contract
+// stable across those deploys; bump it whenever collection/handoff semantics change.
+const GITHUB_HANDOFF_MODE="github-shared-nba-v1";
+function githubHandoffEnabled(env){
+  return env?.ODDS_API_GITHUB_HANDOFF==="enabled" &&
+    env?.PAID_PROVIDER_REQUESTS==="disabled" && env?.ODDS_API_COLLECTION==="disabled" &&
+    !isCollectionEnabled(env);
+}
+async function githubHandoffReceipts(env){
+  const version=env?.CF_VERSION_METADATA?.id;
+  const out={enabled:githubHandoffEnabled(env),worker_version:version||null,
+    receipt_mode:GITHUB_HANDOFF_MODE,cron_disabled_receipts:[],cron_worker_versions:[]};
+  if(!out.enabled||!version||!hasD1(env))return out;
+  try{
+    const rows=await env.DB.prepare(
+      "SELECT completed_at,detail FROM scheduler_runs WHERE job=? ORDER BY run_id DESC LIMIT 2"
+    ).bind("odds-api-github-handoff").all();
+    for(const row of rows.results||[]){
+      let detail;try{detail=JSON.parse(row.detail)}catch(_){continue}
+      if(detail?.mode!==GITHUB_HANDOFF_MODE||typeof detail.worker_version!=="string"||
+        !detail.worker_version.trim())continue;
+      out.cron_disabled_receipts.push(row.completed_at);
+      out.cron_worker_versions.push(detail.worker_version);
+    }
+  }catch(_){}
+  return out;
+}
 async function health(env) {
   const collectorConfigured=isCollectionEnabled(env);
   const receipt=await lastCollectorReceipt(env);
@@ -120,6 +149,7 @@ async function health(env) {
     provider_collection_configured: collectorConfigured,
     paid_provider_calls: collectorConfigured ? "enabled" : "disabled",
     odds_collector_last_run: receipt,
+    github_handoff: await githubHandoffReceipts(env),
     schema_bootstrap_version: "0001 + 0002 odds",
     scheduler_mode: "cloudflare_cron_d1_heartbeat",
     current_public_site_unchanged: true
@@ -273,6 +303,14 @@ export default {
       if(heartbeat.status!=="success")return;
       try{await ensureOddsSchema(env.DB)}
       catch(_){console.error("Dame's Picks staging odds D1 schema is not ready");throw new Error("D1 odds bootstrap failed")}
+      if(githubHandoffEnabled(env)){
+        const version=env?.CF_VERSION_METADATA?.id;
+        if(version)await env.DB.prepare(
+          "INSERT INTO scheduler_runs(job,scheduled_at,completed_at,outcome,detail) VALUES(?,?,?,?,?)"
+        ).bind("odds-api-github-handoff",new Date(Number(controller?.scheduledTime)||Date.now()).toISOString(),
+          new Date().toISOString(),"success",JSON.stringify({mode:GITHUB_HANDOFF_MODE,worker_version:version})).run();
+        return; // No provider requests from Cloudflare after the cutover.
+      }
       // Zero-credit authentication check on Cloudflare's internal Cron only.
       // This runs independently from the paid collector and is throttled in D1.
       // It never reveals the key or performs event-odds requests.
