@@ -1,8 +1,13 @@
 import datetime as dt
+import io
+import json
 import unittest
+from contextlib import redirect_stdout
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest.mock import patch
-from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota,read_worker,WORKER_USER_AGENT,NoRedirect
+from iphone_bot import nba_odds_github_collector as collector
+from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota,read_worker,WORKER_USER_AGENT,NoRedirect,observe_handoff,observe_quota,credit_upper_bounds
 
 class SharedCollectorTests(unittest.TestCase):
     def setUp(self):
@@ -14,31 +19,40 @@ class SharedCollectorTests(unittest.TestCase):
         self.schedule={"generated_at":self.now.isoformat(),"coverage_complete":True,"games":[self.fixture]}
         self.health={"paid_provider_calls":"disabled","provider_collection_configured":False,
             "github_handoff":{"enabled":True,"worker_version":"fixture-version",
-             "receipt_mode":"github-shared-nba-v1","cron_worker_versions":["asset-build-b","asset-build-a"],
-             "cron_disabled_receipts":[(self.now-dt.timedelta(minutes=1)).isoformat(),(self.now-dt.timedelta(minutes=16)).isoformat()]}}
-        self.budget={"status":"ok","config":{"collection_enabled":False,"monthly_cap":100,"daily_cap":12},
-            "usage":{"month_utc":"2026-12","day_utc":"2026-12-13","used_credits":97,"daily_used":0,
-                     "reserved_credits":0,"daily_reserved":0}}
+             "receipt_mode":"github-shared-nba-v1","credit_caps":{"monthly":100,"daily":12}}}
+        self.legacy={"status":"verified_cutover_budget","source":"cloudflare_d1_audit",
+            "observed_at":(self.now-dt.timedelta(hours=1)).isoformat(),
+            "evidence_url":"https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/1",
+            "month_utc":"2026-12","day_utc":"2026-12-09","used_credits":97,"daily_used":4,
+            "reserved_credits":0,"daily_reserved":0}
         self.data={**self.event,"bookmakers":[{"key":"prizepicks","markets":[{"key":"player_points",
             "last_update":self.now.isoformat(),"outcomes":[
             {"name":"Over","description":"Player A","point":15.5},
             {"name":"Under","description":"Player A","point":15.5},
             {"name":"Over","description":"Promo","point":12.5,"multiplier":1.2},
             {"name":"Under","description":"Promo","point":12.5,"multiplier":1.2}]}]}]}
-        self.state={"schema":1,"attempts":[],"quotes":[]}
+        self.state={"schema":1,"attempts":[],"quotes":[],"legacy_budget":self.legacy,
+            "handoff_observation":{"method":"http_disabled_observations","mode":"github-shared-nba-v1",
+                "first_observed_at":(self.now-dt.timedelta(minutes=21)).isoformat(),
+                "last_observed_at":(self.now-dt.timedelta(minutes=1)).isoformat(),
+                "credit_caps":{"monthly":100,"daily":12},
+                "first_worker_version":"first-disabled-version"}}
+        self.used=1
         self.calls=[]
         self.commits=[]
     def worker(self,path):
-        return self.health if path=="/healthz" else self.budget
+        self.assertEqual(path,"/healthz","The shared collector must not depend on D1 reads")
+        return self.health
     def persist(self,state):
         self.commits.append(deepcopy(state))
     def get(self,path,params,key):
         self.calls.append(path)
         if path=="/events":
-            return [self.event],{"x-requests-last":"0","x-requests-used":"97","x-requests-remaining":"403"}
+            return [self.event],{"x-requests-last":"0","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
         self.assertEqual(self.commits[-1]["attempts"][-1]["outcome"],"claimed")
         self.assertEqual(params,{"bookmakers":"prizepicks","markets":"player_points"})
-        return self.data,{"x-requests-last":"1","x-requests-used":"98","x-requests-remaining":"402"}
+        self.used+=1
+        return self.data,{"x-requests-last":"1","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
     def run_once(self):
         return once("fixture",self.state,self.schedule,self.persist,self.get,self.worker,lambda:self.now)
     def test_same_transport_persists_claim_before_request_and_never_rebuys(self):
@@ -51,35 +65,168 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(q["source"],"the_odds_api")
         self.assertEqual(self.run_once(),"no_eligible_pregame_event")
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
-    def test_handoff_fails_closed_without_two_disabled_crons(self):
-        self.health["github_handoff"]["cron_disabled_receipts"].pop()
-        self.assertEqual(self.run_once(),"worker_handoff_not_verified")
+    def test_handoff_fails_closed_without_real_elapsed_observations(self):
+        self.state.pop("handoff_observation")
+        self.assertEqual(self.run_once(),"worker_handoff_waiting_for_elapsed_time")
         self.assertEqual(self.calls,[])
-    def test_pending_d1_reservation_prevents_handoff(self):
-        self.budget["usage"]["reserved_credits"]=1
-        self.assertEqual(self.run_once(),"worker_handoff_not_verified")
+        self.assertEqual(self.state["handoff_observation"]["first_observed_at"],self.now.isoformat())
+    def test_pending_legacy_reservation_prevents_new_spend(self):
+        self.legacy["reserved_credits"]=1
+        self.assertEqual(self.run_once(),"legacy_budget_not_verified")
         self.assertEqual(self.calls,[])
-    def test_wrong_handoff_mode_or_missing_cron_versions_prevents_requests(self):
+    def test_wrong_handoff_mode_or_caps_prevents_requests(self):
         self.health["github_handoff"]["receipt_mode"]="different-collection-mode"
-        self.assertEqual(self.run_once(),"worker_handoff_not_verified")
+        self.assertEqual(self.run_once(),"worker_collection_not_disabled")
         self.assertEqual(self.calls,[])
         self.health["github_handoff"]["receipt_mode"]="github-shared-nba-v1"
-        self.health["github_handoff"]["cron_worker_versions"]=["asset-build-a"]
-        self.assertEqual(self.run_once(),"worker_handoff_not_verified")
+        self.health["github_handoff"]["credit_caps"]["monthly"]=101
+        self.assertEqual(self.run_once(),"worker_collection_not_disabled")
         self.assertEqual(self.calls,[])
     def test_existing_budget_not_reset_by_migration(self):
-        self.budget["usage"]["used_credits"]=100
+        self.legacy["used_credits"]=100
         self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(self.commits[-1]["status"],"internal_budget_blocked")
         self.assertEqual(self.calls,[])
+    def test_legacy_97_plus_manual_one_leaves_exactly_two_automatic_credits(self):
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],99)
+        self.event["id"]="b"*32
+        self.fixture["id"]="401910099"
+        self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],100)
+        self.event["id"]="c"*32
+        self.fixture["id"]="401910100"
+        self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),2)
+    def test_missing_legacy_receipt_never_assumes_zero(self):
+        self.state.pop("legacy_budget")
+        self.assertEqual(self.run_once(),"legacy_budget_not_verified")
+        self.assertEqual(self.calls,[])
+    def test_pending_unknown_credit_is_retained_in_month_and_later_days(self):
+        self.state["attempts"].append({"event_id":"d"*32,"canonical_id":"401910101",
+            "claimed_at":(self.now-dt.timedelta(days=1)).isoformat(),"outcome":"claimed"})
+        observe_quota(self.state,2,498,self.now)
+        self.assertEqual(credit_upper_bounds(self.state,2,self.now),(100,3))
+        self.used=2
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertFalse(any(x.endswith("/odds") for x in self.calls))
+    def test_first_day_counts_all_provider_usage_and_day_rollover_uses_previous_lower_bound(self):
+        self.legacy["used_credits"]=0
+        self.used=12
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertFalse(any(x.endswith("/odds") for x in self.calls))
+        tomorrow=self.now+dt.timedelta(days=1)
+        observe_quota(self.state,15,485,tomorrow)
+        self.assertEqual(credit_upper_bounds(self.state,15,tomorrow),(15,3))
+    def test_provider_counter_drop_within_month_halts_without_spending_or_forgetting_history(self):
+        observe_quota(self.state,2,498,self.now-dt.timedelta(minutes=1))
+        self.assertEqual(self.run_once(),"provider_counter_regressed")
+        self.assertEqual(self.state["provider_ledger"]["2026-12"]["last_used"],2)
+        self.used=3
+        self.assertEqual(self.run_once(),"provider_counter_regressed")
+        self.assertEqual(self.calls,["/events"])
+    def test_documented_monthly_reset_retains_old_month_and_starts_current_counter(self):
+        observe_quota(self.state,2,498,self.now)
+        january=dt.datetime(2027,1,1,1,tzinfo=dt.timezone.utc)
+        self.assertEqual(observe_quota(self.state,1,499,january),"quota_observed")
+        self.assertEqual(self.state["provider_ledger"]["2026-12"]["last_used"],2)
+        self.assertEqual(credit_upper_bounds(self.state,1,january),(1,1))
+    def test_keyless_observation_uses_actual_elapsed_time_and_survives_asset_deploy(self):
+        self.state.pop("handoff_observation")
+        self.assertEqual(observe_handoff(self.state,self.persist,self.worker,lambda:self.now),"worker_handoff_waiting_for_elapsed_time")
+        self.health["github_handoff"]["worker_version"]="new-asset-version"
+        at=self.now+dt.timedelta(minutes=19)
+        self.assertEqual(observe_handoff(self.state,self.persist,self.worker,lambda:at),"worker_handoff_waiting_for_elapsed_time")
+        at=self.now+dt.timedelta(minutes=20)
+        self.assertEqual(observe_handoff(self.state,self.persist,self.worker,lambda:at),"worker_handoff_verified")
+        self.assertEqual(self.state["handoff_observation"]["first_observed_at"],self.now.isoformat())
+        self.assertNotIn("cron_disabled_receipts",self.state["handoff_observation"])
+        self.assertEqual(self.calls,[])
+    def test_observation_gap_or_reenabled_worker_restarts_cutover_wait(self):
+        self.state["handoff_observation"]["last_observed_at"]=(self.now-dt.timedelta(minutes=61)).isoformat()
+        self.state["handoff_observation"]["first_observed_at"]=(self.now-dt.timedelta(minutes=90)).isoformat()
+        self.assertEqual(self.run_once(),"worker_handoff_waiting_for_elapsed_time")
+        self.health["provider_collection_configured"]=True
+        self.assertEqual(self.run_once(),"worker_collection_not_disabled")
+        self.assertEqual(self.state["handoff_observation"],{})
+        self.assertEqual(self.calls,[])
+    def test_main_publishes_successful_rows_when_a_following_loop_reaches_expected_stop(self):
+        for stopped in ("internal_budget_blocked","no_eligible_pregame_event","worker_handoff_waiting_for_elapsed_time"):
+            seen=[]
+            def run(key,state,schedule,persist):
+                if not seen:
+                    state["quotes"]=[{"player":"Verified source player"}]
+                    state["status"]="verified"
+                else:state["status"]=stopped
+                seen.append(deepcopy(state))
+                return state["status"]
+            with patch.object(collector,"BOARD",SimpleNamespace(read_text=lambda:json.dumps(self.state))), \
+                 patch.object(collector,"SCHEDULE",SimpleNamespace(read_text=lambda:json.dumps(self.schedule))), \
+                 patch.object(collector,"once",side_effect=run),patch("sys.argv",["collector"]), \
+                 patch.dict("os.environ",{"ODDS_API_KEY":"fixture"}),redirect_stdout(io.StringIO()):
+                self.assertEqual(collector.main(),0)
+            self.assertEqual(len(seen),2)
+            self.assertEqual(seen[-1]["status"],stopped)
+            self.assertEqual(seen[-1]["quotes"],[{"player":"Verified source player"}])
+    def test_main_keeps_unverified_auth_or_accounting_failures_as_failures(self):
+        for failed in ("legacy_budget_not_verified","provider_counter_regressed","quota_receipt_uncertain","provider_http_401"):
+            with patch.object(collector,"BOARD",SimpleNamespace(read_text=lambda:json.dumps(self.state))), \
+                 patch.object(collector,"SCHEDULE",SimpleNamespace(read_text=lambda:json.dumps(self.schedule))), \
+                 patch.object(collector,"once",return_value=failed),patch("sys.argv",["collector"]), \
+                 patch.dict("os.environ",{"ODDS_API_KEY":"fixture"}),redirect_stdout(io.StringIO()):
+                self.assertEqual(collector.main(),1)
     def test_missing_schedule_or_stale_schedule_never_spends(self):
         self.schedule["generated_at"]=(self.now-dt.timedelta(hours=13)).isoformat()
         self.assertEqual(self.run_once(),"trusted_schedule_stale_or_invalid")
         self.assertEqual(self.calls,[])
     def test_failed_durable_claim_never_spends(self):
-        def fail(_): raise RuntimeError("fixture commit failed")
+        def fail(state):
+            if state["attempts"]:raise RuntimeError("fixture commit failed")
+            self.persist(state)
         with self.assertRaises(RuntimeError):
             once("fixture",self.state,self.schedule,fail,self.get,self.worker,lambda:self.now)
         self.assertEqual(self.calls,["/events"])
+    def test_disabled_worker_is_rechecked_after_claim_before_any_paid_request(self):
+        checks=0
+        def worker(path):
+            nonlocal checks
+            checks+=1
+            if checks==2:self.health["provider_collection_configured"]=True
+            return self.worker(path)
+        result=once("fixture",self.state,self.schedule,self.persist,self.get,worker,lambda:self.now)
+        self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
+        self.assertEqual(self.calls,["/events"])
+        self.assertEqual(self.state["attempts"][0]["credits"],0)
+    def test_delayed_handoff_read_cannot_spend_after_tipoff(self):
+        times=iter([self.now,self.now,self.now,self.tip])
+        result=once("fixture",self.state,self.schedule,self.persist,self.get,self.worker,lambda:next(times))
+        self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
+        self.assertEqual(self.calls,["/events"])
+    def test_uncertain_transport_keeps_claim_and_never_retries_same_game(self):
+        def get(path,params,key):
+            if path=="/events":return self.get(path,params,key)
+            self.calls.append(path)
+            raise OSError("private credential in an upstream URL must not be saved")
+        result=once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now)
+        self.assertEqual(result,"transport_or_payload_OSError")
+        self.assertNotIn("credits",self.state["attempts"][0])
+        self.assertNotIn("private credential",str(self.state))
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(credit_upper_bounds(self.state,1,self.now),(99,2))
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
+    def test_unexpected_provider_charge_halts_all_later_collection(self):
+        def get(path,params,key):
+            payload,headers=self.get(path,params,key)
+            if path.endswith("/odds"):
+                headers.update({"x-requests-last":"2","x-requests-used":"3","x-requests-remaining":"497"})
+            return payload,headers
+        result=once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now)
+        self.assertEqual(result,"quota_receipt_uncertain")
+        self.assertEqual(self.run_once(),"quota_receipt_uncertain")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
+        self.assertEqual(self.state["quotes"],[])
     def test_no_posttip_or_ambiguous_pairs(self):
         self.assertEqual(eligible_rows(self.data,self.event,self.fixture["id"],self.tip,self.tip),[])
         self.data["bookmakers"][0]["markets"][0]["outcomes"].extend([

@@ -1,7 +1,8 @@
 """Shared manual/scheduled NBA points collector; uses the exact proven Python transport.
-No upstream requests until the live Worker confirms two disabled Cron receipts.
+GitHub stores cutover observations and credit reservations independently of D1.
 Only standard two-sided lines, no projections, grades, native source relabeling or purchases.
 """
+import argparse
 import datetime as dt
 import json
 import math
@@ -25,6 +26,8 @@ MAX_DAY=12
 HANDOFF_MODE="github-shared-nba-v1"
 WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"
 TEAM_ALIASES={"LA Clippers":"Los Angeles Clippers"}
+HANDOFF_GRACE=20*MIN
+EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time"}
 
 def clock():
     return dt.datetime.now(UTC)
@@ -46,26 +49,47 @@ def team_name(value):
     # One documented provider/schedule alias, never fuzzy player or team matching.
     return TEAM_ALIASES.get(value,value) if isinstance(value,str) else None
 
-def handoff(health,budget,now):
+def disabled_health(health):
     proof=health.get("github_handoff") or {}
-    stamps=[when(x) for x in proof.get("cron_disabled_receipts",[])]
-    versions=proof.get("cron_worker_versions",[])
-    if (health.get("paid_provider_calls")!="disabled" or health.get("provider_collection_configured") is not False
-        or proof.get("enabled") is not True or not proof.get("worker_version")
-        or proof.get("receipt_mode")!=HANDOFF_MODE or not isinstance(versions,list)
-        or len(versions)!=2 or not all(isinstance(v,str) and v for v in versions)
-        or len(stamps)!=2 or not all(stamps) or not stamps[1]+10*MIN<=stamps[0]<=now
-        or now-stamps[0]>35*MIN or now-stamps[1]>50*MIN):
-        return None
-    config=budget.get("config") or {}
-    usage=budget.get("usage") or {}
-    if (budget.get("status")!="ok" or config.get("collection_enabled") is not False
-        or config.get("monthly_cap")!=MAX_MONTH or config.get("daily_cap")!=MAX_DAY
-        or usage.get("month_utc")!=now.strftime("%Y-%m")
-        or not all(number(usage.get(k)) for k in ("used_credits","daily_used","reserved_credits","daily_reserved"))
-        or usage["reserved_credits"]!=0 or usage["daily_reserved"]!=0):
-        return None
-    return usage
+    return (health.get("paid_provider_calls")=="disabled" and health.get("provider_collection_configured") is False
+        and proof.get("enabled") is True and isinstance(proof.get("worker_version"),str)
+        and bool(proof["worker_version"]) and proof.get("receipt_mode")==HANDOFF_MODE
+        and proof.get("credit_caps")=={"monthly":MAX_MONTH,"daily":MAX_DAY})
+
+def handoff(health,observation,now):
+    first=when(observation.get("first_observed_at"))
+    last=when(observation.get("last_observed_at"))
+    return (disabled_health(health) and observation.get("method")=="http_disabled_observations"
+        and observation.get("mode")==HANDOFF_MODE and first is not None and last is not None
+        and first<=last<=now and now-first>=HANDOFF_GRACE and now-last<=60*MIN)
+
+def observe_handoff(state,persist,worker=read_worker,now_fn=clock):
+    # Two real HTTP observations, never fabricated Cron receipts. Twenty minutes
+    # exceeds the modern Cloudflare scheduled-invocation 15-minute wall limit.
+    health=worker("/healthz")
+    now=now_fn()
+    old=state.get("handoff_observation") or {}
+    if not disabled_health(health):
+        state["handoff_observation"]={}
+        state["status"]="worker_collection_not_disabled"
+        persist(state)
+        return state["status"]
+    first,last=when(old.get("first_observed_at")),when(old.get("last_observed_at"))
+    continuing=(old.get("method")=="http_disabled_observations" and old.get("mode")==HANDOFF_MODE
+        and old.get("credit_caps")=={"monthly":MAX_MONTH,"daily":MAX_DAY}
+        and isinstance(old.get("first_worker_version"),str) and bool(old["first_worker_version"])
+        and first is not None and last is not None and first<=last<=now and now-last<=60*MIN)
+    proof=health["github_handoff"]
+    observation={"method":"http_disabled_observations","mode":HANDOFF_MODE,
+        "first_observed_at":first.isoformat() if continuing else now.isoformat(),
+        "last_observed_at":now.isoformat(),
+        "first_worker_version":old["first_worker_version"] if continuing else proof["worker_version"],
+        "last_worker_version":proof["worker_version"],"credit_caps":proof["credit_caps"],
+        "required_elapsed_minutes":20}
+    state["handoff_observation"]=observation
+    state["status"]="worker_handoff_verified" if handoff(health,observation,now) else "worker_handoff_waiting_for_elapsed_time"
+    persist(state)
+    return state["status"]
 
 def match(events,schedule,now,attempts):
     stamp=when(schedule.get("generated_at"))
@@ -142,6 +166,71 @@ def quota(headers):
         return None
     return (used,remaining) if used>=0 and remaining>=2 and used+remaining==500 and last==0 else None
 
+def legacy_usage(state,now):
+    legacy=state.get("legacy_budget") or {}
+    observed=when(legacy.get("observed_at"))
+    try:
+        day=dt.date.fromisoformat(legacy.get("day_utc",""))
+        month=dt.date.fromisoformat(legacy.get("month_utc","")+"-01")
+    except (TypeError,ValueError):
+        return None
+    if (legacy.get("status")!="verified_cutover_budget" or legacy.get("source")!="cloudflare_d1_audit"
+        or not observed or observed>now or not isinstance(legacy.get("evidence_url"),str)
+        or not legacy["evidence_url"].startswith("https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/")
+        or not re.fullmatch(r"\d{4}-\d{2}",str(legacy.get("month_utc","")))
+        or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",str(legacy.get("day_utc","")))
+        or day.strftime("%Y-%m")!=legacy["month_utc"] or day>observed.date() or month>observed.date()
+        or not all(number(legacy.get(k)) for k in ("used_credits","daily_used","reserved_credits","daily_reserved"))
+        or legacy["reserved_credits"] or legacy["daily_reserved"]):
+        return None
+    return (legacy["used_credits"] if legacy["month_utc"]==now.strftime("%Y-%m") else 0,
+            legacy["daily_used"] if legacy["day_utc"]==now.date().isoformat() else 0)
+
+def observe_quota(state,used,remaining,now):
+    # Retain each UTC month's history. The provider documents resets on the
+    # first of the month; a decrease within a month is never a fresh allowance.
+    month,day=now.strftime("%Y-%m"),now.date().isoformat()
+    ledger=state.setdefault("provider_ledger",{})
+    previous=ledger.get(month)
+    if previous is None:
+        previous={"last_used":used,"last_remaining":remaining,"last_observed_at":now.isoformat(),
+            "daily_baselines":{day:0}}
+        ledger[month]=previous
+    else:
+        old_time=when(previous.get("last_observed_at"))
+        if (not number(previous.get("last_used")) or not old_time or old_time>now
+            or not isinstance(previous.get("daily_baselines"),dict)
+            or not all(number(v) for v in previous["daily_baselines"].values())):
+            raise ValueError("invalid provider credit ledger")
+        if used<previous["last_used"]:
+            state["budget_halt"]="provider_counter_regressed"
+            return state["budget_halt"]
+        if day not in previous["daily_baselines"]:
+            # The last previous-day observation is a LOWER bound at midnight.
+            # Late unobserved usage is therefore counted against today too.
+            previous["daily_baselines"][day]=previous["last_used"] if old_time.date()<now.date() else 0
+        previous.update(last_used=used,last_remaining=remaining,last_observed_at=now.isoformat())
+    return "quota_observed"
+
+def credit_upper_bounds(state,used,now):
+    legacy=legacy_usage(state,now)
+    if legacy is None:
+        return None
+    month,day=now.strftime("%Y-%m"),now.date().isoformat()
+    baseline=state["provider_ledger"][month]["daily_baselines"][day]
+    if baseline>used:
+        raise ValueError("invalid daily quota baseline")
+    unresolved=[a for a in state["attempts"] if a.get("credits") not in (0,1)]
+    # Even a crash before the request conservatively consumes a full reserved
+    # credit. Unknown charges remain reserved on later days/months as well.
+    pending=len(unresolved)
+    claimed_month=sum(when(a["claimed_at"]).strftime("%Y-%m")==month for a in state["attempts"])
+    claimed_day=sum(when(a["claimed_at"]).date().isoformat()==day for a in state["attempts"])
+    prior_pending_month=sum(when(a["claimed_at"]).strftime("%Y-%m")!=month for a in unresolved)
+    prior_pending_day=sum(when(a["claimed_at"]).date().isoformat()!=day for a in unresolved)
+    return (legacy[0]+max(used+pending,claimed_month+prior_pending_month),
+            legacy[1]+max(used-baseline+pending,claimed_day+prior_pending_day))
+
 def safe_state(state):
     if state.get("schema")!=1 or not isinstance(state.get("attempts"),list) or not isinstance(state.get("quotes"),list):
         raise ValueError("invalid durable collector ledger")
@@ -150,43 +239,69 @@ def safe_state(state):
             raise ValueError("invalid persisted claim")
     return state
 
+def save_status(state,status,persist):
+    state["status"]=status
+    persist(state)
+    return status
+
 def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock):
+    if state.get("budget_halt"):
+        return state["budget_halt"]
+    cutover=observe_handoff(state,persist,worker,now_fn)
+    if cutover!="worker_handoff_verified":
+        return cutover
     now=now_fn()
-    usage=handoff(worker("/healthz"),worker("/api/v1/odds/budget"),now)
-    if usage is None:
-        return "worker_handoff_not_verified"
+    legacy=legacy_usage(state,now)
+    if legacy is None:
+        return save_status(state,"legacy_budget_not_verified",persist)
+    if legacy[0]>=MAX_MONTH or legacy[1]>=MAX_DAY:
+        return save_status(state,"internal_budget_blocked",persist)
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
-        return "trusted_schedule_stale_or_invalid"
+        return save_status(state,"trusted_schedule_stale_or_invalid",persist)
     # Skip without provider contact if no nearby verified fixture.
     if not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
         10*MIN<=t-now<=55*MIN for g in schedule.get("games",[]) if isinstance(g,dict)):
-        return "no_eligible_pregame_event"
+        return save_status(state,"no_eligible_pregame_event",persist)
     attempts=state["attempts"]
-    month,day=now.strftime("%Y-%m"),now.date()
-    local_month=sum(when(a["claimed_at"]).strftime("%Y-%m")==month for a in attempts)
-    local_day=sum(when(a["claimed_at"]).date()==day for a in attempts)
-    old_day=usage["daily_used"] if usage.get("day_utc")==day.isoformat() else 0
-    if usage["used_credits"]+local_month>=MAX_MONTH or old_day+local_day>=MAX_DAY:
-        return "internal_budget_blocked"
     events,headers=get("/events",{},key)
     allowance=quota(headers)
-    if allowance is None or allowance[0]>=MAX_MONTH:
-        return "starter_quota_not_verified_or_capped"
+    if allowance is None:
+        return save_status(state,"starter_quota_not_verified_or_capped",persist)
     now=now_fn()
+    quota_status=observe_quota(state,*allowance,now)
+    if quota_status!="quota_observed":
+        state["status"]=quota_status
+        persist(state)
+        return quota_status
+    upper=credit_upper_bounds(state,allowance[0],now)
+    state["credit_upper_bounds"]={"month_utc":now.strftime("%Y-%m"),"day_utc":now.date().isoformat(),
+        "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":MAX_DAY}
+    if upper[0]+1>MAX_MONTH or upper[1]+1>MAX_DAY:
+        state["status"]="internal_budget_blocked"
+        persist(state)
+        return state["status"]
     candidates=match(events,schedule,now,attempts)
     if not candidates:
+        state["status"]="no_eligible_pregame_event"
+        persist(state)
         return "no_eligible_pregame_event"
     event,gid,cutoff=candidates[0]
     # Reserve one full credit BEFORE calling props. A crash/uncertain response
     # consumes the durable claim and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),
-        "cutoff":cutoff.isoformat(),"outcome":"claimed"}
+        "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":1,
+        "provider_used_before":allowance[0]}
     attempts.append(claim)
     state["status"]="claimed"
     persist(state)
-    if now_fn()>=cutoff:
-        claim["outcome"]="cutoff_elapsed"
+    latest_health=worker("/healthz")
+    before_request=now_fn()
+    midnight=dt.datetime.combine(before_request.date()+dt.timedelta(days=1),dt.time(),UTC)
+    if (before_request>=cutoff or before_request.date()!=now.date() or midnight-before_request<=MIN
+        or not disabled_health(latest_health)):
+        claim["outcome"]="cutoff_or_handoff_changed_before_request"
+        claim["credits"]=0
         state["status"]=claim["outcome"]
         persist(state)
         return claim["outcome"]
@@ -196,17 +311,27 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         charge=int(receipt.get("x-requests-last","-1"))
         remaining=int(receipt.get("x-requests-remaining","-1"))
         used=int(receipt.get("x-requests-used","-1"))
-        if charge not in (0,1) or used<0 or remaining<0 or used+remaining!=500 or used>MAX_MONTH:
+        if (charge not in (0,1) or used<allowance[0]+charge or remaining<0 or used+remaining!=500
+            or captured.date()!=now.date()):
             claim["outcome"]="quota_receipt_uncertain"
+            state["budget_halt"]=claim["outcome"]
         else:
-            rows=eligible_rows(data,event,gid,cutoff,captured)
-            claim["outcome"]="verified" if rows else "no_verified_rows"
+            observe_quota(state,used,remaining,captured)
             claim["credits"]=charge
-            claim["rows"]=len(rows)
-            # Never change historic grading files. Keep only current, fresh rows here.
-            state["quotes"]=[q for q in state["quotes"] if q.get("event_id")!=event["id"]
-                and (tip:=when(q.get("event_start"))) and tip>captured
-                and (obs:=when(q.get("observed_at"))) and captured-30*MIN<=obs<=captured]+rows
+            claim["provider_used_after"]=used
+            upper=credit_upper_bounds(state,used,captured)
+            state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
+            if upper[0]>MAX_MONTH or upper[1]>MAX_DAY:
+                claim["outcome"]="unexpected_external_credit_usage"
+                state["budget_halt"]=claim["outcome"]
+            else:
+                rows=eligible_rows(data,event,gid,cutoff,captured)
+                claim["outcome"]="verified" if rows else "no_verified_rows"
+                claim["rows"]=len(rows)
+                # Never change historic grading files. Keep only current, fresh rows here.
+                state["quotes"]=[q for q in state["quotes"] if q.get("event_id")!=event["id"]
+                    and (tip:=when(q.get("event_start"))) and tip>captured
+                    and (obs:=when(q.get("observed_at"))) and captured-30*MIN<=obs<=captured]+rows
     except HTTPError as e:
         claim["outcome"]="provider_http_"+str(e.code)
     except Exception as e:
@@ -236,18 +361,25 @@ def persist(state):
     raise RuntimeError("snapshot publication failed")
 
 def main():
-    key=os.getenv("ODDS_API_KEY","").strip()
-    if not key:
-        print("missing_key")
-        return 1
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--observe-handoff",action="store_true",help="Record real disabled Worker health only; no API key or provider request")
+    args=parser.parse_args()
     try:
         state=safe_state(json.loads(BOARD.read_text()))
+        if args.observe_handoff:
+            status=observe_handoff(state,persist)
+            print("NBA GitHub handoff:",status,flush=True)
+            return 0 if status in ("worker_handoff_verified","worker_handoff_waiting_for_elapsed_time") else 1
+        key=os.getenv("ODDS_API_KEY","").strip()
+        if not key:
+            print("missing_key")
+            return 1
         schedule=json.loads(SCHEDULE.read_text())
         for _ in range(4):
             status=once(key,state,schedule,persist)
             print("NBA GitHub collector:",status,flush=True)
             if status!="verified":
-                return 0 if status=="no_eligible_pregame_event" else 1
+                return 0 if status in EXPECTED_STOPS else 1
         return 0
     except HTTPError as e:
         print("HTTP error:",e.code)
