@@ -4,6 +4,7 @@
  "use strict";
  const root=document.querySelector(".ds5-main");
  if(!root)return;
+ const NBA_STANDARD_MARKETS=new Set(["player_points","player_rebounds","player_assists","player_points_rebounds_assists"]);
  const API="https://dames-picks-staging.damiensandoval77.workers.dev";
  const el=(tag,className,text)=>{const node=document.createElement(tag);
    if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
@@ -74,7 +75,7 @@
     const json=await response.json();
     if(sport==="NBA"){
      if(json?.schema!==1||json.source!=="the_odds_api"||!Array.isArray(json.quotes))throw Error("Invalid NBA published board");
-     return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&q.market_key==="player_points"&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
+     return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&NBA_STANDARD_MARKETS.has(q.market_key)&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
     }
     if(!json||!Array.isArray(json.quotes)||!["available","no_recent_standard_lines"].includes(json.status))throw Error("Invalid or unavailable market board");
     return json.quotes;
