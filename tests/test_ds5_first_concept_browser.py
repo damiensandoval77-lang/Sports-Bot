@@ -74,7 +74,8 @@ try:
             if not os.environ.get("DS5_BASE_URL"):
                 freshness = page.locator("#ds5-line-freshness")
                 news = page.locator("#ds5-around-slate")
-                assert freshness.is_visible() and freshness.get_by_text("Line freshness", exact=True).count()==1
+                assert not freshness.is_visible(), "line freshness diagnostics appeared in the default dashboard"
+                expect(page.locator("#ds5-odds-market").get_by_role("link", name="Line History")).to_be_visible()
                 assert news.is_visible() and news.get_by_text("Around the Slate", exact=True).count()==1
                 assert news.evaluate("(el) => !!el.closest('.ds5-sidebar')")== (name=="desktop")
                 if name=="phone":
