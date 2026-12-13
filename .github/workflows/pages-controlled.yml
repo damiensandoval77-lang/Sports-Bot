@@ -1,5 +1,5 @@
 name: Controlled Sports-Bot GitHub Pages deployment
-# In legacy mode, native Pages builds are authoritative; verify the served
+# In legacy mode, native Pages builds are authoritative; request stale builds and verify the served
 # bytes. In workflow mode, GitHub Actions deployment is authoritative.
 # Never change repository settings from this job or call a skipped deploy green.
 on:
@@ -68,6 +68,45 @@ jobs:
                     echo '::notice::Pages uses branch mode; verify the deployed release instead of 403 settings mutation' ;;
             *) echo "::error::Unexpected Pages mode: $mode"; exit 1 ;;
           esac
+      - name: Request native Pages build only when published docs tree changed
+        if: steps.mode.outputs.enabled == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.source | [.branch,.path] | join(":")')
+          if [ "$source" != "main:/docs" ]; then
+            echo "::error::Unexpected legacy Pages source: $source; refusing to request wrong build"
+            exit 1
+          fi
+          # Scheduled runs may start after their event commit has been superseded.
+          git fetch --depth=1 origin main
+          git checkout --detach FETCH_HEAD
+          wanted=$(git rev-parse HEAD:docs)
+          latest=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest")
+          state=$(jq -r '.status' <<< "$latest")
+          built=$(jq -r '.commit // empty' <<< "$latest")
+          case "$state" in
+            queued|building) echo "::notice::A native Pages build is already pending; do not duplicate"; exit 0 ;;
+            built|errored) ;;
+            *) echo "::error::Unknown native Pages build status: $state"; exit 1 ;;
+          esac
+          if ! [[ "$built" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Missing valid latest native Pages build commit"
+            exit 1
+          fi
+          tree=$(gh api "repos/${GITHUB_REPOSITORY}/git/commits/$built" --jq '.tree.sha')
+          published=$(gh api "repos/${GITHUB_REPOSITORY}/git/trees/$tree" --jq '.tree[] | select(.path == "docs" and .type == "tree") | .sha')
+          if [ "$wanted" = "$published" ]; then
+            if [ "$state" = "built" ]; then
+              echo "::notice::Latest successful native build already contains the current docs tree"
+              exit 0
+            fi
+            echo "::error::Current docs tree already has a failed native build; inspect Pages build errors instead of looping"
+            exit 1
+          fi
+          echo "::notice::Published docs tree differs from main; requesting native Pages build"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '.status'
       - name: Verify actual native Pages release if source is branch mode
         if: steps.mode.outputs.enabled == 'false'
         # Six-minute convergence budget plus request/runner overhead; job is 15 minutes.
