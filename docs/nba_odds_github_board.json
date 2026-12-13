@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "source": "the_odds_api",
-  "status": "worker_handoff_waiting_for_elapsed_time",
+  "status": "worker_handoff_verified",
   "generated_at": null,
   "attempts": [],
   "quotes": [],
   "handoff_observation": {
     "method": "http_disabled_observations",
     "mode": "github-shared-nba-v1",
-    "first_observed_at": "2026-12-13T19:39:06.683105+00:00",
-    "last_observed_at": "2026-12-13T19:39:06.683105+00:00",
-    "first_worker_version": "0490ce93-fc84-456a-b74e-9452038a5cf4",
-    "last_worker_version": "0490ce93-fc84-456a-b74e-9452038a5cf4",
+    "first_observed_at": "2026-12-13T19:22:51.274372+00:00",
+    "last_observed_at": "2026-12-13T19:45:57.027292+00:00",
+    "first_worker_version": "8cf145b3-4918-490e-aaca-98531d7def68",
+    "last_worker_version": "3b2352ed-e708-4e7f-96eb-a8db2ddf9f10",
     "credit_caps": {
       "monthly": 100,
       "daily": 12
@@ -47,5 +47,48 @@
       "https://github.com/damiensandoval77-lang/Sports-Bot/runs/151135614704",
       "https://github.com/damiensandoval77-lang/Sports-Bot/runs/151203337624"
     ]
+  },
+  "handoff_observation_evidence": {
+    "source": "ci_health_and_budget_configuration",
+    "evidence_url": "https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49151812264/job/151200180747",
+    "health_observed_at": "2026-12-13T19:22:51.1494669Z",
+    "health_http_status": 200,
+    "health": {
+      "current_public_site_unchanged": true,
+      "database_binding_present": true,
+      "github_handoff": {
+        "cron_disabled_receipts": [],
+        "cron_worker_versions": [],
+        "enabled": true,
+        "receipt_mode": "github-shared-nba-v1",
+        "worker_version": "8cf145b3-4918-490e-aaca-98531d7def68"
+      },
+      "odds_collector_last_run": null,
+      "paid_provider_calls": "disabled",
+      "provider_collection_active": false,
+      "provider_collection_configured": false,
+      "scheduler_mode": "cloudflare_cron_d1_heartbeat",
+      "schema_bootstrap_version": "0001 + 0002 odds",
+      "service": "dames-picks-staging",
+      "stage": "staging",
+      "worker_reachable": true
+    },
+    "budget_observed_at": "2026-12-13T19:22:51.2743727Z",
+    "budget_http_status": 503,
+    "budget": {
+      "config": {
+        "collection_enabled": false,
+        "daily_cap": 12,
+        "monthly_cap": 100,
+        "price_quote_policy": "DFS prices indicative; not model probabilities",
+        "provider_group": "prizepicks",
+        "run_cap": 1,
+        "source": "The Odds API"
+      },
+      "database_error": "daily_read_limit",
+      "status": "market_schema_unavailable",
+      "usage": null
+    },
+    "note": "Imported actual HTTP observations at their original recorded times. The first handoff time is the later response. Budget configuration proves only disabled flags and credit caps; unavailable usage is not a fresh balance. This is not a Cron receipt."
   }
 }
