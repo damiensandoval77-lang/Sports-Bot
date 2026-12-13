@@ -27,14 +27,14 @@ def scan():
     h_code,health=fetch("/healthz")
     s_code,status=fetch("/api/v1/status")
     assert h_code==200 and health.get("service")=="dames-picks-staging",("Wrong Worker or health",h_code,health)
-    # Provider opt-in is now intentional and capped; do not require the old no-spend state.
-    assert health.get("provider_collection_configured") is True and health.get("paid_provider_calls")=="enabled", (
-        "Capped odds collector not configured on deployed Worker",health)
+    # The shared GitHub collector owns collection; the old Worker stays disabled.
+    assert health.get("provider_collection_configured") is False and health.get("paid_provider_calls")=="disabled", (
+        "Competing odds collector remains enabled on deployed Worker",health)
     b_code,budget=fetch("/api/v1/odds/budget")
     caps=budget.get("config",{})
-    assert b_code==200 and caps.get("collection_enabled") is True and (
-        caps.get("daily_cap"),caps.get("monthly_cap"))==(12,100), (
-        "Expected protected 12/day 100/month staging odds limits",budget)
+    assert b_code==200 and caps.get("collection_enabled") is False and (
+        caps.get("daily_cap"),caps.get("monthly_cap"))==(12,450), (
+        "Expected protected 12/day 450/month staging odds limits",budget)
     assert status.get("service")=="dames-picks-staging",("Wrong status service",status)
     print("HEALTH",h_code,json.dumps(health),flush=True)
     print("STATUS",s_code,json.dumps(status)[:4000],flush=True)
