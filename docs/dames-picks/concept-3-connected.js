@@ -76,8 +76,11 @@ async function remote(url,timeout=8000){
 function gameRows(){
  const ss=state.league==="NBA"?state.schedule:state.nflSchedule;
  if(state.league==="NFL")return (ss?.games||[]).filter(g=>Number.isFinite(validDate(g.kickoff_utc))).map(g=>{
-  const live=(state.nflLive?.games||[]).find(x=>x.game_id===g.game_id&&Date.now()-validDate(x.observed_at||state.nflLive.checked_at)<20*60000&&validDate(x.observed_at||state.nflLive.checked_at)<=Date.now()+120000);
-  return {start:g.kickoff_utc,away:g.away||g.away_team||g.away_abbreviation||"",home:g.home||g.home_team||g.home_abbreviation||"",away_code:g.away||g.away_team||g.away_abbreviation||"",home_code:g.home||g.home_team||g.home_abbreviation||"",id:g.game_id,state:live?.status==="in"?"live":live?.status==="post"?"final":"scheduled",awayScore:live&&n(live.away_score)!==null?n(live.away_score):null,homeScore:live&&n(live.home_score)!==null?n(live.home_score):null};
+  const observations=[...(state.nflLive?.games||[]),...(state.nflScoreboard?.games||[])];
+  const now=Date.now(),live=observations.filter(x=>x.game_id===g.game_id&&now-validDate(x.observed_at)<20*60000&&validDate(x.observed_at)<=now+120000).sort((a,b)=>validDate(b.observed_at)-validDate(a.observed_at))[0];
+  const started=live?.status==="in"||live?.status==="post";
+  const moneyline=live?.moneyline?window.DamesPicksLive?.moneylineForGame?.([live.moneyline],{id:g.game_id,game:live.away+" @ "+live.home,start:g.kickoff_utc},started,now):null;
+  return {start:g.kickoff_utc,away:g.away||g.away_team||g.away_abbreviation||"",home:g.home||g.home_team||g.home_abbreviation||"",away_code:g.away||g.away_team||g.away_abbreviation||"",home_code:g.home||g.home_team||g.home_abbreviation||"",id:g.game_id,moneyline,state:live?.status==="in"?"live":live?.status==="post"?"final":"scheduled",awayScore:started?n(live.away_score):null,homeScore:started?n(live.home_score):null};
  });
  return (ss?.games||[]).filter(g=>Number.isFinite(validDate(g.start))).map(g=>{
   const score=state.scores?.is_live_score_source===true&&validDate(state.scores.generated_at)>Date.now()-1200000&&
@@ -90,17 +93,19 @@ function gameRows(){
  });
 }
 const nbaLogoSlugs = Object.freeze({"ATL":"atl","BOS":"bos","BKN":"bkn","CHA":"cha","CHI":"chi","CLE":"cle","DAL":"dal","DEN":"den","DET":"det","GSW":"gs","HOU":"hou","IND":"ind","LAC":"lac","LAL":"lal","MEM":"mem","MIA":"mia","MIL":"mil","MIN":"min","NOP":"no","NYK":"ny","OKC":"okc","ORL":"orl","PHI":"phi","PHX":"phx","POR":"por","SAC":"sac","SAS":"sa","TOR":"tor","UTA":"utah","WAS":"wsh"});
+const nflLogoSlugs=Object.freeze({"ARI":"ari","ATL":"atl","BAL":"bal","BUF":"buf","CAR":"car","CHI":"chi","CIN":"cin","CLE":"cle","DAL":"dal","DEN":"den","DET":"det","GB":"gb","HOU":"hou","IND":"ind","JAX":"jax","JAC":"jax","KC":"kc","LA":"lar","LAR":"lar","LAC":"lac","LV":"lv","MIA":"mia","MIN":"min","NE":"ne","NO":"no","NYG":"nyg","NYJ":"nyj","PHI":"phi","PIT":"pit","SEA":"sea","SF":"sf","TB":"tb","TEN":"ten","WAS":"wsh","WSH":"wsh"});
 function gameTeamEmblem(league, code){
  const emblem=document.createElement("span");
  emblem.className="emblem";
  emblem.setAttribute("aria-hidden","true");
  const key=String(code||"").toUpperCase();
- const slug=league==="NBA"&&Object.hasOwn(nbaLogoSlugs,key)?nbaLogoSlugs[key]:null;
+ const lookup=league==="NBA"?nbaLogoSlugs:league==="NFL"?nflLogoSlugs:{};
+ const slug=Object.hasOwn(lookup,key)?lookup[key]:null;
  if(!slug){emblem.textContent="●";return emblem;}
  const image=document.createElement("img");
  image.alt="";image.width=17;image.height=17;
  image.addEventListener("error",()=>{emblem.textContent="●";},{once:true});
- image.src="https://a.espncdn.com/i/teamlogos/nba/500/"+slug+".png";
+ image.src="https://a.espncdn.com/i/teamlogos/"+league.toLowerCase()+"/500/"+slug+".png";
  emblem.append(image);
  return emblem;
 }
@@ -109,14 +114,15 @@ function renderGames(){
  const games=gameRows().sort((a,b)=>validDate(a.start)-validDate(b.start));
  const today=etDay(Date.now());const date=games.some(g=>etDay(validDate(g.start))===today)?today:(games.find(g=>validDate(g.start)>Date.now()-3600000)?.start||games[0]?.start);
  const day=typeof date==="string"&&date.includes("T")?etDay(validDate(date)):date;
- const shown=games.filter(g=>day&&etDay(validDate(g.start))===day).slice(0,5);
+ const shown=games.filter(g=>day&&etDay(validDate(g.start))===day);
+ slate.classList.toggle("slate-full",shown.length>5);
  text(one(".slate-label .muted"),(state.league==="NBA"?"NBA":"NFL")+" · "+(day||"No scheduled slate")+(state.scores?.is_live_score_source===true?" · Score source available":" · Schedule only"));
  for(const g of shown){
   const box=document.createElement("div");box.className="game";
   const label=document.createElement("div");label.className="status";
   const tip=validDate(g.start);
   label.textContent=g.state==="live"?"LIVE · verified":g.state==="final"?"Final · verified":new Date(tip).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET";
-  if(state.league==="NBA"&&g.state==="scheduled"&&tip<=Date.now())label.textContent="Awaiting score";
+  if(g.state==="scheduled"&&tip<=Date.now())label.textContent="Awaiting score";
   box.append(label);
   for(const [t,score,odds] of [[g.away_code||g.away,g.awayScore,g.moneyline?.away],[g.home_code||g.home,g.homeScore,g.moneyline?.home]]){
    const side=document.createElement("div");side.className="team";
@@ -430,7 +436,11 @@ async function refreshDirectScores(){
    if(state.league==="NBA"){renderGames();if(merged?.is_live_score_source===true)document.dispatchEvent(new Event("ds5:data-updated"));}
   }else if(state.league==="NFL"&&state.nflSchedule){
    const observed=await live.fetchNFL(state.nflSchedule,{timeoutMs:7000});
-   if(observed?.status==="ok"&&Array.isArray(observed.games)){state.nflLive=live.mergeNFL(state.nflLive,observed);renderGames();document.dispatchEvent(new Event("ds5:data-updated"))}
+   if(observed?.status==="ok"&&Array.isArray(observed.games)){
+    state.nflLive=live.mergeNFL(state.nflLive,observed);
+    state.nflScoreboard=live.mergeNFL(state.nflScoreboard,{...observed,games:observed.scoreboard||[]});
+   }
+   if(state.league==="NFL"){renderGames();if(observed?.status==="ok")document.dispatchEvent(new Event("ds5:data-updated"))}
   }
  }catch(_){/* Preserve last genuinely verified observation; never invent scores. */}
  finally{directBusy=false}
