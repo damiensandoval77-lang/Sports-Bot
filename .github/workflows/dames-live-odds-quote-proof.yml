@@ -1,12 +1,6 @@
 name: Prove real Cloudflare D1 standard prop lines on live staging
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/dames-live-odds-quote-proof.yml"
-      - "cloudflare/dames-picks/src/odds-diagnostics.js"
-      - "cloudflare/dames-picks/src/odds-collector.js"
-      - "cloudflare/dames-picks/src/worker.js"
+  # Historical D1 diagnostic only; new NBA collection is published on Pages.
   workflow_dispatch:
 permissions:
   contents: read
