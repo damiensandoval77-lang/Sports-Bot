@@ -1,0 +1,19 @@
+.slate button.game{appearance:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+.slate button.game:focus-visible,.ds5-game-lines-close:focus-visible{outline:2px solid #79e5db;outline-offset:2px}
+.ds5-game-lines{box-sizing:border-box;width:min(620px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid #41495b;border-radius:12px;background:#171b24;color:#f4f6fb;overflow:hidden;box-shadow:0 16px 48px #0009}
+.ds5-game-lines[open]{display:flex;flex-direction:column}
+.ds5-game-lines::backdrop{background:#0b0e16b8}
+.ds5-game-lines-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #41495b;background:#202633}
+.ds5-game-lines h2,.ds5-game-lines h3{padding:0;margin:0;line-height:1.25;overflow-wrap:anywhere;text-transform:none}
+.ds5-game-lines h2{font-size:clamp(1.05rem,4vw,1.35rem)}
+.ds5-game-lines h3{font-size:.92rem}
+.ds5-game-lines-close{min-height:44px;flex:none;border:1px solid #626e83;background:#272f3d;color:#fff;border-radius:6px;padding:7px 12px;font:inherit;font-size:.84rem;cursor:pointer}
+.ds5-game-lines-content{min-height:0;max-height:75vh;max-height:75dvh;overflow:auto;overscroll-behavior:contain;padding:12px 16px}
+.ds5-game-lines-section+.ds5-game-lines-section{margin-top:16px}
+.ds5-game-lines-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}
+.ds5-game-lines-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#202633;border:1px solid #3a4456;border-radius:7px;text-align:left}
+.ds5-game-lines-row div{min-width:0;overflow-wrap:anywhere}
+.ds5-game-lines-row strong,.ds5-game-lines-row small{display:block}
+.ds5-game-lines-row small,.ds5-game-lines-note{color:#c0cada;font-size:.79rem}
+.ds5-game-lines-value{background:#162629;border:1px solid #365b60;color:#a3fff0;padding:4px 7px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ds5-game-lines-note,.ds5-game-lines-empty{margin:7px 0;line-height:1.4}
