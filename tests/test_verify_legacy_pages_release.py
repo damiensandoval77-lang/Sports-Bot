@@ -101,6 +101,22 @@ class PublicationDataTests(unittest.TestCase):
                         workflow.index('python scripts/verify_legacy_pages_release.py "$RUNNER_TEMP'))
 
 
+class WorkflowHandoffTests(unittest.TestCase):
+    def test_pages_handoff_filters_untrusted_or_failed_runs(self):
+        workflow=(ROOT/".github/workflows/pages-controlled.yml").read_text()
+        for name in ("Sync private NFL lines for public grading",
+                     "Publish full NBA daily schedule (independent of sportsbook)",
+                     "Publish lightweight PrizePicks site data and per-game coverage"):
+            self.assertIn(name,workflow)
+        for guard in ("github.event.workflow_run.conclusion == 'success'",
+                      "github.event.workflow_run.head_branch == 'main'",
+                      "github.event.workflow_run.head_repository.full_name == github.repository",
+                      "github.event.workflow_run.event != 'pull_request'",
+                      "github.event.workflow_run.event != 'pull_request_target'"):
+            self.assertIn(guard,workflow)
+        self.assertIn("ref: main",workflow)
+
+
 class RetryBudgetTests(unittest.TestCase):
     def setUp(self):
         self.now = 0.0
