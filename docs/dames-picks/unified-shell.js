@@ -78,8 +78,11 @@
   syncWorkspace();resizeFrame();
  });
  window.addEventListener("message",event=>{
-  if(event.origin===location.origin&&event.source===frame.contentWindow&&!stage.hidden&&event.data?.type==="dames:workspace-detail")
-   title.scrollIntoView({block:"start",behavior:"instant"});
+  if(event.origin!==location.origin||event.source!==frame.contentWindow||stage.hidden)return;
+  if(event.data?.type==="dames:workspace-detail")title.scrollIntoView({block:"start",behavior:"instant"});
+  if(event.data?.type==="dames:workspace-league"&&["NBA","NFL"].includes(event.data.league)&&event.data.league!==league()){
+   [...document.querySelectorAll(".sport-nav button")].find(b=>b.textContent.trim()===event.data.league)?.click();
+  }
  });
  let previous=route();
  function activate(key,push,opener){
