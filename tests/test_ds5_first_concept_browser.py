@@ -223,7 +223,8 @@ try:
                 predictions += [forecast(tor, 25, stat="AST"), forecast(bos, 26, player="Officially Out"),
                                 forecast(tor, 27, player="Mismatched Game", game="Other @ Teams"),
                                 forecast(tor, 28, player="Line-backed Not Forecast", line=17.5),
-                                forecast(bos, 0, projection=20, captured_at="2026-12-13T18:05:00Z")]
+                                forecast(bos, 0, projection=20, captured_at="2026-12-13T18:05:00Z"),
+                                forecast(bos, 0, stat="REB", projection=7)]
                 page.route("**/ai_no_line_pregame_archive.json", lambda route: route.fulfill(
                     json={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":predictions}))
                 page.reload(wait_until="domcontentloaded")
@@ -236,25 +237,33 @@ try:
                 }""", [bos,tor])
                 panel = page.locator("#ds5-model-only")
                 expect(panel).to_be_visible()
-                expect(panel).to_contain_text("26 published forecasts across 2 upcoming games")
-                expect(panel.locator("li")).to_have_count(20)
-                expect(panel).to_contain_text("Player 00 · Points 20.0")
+                expect(panel).to_contain_text("27 published forecasts across 2 upcoming games")
+                expect(panel.locator(".ds5-projection-player")).to_have_count(8)
+                first = panel.locator(".ds5-projection-player").first
+                expect(first.get_by_role("heading", name="Player 00")).to_be_visible()
+                expect(first.locator("dt")).to_have_text(["PTS", "REB"])
+                expect(first.locator("dd")).to_have_text(["20.0", "7.0"])
+                expect(panel.locator(".ds5-projection-game").first.get_by_role("heading", name="BOS @ BKN")).to_be_visible()
+                assert first.bounding_box()["x"] + first.bounding_box()["width"] <= viewport["width"] + 1
                 expect(panel).not_to_contain_text("Officially Out")
                 expect(panel).not_to_contain_text("Line-backed Not Forecast")
                 assert panel.bounding_box()["width"] <= viewport["width"] + 1
                 panel.get_by_role("button", name="Show more NBA projections").click()
-                expect(panel.locator("li")).to_have_count(26)
+                expect(panel.locator(".ds5-projection-player")).to_have_count(20)
+                panel.get_by_role("button", name="Show more NBA projections").click()
+                expect(panel.locator(".ds5-projection-player")).to_have_count(26)
                 search = panel.get_by_role("searchbox", name="Filter NBA projections by player")
                 search.fill("Player 24")
-                expect(panel.locator("li")).to_have_count(1)
-                expect(panel.locator("li")).to_contain_text("Player 24")
+                expect(panel.locator(".ds5-projection-player")).to_have_count(1)
+                expect(panel.locator(".ds5-projection-player")).to_contain_text("Player 24")
                 page.evaluate("window.DS5ConceptOne.refresh()")
                 expect(search).to_be_focused()
                 search.clear()
                 panel.get_by_role("combobox", name="Filter NBA projections by game").select_option("nba-fixture-b")
                 panel.get_by_role("combobox", name="Filter NBA projections by stat").select_option("AST")
-                expect(panel.locator("li")).to_have_count(1)
-                expect(panel.locator("li")).to_contain_text("Player 25 · Assists")
+                expect(panel.locator(".ds5-projection-player")).to_have_count(1)
+                expect(panel.locator(".ds5-projection-player").get_by_role("heading", name="Player 25")).to_be_visible()
+                expect(panel.locator(".ds5-projection-player dt")).to_have_text("AST")
                 page.evaluate("""() => {
                     Date.now=()=>Date.parse('2026-12-13T21:05:00Z');
                     window.DS5ConceptOne.refresh();
@@ -264,7 +273,7 @@ try:
                 archive_toggle = panel.get_by_role("button", name="Show archived pregame projections")
                 archive_toggle.click()
                 expect(archive_toggle).to_have_attribute("aria-pressed", "true")
-                expect(panel).to_contain_text("25 published forecasts across 1 started game")
+                expect(panel).to_contain_text("26 published forecasts across 1 started game")
                 expect(panel).to_contain_text("Saved before tip; not live projections")
                 expect(panel).not_to_contain_text("Player 25")
                 archive_toggle.click()
