@@ -65,10 +65,10 @@
   const head=el("div","ds5-summary-head");
   head.append(el("h2","",panelTitle));
   const btn=el("button","","Open full view");btn.type="button";btn.setAttribute("aria-label","Open "+panelTitle);
-  btn.addEventListener("click",()=>{if(target!=="player-props")window.DamesUnifiedUI?.open(target)});head.append(btn);
+  btn.addEventListener("click",()=>window.DamesUnifiedUI?.open(target));head.append(btn);
   sec.append(head);const body=el("div");body.innerHTML=html;sec.append(body);return sec;
  }
- const props=createPanel("Today's Player Props","player-props",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
+ const props=createPanel("Today's Player Props","board",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
  const propsNote=el("p","ds5-subtitle");propsNote.id="ds5-frozen-props-note";propsNote.hidden=true;
  const propsCtl=el("div","ds5-frozen-controls");propsCtl.hidden=true;
  const gameSelect=el("select");gameSelect.setAttribute("aria-label","Filter NFL props by game");
@@ -77,8 +77,6 @@
  propsCtl.append(gameSelect,playerFilter,showMore);
  props.querySelector("table").before(propsNote,propsCtl);
  let boardLimit=12,previousLeague=null;
- const propHead=props.querySelector(".ds5-summary-head button");
- propHead.addEventListener("click",()=>{if(source()?.league==="NFL"&&!gameSelect.disabled&&!propsCtl.hidden){props.scrollIntoView({block:"start"});gameSelect.focus();}else window.DamesUnifiedUI?.open("board");});
  function propFilterChange(){boardLimit=12;const s=source();if(s)renderPicks(s,cleanedPicks(s));}
  gameSelect.addEventListener("change",propFilterChange);playerFilter.addEventListener("input",propFilterChange);
  showMore.addEventListener("click",()=>{boardLimit+=25;const s=source();if(s)renderPicks(s,cleanedPicks(s));});
@@ -211,7 +209,6 @@
   const frozen=s.league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(s,Date.now()):null;
   const populated=s.league==="NFL"?renderFrozenNFL(s,host,frozen):false;
   if(s.league!=="NFL"){propsNote.hidden=true;propsCtl.hidden=true;}
-  propHead.textContent=s.league==="NFL"?"Filter lines":"Open full view";
   const priorPassOpen=$("#ds5-pass-summary details")?.open===true;
   const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();
   const {list,topList,passes,reviewed,qualified,unverified}=reviewSlate(s,rows,undefined,undefined,undefined,onePerPlayer);

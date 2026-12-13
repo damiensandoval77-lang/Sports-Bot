@@ -208,6 +208,22 @@ try:
                 button.click()
                 expect(button).to_have_attribute("aria-pressed", "false")
                 print(f"PASS public {name}: default off, switched on/off; live Top 5: {shown[:180]!r}")
+                page.locator(".sport-nav").get_by_role("button", name="NFL", exact=True).click()
+                report = page.locator("#ds5-frozen-props-note")
+                expect(report).to_be_visible()
+                expect(report).not_to_contain_text("Loading the saved NFL board…", timeout=45000)
+                summary = report.inner_text()
+                if "saved PrizePicks standard lines across" in summary:
+                    expect(page.locator("#ds5-props-rows")).to_contain_text("Not calibrated")
+                    expect(page.get_by_role("searchbox", name="Filter NFL props by player or market")).to_be_visible()
+                    expect(page.locator("#ds5-line-freshness")).to_contain_text("saved NFL standard lines")
+                    rank = page.locator("#ds5-top-cards")
+                    expect(rank).not_to_contain_text("Not calibrated")
+                    assert page.locator("#ds5-props-rows tr").count() > 0
+                    assert page.locator("#ds5-frozen-props-note").bounding_box()["width"] <= viewport["width"] + 1
+                print(f"PASS public {name}: deployed NFL frozen-standard board: {summary}")
+                page.locator(".sport-nav").get_by_role("button", name="NBA", exact=True).click()
+
             if os.environ.get("DS5_REQUIRE_PUBLISHED_RECHECK") == "true":
                 refresh = page.get_by_role("button", name="Recheck published lines", exact=True)
                 expect(refresh).to_be_visible()
