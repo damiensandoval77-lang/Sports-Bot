@@ -22,6 +22,7 @@ export async function readMarketBoard(db,{league="NBA",limit=60,now=Date.now()}=
  const future=new Date(now).toISOString();
  // Historical odds quotes remain immutable; never label yesterday's line live.
  const earliest=new Date(now-90*60000).toISOString();
+ const prizePicksEarliest=new Date(now-30*60000).toISOString();
  try{
   const result=await db.prepare(
    "SELECT league,event_id,event_start,home_team,away_team,bookmaker,market_key,player,standard_line,"+
@@ -31,8 +32,8 @@ export async function readMarketBoard(db,{league="NBA",limit=60,now=Date.now()}=
    " ROW_NUMBER() OVER (PARTITION BY league,event_id,bookmaker,market_key,player_key ORDER BY market_observed_at DESC,captured_at DESC) AS rnk,"+
    " LAG(standard_line) OVER (PARTITION BY league,event_id,bookmaker,market_key,player_key ORDER BY market_observed_at ASC,captured_at ASC) AS previous_line"+
    " FROM odds_api_quotes WHERE league=? AND event_start>? AND market_observed_at>?)"+
-   " WHERE rnk=1 ORDER BY event_start ASC, bookmaker ASC, player ASC LIMIT ?"
-  ).bind(cat.league,future,earliest,max).all();
+   " WHERE rnk=1 AND (league<>'NBA' OR bookmaker<>'prizepicks' OR market_observed_at>?) ORDER BY event_start ASC, bookmaker ASC, player ASC LIMIT ?"
+  ).bind(cat.league,future,earliest,prizePicksEarliest,max).all();
   const quotes=(result?.results||[]).map(p=>({
    league:p.league,event_id:p.event_id,event_start:p.event_start,
    matchup:p.away_team+" @ "+p.home_team,

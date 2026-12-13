@@ -133,3 +133,22 @@ standard-tier equivalence, source rights, exact supported full-game stat mapping
 fresh pretip model inference and immutable capture provenance still require
 separate validation and integration. It neither creates projections nor changes
 previous frozen picks, and cannot turn yesterday's quotes into fresh lines.
+
+### NBA PrizePicks Starter-only collection (off unless explicitly configured)
+
+The authenticated provider returned seven fresh two-sided standard points lines in the December 13
+Celtics–Nets proof. It advertised 20:10Z; the scheduled start was 20:00Z.
+The optional staging setting `ODDS_API_NBA_PRIZEPICKS_STARTER_ONLY=enabled` selects a
+points-only NBA lane, not the general NBA/NFL collector. It requires the existing opt-in
+flags, Worker-local key, independent D1, and configured caps no higher than 12/day and
+450/month (retain the existing 100/month for initial rollout). Its free event-list
+response must prove zero call cost and an exact 500-credit allowance with headroom.
+No extra prop requests are made outside the pregame window or for a used event claim.
+Match both teams uniquely within 15 minutes and stop at the earlier schedule/provider
+tip; do not permit ambiguous, started, stale, or alternate quotes. Failed requests
+cannot overwrite or relabel earlier quotes and cannot retry the same claimed event.
+This lane never modifies Top Picks, projections, historical picks, or grades.
+The already-deployed site's NBA PrizePicks lines must be checked against actual UTC
+observations with the first unattended run, not only a passing test or a successful
+Cron invocation. Prevent paid top-ups or plan changes; do not activate if the Worker
+key's plan or operating caps cannot be verified. Do not claim full slate or market coverage.
