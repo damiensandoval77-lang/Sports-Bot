@@ -1,4 +1,5 @@
 name: Publish complete NFL season schedule
+run-name: NFL schedule — ${{ inputs.wake_slot || github.event_name }}
 on:
   push:
     branches: [main]
@@ -6,6 +7,12 @@ on:
       - 'scripts/export_nfl_schedule.py'
       - '.github/workflows/nfl-schedule-publish.yml'
   workflow_dispatch:
+    inputs:
+      wake_slot:
+        description: Independent clock receipt (leave empty for a manual run)
+        required: false
+        default: ''
+        type: string
   schedule:
     - cron: '45 12 * 9-12,1 *'
 permissions:
