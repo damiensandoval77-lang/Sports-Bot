@@ -1,0 +1,79 @@
+"""Publish one validated NFL data commit despite unrelated main-branch writers.
+
+Exit 75 asks the workflow to regenerate and revalidate against current main.
+Overlapping NFL data or validation dependencies are never automatically merged.
+"""
+from pathlib import Path
+import subprocess
+
+
+DATA_PREFIX = "docs/nfl/data/"
+PROTECTED_PREFIXES = ("docs/nfl/", "scripts/", "requirements", "package")
+PROTECTED_FILES = {
+    ".github/workflows/nfl-private-sync.yml",
+    "docs/dames-picks/feeds.js",
+    "docs/dames-picks/results-watchlist.js",
+    "pyproject.toml",
+    "uv.lock",
+}
+
+
+def publish(repo=Path("."), attempts=4):
+    def git(*args, check=True):
+        return subprocess.run(["git", *args], cwd=repo, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              check=check)
+
+    def paths(before, after):
+        return set(filter(None, git("diff", "--name-only", "-z", before, after).stdout.split("\0")))
+
+    try:
+        if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+            print("NFL publish requires a clean committed data snapshot; regenerate")
+            return 75
+        parents = git("rev-list", "--parents", "-n", "1", "HEAD").stdout.split()
+        if len(parents) != 2:
+            print("NFL publish requires one non-merge data commit; regenerate")
+            return 75
+        own = paths("HEAD^", "HEAD")
+        if not own or any(not path.startswith(DATA_PREFIX) for path in own):
+            print("NFL publish commit contains changes outside NFL data; regenerate")
+            return 75
+        validated_tree = git("rev-parse", "HEAD:docs/nfl/data").stdout.strip()
+        for attempt in range(attempts):
+            if git("push", "origin", "HEAD:main", check=False).returncode == 0:
+                print("Validated NFL data commit published")
+                return 0
+            if attempt + 1 == attempts:
+                break
+            git("fetch", "origin", "main")
+            base = git("merge-base", "HEAD", "origin/main").stdout.strip()
+            if git("rev-list", "--count", f"{base}..HEAD").stdout.strip() != "1":
+                print("NFL publish has more than one local commit; regenerate")
+                return 75
+            incoming = paths(base, "origin/main")
+            if not incoming or any(path in PROTECTED_FILES or path.startswith(PROTECTED_PREFIXES)
+                                   for path in incoming):
+                print("Incoming main changed NFL data or validation dependencies; regenerate")
+                return 75
+            # Only one generated commit is replayed, after proving no NFL data
+            # or validation dependency changed. Never reuse conflict resolutions.
+            if git("-c", "rerere.enabled=false", "rebase", "--onto", "origin/main", base,
+                   check=False).returncode:
+                git("rebase", "--abort", check=False)
+                print("NFL publish rebase could not preserve the commit; regenerate")
+                return 75
+            if git("rev-parse", "HEAD:docs/nfl/data").stdout.strip() != validated_tree:
+                print("NFL data tree changed during rebase; regenerate")
+                return 75
+            print("Preserved validated NFL data across unrelated main changes")
+    except (subprocess.CalledProcessError, OSError):
+        # Never print subprocess output that could contain authenticated URLs.
+        print("NFL publish could not safely advance main; regenerate")
+        return 75
+    print("NFL publish exhausted bounded concurrent-write retries; regenerate")
+    return 75
+
+
+if __name__ == "__main__":
+    raise SystemExit(publish())
