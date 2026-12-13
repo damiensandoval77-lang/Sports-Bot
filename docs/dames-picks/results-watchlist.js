@@ -110,6 +110,12 @@ function summarize(rows,{stat="",from="",to=""}={}){
  const decisions=win+loss;
  return {win,loss,push,voided,pending,decisions,rate:decisions?100*win/decisions:null};
 }
+function nbaSummary(ledger,now=Date.now()){
+ const to=eastern.format(now);
+ // Add/subtract explicit calendar dates so UTC offset changes do not skip a day.
+ const from=new Date(Date.parse(to+"T00:00:00Z")-29*86400000).toISOString().slice(0,10);
+ return {...summarize(nbaRows(ledger),{from,to}),from,to};
+}
 function exactGameProjections(source,game){
  return (source.picks||[]).filter(p=>p && (p.sport||source.league)===source.league && validNumber(p.projection) &&
   validNumber(p.line) && date(p.captured)<date(game.start) &&
@@ -140,7 +146,8 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly,dateET};return;}
+if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary};return;}
+window.DS5PublishedResults={nbaSummary};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const btn=(text,action)=>{const e=h("button",text);e.type="button";e.addEventListener("click",action);return e;};

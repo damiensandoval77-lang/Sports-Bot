@@ -65,10 +65,23 @@
   const head=el("div","ds5-summary-head");
   head.append(el("h2","",panelTitle));
   const btn=el("button","","Open full view");btn.type="button";btn.setAttribute("aria-label","Open "+panelTitle);
-  btn.addEventListener("click",()=>window.DamesUnifiedUI?.open(target));head.append(btn);
+  btn.addEventListener("click",()=>{if(target!=="player-props")window.DamesUnifiedUI?.open(target)});head.append(btn);
   sec.append(head);const body=el("div");body.innerHTML=html;sec.append(body);return sec;
  }
- const props=createPanel("Today's Player Props","board",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
+ const props=createPanel("Today's Player Props","player-props",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
+ const propsNote=el("p","ds5-subtitle");propsNote.id="ds5-frozen-props-note";propsNote.hidden=true;
+ const propsCtl=el("div","ds5-frozen-controls");propsCtl.hidden=true;
+ const gameSelect=el("select");gameSelect.setAttribute("aria-label","Filter NFL props by game");
+ const playerFilter=el("input");playerFilter.type="search";playerFilter.placeholder="Find a player or market";playerFilter.setAttribute("aria-label","Filter NFL props by player or market");
+ const showMore=el("button","","Show more");showMore.type="button";showMore.hidden=true;
+ propsCtl.append(gameSelect,playerFilter,showMore);
+ props.querySelector("table").before(propsNote,propsCtl);
+ let boardLimit=12,previousLeague=null;
+ const propHead=props.querySelector(".ds5-summary-head button");
+ propHead.addEventListener("click",()=>{if(source()?.league==="NFL"&&!gameSelect.disabled&&!propsCtl.hidden){props.scrollIntoView({block:"start"});gameSelect.focus();}else window.DamesUnifiedUI?.open("board");});
+ function propFilterChange(){boardLimit=12;const s=source();if(s)renderPicks(s,cleanedPicks(s));}
+ gameSelect.addEventListener("change",propFilterChange);playerFilter.addEventListener("input",propFilterChange);
+ showMore.addEventListener("click",()=>{boardLimit+=25;const s=source();if(s)renderPicks(s,cleanedPicks(s));});
  const live=createPanel("Live Tracker","tracker",'<div id="ds5-live-info" class="ds5-empty">Waiting for independently verified game and player totals…</div>');
  const grade=createPanel("Grading (Last 30 Days)","saved",'<div class="ds5-grade-meter"><div class="ds5-grade-ring"><strong id="ds5-grade-rate">—</strong><small>HIT RATE</small></div><div class="ds5-grade-stats"><div><b id="ds5-grade-total">—</b> graded</div><div><b id="ds5-grade-hits">—</b> hits</div><div><b id="ds5-grade-misses">—</b> misses</div></div></div><div class="ds5-subtitle" id="ds5-grade-note">Verified settled predictions only. Incomplete results are excluded.</div>');
  lower.append(props,live,grade);
@@ -163,9 +176,42 @@
  function matchupTime(game){
    return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(stamp(game.start)))+" ET";
  }
+ function renderFrozenNFL(s,host,games){
+  propsNote.hidden=false;propsCtl.hidden=!games?.rows.length;showMore.hidden=true;
+  if(!games?.rows.length){
+   propsNote.textContent=s.status==="loading"?"Loading the saved NFL board…":s.status==="failed"?"The saved NFL board could not load. Try rechecking published lines.":"No saved standard NFL lines for today’s remaining games.";
+   return false;
+  }
+  const labels=new Map(games.rows.map(({game})=>[String(game.id),game.away_code+" @ "+game.home_code+" · "+matchupTime(game)]));
+  const old=gameSelect.value;
+  const choices=[["","All games"],...labels];
+  const optionSignature=JSON.stringify(choices);
+  if(gameSelect.dataset.options!==optionSignature){
+   gameSelect.replaceChildren(...choices.map(([id,label])=>{const o=el("option","",label);o.value=id;return o;}));
+   gameSelect.value=labels.has(old)?old:"";gameSelect.dataset.options=optionSignature;
+  }
+  const query=playerFilter.value.trim().toLowerCase(), gameId=gameSelect.value;
+  const subset=games.rows.filter(({p,game})=>(!gameId||String(game.id)===gameId)&&(!query||(p.player+" "+p.stat+" "+p.team).toLowerCase().includes(query)));
+  propsNote.textContent=games.rows.length+" saved PrizePicks standard lines across "+games.covered+" of "+games.total+
+   " remaining games · captured "+matchupTime({start:new Date(games.captured).toISOString()})+
+   ". Frozen pregame snapshot, not live odds or calibrated picks. Showing "+Math.min(subset.length,boardLimit)+" of "+subset.length+" matching lines.";
+  for(const {p,game} of subset.slice(0,boardLimit)){
+   const tr=el("tr");
+   setCells(tr,[[p.player,"",p.team+" · "+game.away_code+" @ "+game.home_code],[p.stat,""],[String(p.line),""],[fmt(p.projection),""],["Not calibrated",""],["—",""]]);
+   host.append(tr);
+  }
+  if(!subset.length){const tr=el("tr"),td=el("td","ds5-empty","No saved lines match these filters.");td.colSpan=6;tr.append(td);host.append(tr);}
+  showMore.hidden=subset.length<=boardLimit;
+  return true;
+ }
  function renderPicks(s,rows){
   const host=$("#ds5-props-rows"),cards=$("#ds5-top-cards");if(!host||!cards)return;
   host.replaceChildren();cards.replaceChildren();
+  if(previousLeague!==s.league){previousLeague=s.league;boardLimit=12;playerFilter.value="";gameSelect.value="";}
+  const frozen=s.league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(s,Date.now()):null;
+  const populated=s.league==="NFL"?renderFrozenNFL(s,host,frozen):false;
+  if(s.league!=="NFL"){propsNote.hidden=true;propsCtl.hidden=true;}
+  propHead.textContent=s.league==="NFL"?"Filter lines":"Open full view";
   const priorPassOpen=$("#ds5-pass-summary details")?.open===true;
   const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();
   const {list,topList,passes,reviewed,qualified,unverified}=reviewSlate(s,rows,undefined,undefined,undefined,onePerPlayer);
@@ -191,10 +237,11 @@
   }
   if(!list.length){
    const msg=s.status==="loading"?"Loading the current slate…":passes.length?"No picks qualified. Passed forecasts are listed below.":"No verified picks yet. A fresh standard line and calibrated hit estimate are required.";
-   const tr=el("tr"),td=el("td","ds5-empty",msg);td.colSpan=6;tr.append(td);host.append(tr);
+   const tr=el("tr"),td=el("td","ds5-empty",msg);td.colSpan=6;tr.append(td);if(!populated&&s.league!=="NFL")host.append(tr);
    cards.append(el("p","ds5-empty",msg));return;
   }
   for(const {p,game,hit} of list){
+   if(populated||s.league==="NFL")break;
    const tr=el("tr"),lean=p.direction==="MORE"?"More":"Less",pct=Math.round(hit.rate*100)+"%";
    const context=p.opponent+" · "+matchupTime(game);
    setCells(tr,[[p.player,"",context],[p.stat,""],[fmt(p.line),""],[fmt(p.projection),""],[pct,""],[lean,p.direction==="LESS"?"ds5-bad":"ds5-good"]]);host.append(tr);
@@ -228,7 +275,7 @@
   const host=$("#ds5-model-only");if(!host)return;
   const wasOpen=host.querySelector("details")?.open===true;
   host.replaceChildren();
-  if(s.league!=="NBA"){host.append(el("small","","No separate verified NFL model-only feed is available here."));return;}
+  if(s.league!=="NBA")return;
   if(!modelOnlyPromise){
    modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
     .then(x=>{modelOnly=x?.status==="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"&&Array.isArray(x.predictions)?x.predictions:[];refresh()})
@@ -296,20 +343,15 @@
    if(ring)ring.style.borderColor=pub&&pub.percent!==null?(pub.percent>=50?"#38e8a6":"#ff6687"):"#34273c";
    return;
   }
-  const cutoff=Date.now()-30*24*3600*1000;
-  const graded=rows.filter(p=>p.grade==="GRADED" && typeof p.hit==="boolean" && num(p.actual)!==null && stamp(p.start)>=cutoff && stamp(p.start)<=Date.now());
-  const dedup=new Map();
-  for(const p of graded){
-   const key=[p.sport||s.league,p.player,p.gameId||p.game||p.start,p.stat,p.line].join("|");
-   const old=dedup.get(key);
-   if(!old||stamp(p.captured)>stamp(old.captured))dedup.set(key,p);
-  }
-  const final=[...dedup.values()],hits=final.filter(p=>p.hit).length,n=final.length;
-  setBodyText("#ds5-grade-rate",n?Math.round(100*hits/n)+"%":"—");
-  setBodyText("#ds5-grade-total",n?String(n):"0");
-  setBodyText("#ds5-grade-hits",n?String(hits):"0");
-  setBodyText("#ds5-grade-misses",n?String(n-hits):"0");
-  setBodyText("#ds5-grade-note",n?"In currently loaded "+s.league+" records; frozen, verified standard lines only. Not a lifetime accuracy claim.":"No verified settled standard-line rows from the past 30 days in this loaded dataset.");
+  const pub=s?.nbaGrading;
+  const n=pub?.decisions??0,hits=pub?.win??0;
+  setBodyText("#ds5-grade-rate",n?pub.rate.toFixed(2)+"%":"—");
+  setBodyText("#ds5-grade-total",pub?String(n):"—");
+  setBodyText("#ds5-grade-hits",pub?String(hits):"—");
+  setBodyText("#ds5-grade-misses",pub?String(pub.loss):"—");
+  setBodyText("#ds5-grade-note",pub?(n?"Published frozen standard NBA results · "+pub.push+
+   " pushes excluded · "+pub.pending+" pending, not counted as losses.":"No verified decisions in the past 30 Eastern calendar days."):
+   ["loading","partial"].includes(s?.status)?"Loading published NBA grades…":"Published NBA grading totals unavailable.");
   const ring=$("#ds5-grade-rate")?.parentElement;
   if(ring)ring.style.borderColor=n?(hits/n>=.5?"#38e8a6":"#ff6687"):"#34273c";
  }

@@ -11,6 +11,33 @@
  function slate(games,now){
   return (games||[]).filter(g=>g.state==="scheduled"&&dateTime(g.start)>now&&etDay(dateTime(g.start))===etDay(now));
  }
+ function frozenNFLBoard(source,now){
+  const empty={rows:[],captured:0,covered:0,total:0};
+  if(source?.league!=="NFL")return empty;
+  const games=slate(source.games,now);
+  const captured=dateTime(source.nflFrozenCapture);
+  if(!(captured<=now&&etDay(captured)===etDay(now)))return {...empty,total:games.length};
+  const ids=new Map();
+  for(const g of games){const id=String(g.id||"");if(id)ids.set(id,ids.has(id)?null:g);}
+  const rows=new Map(),ambiguous=new Set();
+  for(const p of source.picks||[]){
+   if(p.sport!=="NFL"||p.source!=="PrizePicks"||p.marketTier!=="standard"||
+      p.quoteOnly||p.chanceMethod!=="NFL_FROZEN_MODEL"||!p.playerId||!p.player||!p.stat||
+      typeof p.line!=="number"||!Number.isFinite(p.line)||dateTime(p.captured)!==captured)continue;
+   const game=ids.get(String(p.gameId||""));
+   if(!game||captured>=dateTime(game.start)||!source.matchEvent?.(p,game))continue;
+   const key=JSON.stringify([game.id,p.playerId,p.team,p.stat,p.line]);
+   const old=rows.get(key);
+   if(old&&(old.p.player!==p.player||old.p.projection!==p.projection||old.p.direction!==p.direction)){
+    ambiguous.add(key);continue;
+   }
+   rows.set(key,{p,game});
+  }
+  const sorted=[...rows].filter(([key])=>!ambiguous.has(key)).map(([,x])=>x)
+    .sort((a,b)=>dateTime(a.game.start)-dateTime(b.game.start)||String(a.game.id).localeCompare(String(b.game.id))||
+       a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)||a.p.line-b.p.line);
+  return {rows:sorted,captured,covered:new Set(sorted.map(x=>String(x.game.id))).size,total:games.length};
+ }
  function lineCoverage(source, market, backup, now) {
   const games=slate(source?.games,now), ids=new Set(), books=new Set();
   let fresh=0, expired=0, observed=0, lastExpired=0, unassigned=0;
@@ -108,7 +135,7 @@
   const old=dateTime(previous?.publishedAt);
   return !Number.isFinite(old)||t>old?incoming:previous;
  }
- if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate,officialOut,modelOnlyMatches,publishedBackup};
+ if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate,officialOut,modelOnlyMatches,publishedBackup,frozenNFLBoard};
  if(typeof document==="undefined")return;
  const box=root.document?.querySelector(".ds5-main"),side=document.querySelector(".ds5-sidebar"),top=document.querySelector("#ds5-top-five");
  if(!box||!side||!top)return;
@@ -119,7 +146,7 @@
  const scrollPos=()=>{if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
  const mq=matchMedia("(max-width: 720px)");mq.addEventListener("change",scrollPos);scrollPos();top.before(primary);
  const state={market:null,backup:null,injuries:null,changes:null,native:null};
- root.DS5CurrentSlate={modelOnlyMatches};
+ root.DS5CurrentSlate={modelOnlyMatches,frozenNFLBoard};
  root.DS5OfficialAvailability={out:(p,g,now)=>officialOut(state.injuries,p,g,now)};
  let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false,recheckQueued=false;
  async function read(path){
@@ -138,12 +165,12 @@
  }
  function render(){
   const source=root.DS5DashboardSource?.();if(!source)return;
-  const now=Date.now(), q=lineCoverage(source,state.market,state.backup,now);
+  const now=Date.now(), q=lineCoverage(source,state.market,state.backup,now), frozen=frozenNFLBoard(source,now);
   const lastAttempt=dateTime(state.native?.checked_at);
   const nativeFailure=source.league==="NBA"&&state.native?.source==="native_prizepicks_public"&&
    state.native?.status==="NATIVE_REFRESH_FAILED_PRIOR_SNAPSHOT_PRESERVED"&&state.native?.fresh_quotes_published===false&&
    lastAttempt<=now&&etDay(lastAttempt)===etDay(now)?state.native:null;
-  const content=[q.status,q.fresh,q.backupCount,q.observed,q.expired,q.lastExpired,q.unassigned,q.books,q.cacheError,nativeFailure];
+  const content=[q.status,q.fresh,q.backupCount,q.observed,q.expired,q.lastExpired,q.unassigned,q.books,q.cacheError,nativeFailure,frozen.rows.length,frozen.captured,frozen.covered,frozen.total];
   const primaryKey=JSON.stringify(content);
   if(lastPrimary!==primaryKey){
    lastPrimary=primaryKey;
@@ -157,6 +184,8 @@
     nativeFailure?"Latest native PrizePicks refresh ("+clock(lastAttempt)+"): "+
      (Number.isInteger(nativeFailure.http_status)?"HTTP "+nativeFailure.http_status:"request failed")+"; no fresh quotes published.":null,
     q.cacheError&&q.covered?"Market cache unavailable; only verified backup coverage is shown.":null,
+    frozen.rows.length?frozen.rows.length+" saved NFL standard lines in "+frozen.covered+" of "+frozen.total+
+      " remaining games. Captured "+clock(frozen.captured)+". See Today’s Player Props; these are not current market quotes.":null,
     "Fresh lines are not picks. Top 5 still requires a qualifying calibrated estimate."
    ].filter(Boolean);
    const movement=node("a","Line history");movement.href="line-history.html";

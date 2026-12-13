@@ -165,6 +165,34 @@ try:
                 expect(page.get_by_text("Fixture backup player",exact=False)).to_be_visible()
                 expect(page.locator("#ds5-top-cards")).to_contain_text("No verified picks yet")
                 print(f"PASS {name}: recheck adopts newer Pages backup in both views without ranking it")
+                # Explicitly separate a real saved-standard NFL board from all
+                # live-quote and calibrated ranking surfaces.
+                page.evaluate("""() => {
+                  const start='2026-12-13T18:00:00Z', captured='2026-12-13T14:40:00Z';
+                  Date.now=()=>Date.parse('2026-12-13T14:55:00Z');
+                  const game={id:'nfl-fixture',start,state:'scheduled',away_code:'BUF',home_code:'MIA'};
+                  const source={league:'NFL',status:'complete',games:[game],nflFrozenCapture:captured,
+                   matchEvent:(p,g)=>p.gameId===g.id && p.start===g.start && p.team===g.away_code && p.opponent===g.home_code,
+                   picks:Array.from({length:16},(_,i)=>({sport:'NFL',source:'PrizePicks',marketTier:'standard',
+                    chanceMethod:'NFL_FROZEN_MODEL',gameId:game.id,player:'NFL Fixture '+i,playerId:'n'+i,
+                    team:'BUF',opponent:'MIA',start,captured,stat:'Passing Yards',line:25+i,projection:28+i,direction:'MORE'}))};
+                  source.picks.push({...source.picks[0],player:'Not a standard line',playerId:'invalid',marketTier:'goblin'});
+                  window.DS5DashboardSource=()=>source;
+                  document.dispatchEvent(new Event('ds5:data-updated'));
+                }""")
+                expect(page.locator("#ds5-frozen-props-note")).to_contain_text("16 saved PrizePicks standard lines")
+                expect(page.locator("#ds5-line-freshness")).to_contain_text("16 saved NFL standard lines in 1 of 1")
+                expect(page.locator("#ds5-props-rows tr")).to_have_count(12)
+                expect(page.locator("#ds5-top-cards article")).to_have_count(0)
+                expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
+                page.get_by_role("button", name="Show more", exact=True).click()
+                expect(page.locator("#ds5-props-rows tr")).to_have_count(16)
+                page.get_by_role("searchbox", name="Filter NFL props by player or market").fill("NFL Fixture 15")
+                expect(page.locator("#ds5-props-rows tr")).to_have_count(1)
+                expect(page.locator("#ds5-props-rows")).to_contain_text("Not calibrated")
+                expect(page.locator("#ds5-props-rows")).to_contain_text("NFL Fixture 15")
+                print(f"PASS {name}: complete NFL saved board and filters do not qualify uncalibrated picks")
+
 
             if os.environ.get("DS5_REQUIRE_TOP_MODE") == "true":
                 button = page.get_by_role("button", name="One pick per player", exact=True)
