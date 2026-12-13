@@ -7,7 +7,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from unittest.mock import patch
 from iphone_bot import nba_odds_github_collector as collector
-from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota,read_worker,WORKER_USER_AGENT,NoRedirect,observe_handoff,observe_quota,credit_upper_bounds
+from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota,read_worker,WORKER_USER_AGENT,NoRedirect,observe_handoff,observe_quota,credit_upper_bounds,allocate_markets
 
 class SharedCollectorTests(unittest.TestCase):
     def setUp(self):
@@ -202,6 +202,15 @@ class SharedCollectorTests(unittest.TestCase):
             self.assertEqual(len(seen),2)
             self.assertEqual(seen[-1]["status"],stopped)
             self.assertEqual(seen[-1]["quotes"],[{"player":"Verified source player"}])
+    def test_main_continues_after_no_verified_rows_without_retrying_claimed_event(self):
+        with patch.object(collector.argparse.ArgumentParser,"parse_args",
+            return_value=SimpleNamespace(observe_handoff=False)), patch.object(collector.BOARD.__class__,"read_text",
+            side_effect=[json.dumps(self.state),json.dumps(self.schedule)]), patch.dict(collector.os.environ,{"ODDS_API_KEY":"fixture"}), \
+            patch.object(collector,"once",side_effect=["no_verified_rows","verified","no_eligible_pregame_event"]) as run, \
+            redirect_stdout(io.StringIO()):
+            self.assertEqual(collector.main(),0)
+            self.assertEqual(run.call_count,3)
+
     def test_main_keeps_unverified_auth_or_accounting_failures_as_failures(self):
         for failed in ("legacy_budget_not_verified","provider_counter_regressed","quota_receipt_uncertain","provider_http_401"):
             with patch.object(collector,"BOARD",SimpleNamespace(read_text=lambda:json.dumps(self.state))), \
@@ -285,6 +294,13 @@ class SharedCollectorTests(unittest.TestCase):
         claim=self.state["attempts"][0]
         self.assertEqual(claim["maximum_reserved"],1)
         self.assertEqual(claim["requested_markets"],["player_points"])
+
+    def test_midnight_tip_reserves_previous_utc_day_credit(self):
+        now=self.now.replace(hour=23,minute=25)
+        self.schedule["games"]=[{**self.fixture,"start":(now+dt.timedelta(minutes=20)).isoformat()},
+            {**self.fixture,"id":"401999999","start":(now+dt.timedelta(minutes=35)).isoformat()},
+            {**self.fixture,"id":"401999998","start":(now+dt.timedelta(minutes=60)).isoformat()}]
+        self.assertEqual(len(allocate_markets(self.schedule,[],now,4)),2)
 
     def test_stale_market_does_not_discard_other_verified_markets(self):
         original=self.data["bookmakers"][0]["markets"][0]
