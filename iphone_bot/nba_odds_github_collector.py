@@ -21,7 +21,7 @@ SCHEDULE=ROOT/"docs/nba_schedule.json"
 WORKER="https://dames-picks-staging.damiensandoval77.workers.dev"
 UTC=dt.timezone.utc
 MIN=dt.timedelta(minutes=1)
-MAX_MONTH=100
+MAX_MONTH=450
 MAX_DAY=12
 HANDOFF_MODE="github-shared-nba-v1"
 WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"

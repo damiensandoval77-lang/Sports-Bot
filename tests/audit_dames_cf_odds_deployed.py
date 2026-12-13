@@ -49,7 +49,7 @@ def probe():
     try:budget=json.loads(raw)
     except Exception:budget={}
     check("staging budget capped for free starter key",code==200 and budget.get("config",{}).get("collection_enabled") is False and
-      budget.get("config",{}).get("monthly_cap")==100 and budget.get("config",{}).get("daily_cap")==12,
+      budget.get("config",{}).get("monthly_cap")==450 and budget.get("config",{}).get("daily_cap")==12,
       {"http":code,"state":budget.get("status")})
 
     for league in ("NBA","NFL"):

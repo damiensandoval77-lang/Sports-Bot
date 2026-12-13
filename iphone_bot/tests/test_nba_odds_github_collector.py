@@ -19,7 +19,7 @@ class SharedCollectorTests(unittest.TestCase):
         self.schedule={"generated_at":self.now.isoformat(),"coverage_complete":True,"games":[self.fixture]}
         self.health={"paid_provider_calls":"disabled","provider_collection_configured":False,
             "github_handoff":{"enabled":True,"worker_version":"fixture-version",
-             "receipt_mode":"github-shared-nba-v1","credit_caps":{"monthly":100,"daily":12}}}
+             "receipt_mode":"github-shared-nba-v1","credit_caps":{"monthly":450,"daily":12}}}
         self.legacy={"status":"verified_cutover_budget","source":"cloudflare_d1_audit",
             "observed_at":(self.now-dt.timedelta(hours=1)).isoformat(),
             "evidence_url":"https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/1",
@@ -35,7 +35,7 @@ class SharedCollectorTests(unittest.TestCase):
             "handoff_observation":{"method":"http_disabled_observations","mode":"github-shared-nba-v1",
                 "first_observed_at":(self.now-dt.timedelta(minutes=21)).isoformat(),
                 "last_observed_at":(self.now-dt.timedelta(minutes=1)).isoformat(),
-                "credit_caps":{"monthly":100,"daily":12},
+                "credit_caps":{"monthly":450,"daily":12},
                 "first_worker_version":"first-disabled-version"}}
         self.used=1
         self.calls=[]
@@ -79,15 +79,15 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.run_once(),"worker_collection_not_disabled")
         self.assertEqual(self.calls,[])
         self.health["github_handoff"]["receipt_mode"]="github-shared-nba-v1"
-        self.health["github_handoff"]["credit_caps"]["monthly"]=101
+        self.health["github_handoff"]["credit_caps"]["monthly"]=451
         self.assertEqual(self.run_once(),"worker_collection_not_disabled")
         self.assertEqual(self.calls,[])
     def test_existing_budget_not_reset_by_migration(self):
-        self.legacy["used_credits"]=100
+        self.legacy["used_credits"]=450
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertEqual(self.commits[-1]["status"],"internal_budget_blocked")
         self.assertEqual(self.calls,[])
-    def test_legacy_97_plus_manual_one_leaves_exactly_two_automatic_credits(self):
+    def test_higher_monthly_cap_preserves_legacy_97_and_all_manual_and_automatic_usage(self):
         self.assertEqual(self.run_once(),"verified")
         self.assertEqual(self.state["credit_upper_bounds"]["monthly"],99)
         self.event["id"]="b"*32
@@ -98,6 +98,24 @@ class SharedCollectorTests(unittest.TestCase):
         self.event["id"]="c"*32
         self.fixture["id"]="401910100"
         self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"],{
+            "month_utc":"2026-12","day_utc":"2026-12-13","monthly":101,"daily":4,
+            "monthly_cap":450,"daily_cap":12})
+        self.assertEqual(self.legacy["used_credits"],97)
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),3)
+    def test_monthly_450_composite_cap_blocks_next_request_without_resetting_legacy_usage(self):
+        self.legacy["used_credits"]=447
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],449)
+        self.event["id"]="b"*32
+        self.fixture["id"]="401910099"
+        self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],450)
+        self.event["id"]="c"*32
+        self.fixture["id"]="401910100"
+        self.data["id"]=self.event["id"]
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),2)
     def test_missing_legacy_receipt_never_assumes_zero(self):
@@ -105,10 +123,11 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.run_once(),"legacy_budget_not_verified")
         self.assertEqual(self.calls,[])
     def test_pending_unknown_credit_is_retained_in_month_and_later_days(self):
+        self.legacy["used_credits"]=447
         self.state["attempts"].append({"event_id":"d"*32,"canonical_id":"401910101",
             "claimed_at":(self.now-dt.timedelta(days=1)).isoformat(),"outcome":"claimed"})
         observe_quota(self.state,2,498,self.now)
-        self.assertEqual(credit_upper_bounds(self.state,2,self.now),(100,3))
+        self.assertEqual(credit_upper_bounds(self.state,2,self.now),(450,3))
         self.used=2
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertFalse(any(x.endswith("/odds") for x in self.calls))
@@ -120,6 +139,17 @@ class SharedCollectorTests(unittest.TestCase):
         tomorrow=self.now+dt.timedelta(days=1)
         observe_quota(self.state,15,485,tomorrow)
         self.assertEqual(credit_upper_bounds(self.state,15,tomorrow),(15,3))
+    def test_daily_12_cap_still_allows_only_one_request_when_11_credits_are_used(self):
+        self.legacy["used_credits"]=0
+        self.used=11
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],12)
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly_cap"],450)
+        self.event["id"]="b"*32
+        self.fixture["id"]="401910099"
+        self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
     def test_provider_counter_drop_within_month_halts_without_spending_or_forgetting_history(self):
         observe_quota(self.state,2,498,self.now-dt.timedelta(minutes=1))
         self.assertEqual(self.run_once(),"provider_counter_regressed")

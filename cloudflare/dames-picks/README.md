@@ -63,10 +63,10 @@ Cloudflare's Build configuration uses **Root directory**, **Build command** and 
 
 ### Safe owner activation, *only after staged coverage tests and approval*
 
-1. First verify `/api/v1/status` shows real D1 heartbeat, then `/api/v1/odds/budget` confirms the 0002 schema. If 0002 cannot initialize, apply the checked-in versioned migration through Cloudflare D1 before enabling any provider.
-2. Create a **free** The Odds API key and store it as the Cloudflare Worker **secret** `ODDS_API_KEY`. Do not send the secret in ChatGPT or commit it.
-3. Start with explicit small caps appropriate for the approved test. For example `ODDS_API_MONTHLY_CREDIT_CAP=100`, `ODDS_API_DAILY_CREDIT_CAP=12`, and leave both paid switches disabled during configuration.
-4. After owner approves actual credit use, enable both switches only on this staging Worker. Observe request receipts, `x-requests-last`, D1 line coverage and source freshness. Never enable the production site while tests are incomplete.
+1. Use the shared GitHub collector for both scheduled and manual collection. It verifies disabled Worker configuration through `/healthz` and stores its observations and credit claims in GitHub, independently of D1 availability.
+2. Keep the working **free** The Odds API key in the repository's Actions secret `ODDS_API_KEY`. Do not send the secret in ChatGPT or commit it.
+3. Use the shared collector's authorized limits: `ODDS_API_MONTHLY_CREDIT_CAP=450` and `ODDS_API_DAILY_CREDIT_CAP=12`. Both Worker collection switches remain disabled; collection uses the GitHub job and its durable credit ledger.
+4. After the approved limits and disabled Worker configuration are verified, run the shared GitHub workflow. Check its provider quota receipts, preserved legacy usage, unique event claims and actual public quote freshness. Keep the old Worker collector disabled.
 5. Keep heavy Python model training and inference in appropriate compute, not Cloudflare's odds collector. Keep Federal Briefing untouched.
 
 ## Existing The Odds API key — verification without credit usage
@@ -141,7 +141,8 @@ Celtics–Nets proof. It advertised 20:10Z; the scheduled start was 20:00Z.
 The optional staging setting `ODDS_API_NBA_PRIZEPICKS_STARTER_ONLY=enabled` selects a
 points-only NBA lane, not the general NBA/NFL collector. It requires the existing opt-in
 flags, Worker-local key, independent D1, and configured caps no higher than 12/day and
-450/month (retain the existing 100/month for initial rollout). Its free event-list
+450/month. The shared GitHub collector uses those same 450/month and 12/day ceilings;
+the existing legacy D1 usage and GitHub reservations count toward them. Its free event-list
 response must prove zero call cost and an exact 500-credit allowance with headroom.
 No extra prop requests are made outside the pregame window or for a used event claim.
 Match both teams uniquely within 15 minutes and stop at the earlier schedule/provider

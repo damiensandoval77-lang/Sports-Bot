@@ -49,8 +49,8 @@ def verify():
     caps=odds.get("config",{})
     if ocode!=200 or odds.get("status")!="ok" or caps.get("collection_enabled") is not False:
         errors.append("Odds D1 0002 schema unavailable or competing Worker collection still enabled")
-    if caps.get("daily_cap")!=12 or caps.get("monthly_cap")!=100:
-        errors.append("Odds staging quota differs from approved 12/day 100/month caps")
+    if caps.get("daily_cap")!=12 or caps.get("monthly_cap")!=450:
+        errors.append("Odds staging quota differs from approved 12/day 450/month caps")
     if hcode!=200 or health.get("service")!="dames-picks-staging" or health.get("stage")!="staging":
         errors.append("Cloudflare Worker health check not correct")
     if health.get("database_binding_present") is not True:
