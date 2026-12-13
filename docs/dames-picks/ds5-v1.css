@@ -261,3 +261,18 @@ body:not(.unified-tool-mode) .unified-navigation{display:none}
 .ds5-nfl-lean-neutral{color:#e2dbea;background:#343043;border:1px solid #544c66}
 .ds5-nfl-hit-estimate{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.16rem .28rem;border-top:1px solid #49445a;margin-top:.38rem;padding-top:.27rem;color:#c6c0d3;font-size:.6rem}
 .ds5-nfl-hit-estimate strong{font-weight:750;color:#ddd7ee;font-variant-numeric:tabular-nums}
+
+/* Full view opens in place; advanced tools remain an explicit secondary action. */
+.ds5-summary.ds5-inline-expanded{grid-column:1/-1}
+.ds5-summary.ds5-inline-expanded>.ds5-summary-head{padding-block:.85rem}
+.ds5-summary.ds5-inline-expanded>.ds5-summary-head button[aria-expanded=true]{color:#e7daff;background:#39304f;border-color:#7c68a4}
+.ds5-summary>.ds5-inline-tools[hidden]{display:none}
+.ds5-summary>.ds5-inline-tools{margin:.5rem .75rem .8rem;min-height:38px;padding:.45rem .65rem;border-radius:.55rem;background:#241f31;color:#d5c5ff;border:1px solid #514569;font-size:.73rem;font-weight:700}
+.ds5-inline-embedded-results{margin:.75rem;border-color:#383645}
+.ds5-summary-head button[aria-expanded]:focus-visible,.ds5-inline-tools:focus-visible{outline:2px solid #c5afff;outline-offset:2px}
+
+@media(max-width:720px){
+ body.ds5-first-concept .topbar .brand-sub,body.ds5-first-concept .ds5-titlebar .ds5-dames-stamp{display:none}
+ .ds5-nfl-hit-estimate,.ds5-nfl-market-values dt{font-size:.71rem}
+ .ds5-nfl-market-heading h5{font-size:.76rem}
+}

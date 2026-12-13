@@ -47,7 +47,7 @@
  sidebar.append(logo,nav,el("p","ds5-side-footer","DS5 Sports Media · NBA / NFL intelligence and verified-data research"));
  const main=el("div","ds5-main");
  const title=el("header","ds5-titlebar");
- title.innerHTML='<div><h1>TODAY’S <span>SLATE</span></h1><p>Verified lines, form and matchup context.</p></div><div class="ds5-dames-stamp">DAME\'S PICKS<small>PROJECTIONS · MATCHUPS · GRADES</small></div>';
+ title.innerHTML='<div><h1>TODAY’S <span>SLATE</span></h1><p>Verified lines, form and matchup context.</p></div><div class="ds5-dames-stamp">DAME\'S PICKS</div>';
  const feature=el("div","ds5-feature-grid");
  const left=el("div","ds5-player-feature"),right=el("div","ds5-matchup-feature");
  const next=hero.querySelector(".hero-tile:not(.focus)");
@@ -65,8 +65,21 @@
   const head=el("div","ds5-summary-head");
   head.append(el("h2","",panelTitle));
   const btn=el("button","","Open full view");btn.type="button";btn.setAttribute("aria-label","Open "+panelTitle);
-  btn.addEventListener("click",()=>window.DamesUnifiedUI?.open(target,btn));head.append(btn);
-  sec.append(head);const body=el("div");body.innerHTML=html;sec.append(body);return sec;
+  const body=el("div","ds5-inline-panel-body");
+  body.id="ds5-panel-"+panelTitle.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-+$/,"");
+  btn.setAttribute("aria-controls",body.id);btn.setAttribute("aria-expanded","false");
+  const tools=el("button","ds5-inline-tools",target==="board"?"Advanced prop tools":target==="tracker"?"Advanced tracker tools":"Advanced grading and saved tools");
+  tools.type="button";tools.hidden=true;tools.addEventListener("click",()=>window.DamesUnifiedUI?.open(target,tools));
+  btn.addEventListener("click",()=>{
+   const expanded=sec.classList.toggle("ds5-inline-expanded");
+   btn.setAttribute("aria-expanded",String(expanded));
+   btn.setAttribute("aria-label",(expanded?"Collapse ":"Open ")+panelTitle);
+   btn.textContent=expanded?"Show less":"Open full view";
+   tools.hidden=!expanded;
+   if(sec===grade)toggleInlineGrades(expanded,body);
+   refresh();
+  });
+  head.append(btn);body.innerHTML=html;sec.append(head,body,tools);return sec;
  }
  const props=createPanel("Today's Player Props","board",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');
  const propsNote=el("p","ds5-subtitle");propsNote.id="ds5-frozen-props-note";propsNote.hidden=true;
@@ -83,6 +96,22 @@
  const live=createPanel("Live Tracker","tracker",'<div id="ds5-live-info" class="ds5-empty">Waiting for independently verified game and player totals…</div>');
  const grade=createPanel("Grading (Last 30 Days)","saved",'<div class="ds5-grade-meter"><div class="ds5-grade-ring"><strong id="ds5-grade-rate">—</strong><small>HIT RATE</small></div><div class="ds5-grade-stats"><div><b id="ds5-grade-total">—</b> graded</div><div><b id="ds5-grade-hits">—</b> hits</div><div><b id="ds5-grade-misses">—</b> misses</div></div></div><div class="ds5-subtitle" id="ds5-grade-note">Verified settled predictions only. Incomplete results are excluded.</div>');
  lower.append(props,live,grade);
+ let gradeOrigin=null,gradePanel=null,gradeWasOpen=false;
+ function toggleInlineGrades(expanded,body){
+  if(expanded){
+   const panel=$("#ds5-official-results");
+   if(!panel)return;
+   gradeOrigin=document.createComment("Return Grading & Results here");
+   panel.before(gradeOrigin);gradePanel=panel;
+   const details=panel.querySelector("details");gradeWasOpen=details?.open===true;
+   panel.classList.add("ds5-inline-embedded-results");body.append(panel);
+   if(details)details.open=true;
+  }else if(gradePanel&&gradeOrigin){
+   const details=gradePanel.querySelector("details");if(details)details.open=gradeWasOpen;
+   gradePanel.classList.remove("ds5-inline-embedded-results");
+   gradeOrigin.replaceWith(gradePanel);gradeOrigin=null;gradePanel=null;
+  }
+ }
  const researchTitle=el("h2","ds5-research-title","Detailed matchup research");
  researchTitle.id="ds5-research";
  const footer=el("footer","ds5-footer");
@@ -206,11 +235,14 @@
    if(!players.has(id))players.set(id,{p:row.p,game:row.game,archived:row.archived,received:row.received,lines:[]});
    players.get(id).lines.push(row.p);
   }
-  const visible=[...players.values()].slice(0,boardLimit);
+  const expanded=props.classList.contains("ds5-inline-expanded");
+  const limit=expanded?players.size:boardLimit;
+  const visible=[...players.values()].slice(0,limit);
   const visibleLineCount=visible.reduce((total,player)=>total+player.lines.length,0);
   propsNote.textContent=games.rows.length+" saved PrizePicks standard lines across "+games.covered+" of "+games.total+
    " games today · "+(games.rows.length-games.archivedCount)+" upcoming · "+games.archivedCount+
-   " archived. Saved before kickoff; not live odds or calibrated picks. Showing "+visibleLineCount+" of "+subset.length+" matching lines.";
+   " archived. Saved before kickoff; not live odds or calibrated picks."+
+   (visibleLineCount<subset.length?" Showing "+visibleLineCount+" of "+subset.length+".":"");
   let lastGame=null;
   function appendRow(content,cls){
    const tr=el("tr",cls),td=el("td");td.colSpan=6;td.append(content);tr.append(td);host.append(tr);
@@ -219,8 +251,9 @@
    if(lastGame!==game.id){
     lastGame=game.id;
     const group=el("div","ds5-projection-game-head");
-    group.append(el("h3","",game.away_code+" @ "+game.home_code),
-     el("span","ds5-projection-game-status",archived?"Archived pregame":"Saved pregame"));
+    const state=el("span","ds5-projection-game-status",archived?"Archived pregame":"Saved pregame");
+    state.title="Saved "+matchupTime({start:new Date(received).toISOString()});
+    group.append(el("h3","",game.away_code+" @ "+game.home_code),state);
     appendRow(group,"ds5-nfl-game-row");
    }
    const player=el("article","ds5-projection-player ds5-nfl-player");
@@ -241,12 +274,11 @@
     confidence.append(el("span","","Hit estimate"),el("strong","",lean.estimate===null?"Not calibrated":Math.round(lean.estimate*100)+"%"));
     tile.append(values,confidence);tiles.append(tile);
    }
-   player.append(head,tiles,el("p","ds5-nfl-card-note",
-    "Saved "+matchupTime({start:new Date(received).toISOString()})+" · Saved projection, not a live pick"));
+   player.append(head,tiles);
    appendRow(player,"ds5-nfl-player-row");
   }
   if(!visible.length)appendRow(el("p","ds5-empty","No saved lines match these filters."),"ds5-nfl-game-row");
-  showMore.hidden=players.size<=boardLimit;
+  showMore.hidden=players.size<=limit;
   return true;
  }
  function renderPicks(s,rows){
@@ -270,7 +302,7 @@
   const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();
   const {list,topList,passes,reviewed,qualified,unverified}=reviewSlate(s,rows,undefined,undefined,undefined,onePerPlayer);
   if(passPanel){
-   passPanel.append(el("p","ds5-subtitle",reviewed+" fresh standard lines reviewed · "+qualified+" qualified · "+passes.length+" passed"+
+   if(reviewed||qualified||passes.length)passPanel.append(el("p","ds5-subtitle",reviewed+" lines reviewed · "+qualified+" qualified · "+passes.length+" passed"+
      (unverified?" · "+unverified+" without a qualifying estimate":"")));
    if(passes.length){
     const details=el("details","");details.open=priorPassOpen;
@@ -408,7 +440,8 @@
    if(!players.has(key))players.set(key,{game:row.game,p:row.p,stats:[]});
    players.get(key).stats.push(row.p);
   }
-  const displayed=[...players.values()].slice(0,modelLimit), sections=new Map();
+  const limit=top.classList.contains("ds5-inline-expanded")?players.size:modelLimit;
+  const displayed=[...players.values()].slice(0,limit), sections=new Map();
   const rank=stat=>modelStatOrder.includes(stat)?modelStatOrder.indexOf(stat):modelStatOrder.length;
   for(const {p,game,stats:playerStats} of displayed){
    const key=String(game.id);
@@ -450,14 +483,13 @@
   if(liveGames.length){
    const t=el("table");
    const tb=el("tbody");
-   for(const g of liveGames.slice(0,5)){
+   for(const g of live.classList.contains("ds5-inline-expanded")?liveGames:liveGames.slice(0,5)){
     const tr=el("tr");
     setCells(tr,[[String(g.away_code||g.away||"—")+" @ "+String(g.home_code||g.home||"—"),""],[num(g.awayScore)!==null&&num(g.homeScore)!==null?String(g.awayScore)+"–"+String(g.homeScore):"—",""]]);
     tb.append(tr);
    }t.append(tb);info.append(t);
   }
-  const note=el("p","");note.style.marginTop="12px";note.textContent="Player pace and actual totals are shown only in the verified live tracker. No projections are presented as live results.";
-  info.append(note);
+  if(liveGames.length&&live.classList.contains("ds5-inline-expanded"))info.append(el("p","","Verified scores. Player details are in Advanced tracker tools."));
  }
  function nflSeasonGrades(x){
   if(x?.official_grading_scope!=="FROZEN_STANDARD_LINE_ONLY"||x.source_snapshot_status!=="verified"||x.season!==2026)return null;
@@ -470,7 +502,7 @@
  function renderGrades(s,rows){
   const title=grade.querySelector("h2"),btn=grade.querySelector("button");
   title.textContent=s?.league==="NFL"?"NFL grading (2026 season)":"Grading (Last 30 Days)";
-  btn.setAttribute("aria-label",s?.league==="NFL"?"Open NFL grading":"Open Grading (Last 30 Days)");
+  btn.setAttribute("aria-label",(grade.classList.contains("ds5-inline-expanded")?"Collapse ":"Open ")+(s?.league==="NFL"?"NFL grading":"Grading (Last 30 Days)"));
   if(s?.league==="NFL"){
    const pub=nflSeasonGrades(s.nflGrading);
    setBodyText("#ds5-grade-rate",pub&&pub.percent!==null?pub.percent.toFixed(2)+"%":"—");
