@@ -20,7 +20,8 @@
  const link=el("a","","Full Market Explorer");
  link.href=API+"/dames-picks/market-explorer.html";
  link.rel="noopener noreferrer";link.target="_blank";
- actions.append(league,refresh,link);head.append(title,actions);
+ const history=el("a","","Line History");history.href="line-history.html";
+ actions.append(league,refresh,history,link);head.append(title,actions);
  const status=el("p","ds5-odds-status","Checking published snapshots for verified standard lines…");
  status.setAttribute("role","status");
  const grid=el("div","ds5-odds-rows");
@@ -45,7 +46,7 @@
  function render(){
   const sport=league.value,quotes=state[sport],now=Date.now();
   const fresh=quotes.filter(q=>valid(q,now));
-  link.hidden=sport==="NBA";
+  link.hidden=sport==="NBA";history.href=sport==="NFL"?"nfl-line-history.html":"line-history.html";
   grid.replaceChildren();
   if(state.loading&&!state.lastFetch){status.textContent="Reading published market data…";return}
   if(health[sport].status==="unavailable"){status.textContent="Market cache unavailable for "+sport+". No unverified lines shown.";return}
