@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
 MANIFEST=ROOT/"docs/dames-picks/release.json"
 # Publication parity is separate from whether the underlying provider is fresh.
-DATA_PATHS=("nba_schedule.json", "nfl/data/latest_2026.json", "prizepicks_site.json")
+DATA_PATHS=("nba_schedule.json", "nfl/data/latest_2026.json", "prizepicks_site.json", "nba_odds_github_board.json")
 
 def git_blob_sha(content):
     return hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()
