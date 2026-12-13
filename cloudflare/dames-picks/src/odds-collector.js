@@ -21,7 +21,7 @@ const iso=ms=>new Date(ms).toISOString();
 const scoreTime=s=>Number.isFinite(Date.parse(s))?Date.parse(s):NaN;
 
 export function isCollectionEnabled(env){
- return env?.PAID_PROVIDER_REQUESTS==="enabled"&&
+ return env?.ODDS_API_GITHUB_HANDOFF!=="enabled"&&env?.PAID_PROVIDER_REQUESTS==="enabled"&&
   env?.ODDS_API_COLLECTION==="enabled"&&
   typeof env?.ODDS_API_KEY==="string"&&env.ODDS_API_KEY.trim().length>=12&&
   boundedInt(env?.ODDS_API_MONTHLY_CREDIT_CAP,1,100000)!==null&&
