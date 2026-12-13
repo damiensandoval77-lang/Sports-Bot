@@ -17,5 +17,35 @@
       "daily": 12
     },
     "required_elapsed_minutes": 20
+  },
+  "legacy_budget": {
+    "status": "verified_cutover_budget",
+    "source": "cloudflare_d1_audit",
+    "observed_at": "2026-12-13T15:51:46.5093349Z",
+    "evidence_url": "https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49130105115",
+    "month_utc": "2026-12",
+    "day_utc": "2026-12-09",
+    "used_credits": 97,
+    "daily_used": 4,
+    "reserved_credits": 0,
+    "daily_reserved": 0,
+    "evidence_type": "last_observed_budget_plus_verified_no_spend_guard",
+    "additional_usage_after_observation": 0,
+    "additional_usage_is_inference": true,
+    "inference_basis": [
+      "Before the verified Starter deployment at 16:03:19Z, minimum four-credit NBA/five-credit NFL reservations could not fit the remaining three monthly credits.",
+      "Deployed Starter matching admits the first canonical game no earlier than 19:05Z; the only nominal potentially eligible quarter-hour invocation before shutdown was 19:15Z.",
+      "Eighty-one budget observations from 19:09:40Z through 19:22:51Z all failed HTTP 503. Unchanged queries and binding were identified as daily_read_limit when the sanitized classifier deployed.",
+      "Successful database reads, unique event claims and atomic credit reservations precede every paid request; there is no database-failure fallback to the provider.",
+      "The live Worker confirmed disabled collection at 19:22:51.149Z. This is not a newer successful balance read; the original ledger observation timestamp is retained."
+    ],
+    "guard_source_commit": "40e34488458e6a0ab6fe6f40b12b31da565c39e8",
+    "disabled_live_observed_at": "2026-12-13T19:22:51.149Z",
+    "supporting_evidence_urls": [
+      "https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49151356006/job/151198745899",
+      "https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49151812264/job/151200180747",
+      "https://github.com/damiensandoval77-lang/Sports-Bot/runs/151135614704",
+      "https://github.com/damiensandoval77-lang/Sports-Bot/runs/151203337624"
+    ]
   }
 }
