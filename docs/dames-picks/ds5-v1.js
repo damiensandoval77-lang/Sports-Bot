@@ -208,6 +208,13 @@
   if(previousLeague!==s.league){previousLeague=s.league;boardLimit=12;playerFilter.value="";gameSelect.value="";}
   const frozen=s.league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(s,Date.now()):null;
   const populated=s.league==="NFL"?renderFrozenNFL(s,host,frozen):false;
+  // When the verified saved NFL board has data, lead with it instead of empty fresh-market panels.
+  // Preserve the original grid position on NBA, loading and empty NFL states.
+  if(populated){
+   if(props.parentElement!==main)title.after(props);
+  }else if(props.parentElement!==lower){
+   lower.prepend(props);
+  }
   if(s.league!=="NFL"){propsNote.hidden=true;propsCtl.hidden=true;}
   const priorPassOpen=$("#ds5-pass-summary details")?.open===true;
   const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();

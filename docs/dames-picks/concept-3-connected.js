@@ -88,6 +88,21 @@ function gameRows(){
    awayScore:n(score?.away_score),homeScore:n(score?.home_score)};
  });
 }
+const nbaLogoSlugs = Object.freeze({"ATL":"atl","BOS":"bos","BKN":"bkn","CHA":"cha","CHI":"chi","CLE":"cle","DAL":"dal","DEN":"den","DET":"det","GSW":"gs","HOU":"hou","IND":"ind","LAC":"lac","LAL":"lal","MEM":"mem","MIA":"mia","MIL":"mil","MIN":"min","NOP":"no","NYK":"ny","OKC":"okc","ORL":"orl","PHI":"phi","PHX":"phx","POR":"por","SAC":"sac","SAS":"sa","TOR":"tor","UTA":"utah","WAS":"wsh"});
+function gameTeamEmblem(league, code){
+ const emblem=document.createElement("span");
+ emblem.className="emblem";
+ emblem.setAttribute("aria-hidden","true");
+ const key=String(code||"").toUpperCase();
+ const slug=league==="NBA"&&Object.hasOwn(nbaLogoSlugs,key)?nbaLogoSlugs[key]:null;
+ if(!slug){emblem.textContent="●";return emblem;}
+ const image=document.createElement("img");
+ image.alt="";image.width=17;image.height=17;
+ image.addEventListener("error",()=>{emblem.textContent="●";},{once:true});
+ image.src="https://a.espncdn.com/i/teamlogos/nba/500/"+slug+".png";
+ emblem.append(image);
+ return emblem;
+}
 function renderGames(){
  const slate=$("sports");all(".slate .game").forEach(e=>e.remove());
  const games=gameRows().sort((a,b)=>validDate(a.start)-validDate(b.start));
@@ -104,7 +119,7 @@ function renderGames(){
   for(const [t,score] of [[g.away_code||g.away,g.awayScore],[g.home_code||g.home,g.homeScore]]){
    const side=document.createElement("div");side.className="team";
    const team=document.createElement("span");team.className="teamtxt";
-   const emblem=document.createElement("span");emblem.className="emblem";emblem.textContent="●";
+   const emblem=gameTeamEmblem(state.league,t);
    team.append(emblem,document.createTextNode(String(t||"—")));
    const pts=document.createElement("span");pts.textContent=score===null||score===undefined?"—":String(score);side.append(team,pts);box.append(side);
   }
