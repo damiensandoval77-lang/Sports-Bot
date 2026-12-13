@@ -243,7 +243,8 @@ def allocate_markets(schedule,attempts,now,available):
     upcoming={str(g["id"]) for g in schedule["games"] if isinstance(g,dict)
         and re.fullmatch(r"(?:401\d{6}|002\d{7})",str(g.get("id","")))
         and str(g["id"]) not in claimed and g.get("game_state")=="pre"
-        and (tip:=when(g.get("start"))) and tip-now>=10*MIN and tip.date()==now.date()}
+        and (tip:=when(g.get("start"))) and tip-now>=10*MIN
+        and (tip-10*MIN).date()==now.date()}
     share=max(1,available//max(1,len(upcoming)))
     return STANDARD_MARKETS[:min(available,share)]
 
@@ -402,7 +403,7 @@ def main():
         for _ in range(4):
             status=once(key,state,schedule,persist)
             print("NBA GitHub collector:",status,flush=True)
-            if status!="verified":
+            if status not in ("verified","no_verified_rows"):
                 return 0 if status in EXPECTED_STOPS else 1
         return 0
     except HTTPError as e:
