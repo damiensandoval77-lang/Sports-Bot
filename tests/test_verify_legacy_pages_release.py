@@ -70,6 +70,37 @@ class PagesVerificationTests(unittest.TestCase):
         self.assertEqual(checker.git_blob_sha(data),expected)
         self.assertNotEqual(checker.git_blob_sha(data),hashlib.sha1(data).hexdigest())
 
+class PublicationDataTests(unittest.TestCase):
+    def test_stale_data_cannot_pass_with_current_frontend(self):
+        assets={name:name.encode() for name in
+                ("feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js","classic.html")}
+        manifest={"release_id":"test","asset_blob_sha1":
+                  {name:checker.git_blob_sha(blob) for name,blob in assets.items()}}
+        expected_data={"nfl/data/latest_2026.json":checker.git_blob_sha(b"new")}
+        report=checker.evaluate(manifest,manifest,assets,expected_data,
+                                {"nfl/data/latest_2026.json":b"old"})
+        self.assertEqual(report["status"],"FAIL")
+        self.assertFalse(report["checks"][-1]["pass"])
+        report=checker.evaluate(manifest,manifest,assets,expected_data,
+                                {"nfl/data/latest_2026.json":b"new"})
+        self.assertEqual(report["status"],"PASS")
+
+    def test_missing_data_cannot_pass(self):
+        expected={"nfl/data/latest_2026.json":checker.git_blob_sha(b"new")}
+        report=checker.evaluate({}, {}, {}, expected, {})
+        self.assertFalse(report["checks"][-1]["pass"])
+
+    def test_legacy_job_requests_only_changed_docs_and_checks_data(self):
+        workflow=(ROOT/".github/workflows/pages-controlled.yml").read_text()
+        self.assertIn('queued|building)',workflow)
+        self.assertIn('[ "$wanted" = "$published" ]',workflow)
+        self.assertIn('gh api --method POST',workflow)
+        self.assertIn('/pages/builds" --jq',workflow)
+        self.assertIn(' --include-data',workflow)
+        self.assertLess(workflow.index('gh api --method POST'),
+                        workflow.index('python scripts/verify_legacy_pages_release.py "$RUNNER_TEMP'))
+
+
 class RetryBudgetTests(unittest.TestCase):
     def setUp(self):
         self.now = 0.0
