@@ -370,7 +370,9 @@ try:
                 expect(page.locator(".ds5-main")).to_be_visible()
                 expect(props_open).to_be_focused()
                 # The standalone deep link still works, with a standalone matte nav.
-                direct_tab = page.context.new_page()
+                direct_context = browser.new_context(viewport=viewport, device_scale_factor=1)
+                direct_tab = direct_context.new_page()
+                direct_tab.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
                 if not os.environ.get("DS5_BASE_URL"):
                     direct_tab.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
                 deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-cards-20261213"
@@ -379,7 +381,7 @@ try:
                 expect(direct_tab.locator("[data-league=\"NFL\"]")).to_have_class("active")
                 expect(direct_tab.locator(".nav")).to_be_visible()
                 assert direct_tab.locator(".metrics .metric").first.evaluate("(n) => getComputedStyle(n).backgroundColor")=="rgb(38, 35, 51)"
-                direct_tab.close()
+                direct_context.close()
                 print(f"PASS {name}: boxed full-view routes, native controls, history, embedded nav and direct link")
             assert not errors, f"{name} JavaScript errors: {errors[:5]}"
             print(f"PASS {name}: first-concept layout, nav, live adapter, labels, and no runtime exception")
