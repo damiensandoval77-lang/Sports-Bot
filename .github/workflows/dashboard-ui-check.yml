@@ -39,7 +39,9 @@ jobs:
           from pathlib import Path
           import re
           landing=Path("docs/index.html").read_text()
-          html=Path("docs/dames-picks/index.html").read_text()
+          home=Path("docs/dames-picks/index.html").read_text()
+          html=Path("docs/dames-picks/classic.html").read_text()
+          assert 'unified-shell.js' in home
           model=Path("docs/dames-picks/feeds.js").read_text()
           live=Path("docs/dames-picks/live_direct.js").read_text()
           assert 'url=./dames-picks/' in landing

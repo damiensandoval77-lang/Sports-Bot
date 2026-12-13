@@ -23,7 +23,7 @@ def main():
     url=host+"/dames-picks/"
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
-        for w in (393,768,1448):
+        for w in (390,768,1448):
             page=browser.new_page(viewport={"width":w,"height":950},device_scale_factor=1)
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
@@ -57,6 +57,33 @@ def main():
             expect(old.locator('[data-view="live"]')).to_have_class("active",timeout=10000)
             page.locator('[data-workspace="tracker"]').click()
             expect(old.locator('[data-view="tracker"]')).to_have_class("active",timeout=10000)
+            # Synthetic DOM-only examples; no quotes, predictions, or grades are published.
+            # An uncalibrated preview never becomes a percentage in either sport.
+            tile_report=old.locator("#cards").evaluate("""host => {
+                const a={sport:'NBA',gameId:'nba-test',team:'DET',opponent:'IND',playerId:'123',
+                  player:'NBA sample',start:'2026-12-28T00:00:00Z',captured:'2026-12-27T18:00:00Z',
+                  source:'PrizePicks standard',quoteOnly:false,stat:'PTS',line:null,projection:18.25,
+                  direction:null,matchupPreview:{rate:.97}};
+                let b={...a,stat:'AST',line:5.5,projection:7.0,direction:'MORE'};
+                let c={...a,sport:'NFL',gameId:'nfl-test',team:'DET',stat:'Passing Yards',
+                  playerId:'nfl23',player:'NFL sample',line:199.5,projection:210.25,direction:'MORE'};
+                host.innerHTML=renderPlayerCards([a,b,{...b,gameId:'second-nba-game'},c],p=>marketTile(p));
+                const t=host.querySelector('.classic-market-tile');
+                const w=host.ownerDocument.defaultView;
+                return {players:host.querySelectorAll('.classic-player-card').length,
+                        markets:host.querySelectorAll('button[data-id]').length,
+                        firstPlayerMarkets:host.querySelector('.classic-player-card').querySelectorAll('button[data-id]').length,
+                        lineText:t.querySelector('[data-metric=line] strong').textContent,
+                        estimateText:t.querySelector('.classic-hit-estimate').textContent,
+                        cardColor:w.getComputedStyle(host.querySelector('.classic-player-card')).backgroundColor,
+                        tileColor:w.getComputedStyle(t).backgroundColor,
+                        forecasts:host.innerText.includes('18.3')&&host.innerText.includes('210.3'),
+                        fakePercent:host.innerText.includes('97%'),
+                        overflow:host.ownerDocument.documentElement.scrollWidth>w.innerWidth+1};
+            }""")
+            assert tile_report==dict(players=3,markets=4,firstPlayerMarkets=2,lineText="—",
+                estimateText="Hit estimateNot calibrated",cardColor="rgb(28, 27, 39)",
+                tileColor="rgb(38, 35, 51)",forecasts=True,fakePercent=False,overflow=False), tile_report
             assert old.locator('[data-league="TENNIS"]').count()==0
             page.screenshot(path=str(OUT/f"dames-unified-tools-{w}.png"),full_page=True)
             page.locator('[data-workspace="player"]').click()

@@ -91,23 +91,20 @@ def main():
         page.wait_for_timeout(5000)
         if expected_upcoming_picks:
             try:
-                page.wait_for_function("document.querySelectorAll('#board:not(.hidden) #cards button.pick').length > 0", timeout=45000)
+                page.wait_for_function("document.querySelectorAll('#board:not(.hidden) #cards button[data-id]').length > 0", timeout=45000)
             except Exception:
                 pass  # Record a failed rendering check and screenshot below.
         running=page.evaluate("globalThis.__damesRunningAssets || {}")
         coverage=page.evaluate("(()=>{const x=document.querySelector('#coverage');return {visible:!!x&&!x.hidden&&!!x.textContent,text:x?.textContent||''}})()")
         cards=page.locator(BOARD_CARDS).count()
         footer_evidence=page.evaluate("""() => Array.from(
-          document.querySelectorAll('#board:not(.hidden) #cards button.pick')).map(card => {
-            const footer=card.querySelector('.over-under-footer');
-            const text=footer?.textContent?.replace(/\\s+/g,' ').trim() || null;
-            const spans=Array.from(footer?.querySelectorAll('span') || [])
-              .map(x => x.textContent.trim());
-            return {player:card.querySelector('.name')?.textContent?.trim() || '',
-                    footer:text, spans, has_dots:!!card.querySelector('.dots'),
-                    is_exact_split:spans.length===2 &&
-                      /^(?:\\d+|—) OVER$/.test(spans[0]) &&
-                      /^(?:\\d+|—) UNDER$/.test(spans[1])};
+          document.querySelectorAll('#board:not(.hidden) #cards button[data-id]')).map(card => {
+            const footer=card.querySelector('.classic-hit-estimate');
+            const label=footer?.querySelector('span')?.textContent?.trim() || null;
+            const value=footer?.querySelector('strong')?.textContent?.trim() || null;
+            const player=card.closest('.classic-player-card')?.querySelector('h3')?.textContent?.trim() || null;
+            return {player,label,value, line:!!card.querySelector('[data-metric=line]'),
+                    projection:!!card.querySelector('[data-metric=projection]')};
           })""")
         # Fault injection against the actual deployed helper. Route only this
         # synthetic same-origin request; no provider request or data is changed.
@@ -119,13 +116,13 @@ def main():
             "document.documentElement.scrollWidth <= innerWidth + 1"),{"width":390})
         # Bound screenshot size even when hundreds of cards are present.
         page.screenshot(path=str(OUT/"iphone-deployed.png"),full_page=False)
-        under=page.locator(BOARD_CARDS).filter(has=page.locator('.chip.under'))
+        under=page.locator(BOARD_CARDS).filter(has=page.locator('.classic-market-badge.under'))
         if under.count():
             under.first.click()
-            page.locator('#detail-content .lean.under').wait_for(timeout=10000)
-            under_color=page.locator('#detail-content .lean.under').evaluate(
+            page.locator('#detail-content .classic-market-badge.under').wait_for(timeout=10000)
+            under_color=page.locator('#detail-content .classic-market-badge.under').evaluate(
                 "el => getComputedStyle(el).backgroundColor")
-            check("under_detail_is_red",under_color=="rgb(255, 107, 122)",{"color":under_color})
+            check("under_detail_is_red",under_color=="rgb(67, 31, 44)",{"color":under_color})
             page.screenshot(path=str(OUT/"under-player-detail.png"))
             page.locator('#back').click()
         else:
@@ -170,14 +167,15 @@ def main():
         browser.close()
     footer_details={"visible_board_cards":cards,"cards":footer_evidence[:12]}
     if cards:
-        check("live_board_footer_over_under_only",
+        check("live_board_has_player_market_tiles",
               len(footer_evidence)==cards and
-              all(x["is_exact_split"] and not x["has_dots"] and
-                  x["footer"] in (" ".join(x["spans"]), "".join(x["spans"]))
-                  for x in footer_evidence),
+              all(x["player"] and x["line"] and x["projection"] and x["label"]=="Hit estimate"
+                  and (x["value"]=="Not calibrated" or
+                       bool(x["value"] and x["value"].endswith("%") and x["value"][:-1].isdigit()
+                            and 0<=int(x["value"][:-1])<=100)) for x in footer_evidence),
               footer_details)
     else:
-        report["checks"].append({"name":"live_board_footer_over_under_only",
+        report["checks"].append({"name":"live_board_has_player_market_tiles",
                                  "status":"SKIP","details":footer_details})
     check("executing_assets_match_repository_release",bool(running) and all(running.get(name)==expected_release for name in ("feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js")),running)
     check("no_browser_javascript_exceptions",not errors,errors[:8])

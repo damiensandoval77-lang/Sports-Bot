@@ -96,7 +96,9 @@ async function verify(browser,name,viewport){
  assert(game&&game.count>0,name+' no saved game comparison');
  assert.equal(await boardFrame.locator('#detail-content [data-prop]').count(),game.count,name+' saved comparison records missing');
  const before=await boardFrame.locator('#detail-content').innerText();
- assert(before.includes('FROZEN LINE')&&before.includes('FROZEN PROJ')&&before.includes('ACTUAL'),name+' missing frozen/live comparison');
+ assert(before.includes('Saved pregame standard lines')&&before.includes('Hit estimate'),name+' missing saved/live comparison context');
+ for(const metric of ['line','projection','actual'])assert.equal(await boardFrame.locator('#detail-content [data-prop] [data-metric="'+metric+'"]').count(),game.count,name+' missing '+metric+' tile value');
+ assert(await boardFrame.locator('#detail-content [data-prop] .classic-hit-estimate').count()>0,name+' missing estimate footer');
  // Re-render/refresh must retain the selected game and immutable saved records.
  await boardFrame.evaluate(()=>renderGameDetail());
  assert.equal(await boardFrame.locator('#detail-content [data-prop]').count(),game.count,name+' redraw lost records');

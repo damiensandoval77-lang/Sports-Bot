@@ -75,8 +75,9 @@ jobs:
           assert 'm.includeArchivedStandard(picks,archive.value)' in connected
           assert '!p.quoteOnly&&n(p.projection)!==null' in connected
           assert 'm.includeArchivedStandard(state.nba,quoteArchive.value)' in classic
-          assert 'p.quoteOnly?"NO AI"' in classic
-          assert '<div class="stampband over-under-footer">' in classic, 'Classic mobile footer must stay over/under-only'
+          assert 'p.quoteOnly?"Line only"' in classic
+          assert '<span class="classic-hit-estimate"><span>Hit estimate</span>' in classic, 'Classic market tile needs the matching estimate footer'
+          assert 'rate===null?"Not calibrated":pct(rate)' in classic, 'Uncalibrated estimates must remain withheld'
           scripts=re.findall(r'<script>(.*?)</script>',classic,re.S)
           assert scripts, 'Classic site script missing'
           Path('/tmp/pp-board.js').write_text(scripts[-1])

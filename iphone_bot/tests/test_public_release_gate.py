@@ -9,7 +9,7 @@ from scripts.verify_public_dames_release import FILES,PINNED_FILES,inspect,evalu
 
 class PublicReleaseGateTest(unittest.TestCase):
     def files(self):
-        html=b'<meta name="dames-release" content="dp-hit-est-20261111-r1"> Hit est. HIT EST.'
+        html=b'<meta name="dames-release" content="dp-hit-est-20261111-r1"> Hit estimate Not calibrated'
         data={name:b"verified asset" for name in FILES}
         data["index.html"]=html
         data["classic.html"]=html

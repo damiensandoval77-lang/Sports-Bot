@@ -68,6 +68,31 @@ body{background:var(--ink);color:var(--fg)}
 #detail-content>.box:has(.cards),#detail-content>.take{grid-column:1/-1}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media(max-width:600px){.app{padding-left:12px;padding-right:12px}.metric{padding-inline:6px}.cards{grid-template-columns:1fr}#detail-content{grid-template-columns:1fr}}
+
+/* Same player/market card grammar and tokens as the current DS5 homepage. */
+.classic-player-card{min-width:0;padding:.64rem .72rem .54rem;border:1px solid #383645;border-radius:.65rem;background:#1c1b27}
+.classic-player-title{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;padding-bottom:.36rem;border-bottom:1px solid #383645;min-width:0}
+.classic-player-title h3{margin:0;color:#f4edff;font-weight:780;font-size:1rem;line-height:1.24;overflow-wrap:anywhere}
+.classic-player-title span{color:#b4aec2;font-size:.72rem;font-weight:750;white-space:nowrap}
+.classic-market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.4rem;margin-top:.45rem}
+.classic-market-tile{display:block;min-width:0;min-height:44px;width:100%;padding:.44rem .45rem;border:1px solid #444057;border-radius:.48rem;background:#262333;color:#f6f2fb;text-align:left;overflow-wrap:anywhere}
+.classic-market-tile:hover{border-color:#c5afff}
+.classic-market-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.31rem;margin-bottom:.36rem}
+.classic-market-heading strong{font-size:.77rem;line-height:1.24;color:#eae3f7;min-width:0}
+.classic-market-badge{flex:none;display:inline-flex;padding:.13rem .32rem;border-radius:.33rem;font-size:.64rem;line-height:1.25;font-weight:850}
+.classic-market-badge.over{color:#a3f2c6;background:#15372b;border:1px solid #285844}
+.classic-market-badge.under{color:#ffc0ca;background:#431f2c;border:1px solid #6e2e41}
+.classic-market-badge.pass{color:#e2dbea;background:#343043;border:1px solid #544c66}
+.classic-market-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem;font-variant-numeric:tabular-nums}
+.classic-market-values>span{display:flex;flex-direction:column;min-width:0}
+.classic-market-values small,.classic-market-actual{color:#c6c0d3;font-size:.7rem}
+.classic-market-values strong{color:#fff;font-weight:800;font-size:.94rem}
+.classic-market-actual{display:flex;justify-content:space-between;gap:.3rem;margin-top:.25rem}
+.classic-hit-estimate{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.13rem .23rem;border-top:1px solid #49445a;margin-top:.38rem;padding-top:.27rem;color:#c6c0d3;font-size:.68rem}
+.classic-hit-estimate strong{font-weight:750;color:#ddd7ee;font-variant-numeric:tabular-nums}
+.classic-market-state{display:block;color:#c6c0d3;font-size:.66rem;margin-top:.24rem}
+.classic-browser-tail[hidden]{display:none}
+@media(max-width:600px){.classic-market-heading strong{font-size:.77rem}.classic-hit-estimate{font-size:.71rem}}
 </style></head><body>
 <main class="app"><aside id="release-update" class="coverage" role="status" hidden>App improvements are ready. <button id="load-update" class="smallbtn" type="button">Update app</button></aside><div id="board">
  <header class="head"><div><div id="date" class="date"></div><div class="brand">Dame's <span class="marker">Picks</span></div></div><button class="corner" id="refresh" aria-label="Refresh bot feeds">↻</button></header>
@@ -265,20 +290,46 @@ function currentDirectionMark(p){
  const symbol=pass?"":p.direction==="MORE"?" ↑":p.direction==="LESS"?" ↓":"";
  return {dir,mark,symbol,reason:pass?action.reason:""};
 }
-function cardOverUnder(p){
- const vals=Array.isArray(p.logs)?p.logs.filter(x=>Number.isFinite(Number(x.actual))):[];
- if(!vals.length)return '<span class="hs-over">— OVER</span><span class="hs-under">— UNDER</span>';
- const over=vals.filter(x=>Number(x.actual)>Number(p.line)).length;
- const under=vals.filter(x=>Number(x.actual)<Number(p.line)).length;
- return '<span class="hs-over">'+over+' OVER</span><span class="hs-under">'+under+' UNDER</span>';
-}
 function refreshNBAQuoteNotice(){
  const el=$("nba-quote-freshness"),text=window.DamesPicksQuoteFreshness.notice(state.league==="NFL"?state.nflQuotes:state.nbaQuotes,state.league,state.mode,Date.now());
  if(el.textContent!==text)el.textContent=text;el.hidden=!text;
 }
-function estimateDisclosure(p){
+function certifiedCardEstimate(p){
+ if(p.quoteOnly||!Number.isFinite(p.line)||!["MORE","LESS"].includes(p.direction)||isPassed(p))return null;
  const hit=m.hitEstimate(p);
- return !isPassed(p)&&(hit||p.matchupPreview)&&!(hit?.calibrated===true&&hit.opponentAwareVerified===true)?'<small class="estimate-status">Not calibrated</small>':"";
+ return hit?.calibrated===true&&hit.opponentAwareVerified===true&&Number.isFinite(hit.rate)&&hit.rate>=0&&hit.rate<=1?hit.rate:null;
+}
+function marketName(p){
+ return p.sport==="NBA"?({PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"Points + rebounds + assists",FG3:"3-Pointers made"})[p.stat]||p.stat:p.stat;
+}
+function marketStatus(p){
+ return p.quoteOnly?"Line only":p.grade==="EXCLUDED_VERIFIED_DNP"?"DNP · VOID":p.grade==="GRADED"?(p.hit===true?"Graded hit":p.hit===false?"Graded miss":"Settled"):"Saved";
+}
+function marketTile(p,{attribute="data-id",gameView=false,actual=null,pace=null,status="",detail=false}={}){
+ const choice=currentDirectionMark(p),rate=certifiedCardEstimate(p);
+ const direction=!p.quoteOnly&&Number.isFinite(p.line)&&choice.mark!=="pass"?choice.mark:"pass";
+ const text=direction==="over"?"Over":direction==="under"?"Under":"Pass";
+ const provenance=p.quoteOnly?"SAVED PRETIP LINE · NO AI FORECAST":p.grade==="EXCLUDED_VERIFIED_DNP"?"VERIFIED DNP · VOID":"";
+ const context=escapeText(provenance||choice.reason||"");
+ const tag=detail?"div":"button", attrs=detail?' class="classic-market-tile classic-market-detail"':' type="button" class="classic-market-tile" '+attribute+'="'+escapeText(m.key(p))+'"';
+ return '<'+tag+attrs+(context?' title="'+context+'"':"")+'><span class="classic-market-heading"><strong>'+escapeText(marketName(p))+'</strong><span class="classic-market-badge '+direction+'">'+text+'</span></span>'+
+  '<span class="classic-market-values"><span data-metric="line"><small>Line</small><strong>'+fmt(p.line)+'</strong></span><span data-metric="projection"><small>Projection</small><strong>'+fmt(p.projection)+'</strong></span></span>'+
+  (gameView?'<span class="classic-market-actual" data-metric="actual"><span>Actual</span><strong>'+(actual===null?'<span aria-label="Actual unavailable">—</span>':fmt(actual))+'</strong></span>':"")+
+  (Number.isFinite(pace)?'<span class="classic-market-actual" title="Game-clock pace; not an AI forecast"><span>Pace</span><strong>'+fmt(pace)+'</strong></span>':"")+
+  '<span class="classic-hit-estimate"><span>Hit estimate</span><strong>'+(rate===null?"Not calibrated":pct(rate))+'</strong></span>'+
+  '<span class="classic-market-state">'+escapeText(status||marketStatus(p))+'</span></'+tag+'>';
+}
+function renderPlayerCards(picks, tile){
+ const players=new Map();
+ for(const p of picks){
+  const key=JSON.stringify([p.sport,p.gameId||p.game||p.opponent,p.start,p.playerId||p.player,p.team]);
+  if(!players.has(key))players.set(key,[]);
+  players.get(key).push(p);
+ }
+ return [...players.values()].map(group=>{
+  const p=group[0];
+  return '<article class="classic-player-card"><header class="classic-player-title"><h3>'+escapeText(p.player)+'</h3><span>'+escapeText(p.team)+'</span></header><div class="classic-market-grid">'+group.map(tile).join("")+'</div></article>';
+ }).join("");
 }
 function render(){
  refreshNBAQuoteNotice();
@@ -302,7 +353,7 @@ function render(){
  " exclusions":"Historical NBA AI-only grades unverified")+
  " · Live values show only fresh verified player snapshots";
  if(state.mode==="live"){renderLiveGames();return}
- $("cards").innerHTML=items.length?items.map((p,i)=>'<button class="pick" data-id="'+escapeText(m.key(p))+'"><div class="pick-top"><span class="name">'+escapeText(p.player)+'</span><span class="grade">'+escapeText(p.quoteOnly?"NO AI":p.grade==="EXCLUDED_VERIFIED_DNP"?"DNP · VOID":p.grade==="GRADED"?(p.hit===true?"HIT":p.hit===false?"MISS":"SETTLED"):"SAVED")+'</span></div><div class="context">'+escapeText(p.team+(p.position?" · "+p.position:"")+" · "+p.opponent+" · "+p.source+" · "+when(p.start))+'</div><div class="stat-grid"><div><small>'+escapeText(p.stat)+'</small><strong>'+fmt(p.line)+'</strong></div><div><small>Proj</small><strong>'+fmt(p.projection)+'</strong></div><div><small>Hit est.</small><strong>'+(isPassed(p)?"—":m.hitEstimate(p)?(m.hitEstimate(p).confidenceCorrected?"~":"")+pct(m.hitEstimate(p).rate):p.matchupPreview?"~"+pct(p.matchupPreview.rate):"—")+'</strong>'+estimateDisclosure(p)+'</div><span class="chip '+currentDirectionMark(p).mark+'">'+escapeText(currentDirectionMark(p).dir)+currentDirectionMark(p).symbol+'</span></div>'+(isPassed(p)?'<div class="context">'+escapeText(currentDirectionMark(p).reason)+'</div>':'')+'<div class="stampband over-under-footer">'+cardOverUnder(p)+'</div></button>').join(""):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
+ $("cards").innerHTML=items.length?renderPlayerCards(items,p=>marketTile(p)):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
  for(const b of $("cards").querySelectorAll("[data-id]"))b.onclick=()=>open(b.dataset.id);
 }
 
@@ -359,18 +410,12 @@ function renderGameDetail(){
   const value=matches[0].stats?.[statKey];
   return typeof value==="number"&&Number.isFinite(value)?value:null;
  };
- const watched=related.map(p=>{
-  const actual=actualFor(p),text=p.direction==="MORE"?"OVER":p.direction==="LESS"?"UNDER":"NO AI";
-  // A live total crossing the line is not an official win until verified final grading.
-  const versus=actual===null?"Actual unavailable":"Actual "+fmt(actual);
-  const pace=p.live&&p.live.actual===actual?p.live.pace:null;
-  const paceLabel=g.state==="in"?(pace?" · Game-clock pace (estimate) "+fmt(pace.value)+" over "+pace.regulationMinutes+" min; not an AI forecast":" · Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes."):"";
-  const grade=p.quoteOnly?"SAVED STANDARD LINE · NO AI":p.grade==="EXCLUDED_VERIFIED_DNP"?"VERIFIED DNP · VOID":p.grade==="GRADED"?(p.hit===true?"GRADED HIT":p.hit===false?"GRADED MISS":"GRADED"):g.state==="in"?"LIVE · NOT GRADED":g.state==="stale"?"STALE · NOT GRADED":"PENDING FINAL GRADE";
-  return '<button class="pick" data-prop="'+escapeText(m.key(p))+'"><div class="pick-top"><span class="name">'+escapeText(p.player)+" · "+escapeText(p.stat)+'</span><span class="grade">'+escapeText(grade)+'</span></div>'+
-   '<div class="context">'+escapeText(p.source)+" · "+escapeText(text)+'</div>'+
-   '<div class="stat-grid"><div><small>'+ (p.quoteOnly?'SAVED PRETIP LINE':'FROZEN LINE') +'</small><strong>'+fmt(p.line)+'</strong></div><div><small>'+ (p.quoteOnly?'NO AI FORECAST':'FROZEN PROJ') +'</small><strong>'+fmt(p.projection)+'</strong></div><div><small>ACTUAL</small><strong>'+fmt(actual)+'</strong></div><span class="chip '+(p.direction==="MORE"?"over":p.direction==="LESS"?"under":"pass")+'">'+escapeText(directionLabel(p.direction)||"NO AI")+'</span></div>'+
-   '<div class="stampband"><span>'+escapeText(versus+paceLabel)+" · Saved "+escapeText(when(p.captured))+'</span><span>Details</span></div></button>';
- }).join("");
+ const watched=renderPlayerCards(related,p=>{
+  const status=p.quoteOnly?"Line only":p.grade==="GRADED"||p.grade==="EXCLUDED_VERIFIED_DNP"?marketStatus(p):
+   g.state==="in"?"Live · not graded":g.state==="stale"?"Stale · not graded":"Saved";
+  const actual=actualFor(p),guardedPace=g.state==="in"&&p.live?.actual===actual&&Number.isFinite(p.live?.pace?.value)?p.live.pace.value:null;
+  return marketTile(p,{attribute:"data-prop",gameView:true,actual,pace:guardedPace,status});
+ });
  const playerRows=m.sortByTeamPosition(g.players).map(p=>{
   const fields=Object.entries(p.stats||{}).filter(([k,v])=>typeof v==="number"&&Number.isFinite(v))
    .map(([k,v])=>k+" "+fmt(v)).join(" · ");
@@ -403,7 +448,7 @@ function renderDetail(){
  $("markets").innerHTML=sib.map(x=>'<button data-k="'+escapeText(m.key(x))+'" class="'+(x===p?"active":"")+'">'+escapeText(x.stat)+' · '+fmt(x.line)+'</button>').join("");
  for(const b of $("markets").querySelectorAll("button"))b.onclick=()=>{state.picked=sib.find(x=>m.key(x)===b.dataset.k);renderDetail()};
  $("bookmark").textContent=state.selected.has(m.key(p))?"♥":"♧";
- const choice=currentDirectionMark(p),history=m.hitEstimate(p),preview=!history?p.matchupPreview:null,chance=choice.reason?null:history?.rate??preview?.rate??null,chosen=chance!==null&&p.direction!==null;
+ const choice=currentDirectionMark(p);
  let logs="";
  if(Array.isArray(p.logs)&&p.logs.length){
   const vals=[...p.logs].reverse(),max=Math.max(1,p.line,...vals.map(x=>Number(x.actual)||0));
@@ -416,7 +461,9 @@ function renderDetail(){
    (p.sport==="NBA"?'<div class="note">Observed completed games before this pick’s game date, oldest → newest. Dashed line = saved line.</div>':'');
  }
  const live=p.live?'<section class="box"><h2>Live tracker · observed</h2><div class="box-row"><span>Actual '+escapeText(p.stat)+'</span><strong>'+fmt(p.live.actual)+'</strong></div><div class="box-row"><span>Frozen projection</span><strong>'+fmt(p.projection)+'</strong></div>'+(p.live.pace?'<div class="box-row"><span>Game-clock pace (estimate)</span><strong>'+fmt(p.live.pace.value)+'</strong></div><div class="note">At this game-clock rate over '+p.live.pace.regulationMinutes+' minutes; not an AI forecast or final grade.</div>':'<div class="note">Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes.</div>')+'<div class="box-row"><span>Original line</span><strong>'+fmt(p.line)+'</strong></div><div class="box-row"><span>Game</span><strong>'+escapeText(p.live.gameStatus)+'</strong></div><div class="note">'+escapeText(p.live.source)+' · '+escapeText(when(p.live.observedAt))+'. Observed stats are not verified final grades.</div></section>':'';
- $("detail-content").innerHTML='<section class="box hero"><div class="hero-head"><h2>Dame’s projection</h2><span class="grade">'+escapeText(p.quoteOnly?"LINE ONLY":p.grade==="EXCLUDED_VERIFIED_DNP"?"VERIFIED DNP · VOID":p.grade==="GRADED"?"GRADED":"FROZEN")+'</span></div><div class="triple"><div><label>LINE</label><strong>'+fmt(p.line)+'</strong></div><div><label>PROJ</label><strong class="neon">'+fmt(p.projection)+'</strong></div><div><label>HIT EST.</label><strong>'+((preview||history?.confidenceCorrected)?"~":"")+pct(chance)+'</strong>'+(chosen?estimateDisclosure(p):"")+'</div></div>'+(chosen?'<div class="meter"><div class="meter-fill" style="width:'+Math.round(chance*100)+'%"></div></div><div class="meter-labels"><span>0%</span><span>Matchup probability estimate</span><span>100%</span></div>':'')+'<div class="lean '+(choice.mark==="over"?"":choice.mark)+'">'+escapeText(choice.dir+(choice.reason?"":" "+fmt(p.line)+" "+p.stat))+choice.symbol+'</div><div class="note">'+escapeText(choice.reason|| (history?.confidenceCorrected?history.validationNotice+' Applied '+when(history.asOf)+'. Raw saved confidence '+pct(history.rawRate)+'.':history?'Matchup-conditioned estimate for '+directionLabel(p.direction)+' versus the originally captured '+fmt(p.line)+' standard line. Not yet calibrated to measured hit rates.'+(history.opponentAwareVerified?' Opponent context verified in this model.':' Opponent-aware adjustment not independently verified for this frozen estimate.'):preview?(p.sport==="NFL"?'NFL ensemble estimate using recorded opponent-position defensive allowances and player production/usage inputs. Uncalibrated research probability, not a proven betting edge. Captured '+when(preview.asOf)+' before kickoff.'+(preview.pushRate>0?' Push probability '+pct(preview.pushRate)+' is separate and does not count as a win.':'')+(preview.playingTimeUncertain?' Returning-player estimate: recent playing time is uncertain.':'')+' Original frozen pick and grading remain unchanged.':'Position-versus-position matchup estimate based on the opposing team’s defensive rating, positional allowances, and projected minutes. Accuracy and probability calibration are being tracked prospectively; do not interpret this number as a proven betting edge. Estimate as of '+when(preview.asOf)+'; original frozen pick and grading remain unchanged.'):'MATCHUP HIT ESTIMATE UNAVAILABLE: no eligible verified opponent model; historical line-hit frequency is not used.'))+' The original saved line remains unchanged after tipoff.</div></section>'+
+ $("detail-content").innerHTML='<section class="box hero"><div class="hero-head"><h2>Dame’s projection</h2></div>'+
+ marketTile(p,{detail:true})+(choice.reason?'<p class="note">'+escapeText(choice.reason)+'</p>':"")+
+ (p.quoteOnly?'<p class="note">SAVED STANDARD LINE · NO AI</p>':p.matchupPreview?'<details class="note"><summary>Estimate methodology</summary><p>Accuracy and probability calibration are being tracked prospectively.</p></details>':"")+'</section>'+
  '<section class="take"><strong>Dame’s Take</strong><p>'+escapeText(choice.reason||window.DamesTake.forSlate([...state.nba,...state.nfl]).get([p.sport,p.start,p.gameId||p.game,p.playerId||p.player,p.stat,p.line,p.captured,p.source||p.provider||""].join("|"))||"No verified model lean for this line.")+'</p></section>'+
  live+'<section class="box"><div class="hero-head"><h2>Last games</h2><span class="muted tiny">'+(p.form?.games??"—")+' season games</span></div>'+(logs||'<div class="note">A verified individual game-by-game series is not yet available for this stat. No chart is fabricated.</div>')+'<div class="box-row"><span>Season average</span><strong>'+fmt(p.form?.season)+'</strong></div><div class="box-row"><span>Last 5 average</span><strong>'+fmt(p.form?.l5)+'</strong></div><div class="box-row"><span>Last 10 average</span><strong>'+fmt(p.form?.l10)+'</strong></div></section>'+
  '<section class="box"><h2>Matchup</h2>'+(p.injury?'<div class="box-row"><span>Official NBA injury report</span><strong>'+escapeText(p.injury.status)+'</strong></div><div class="note">Report issued '+escapeText(when(p.injury.asOf))+'. This does not modify the frozen pick.</div>':'')+(p.depth?'<div class="box-row"><span>Depth chart</span><strong>'+escapeText(p.depth.role||"Unverified")+(p.depth.rank!==null?" · #"+fmt(p.depth.rank):"")+'</strong></div><div class="box-row"><span>Depth snapshot</span><strong>'+escapeText(p.depth.asOf?when(p.depth.asOf):"Unverified")+'</strong></div><div class="box-row"><span>Snap share, last 3</span><strong>'+(p.depth.snapPct!==null?Math.round(p.depth.snapPct*100)+"%":"—")+'</strong></div>':'')+'<div class="box-row"><span>Opponent</span><strong>'+escapeText(p.opponent||"—")+'</strong></div><div class="box-row"><span>Game</span><strong>'+escapeText(p.game)+'</strong></div><div class="box-row"><span>Positional defense rank</span><strong>Unverified</strong></div><div class="box-row"><span>Saved at</span><strong>'+escapeText(when(p.captured))+'</strong></div></section>'+

@@ -26,7 +26,9 @@ jobs:
           from pathlib import Path
           import re
           redirect=Path('docs/index.html').read_text()
-          app=Path('docs/dames-picks/index.html').read_text()
+          home=Path('docs/dames-picks/index.html').read_text()
+          app=Path('docs/dames-picks/classic.html').read_text()
+          assert 'unified-shell.js' in home
           live=Path('docs/dames-picks/live_direct.js').read_text()
           model=Path('docs/dames-picks/feeds.js').read_text()
           assert 'url=./dames-picks/' in redirect

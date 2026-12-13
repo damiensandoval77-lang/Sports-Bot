@@ -124,8 +124,9 @@ test("final summary cannot produce live pace or overwrite frozen grades",()=>{
 });
 test("UI surfaces guarded pace on game rows and pick detail",()=>{
  const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
- assert.ok(html.includes('escapeText(versus+paceLabel)'));
- assert.equal((html.match(/Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes\./g)||[]).length,2);
+ assert.ok(html.includes('g.state==="in"&&p.live?.actual===actual&&Number.isFinite(p.live?.pace?.value)'));
+ assert.ok(html.includes('Game-clock pace; not an AI forecast'));
+ assert.ok(html.includes('Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes.'));
 });
 
 test("pregame team moneylines remain separate and disappear at tip or when a score exists",()=>{

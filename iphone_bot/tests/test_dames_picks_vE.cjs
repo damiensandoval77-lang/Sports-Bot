@@ -299,7 +299,7 @@ test("Real published scoreboard game count is independent of model records",()=>
 
 test("Every game detail exposes original locked model, observed actual, ungraded state and full box score",()=>{
  const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
- for(const text of ["FROZEN LINE","FROZEN PROJ","ACTUAL","LIVE · NOT GRADED",
+ for(const text of ['data-metric="line"','data-metric="projection"','data-metric="actual"',"Live · not graded",
  "Full published player box score","Scoreboard","data-prop","Actual unavailable",
  "No verified pregame standard quotes were archived for this game"])assert.ok(html.includes(text),text);
  assert.ok(html.includes('g.sport==="NFL"?p.target:p.stat'),"NFL uses exact target stat");
@@ -668,11 +668,12 @@ test("HIT EST requires matching original standard line, pick side and six pretip
 });
 test("App shows model HIT EST, separates past games and does not misrepresent calibration",()=>{
  const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
- assert.ok(html.includes("<small>Hit est.</small>"));
- assert.ok(html.includes("<label>HIT EST.</label>"));
+ assert.ok(html.includes("<span>Hit estimate</span>"));
+ assert.ok(html.includes("Not calibrated"));
  assert.ok(html.includes("m.hitEstimate(p)"));
- assert.ok(html.includes("Matchup-conditioned estimate for "));
- assert.ok(html.includes("not a calibrated future probability.")||html.includes("Not yet calibrated"));
+ assert.ok(html.includes("hit?.calibrated===true&&hit.opponentAwareVerified===true"));
+ assert.ok(!html.includes("pct(p.matchupPreview.rate)"));
+ assert.ok(!html.includes("pct(history.rawRate)"));
  assert.ok(!html.includes("SIM EST."));
  assert.ok(!html.includes("TEST · uncalibrated"));
  assert.ok(!html.includes("RESEARCH · NOT CALIBRATED"));
@@ -820,17 +821,16 @@ test("CSV-only complete history forecasts show a projection with unsupported hit
  assert.match(got[0].chanceSource,/not independently confirmed/);
 });
 
-test("Board footer contains only actual OVER UNDER historical split, no frozen status or dots",()=>{
+test("Market footer labels only calibrated estimates while chart retains completed-game Over/Under history",()=>{
  const page=fs.readFileSync("docs/dames-picks/classic.html","utf8");
- assert.ok(page.includes("function cardOverUnder(p)"));
- assert.ok(page.includes('p.logs.filter(x=>Number.isFinite(Number(x.actual)))'));
- assert.ok(page.includes("Number(x.actual)>Number(p.line)"));
- assert.ok(page.includes("Number(x.actual)<Number(p.line)"));
- assert.ok(page.includes('<div class="stampband over-under-footer">\'+cardOverUnder(p)+\'</div>'));
+ assert.ok(page.includes('<span class="classic-hit-estimate"><span>Hit estimate</span>'));
+ assert.ok(page.includes('rate===null?"Not calibrated":pct(rate)'));
+ assert.ok(page.includes('vals.filter(x=>Number(x.actual)>p.line)'));
+ assert.ok(page.includes('vals.filter(x=>Number(x.actual)<p.line)'));
+ assert.ok(page.includes('Observed completed games before this pick’s game date'));
+ assert.ok(!page.includes('over-under-footer">\'+cardOverUnder(p)+\''));
  assert.ok(!page.includes('<span class="dots">●●●●●</span>'));
  assert.ok(!page.includes('Frozen pregame forecast · awaiting final'));
- assert.ok(page.includes('.hs-over{color:var(--lime)}'));
- assert.ok(page.includes('.hs-under{color:var(--pink)}'));
 });
 
 test("Visible direction labels use Over/Under without mutating stored provider direction",()=>{

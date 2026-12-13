@@ -304,7 +304,21 @@ test("combined app never turns a quote-only standard line into an AI projection"
  assert.ok(model.includes("function includeArchivedStandard(rows,archive)"));
  assert.ok(model.includes("projection:null,direction:null,chance:null"));
  assert.ok(model.includes("quoteOnly:true"));
- assert.ok(app.includes('p.quoteOnly?"NO AI"'));
+ const from=app.indexOf("function certifiedCardEstimate("),to=app.indexOf("function render(){",from);
+ assert.ok(from>=0&&to>from,"shared market renderer not found");
+ const tileContext={
+  m:{key:()=>"quote-fixture",hitEstimate:()=>{throw Error("Quote-only forecasts may not enter probability calculation");}},
+  currentDirectionMark:()=>({mark:"over",reason:""}),isPassed:()=>false,
+  fmt:v=>Number.isFinite(v)?v.toFixed(1):"—",pct:v=>Math.round(v*100)+"%",escapeText:String
+ };
+ const js=require("node:vm");js.createContext(tileContext);js.runInContext(app.slice(from,to),tileContext);
+ const tile=tileContext.marketTile({sport:"NBA",stat:"PTS",line:21.5,projection:null,direction:null,quoteOnly:true,matchupPreview:{rate:.97}});
+ assert.match(tile,/data-metric="line"><small>Line<\/small><strong>21\.5/);
+ assert.match(tile,/data-metric="projection"><small>Projection<\/small><strong>—/);
+ assert.match(tile,/classic-market-badge pass">Pass/);
+ assert.match(tile,/Hit estimate<\/span><strong>Not calibrated/);
+ assert.match(tile,/Line only/);
+ assert.ok(!tile.includes("%"));
  assert.ok(shell.includes('new URL("classic.html"')); // the unified DS5 host mounts this renderer
  assert.ok(ds5.includes('p.quoteOnly!==true')); // DS5 summary blocks quote-only model cards
  assert.ok(ds5.includes('num(p.projection)!==null')); // DS5 requires a real numeric model projection

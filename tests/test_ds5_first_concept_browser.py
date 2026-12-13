@@ -397,7 +397,7 @@ try:
                 expect(heading).to_have_text("Live Tracker")
                 expect(frame.locator("#section-title")).to_have_text("Frozen pick tracker")
                 expect(tools.get_by_role("link", name=re.compile("Open Live Tracker in new tab"))).to_have_attribute(
-                    "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-cards-20261213$"))
+                    "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-player-tiles-20261213$"))
                 tools.get_by_role("button", name="Back to dashboard").click()
                 expect(page.locator(".ds5-main")).to_be_visible()
                 expect(advanced).to_be_focused()
@@ -409,7 +409,7 @@ try:
                 direct_tab.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
                 if not os.environ.get("DS5_BASE_URL"):
                     direct_tab.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
-                deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-cards-20261213"
+                deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-player-tiles-20261213"
                 direct_tab.goto(deep, wait_until="domcontentloaded", timeout=60000)
                 expect(direct_tab.locator("#section-title")).to_have_text("Saved props")
                 expect(direct_tab.locator("[data-league=\"NFL\"]")).to_have_class("active")

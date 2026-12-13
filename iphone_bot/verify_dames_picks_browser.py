@@ -27,7 +27,7 @@ def check():
                 page.wait_for_function("() => document.querySelector('#status').textContent.includes('Checked')",timeout=30000)
                 page.locator('[data-view="tracker"]').click()
                 try:
-                    page.locator(".pick").first.wait_for(timeout=15000)
+                    page.locator("#board:not(.hidden) #cards button[data-id]").first.wait_for(timeout=15000)
                 except Exception:
                     details=page.evaluate("""() => ({
                         status:document.querySelector('#status')?.textContent,
@@ -39,17 +39,17 @@ def check():
                         currentCount:m.displayCurrentPicks(state.nba,Date.now(),true).length
                     })""")
                     raise AssertionError(f"NBA tracker rendered zero current slate cards: {details}; page errors={errors[:5]}")
-                nba_count=page.locator(".pick").count()
+                nba_count=page.locator("#board:not(.hidden) #cards button[data-id]").count()
                 assert nba_count>0,"No NBA tracker cards from published frozen ledger"
-                page.locator(".pick").first.click()
+                page.locator("#board:not(.hidden) #cards button[data-id]").first.click()
                 page.locator("#detail:not(.hidden)").wait_for()
                 assert page.locator("#detail-content .hero").count()==1,"NBA player detail did not render"
                 page.locator("#back").click()
                 page.locator('[data-league="NFL"]').click()
-                page.locator(".pick").first.wait_for(timeout=15000)
-                nfl_count=page.locator(".pick").count()
+                page.locator("#board:not(.hidden) #cards button[data-id]").first.wait_for(timeout=15000)
+                nfl_count=page.locator("#board:not(.hidden) #cards button[data-id]").count()
                 assert nfl_count>0,"No NFL tracker cards from published standard lines"
-                page.locator(".pick").first.click()
+                page.locator("#board:not(.hidden) #cards button[data-id]").first.click()
                 page.locator("#detail:not(.hidden)").wait_for()
                 assert page.locator("#detail-content .hero").count()==1,"NFL player detail did not render"
                 # UI-only eligible fixture: do not inherit today's first row's
@@ -68,33 +68,38 @@ def check():
                     renderDetail();return forwardDecision(state.picked).status;
                 }""")
                 assert eligibility=='lean', 'The preview-rendering fixture must be an eligible model lean'
-                assert '~61%' in page.locator('#detail-content .hero').inner_text()
-                assert 'NFL ensemble estimate' in page.locator('#detail-content .hero').inner_text()
-                assert 'Uncalibrated research probability' in page.locator('#detail-content .hero').inner_text()
+                hero=page.locator('#detail-content .hero')
+                assert hero.locator('.classic-market-badge').inner_text()=='Over'
+                assert hero.locator('.classic-hit-estimate strong').inner_text()=='Not calibrated'
+                assert '61%' not in hero.inner_text()
+                assert hero.locator('.meter').count()==0
+                assert hero.get_by_text('Estimate methodology',exact=True).count()==1
 
                 # The same estimate must disappear when the forward policy
                 # abstains; rendering a preview cannot bypass that policy.
                 page.evaluate("() => {state.picked.projection=49.6;renderDetail();}")
                 hero=page.locator('#detail-content .hero')
-                assert 'PASS' in hero.inner_text()
+                assert hero.locator('.classic-market-badge').inner_text()=='Pass'
                 assert 'The projection is too close to the line.' in hero.inner_text()
-                assert '~61%' not in hero.inner_text()
+                assert '61%' not in hero.inner_text()
                 assert hero.locator('.meter').count()==0
                 page.evaluate("() => {state.picked.projection=56;state.picked.opponentContextUnavailable=true;renderDetail();}")
-                assert 'PASS' in hero.inner_text()
+                assert hero.locator('.classic-market-badge').inner_text()=='Pass'
                 assert 'The player’s role or matchup inputs aren’t verified.' in hero.inner_text()
-                assert '~61%' not in hero.inner_text()
+                assert '61%' not in hero.inner_text()
                 page.evaluate("() => {state.picked.opponentContextUnavailable=false;state.picked.quoteObservedAt=new Date(Date.now()-91*60000).toISOString();renderDetail();}")
-                assert 'PASS' in hero.inner_text()
+                assert hero.locator('.classic-market-badge').inner_text()=='Pass'
                 assert 'A fresh, verified standard line isn’t available.' in hero.inner_text()
-                assert '~61%' not in hero.inner_text()
+                assert '61%' not in hero.inner_text()
                 page.evaluate("() => {state.picked.quoteObservedAt=state.picked.captured;delete state.picked.matchupPreview;renderDetail();}")
-                assert 'MATCHUP HIT ESTIMATE UNAVAILABLE' in hero.inner_text()
+                assert hero.locator('.classic-hit-estimate strong').inner_text()=='Not calibrated'
                 assert hero.locator('.meter').count()==0
                 page.evaluate("() => {state.picked.quoteOnly=true;state.picked.projection=null;state.picked.direction=null;renderDetail();}")
-                assert 'LINE ONLY' in hero.inner_text()
-                assert 'NO VERIFIED LEAN' in hero.inner_text()
-                assert '~61%' not in hero.inner_text()
+                assert 'Line only' in hero.inner_text()
+                assert hero.locator('.classic-market-badge').inner_text()=='Pass'
+                assert hero.locator('[data-metric=projection] strong').inner_text()=='—'
+                assert hero.locator('.classic-hit-estimate strong').inner_text()=='Not calibrated'
+                assert '61%' not in hero.inner_text()
                 assert hero.locator('.meter').count()==0
 
                 page.locator("#back").click()

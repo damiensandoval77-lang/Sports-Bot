@@ -1,6 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const app=fs.readFileSync("docs/dames-picks/index.html","utf8");
+const classic=fs.readFileSync("docs/dames-picks/classic.html","utf8");
 const feed=fs.readFileSync("docs/dames-picks/feeds.js","utf8");
 const landing=fs.readFileSync("docs/index.html","utf8");
 const ctx={};vm.createContext(ctx);vm.runInContext(feed,ctx);
@@ -51,14 +52,15 @@ test("archive cannot overwrite valid already-frozen AI forecast",()=>{
  assert.equal(rows[0].projection,24.6);
 });
 test("active browser does not turn unsupported quick-join research into validated hit picks",()=>{
- assert.ok(app.includes('p.quoteOnly?"NO AI"'));
- assert.ok(app.includes('p.quoteOnly?"NO AI"'));
- assert.ok(app.includes('!x.quoteOnly&&x.projection!==null&&x.direction!==null'));
- assert.ok(app.includes('No sample data is substituted'));
+ assert.ok(classic.includes('p.quoteOnly?"Line only"'));
+ assert.ok(classic.includes('hit?.calibrated===true&&hit.opponentAwareVerified===true'));
+ assert.ok(classic.includes('!x.quoteOnly&&x.projection!==null&&x.direction!==null'));
+ assert.ok(classic.includes('No sample data is substituted'));
+ assert.ok(!classic.includes("verifiedQuickPrizePicksJoins("));
  assert.ok(!app.includes("verifiedQuickPrizePicksJoins("));
 });
 test("site refreshes frozen outputs independently of 30-second live ESPN player observations",()=>{
- assert.ok(app.includes("setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},120000)"));
- assert.ok(app.includes("setInterval(()=>{if(!document.hidden)liveTick().catch(()=>{})},30000)"));
- assert.ok(app.includes("getJSON(\"nba_player_tracking_independent.json\")"));
+ assert.ok(classic.includes("setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},120000)"));
+ assert.ok(classic.includes("setInterval(()=>{if(!document.hidden)liveTick().catch(()=>{})},30000)"));
+ assert.ok(classic.includes("getJSON(\"nba_player_tracking_independent.json\")"));
 });
