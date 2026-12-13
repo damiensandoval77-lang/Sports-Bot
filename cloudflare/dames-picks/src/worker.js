@@ -4,6 +4,7 @@ import {readOddsCatalog,readMarketBoard,readOddsBudget} from "./odds-query.js";
 import {collectOddsIfEnabled,isCollectionEnabled,creditBudget} from "./odds-collector.js";
 import {freeKeyProbeStatus,probeFreeKeyOnCron} from "./odds-free-key-check.js";
 import {readOddsDiagnostics} from "./odds-diagnostics.js";
+import {githubWakeConfiguration,wakeGithubWorkflows} from "./github-workflow-wake.js";
 /**
  * Dame's Picks staging Worker with hard-capped optional odds requests. No changes to
  * Federal Briefing or to the current GitHub Pages production deployment.
@@ -152,8 +153,9 @@ async function health(env) {
     paid_provider_calls: collectorConfigured ? "enabled" : "disabled",
     odds_collector_last_run: receipt,
     github_handoff: await githubHandoffReceipts(env),
+    github_actions_wake: githubWakeConfiguration(env),
     schema_bootstrap_version: "0001 + 0002 odds",
-    scheduler_mode: "cloudflare_cron_d1_heartbeat",
+    scheduler_mode: env?.GITHUB_ACTIONS_WAKE === "enabled" ? "cloudflare_cron_github_actions" : "cloudflare_cron_d1_heartbeat",
     current_public_site_unchanged: true
   });
 }
@@ -300,6 +302,11 @@ export default {
   },
   scheduled(controller, env, context) {
     context.waitUntil((async()=>{
+      if(env.GITHUB_ACTIONS_WAKE === "enabled"){
+        const receipt=await wakeGithubWorkflows(controller,env);
+        console.info("GitHub clock receipt: "+JSON.stringify(receipt));
+        return; // Independent of D1; this path never calls an odds provider.
+      }
       const heartbeat=await cronHeartbeat(controller,env);
       if(heartbeat.status==="failure")throw new Error("D1 bootstrap heartbeat failed");
       if(heartbeat.status!=="success")return;

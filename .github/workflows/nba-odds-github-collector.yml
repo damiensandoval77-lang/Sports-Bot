@@ -1,4 +1,5 @@
 name: Shared NBA standard prop collector
+run-name: NBA collector — ${{ inputs.wake_slot || github.event_name }}
 on:
   push:
     branches: [main]
@@ -6,6 +7,12 @@ on:
       - 'iphone_bot/nba_odds_github_collector.py'
       - '.github/workflows/nba-odds-github-collector.yml'
   workflow_dispatch:
+    inputs:
+      wake_slot:
+        description: Independent clock receipt (leave empty for a manual run)
+        required: false
+        default: ''
+        type: string
   schedule:
     - cron: '7,22,37,52 * * * *'
   pull_request:

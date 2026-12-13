@@ -4,11 +4,15 @@ on:
     paths:
       - "cloudflare/dames-picks/**"
       - "tests/test_dames_market_explorer_browser.py"
+      - "scripts/export_nfl_schedule.py"
+      - "tests/test_nfl_schedule_freshness.py"
       - ".github/workflows/dames-cloudflare-staging.yml"
   push:
     branches: [main]
     paths:
       - "cloudflare/dames-picks/**"
+      - "scripts/export_nfl_schedule.py"
+      - "tests/test_nfl_schedule_freshness.py"
       - ".github/workflows/dames-cloudflare-staging.yml"
   workflow_dispatch:
 permissions:
@@ -25,6 +29,8 @@ jobs:
       - name: Test Worker, Cron and isolated static staging build
         working-directory: cloudflare/dames-picks
         run: npm run check
+      - name: Verify unchanged NFL schedules renew their freshness receipt
+        run: python -m unittest discover -s tests -p 'test_nfl_schedule_freshness.py' -v
       - name: Verify Wrangler can package the actual Worker without Cloudflare credentials
         working-directory: cloudflare/dames-picks
         run: |
