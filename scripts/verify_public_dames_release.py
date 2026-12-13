@@ -63,7 +63,7 @@ def inspect(expected, observed):
     html=observed.get("classic.html",b"")
     if b"SIM EST." in html or b"Sim est." in html:
         reasons.append("PUBLIC_OLD_SIM_ESTIMATE_LABEL")
-    if b"HIT EST." not in html or b"Hit est." not in html:
+    if b"Hit estimate" not in html or b"Not calibrated" not in html:
         reasons.append("PUBLIC_NEW_HIT_ESTIMATE_LABEL_MISSING")
     try:
         published=json.loads(observed.get("release.json",b""))
