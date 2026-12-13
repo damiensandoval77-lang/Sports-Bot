@@ -68,6 +68,19 @@ class Pilot(unittest.TestCase):
         with self.assertRaisesRegex(p.Closed,"NATIVE_FRESH_SKIP"):
             p.check_window(dict(games=[game]),native,{},{},NOW)
 
+    def test_only_first_tip_and_documented_denial_pause_qualify(self):
+        old=(NOW-dt.timedelta(hours=4)).isoformat()
+        games=[dict(id="g1",game="Away @ Home",start=(NOW+dt.timedelta(hours=1)).isoformat())]
+        denial=dict(status="NATIVE_REFRESH_FAILED_PRIOR_SNAPSHOT_PRESERVED",
+                    fresh_quotes_published=False,checked_at=old,http_status=403)
+        with patch.object(p.backup,"validate_injuries"):
+            p.check_window(dict(games=games),{},denial,{},NOW)
+            with self.assertRaisesRegex(p.Closed,"NATIVE_OUTAGE_NOT_RECENTLY_VERIFIED"):
+                p.check_window(dict(games=games),{},{**denial,"http_status":503},{},NOW)
+            started=dict(id="g0",game="Started @ Already",start=(NOW-dt.timedelta(minutes=1)).isoformat())
+            with self.assertRaisesRegex(p.Closed,"SLATE_OUTSIDE_BACKUP_WINDOW"):
+                p.check_window(dict(games=[started,*games]),{},denial,{},NOW)
+
     def test_higher_cost_quote_never_calls_authenticated_line_route(self):
         class Reply:
             status=200
