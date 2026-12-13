@@ -154,12 +154,13 @@ test("all other assets use the provided public site asset binding",async()=>{
  const r=await worker.fetch(request("/dames-picks/index.html"),{ASSETS:assets});
  assert.equal(await r.text(),"existing sports homepage");
 });
-test("only owner staging D1 is bound and provider collection is hard capped",()=>{
+test("owner staging D1 retains hard caps but Worker collection is disabled during GitHub handoff",()=>{
  const config=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
  assert.equal(config.name,"dames-picks-staging");
  assert.notEqual(config.name,"federal-briefing-mvp");
- assert.equal(config.vars.PAID_PROVIDER_REQUESTS,"enabled");
- assert.equal(config.vars.ODDS_API_COLLECTION,"enabled");
+ assert.equal(config.vars.PAID_PROVIDER_REQUESTS,"disabled");
+ assert.equal(config.vars.ODDS_API_COLLECTION,"disabled");
+ assert.equal(config.vars.ODDS_API_GITHUB_HANDOFF,"enabled");
  assert.equal(config.vars.ODDS_API_MONTHLY_CREDIT_CAP,"100");
  assert.equal(config.vars.ODDS_API_DAILY_CREDIT_CAP,"12");
  assert.deepEqual(config.triggers.crons,["*/15 * * * *"]);
