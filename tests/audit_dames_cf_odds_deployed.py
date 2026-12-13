@@ -41,13 +41,14 @@ def probe():
     code,raw=get("/healthz")
     try:health=json.loads(raw)
     except Exception:health={}
-    check("Worker budgeted collection configured",code==200 and health.get("service")=="dames-picks-staging"
-      and health.get("paid_provider_calls")=="enabled" and health.get("provider_collection_configured") is True,
+    check("Worker provider collection disabled for GitHub handoff",code==200 and health.get("service")=="dames-picks-staging"
+      and health.get("paid_provider_calls")=="disabled" and health.get("provider_collection_configured") is False
+      and health.get("github_handoff",{}).get("enabled") is True,
       {"status":code,"configured":health.get("provider_collection_configured")})
     code,raw=get("/api/v1/odds/budget")
     try:budget=json.loads(raw)
     except Exception:budget={}
-    check("staging budget capped for free starter key",code==200 and budget.get("config",{}).get("collection_enabled") is True and
+    check("staging budget capped for free starter key",code==200 and budget.get("config",{}).get("collection_enabled") is False and
       budget.get("config",{}).get("monthly_cap")==100 and budget.get("config",{}).get("daily_cap")==12,
       {"http":code,"state":budget.get("status")})
 
