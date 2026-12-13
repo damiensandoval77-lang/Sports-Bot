@@ -161,6 +161,12 @@ try:
                 freshness = page.locator("#ds5-line-freshness")
                 news = page.locator("#ds5-around-slate")
                 assert not freshness.is_visible(), "line freshness diagnostics appeared in the default dashboard"
+                for selector in (".connected-banner", ".connected-tools", ".topbar .searchbox", "#sports > .slate-label"):
+                    expect(page.locator(selector)).to_be_hidden()
+                expect(page.locator("#sports")).to_be_visible()
+                expect(page.locator(".topbar .sport-nav button", has_text="NBA")).to_be_visible()
+                expect(page.locator(".topbar .sport-nav button", has_text="NFL")).to_be_visible()
+                print(f"PASS {name}: marked slate clutter hidden; scoreboard and sport switch remain", flush=True)
                 expect(page.locator("#ds5-odds-market").get_by_role("link", name="Line History")).to_be_visible()
                 assert news.is_visible() and news.get_by_text("Around the Slate", exact=True).count()==1
                 assert news.evaluate("(el) => !!el.closest('.ds5-sidebar')")== (name=="desktop")
