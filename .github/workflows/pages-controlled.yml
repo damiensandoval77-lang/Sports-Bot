@@ -43,7 +43,8 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: sports-bot-pages-stable
+  # PR validation does not occupy or replace the production publish queue.
+  group: ${{ github.event_name == 'pull_request' && format('sports-bot-pages-validation-{0}', github.event.pull_request.number) || 'sports-bot-pages-stable' }}
   cancel-in-progress: false
 jobs:
   validate:
