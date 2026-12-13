@@ -4,7 +4,9 @@
  "use strict";
  const root=document.querySelector(".ds5-main");
  if(!root)return;
- const NBA_STANDARD_MARKETS=new Set(["player_points","player_rebounds","player_assists","player_points_rebounds_assists"]);
+ const NBA_MARKETS={player_points:"Points",player_rebounds:"Rebounds",player_assists:"Assists",
+  player_points_rebounds_assists:"Points + rebounds + assists"};
+ const NBA_STANDARD_MARKETS=new Set(Object.keys(NBA_MARKETS));
  const API="https://dames-picks-staging.damiensandoval77.workers.dev";
  const el=(tag,className,text)=>{const node=document.createElement(tag);
    if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
@@ -43,6 +45,31 @@
     Date.parse(p.event_start)>now&&Number.isFinite(Date.parse(p.observed_at))&&
     Date.parse(p.observed_at)>now-(p.league==="NBA"&&p.bookmaker==="prizepicks"?30:90)*60000&&Date.parse(p.observed_at)<=now&&Date.parse(p.observed_at)<Date.parse(p.event_start);
  }
+ function renderNBACards(quotes){
+  const card=window.DS5PlayerMarketCard;
+  if(typeof card!=="function")return false;
+  const groups=new Map();
+  for(const q of quotes){
+   // These source quotes intentionally do not establish player/team identity.
+   // Group only identical vendor display labels within the same event and source.
+   const key=JSON.stringify([q.canonical_game_id,q.event_id,q.event_start,q.matchup,q.source,q.bookmaker]);
+   if(!groups.has(key))groups.set(key,{game:q,players:new Map()});
+   const {players}=groups.get(key), player=q.player.trim();
+   if(!players.has(player))players.set(player,[]);
+   players.get(player).push({market:NBA_MARKETS[q.market_key],line:q.line,projection:null,
+    signal:{text:"Quote only",color:"neutral"},estimate:null,unknown:"Unavailable"});
+  }
+  for(const {game,players} of groups.values()){
+   const group=el("section","ds5-projection-game ds5-nba-live-game");
+   group.style.gridColumn="1 / -1";
+   const heading=el("div","ds5-projection-game-head");
+   heading.append(el("h3","",game.matchup),el("span","ds5-projection-game-status","Standard pregame"));
+   const deck=el("div","ds5-projection-deck");
+   for(const [player,markets] of players)deck.append(card({player,context:"PrizePicks",markets,className:"ds5-nba-live-player"}));
+   group.append(heading,deck);grid.append(group);
+  }
+  return true;
+ }
  function render(){
   const sport=league.value,quotes=state[sport],now=Date.now();
   const fresh=quotes.filter(q=>valid(q,now));
@@ -53,6 +80,7 @@
   status.textContent=fresh.length
    ?fresh.length+" source-verified standard "+sport+" market rows · last cache check "+readableTime(state.lastFetch)
    :"No recent source-verified standard "+sport+" lines are available. Unverified lines are not displayed.";
+  if(sport==="NBA"&&renderNBACards(fresh))return;
   for(const q of (sport==="NBA"?fresh:fresh.slice(0,4))){
     const row=el("article","ds5-odds-row");
     const player=el("div","ds5-odds-player");
@@ -76,7 +104,7 @@
     const json=await response.json();
     if(sport==="NBA"){
      if(json?.schema!==1||json.source!=="the_odds_api"||!Array.isArray(json.quotes))throw Error("Invalid NBA published board");
-     return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&NBA_STANDARD_MARKETS.has(q.market_key)&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
+     return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&NBA_STANDARD_MARKETS.has(q.market_key)&&typeof q.canonical_game_id==="string"&&q.canonical_game_id.length>0&&typeof q.event_id==="string"&&q.event_id.length>0&&typeof q.matchup==="string"&&q.matchup.trim()&&typeof q.player==="string"&&q.player.trim()&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
     }
     if(!json||!Array.isArray(json.quotes)||!["available","no_recent_standard_lines"].includes(json.status))throw Error("Invalid or unavailable market board");
     return json.quotes;
