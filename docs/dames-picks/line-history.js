@@ -105,11 +105,15 @@
     detail();
   }
   function rows(section, title, descriptions, empty) {
-    const block = node("section", undefined, "card");
+    const block = node("section", undefined, "card evidence-card");
     block.append(node("h3", title));
     if (descriptions.length) {
-      const ul = node("ul");
-      ul.append(...descriptions.map(text => node("li", text)));
+      const ul = node("ul", undefined, "evidence-list");
+      ul.append(...descriptions.map(({value, meta}) => {
+        const item = node("li");
+        item.append(node("strong", value, "evidence-line"), node("span", meta, "evidence-meta"));
+        return item;
+      }));
       block.append(ul);
     } else block.append(node("p", empty));
     section.append(block);
@@ -119,14 +123,18 @@
     out.replaceChildren();
     const g = groups.find(v => v.id === $("games").value);
     if (!g) { if (complete) out.append(node("p","No matching saved markets in the available sources.")); return; }
-    out.append(node("h2", g.player + " · " + labels[g.stat]));
-    out.append(node("p",g.team + " · " + g.game + " · " + dt.format(g.start)));
+    const heading = node("div", undefined, "card history-match");
+    heading.append(node("h2", g.player + " · " + labels[g.stat]),
+      node("p",g.team + " · " + g.game + " · " + dt.format(g.start)));
+    out.append(heading);
     const section = node("div", undefined, "cards");
-    const receipt = r => r.line + " · " + dt.format(r.at);
-    rows(section, "Opening evidence", g.opening ? [receipt(g.opening) + " (first captured, not necessarily provider opening)"] : [],
+    const receipt = r => ({value: (r.direction === "MORE" ? "More " : r.direction === "LESS" ? "Less " : "") + r.line,
+      meta: dt.format(r.at)});
+    rows(section, "Opening evidence", g.opening ? [{...receipt(g.opening),
+      meta: receipt(g.opening).meta + " · First captured; not necessarily provider opening."}] : [],
       "A unique first archived observation is unavailable.");
     rows(section, "Current pregame capture", g.board.map(receipt), "No fresh standard line verified for this market.");
-    rows(section, "Frozen bot grading lines", g.frozen.map(r => (r.direction === "MORE" ? "More " : "Less ") + receipt(r)),
+    rows(section, "Frozen bot grading lines", g.frozen.map(receipt),
       "No published frozen model pick in the available evidence.");
     out.append(section);
     rows(out, "Archived price observations", g.history.map(receipt),
