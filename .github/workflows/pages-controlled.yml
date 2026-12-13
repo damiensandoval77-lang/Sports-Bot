@@ -58,6 +58,8 @@ jobs:
           python -m py_compile scripts/verify_legacy_pages_release.py
           python -m unittest discover -s tests -p 'test_verify_legacy_pages_release.py' -v
   deploy:
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-attempt-${{ github.run_attempt }}
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -143,8 +145,11 @@ jobs:
         if: steps.mode.outputs.enabled == 'true'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: docs
       - name: Publish snapshot to Pages without cancelling concurrent builds
         if: steps.mode.outputs.enabled == 'true'
         id: publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
