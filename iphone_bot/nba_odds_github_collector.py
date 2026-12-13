@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.request import Request, build_opener
 from urllib.error import HTTPError
-from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, MARKET, evaluate
+from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, evaluate
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -23,6 +23,7 @@ UTC=dt.timezone.utc
 MIN=dt.timedelta(minutes=1)
 MAX_MONTH=450
 MAX_DAY=12
+STANDARD_MARKETS=("player_points","player_rebounds","player_assists","player_points_rebounds_assists")
 HANDOFF_MODE="github-shared-nba-v1"
 WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"
 TEAM_ALIASES={"LA Clippers":"Los Angeles Clippers"}
@@ -126,11 +127,11 @@ def match(events,schedule,now,attempts):
             result.append((e,gid,cutoff))
     return sorted(result,key=lambda x:(x[2],x[0]["id"]))
 
-def eligible_rows(data,event,canonical_id,cutoff,now):
-    if now>=cutoff or evaluate(data,event,now)["status"]!="source_sample_verified":
+def eligible_rows(data,event,canonical_id,cutoff,now,market_key="player_points"):
+    if market_key not in STANDARD_MARKETS or now>=cutoff or evaluate(data,event,now,market_key)["status"]!="source_sample_verified":
         return []
     market=next(m for b in data["bookmakers"] if b.get("key")=="prizepicks"
-        for m in b["markets"] if m.get("key")==MARKET)
+        for m in b["markets"] if m.get("key")==market_key)
     observed=when(market["last_update"])
     if not observed or not now-30*MIN<=observed<=now<cutoff:
         return []
@@ -152,7 +153,7 @@ def eligible_rows(data,event,canonical_id,cutoff,now):
         grouped[key[0]].append((key,sides))
     return [{"league":"NBA","event_id":event["id"],"canonical_game_id":canonical_id,
         "event_start":cutoff.isoformat(),"matchup":event["away_team"]+" @ "+event["home_team"],
-        "bookmaker":"prizepicks","market_key":MARKET,"player":names[key],"line":key[1],
+        "bookmaker":"prizepicks","market_key":market_key,"player":names[key],"line":key[1],
         "observed_at":observed.isoformat(),"captured_at":now.isoformat(),
         "source":"the_odds_api","is_standard":True,"player_identity_verified":False,
         "model_projection":None,"hit_estimate":None,"grade":None}
@@ -220,22 +221,40 @@ def credit_upper_bounds(state,used,now):
     baseline=state["provider_ledger"][month]["daily_baselines"][day]
     if baseline>used:
         raise ValueError("invalid daily quota baseline")
-    unresolved=[a for a in state["attempts"] if a.get("credits") not in (0,1)]
-    # Even a crash before the request conservatively consumes a full reserved
-    # credit. Unknown charges remain reserved on later days/months as well.
-    pending=len(unresolved)
-    claimed_month=sum(when(a["claimed_at"]).strftime("%Y-%m")==month for a in state["attempts"])
-    claimed_day=sum(when(a["claimed_at"]).date().isoformat()==day for a in state["attempts"])
-    prior_pending_month=sum(when(a["claimed_at"]).strftime("%Y-%m")!=month for a in unresolved)
-    prior_pending_day=sum(when(a["claimed_at"]).date().isoformat()!=day for a in unresolved)
+    def reserved(a):
+        return a.get("maximum_reserved",1)
+    def actual(a):
+        used_credit=a.get("credits")
+        return used_credit if number(used_credit) and used_credit<=reserved(a) else reserved(a)
+    unresolved=[a for a in state["attempts"] if not number(a.get("credits")) or a["credits"]>reserved(a)]
+    # If a request might have run, charge its entire reservation conservatively.
+    pending=sum(reserved(a) for a in unresolved)
+    claimed_month=sum(actual(a) for a in state["attempts"] if when(a["claimed_at"]).strftime("%Y-%m")==month)
+    claimed_day=sum(actual(a) for a in state["attempts"] if when(a["claimed_at"]).date().isoformat()==day)
+    prior_pending_month=sum(reserved(a) for a in unresolved if when(a["claimed_at"]).strftime("%Y-%m")!=month)
+    prior_pending_day=sum(reserved(a) for a in unresolved if when(a["claimed_at"]).date().isoformat()!=day)
     return (legacy[0]+max(used+pending,claimed_month+prior_pending_month),
             legacy[1]+max(used-baseline+pending,claimed_day+prior_pending_day))
+
+def allocate_markets(schedule,attempts,now,available):
+    # Give later games a share of today's UTC credit bucket before filling extra
+    # categories on the first game. Anything outside today's bucket is separate.
+    claimed={a.get("canonical_id") for a in attempts}
+    upcoming={str(g["id"]) for g in schedule["games"] if isinstance(g,dict)
+        and re.fullmatch(r"(?:401\d{6}|002\d{7})",str(g.get("id","")))
+        and str(g["id"]) not in claimed and g.get("game_state")=="pre"
+        and (tip:=when(g.get("start"))) and tip-now>=10*MIN and tip.date()==now.date()}
+    share=max(1,available//max(1,len(upcoming)))
+    return STANDARD_MARKETS[:min(available,share)]
 
 def safe_state(state):
     if state.get("schema")!=1 or not isinstance(state.get("attempts"),list) or not isinstance(state.get("quotes"),list):
         raise ValueError("invalid durable collector ledger")
     for a in state["attempts"]:
-        if not isinstance(a,dict) or not when(a.get("claimed_at")) or not re.fullmatch(r"[a-f0-9]{32}",str(a.get("event_id",""))):
+        if (not isinstance(a,dict) or not when(a.get("claimed_at"))
+            or not re.fullmatch(r"[a-f0-9]{32}",str(a.get("event_id","")))
+            or not number(a.get("maximum_reserved",1)) or not 1<=a.get("maximum_reserved",1)<=len(STANDARD_MARKETS)
+            or ("credits" in a and (not number(a["credits"]) or a["credits"]>a.get("maximum_reserved",1)))):
             raise ValueError("invalid persisted claim")
     return state
 
@@ -277,7 +296,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     upper=credit_upper_bounds(state,allowance[0],now)
     state["credit_upper_bounds"]={"month_utc":now.strftime("%Y-%m"),"day_utc":now.date().isoformat(),
         "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":MAX_DAY}
-    if upper[0]+1>MAX_MONTH or upper[1]+1>MAX_DAY:
+    available=min(MAX_MONTH-upper[0],MAX_DAY-upper[1],allowance[1]-1)
+    if available<1:
         state["status"]="internal_budget_blocked"
         persist(state)
         return state["status"]
@@ -287,10 +307,12 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         persist(state)
         return "no_eligible_pregame_event"
     event,gid,cutoff=candidates[0]
-    # Reserve one full credit BEFORE calling props. A crash/uncertain response
-    # consumes the durable claim and cannot retry that event.
+    markets=allocate_markets(schedule,attempts,now,available)
+    # Persist the full maximum cost BEFORE calling props. A crash or uncertain
+    # response retains the reservation and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),
-        "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":1,
+        "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":len(markets),
+        "requested_markets":list(markets),
         "provider_used_before":allowance[0]}
     attempts.append(claim)
     state["status"]="claimed"
@@ -306,12 +328,12 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         persist(state)
         return claim["outcome"]
     try:
-        data,receipt=get("/events/"+event["id"]+"/odds",{"bookmakers":"prizepicks","markets":MARKET},key)
+        data,receipt=get("/events/"+event["id"]+"/odds",{"bookmakers":"prizepicks","markets":",".join(markets)},key)
         captured=now_fn()
         charge=int(receipt.get("x-requests-last","-1"))
         remaining=int(receipt.get("x-requests-remaining","-1"))
         used=int(receipt.get("x-requests-used","-1"))
-        if (charge not in (0,1) or used<allowance[0]+charge or remaining<0 or used+remaining!=500
+        if (not 0<=charge<=len(markets) or used<allowance[0]+charge or remaining<0 or used+remaining!=500
             or captured.date()!=now.date()):
             claim["outcome"]="quota_receipt_uncertain"
             state["budget_halt"]=claim["outcome"]
@@ -325,7 +347,9 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
                 claim["outcome"]="unexpected_external_credit_usage"
                 state["budget_halt"]=claim["outcome"]
             else:
-                rows=eligible_rows(data,event,gid,cutoff,captured)
+                rows=[row for market in markets for row in eligible_rows(data,event,gid,cutoff,captured,market)]
+                counts=Counter(row["market_key"] for row in rows)
+                claim["verified_rows_by_market"]={market:counts[market] for market in STANDARD_MARKETS}
                 claim["outcome"]="verified" if rows else "no_verified_rows"
                 claim["rows"]=len(rows)
                 # Never change historic grading files. Keep only current, fresh rows here.
@@ -350,7 +374,7 @@ def git(*args,check=True):
 def persist(state):
     BOARD.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
     git("add",str(BOARD.relative_to(ROOT)))
-    git("commit","-m","Publish guarded NBA standard points collector receipt")
+    git("commit","-m","Publish guarded NBA standard prop collector receipt")
     for _ in range(3):
         if git("push","origin","HEAD:main",check=False).returncode==0:
             return
