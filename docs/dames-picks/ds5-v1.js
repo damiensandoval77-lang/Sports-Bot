@@ -174,6 +174,16 @@
  function matchupTime(game){
    return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(stamp(game.start)))+" ET";
  }
+ function nflProjectionLean(p){
+  const line=num(p?.line),projection=num(p?.projection);
+  if(line===null||projection===null)return {text:"No projection",color:"neutral",estimate:null};
+  const gap=projection-line;
+  if(Math.abs(gap)<=.25+1e-9)return {text:"Pass",color:"neutral",estimate:null};
+  const more=gap>0, h=window.DamesPicksModel?.hitEstimate?.(p);
+  // A probability for the saved model's opposite direction is not this lean's estimate.
+  const allowed=p.direction===(more?"MORE":"LESS")&&h?.calibrated===true&&Number.isFinite(h.rate)&&h.rate>=0&&h.rate<=1;
+  return {text:more?"Over":"Under",color:more?"over":"under",estimate:allowed?h.rate:null};
+ }
  function renderFrozenNFL(s,host,games){
   propsNote.hidden=false;propsCtl.hidden=!games?.rows.length;showMore.hidden=true;
   if(!games?.rows.length){
@@ -219,15 +229,20 @@
    const tiles=el("div","ds5-nfl-market-grid");
    for(const market of lines){
     const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
-    tile.append(el("h5","",market.stat));
+    const lean=nflProjectionLean(market),heading=el("header","ds5-nfl-market-heading");
+    const signal=el("span","ds5-nfl-lean ds5-nfl-lean-"+lean.color,lean.text);
+    signal.setAttribute("aria-label","Saved projection lean: "+lean.text);
+    heading.append(el("h5","",market.stat),signal);tile.append(heading);
     const values=el("dl","ds5-nfl-market-values");
     for(const [caption,value] of [["Line",String(market.line)],["Projection",fmt(market.projection)]]){
      const cell=el("div","");cell.append(el("dt","",caption),el("dd","",value));values.append(cell);
     }
-    tile.append(values);tiles.append(tile);
+    const confidence=el("div","ds5-nfl-hit-estimate");
+    confidence.append(el("span","","Hit estimate"),el("strong","",lean.estimate===null?"Not calibrated":Math.round(lean.estimate*100)+"%"));
+    tile.append(values,confidence);tiles.append(tile);
    }
    player.append(head,tiles,el("p","ds5-nfl-card-note",
-    "Saved "+matchupTime({start:new Date(received).toISOString()})+" · Not calibrated"));
+    "Saved "+matchupTime({start:new Date(received).toISOString()})+" · Saved projection, not a live pick"));
    appendRow(player,"ds5-nfl-player-row");
   }
   if(!visible.length)appendRow(el("p","ds5-empty","No saved lines match these filters."),"ds5-nfl-game-row");
