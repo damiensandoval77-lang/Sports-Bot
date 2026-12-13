@@ -111,7 +111,7 @@ jobs:
         if: steps.mode.outputs.enabled == 'false'
         # Six-minute convergence budget plus request/runner overhead; job is 15 minutes.
         timeout-minutes: 8
-        run: python scripts/verify_legacy_pages_release.py "$RUNNER_TEMP/legacy-pages-verification.json"
+        run: python scripts/verify_legacy_pages_release.py "$RUNNER_TEMP/legacy-pages-verification.json" --include-data
       - name: Report legacy Pages state truthfully
         if: steps.mode.outputs.enabled == 'false' && always()
         run: |
