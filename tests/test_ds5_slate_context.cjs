@@ -84,10 +84,13 @@ test("a new Pages backup updates coverage and comparison together without extend
  assert.equal(publishedBackup(newer,older,now),newer);
  assert.equal(publishedBackup(newer,{...newer,calibrated:true},now),newer);
  assert.equal(publishedBackup(newer,{...newer,publishedAt:"2026-12-12T15:31:00Z"},now),newer);
- const cutoff=Date.parse(newer.rows[0].observed)+90*60000;
+ const cutoff=Date.parse(newer.rows[0].observed)+30*60000;
  assert.equal(eligibleRows(newer,s,cutoff).length,1);
  assert.equal(lineCoverage(s,null,newer,cutoff).backupCount,1);
  assert.equal(eligibleRows(newer,s,cutoff+1).length,0);
  assert.equal(lineCoverage(s,null,newer,cutoff+1).lastExpired,Date.parse(newer.rows[0].observed));
+ const republished={...newer,publishedAt:new Date(cutoff+1).toISOString()};
+ assert.equal(eligibleRows(republished,s,cutoff+1).length,0);
+ assert.equal(lineCoverage(s,null,republished,cutoff+1).backupCount,0);
  assert.equal(eligibleRows(newer,{...s,games:[game,game]},now).length,0);
 });

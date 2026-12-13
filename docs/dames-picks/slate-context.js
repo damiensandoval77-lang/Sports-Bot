@@ -2,6 +2,7 @@
 ((root)=>{
  "use strict";
  const ttl=90*60000;
+ const backupTtl=30*60000; // Original provider observation; publication never extends this.
  const dateTime=x=>Date.parse(x||"");
  const etDay=x=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(x);
  const clock=x=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(x);
@@ -39,7 +40,7 @@
     if(typeof q.line!=="number"||!Number.isFinite(q.line)||!(start>now&&t<=now&&t<start))continue;
     const matches=games.filter(g=>String(g.id)===String(q.gameId)&&dateTime(g.start)===start&&g.away_code===q.away&&g.home_code===q.home);
     if(matches.length!==1)continue;
-    if(now-t>ttl){expired++;lastExpired=Math.max(lastExpired,t);continue;}
+    if(now-t>backupTtl){expired++;lastExpired=Math.max(lastExpired,t);continue;}
     backupCount++;ids.add(String(matches[0].id));books.add("PrizePicks API (backup sample)");observed=Math.max(observed,t);
    }
   }
