@@ -85,6 +85,7 @@ function gameRows(){
   return {start:g.start,away:g.away_abbreviation||g.away||"",home:g.home_abbreviation||g.home||"",
    away_code:g.away_abbreviation||"",home_code:g.home_abbreviation||"",away_name:g.away||"",home_name:g.home||"",
    id:g.id,state:score?.game_state==="in"?"live":score?.game_state==="post"?"final":"scheduled",
+   moneyline:window.DamesPicksLive?.moneylineForGame?.(state.nbaMoneylines,g,score)||null,
    awayScore:n(score?.away_score),homeScore:n(score?.home_score)};
  });
 }
@@ -115,13 +116,22 @@ function renderGames(){
   const label=document.createElement("div");label.className="status";
   const tip=validDate(g.start);
   label.textContent=g.state==="live"?"LIVE · verified":g.state==="final"?"Final · verified":new Date(tip).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET";
+  if(state.league==="NBA"&&g.state==="scheduled"&&tip<=Date.now())label.textContent="Awaiting score";
   box.append(label);
-  for(const [t,score] of [[g.away_code||g.away,g.awayScore],[g.home_code||g.home,g.homeScore]]){
+  for(const [t,score,odds] of [[g.away_code||g.away,g.awayScore,g.moneyline?.away],[g.home_code||g.home,g.homeScore,g.moneyline?.home]]){
    const side=document.createElement("div");side.className="team";
    const team=document.createElement("span");team.className="teamtxt";
    const emblem=gameTeamEmblem(state.league,t);
    team.append(emblem,document.createTextNode(String(t||"—")));
-   const pts=document.createElement("span");pts.textContent=score===null||score===undefined?"—":String(score);side.append(team,pts);box.append(side);
+   const pts=document.createElement("span");pts.textContent=odds??(score===null||score===undefined?"—":String(score));
+   if(odds)pts.setAttribute("aria-label","Moneyline "+odds);side.append(team,pts);box.append(side);
+  }
+  if(g.moneyline){
+   const source=document.createElement("small");source.className="status";
+   const checked=new Date(g.moneyline.observed_at).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
+   source.textContent=g.moneyline.book+" · ML";source.title="DraftKings via ESPN · checked "+checked+" ET";source.setAttribute("aria-label",source.title);
+   const seen=document.createElement("small");seen.className="status";seen.textContent="Checked "+checked+" ET";
+   box.append(source,seen);
   }
   slate.insertBefore(box,$("games-btn"));
  }
@@ -415,7 +425,9 @@ async function refreshDirectScores(){
   if(state.league==="NBA"){
    const observed=await live.fetchNBA({timeoutMs:7000});
    const merged=live.mergeScores(state.scores,observed?.board||null);
-   if(merged?.is_live_score_source===true){state.scores=merged;renderGames();document.dispatchEvent(new Event("ds5:data-updated"))}
+   if(observed)state.nbaMoneylines=observed.pregameMoneylines||[];
+   if(merged?.is_live_score_source===true)state.scores=merged;
+   if(state.league==="NBA"){renderGames();if(merged?.is_live_score_source===true)document.dispatchEvent(new Event("ds5:data-updated"));}
   }else if(state.league==="NFL"&&state.nflSchedule){
    const observed=await live.fetchNFL(state.nflSchedule,{timeoutMs:7000});
    if(observed?.status==="ok"&&Array.isArray(observed.games)){state.nflLive=live.mergeNFL(state.nflLive,observed);renderGames();document.dispatchEvent(new Event("ds5:data-updated"))}
