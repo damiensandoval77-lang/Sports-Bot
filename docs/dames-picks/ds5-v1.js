@@ -177,10 +177,10 @@
  function renderFrozenNFL(s,host,games){
   propsNote.hidden=false;propsCtl.hidden=!games?.rows.length;showMore.hidden=true;
   if(!games?.rows.length){
-   propsNote.textContent=s.status==="loading"?"Loading the saved NFL board…":s.status==="failed"?"The saved NFL board could not load. Try rechecking published lines.":"No saved standard NFL lines for today’s remaining games.";
+   propsNote.textContent=s.status==="loading"?"Loading the saved NFL board…":s.status==="failed"?"The saved NFL board could not load. Try rechecking published lines.":"No saved standard NFL lines for today’s games.";
    return false;
   }
-  const labels=new Map(games.rows.map(({game})=>[String(game.id),game.away_code+" @ "+game.home_code+" · "+matchupTime(game)]));
+  const labels=new Map(games.rows.map(({game,archived})=>[String(game.id),game.away_code+" @ "+game.home_code+" · "+matchupTime(game)+(archived?" · Archived":"")]));
   const old=gameSelect.value;
   const choices=[["","All games"],...labels];
   const optionSignature=JSON.stringify(choices);
@@ -191,11 +191,11 @@
   const query=playerFilter.value.trim().toLowerCase(), gameId=gameSelect.value;
   const subset=games.rows.filter(({p,game})=>(!gameId||String(game.id)===gameId)&&(!query||(p.player+" "+p.stat+" "+p.team).toLowerCase().includes(query)));
   propsNote.textContent=games.rows.length+" saved PrizePicks standard lines across "+games.covered+" of "+games.total+
-   " remaining games · captured "+matchupTime({start:new Date(games.captured).toISOString()})+
-   ". Frozen pregame snapshot, not live odds or calibrated picks. Showing "+Math.min(subset.length,boardLimit)+" of "+subset.length+" matching lines.";
-  for(const {p,game} of subset.slice(0,boardLimit)){
+   " games today · "+(games.rows.length-games.archivedCount)+" upcoming · "+games.archivedCount+
+   " archived. Saved before kickoff; not live odds or calibrated picks. Showing "+Math.min(subset.length,boardLimit)+" of "+subset.length+" matching lines.";
+  for(const {p,game,received,archived} of subset.slice(0,boardLimit)){
    const tr=el("tr");
-   setCells(tr,[[p.player,"",p.team+" · "+game.away_code+" @ "+game.home_code],[p.stat,""],[String(p.line),""],[fmt(p.projection),""],["Not calibrated",""],["—",""]]);
+   setCells(tr,[[p.player,"",p.team+" · "+game.away_code+" @ "+game.home_code+(archived?" · Archived pregame":" · Saved pregame")],[p.stat,""],[String(p.line),"","Saved "+matchupTime({start:new Date(received).toISOString()})],[fmt(p.projection),""],["Not calibrated",""],["—",""]]);
    host.append(tr);
   }
   if(!subset.length){const tr=el("tr"),td=el("td","ds5-empty","No saved lines match these filters.");td.colSpan=6;tr.append(td);host.append(tr);}
@@ -206,7 +206,7 @@
   const host=$("#ds5-props-rows"),cards=$("#ds5-top-cards");if(!host||!cards)return;
   host.replaceChildren();cards.replaceChildren();
   if(previousLeague!==s.league){previousLeague=s.league;boardLimit=12;playerFilter.value="";gameSelect.value="";}
-  const frozen=s.league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(s,Date.now()):null;
+  const frozen=s.league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(s,Date.now(),{includeStarted:true}):null;
   const populated=s.league==="NFL"?renderFrozenNFL(s,host,frozen):false;
   // When the verified saved NFL board has data, lead with it instead of empty fresh-market panels.
   // Preserve the original grid position on NBA, loading and empty NFL states.
