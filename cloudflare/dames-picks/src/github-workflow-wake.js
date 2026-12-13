@@ -134,15 +134,17 @@ export async function wakeGithubWorkflows(controller, env, {fetchImpl = fetch, n
   if (!configuration.secret_configured) return {status: "blocked", reason: "secret_missing", requests: 0};
   if (!configuration.configured) return {status: "blocked", reason: "unsafe_configuration", requests: 0};
   const scheduled = controller?.scheduledTime;
-  if (!Number.isSafeInteger(scheduled) || scheduled % (15 * MINUTE) !== 0 ||
+  if (controller?.cron !== "*/15 * * * *" || !Number.isSafeInteger(scheduled) || scheduled < 0 ||
       !Number.isFinite(now) || scheduled > now) {
     return {status: "blocked", reason: "invalid_cron_slot", requests: 0};
   }
-  // A late Cron uses the real current time for every eligibility/cooldown
-  // decision. scheduledTime is only the canonical independent-clock receipt.
-  const wakeSlot = "cloudflare-cron:" + new Date(scheduled).toISOString();
+  // ScheduledController timestamps need not have zero seconds/milliseconds.
+  // Canonicalize only the receipt; eligibility/cooldowns still use actual now.
+  const slot = Math.floor(scheduled / (15 * MINUTE)) * (15 * MINUTE);
+  const wakeSlot = "cloudflare-cron:" + new Date(slot).toISOString();
   const client = githubClient(env.GITHUB_ACTIONS_WAKE_TOKEN, fetchImpl);
-  const result = {status: "checked", wake_slot: wakeSlot, workflows: {}};
+  const result = {status: "checked", wake_slot: wakeSlot,
+    scheduled_time_ms: scheduled, observed_time_ms: now, workflows: {}};
   // A failed private authorization does not disable the independent NBA clock.
   const [nba, nfl, relay, schedule] = await Promise.all([
     client.runs("nba"), client.runs("nfl"), client.runs("relay"), client.schedule()
