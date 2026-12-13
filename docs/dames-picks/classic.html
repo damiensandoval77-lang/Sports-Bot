@@ -94,7 +94,7 @@ const $=id=>document.getElementById(id),m=window.DamesPicksModel,L=window.DamesP
 const TOOL_PARAMS=new URLSearchParams(window.location.search);
 const EMBEDDED_WORKSPACE=window.parent!==window&&TOOL_PARAMS.get("embedded")==="1";
 if(EMBEDDED_WORKSPACE)document.body.classList.add("ds5-workspace-embed");
-const DIAGNOSTICS_ENABLED=TOOL_PARAMS.get("diagnostics")==="1";
+const DIAGNOSTICS_ENABLED=new URLSearchParams(window.location.search).get("diagnostics")==="1";
 if(DIAGNOSTICS_ENABLED)$("diagnostics").style.display="block";
 const state={league:"NBA",mode:"board",nba:[],nfl:[],nflHealth:null,picked:null,gamePicked:null,liveGames:[],loading:false,errors:[],selected:new Set(),updated:null,health:null};
 try{state.selected=new Set(JSON.parse(localStorage.getItem("dames-picks-bookmarks-v1")||"[]"))}catch(_){state.selected=new Set()}
