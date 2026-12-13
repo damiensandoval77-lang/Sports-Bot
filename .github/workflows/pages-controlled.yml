@@ -150,15 +150,17 @@ jobs:
       - name: Publish snapshot to Pages without cancelling concurrent builds
         if: steps.mode.outputs.enabled == 'true'
         id: publish
+        continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
       - name: Record sanitized Pages deployment status
         if: always() && steps.mode.outputs.enabled == 'true'
+        id: publish_status
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
+          cat > "$RUNNER_TEMP/pages-deployment-status.py" <<'PY'
           import json, os, re, urllib.error, urllib.request
           token = os.environ['GH_TOKEN']
           deployment = os.environ['GITHUB_SHA']
@@ -194,4 +196,34 @@ jobs:
           except Exception as error:
               receipt['diagnostic_error'] = type(error).__name__
           print(json.dumps(receipt, sort_keys=True))
+          status = receipt.get('response', {}).get('status')
+          if receipt.get('http_status') == 200 and isinstance(status, str) and re.fullmatch(r'[a-z_]{1,64}', status):
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('deployment_status=' + status + '\n')
           PY
+          python3 "$RUNNER_TEMP/pages-deployment-status.py"
+      - name: Back off once after an accepted Pages deployment fails
+        if: always() && !cancelled() && steps.publish.outcome == 'failure' && steps.publish.outputs.page_url != '' && steps.publish_status.outputs.deployment_status == 'deployment_failed'
+        id: retry_backoff
+        run: sleep 30
+      - name: Retry the same Pages artifact once
+        if: always() && !cancelled() && steps.retry_backoff.outcome == 'success' && steps.publish.outcome == 'failure' && steps.publish.outputs.page_url != '' && steps.publish_status.outputs.deployment_status == 'deployment_failed'
+        id: publish_retry
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
+      - name: Record sanitized Pages retry status
+        if: always() && (steps.publish_retry.outcome == 'success' || steps.publish_retry.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/pages-deployment-status.py"
+      - name: Require a successful Pages deployment
+        if: always() && steps.mode.outputs.enabled == 'true'
+        env:
+          FIRST_OUTCOME: ${{ steps.publish.outcome }}
+          RETRY_OUTCOME: ${{ steps.publish_retry.outcome }}
+        run: |
+          if [ "$FIRST_OUTCOME" != "success" ] && [ "$RETRY_OUTCOME" != "success" ]; then
+            echo '::error::Neither Pages deployment attempt succeeded; publication remains unverified'
+            exit 1
+          fi
