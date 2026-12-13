@@ -274,26 +274,28 @@
    const detail=el("button","","Player details");detail.type="button";detail.addEventListener("click",()=>s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
   }
  }
- let modelOnlyPromise,modelOnly,modelGameSignature="",modelStatSignature="",modelLimit=20,modelArchived=false;
+ let modelOnlyPromise,modelOnly,modelGameSignature="",modelStatSignature="",modelLimit=8,modelArchived=false;
  const modelHost=$("#ds5-model-only");
  const modelPanel=el("details","");
  modelPanel.open=true;
- modelPanel.append(el("summary","","NBA model projections · no line or hit estimate"));
+ modelPanel.append(el("summary","","NBA projections"),el("p","ds5-projection-hint","Model forecasts, not picks or hit estimates."));
  const modelModeRow=el("div","ds5-frozen-controls");
  const modelMode=el("button","","Show archived pregame projections");modelMode.type="button";
  modelMode.setAttribute("aria-pressed","false");modelMode.setAttribute("aria-controls","ds5-model-forecast-list");modelModeRow.append(modelMode);
- const modelControls=el("div","ds5-frozen-controls");
+ const modelControls=el("div","ds5-frozen-controls ds5-projection-controls");
  const modelGame=el("select");modelGame.setAttribute("aria-label","Filter NBA projections by game");
  const modelStat=el("select");modelStat.setAttribute("aria-label","Filter NBA projections by stat");
  const modelSearch=el("input");modelSearch.type="search";modelSearch.placeholder="Find a player";
  modelSearch.setAttribute("aria-label","Filter NBA projections by player");
  const modelMore=el("button","","Show more NBA projections");modelMore.type="button";
  const modelNote=el("p","","Loading published forecasts…");modelNote.setAttribute("role","status");
- const modelList=el("ul","");modelList.id="ds5-model-forecast-list";
- modelControls.append(modelGame,modelStat,modelSearch,modelMore);
+ const modelList=el("div","ds5-projection-games");modelList.id="ds5-model-forecast-list";
+ modelControls.append(modelSearch,modelGame,modelStat);
  modelControls.hidden=true;
- modelPanel.append(modelModeRow,modelControls,modelNote,modelList);modelHost?.append(modelPanel);
+ modelMore.className="ds5-projection-more";modelMore.hidden=true;
+ modelPanel.append(modelModeRow,modelControls,modelNote,modelList,modelMore);modelHost?.append(modelPanel);
  const modelStatName={PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"Points + rebounds + assists"};
+ const modelStatOrder=["PTS","REB","AST","PRA"];
  function modelOptions(select,label,options){
   const last=select.value;
   const all=el("option","",label);all.value="";select.replaceChildren(all);
@@ -301,13 +303,13 @@
   if(options.some(([id])=>id===last))select.value=last;
  }
  for(const [control,event] of [[modelGame,"change"],[modelStat,"change"],[modelSearch,"input"]]){
-  control.addEventListener(event,()=>{modelLimit=20;const s=source();if(s)renderModelOnly(s);});
+  control.addEventListener(event,()=>{modelLimit=8;const s=source();if(s)renderModelOnly(s);});
  }
  modelMode.addEventListener("click",()=>{
   modelArchived=!modelArchived;modelMode.setAttribute("aria-pressed",String(modelArchived));
-  modelLimit=20;modelGame.value="";modelStat.value="";modelSearch.value="";const s=source();if(s)renderModelOnly(s);
+  modelLimit=8;modelGame.value="";modelStat.value="";modelSearch.value="";const s=source();if(s)renderModelOnly(s);
  });
- modelMore.addEventListener("click",()=>{modelLimit+=25;const s=source();if(s)renderModelOnly(s);});
+ modelMore.addEventListener("click",()=>{modelLimit+=12;const s=source();if(s)renderModelOnly(s);});
  function renderModelOnly(s){
   if(!modelHost)return;
   modelHost.hidden=s.league!=="NBA";
@@ -318,6 +320,7 @@
     .catch(()=>{modelOnly=null;}).finally(()=>refresh());
   }
   modelList.replaceChildren();
+  modelMore.hidden=true;
   if(modelOnly===undefined){modelNote.textContent="Loading published forecasts…";return;}
   if(modelOnly===null){modelNote.textContent="The published NBA projection archive is unavailable.";return;}
   const now=Date.now(),day=etDate(now);
@@ -349,14 +352,44 @@
   const query=modelSearch.value.trim().toLowerCase();
   const filtered=rows.filter(({p,game})=>(!modelGame.value||String(game.id)===modelGame.value)&&
    (!modelStat.value||p.stat===modelStat.value)&&(!query||p.player.toLowerCase().includes(query)));
-  const displayed=filtered.slice(0,modelLimit);
-  for(const {p,game} of displayed)
-   modelList.append(el("li","",p.player+" · "+(modelStatName[p.stat]||p.stat)+" "+fmt(p.projection)+" · "+game.away_code+" @ "+game.home_code));
+  const players=new Map();
+  for(const row of filtered){
+   const key=JSON.stringify([row.game.id,row.p.player_id]);
+   if(!players.has(key))players.set(key,{game:row.game,p:row.p,stats:[]});
+   players.get(key).stats.push(row.p);
+  }
+  const displayed=[...players.values()].slice(0,modelLimit), sections=new Map();
+  const rank=stat=>modelStatOrder.includes(stat)?modelStatOrder.indexOf(stat):modelStatOrder.length;
+  for(const {p,game,stats:playerStats} of displayed){
+   const key=String(game.id);
+   if(!sections.has(key)){
+    const section=el("section","ds5-projection-game");
+    const title=el("h3","",labels.get(key));
+    const status=el("span","ds5-projection-game-status",modelArchived?"SAVED BEFORE TIP":
+      new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(stamp(game.start))+" ET");
+    const header=el("div","ds5-projection-game-head");
+    const deck=el("div","ds5-projection-deck");
+    header.append(title,status);section.append(header,deck);modelList.append(section);
+    sections.set(key,deck);
+   }
+   const card=el("article","ds5-projection-player");
+   const cardHeader=el("div","ds5-projection-player-head");
+   cardHeader.append(el("h4","",p.player),el("span","",p.team||""));
+   const metrics=el("dl","ds5-projection-stats");
+   for(const stat of playerStats.sort((a,b)=>rank(a.stat)-rank(b.stat)||a.stat.localeCompare(b.stat))){
+    const metric=el("div","ds5-projection-stat");
+    const name=el("dt","",modelStatOrder.includes(stat.stat)?stat.stat:(modelStatName[stat.stat]||stat.stat));
+    name.title=modelStatName[stat.stat]||stat.stat;
+    if(modelStatName[stat.stat])name.setAttribute("aria-label",modelStatName[stat.stat]);
+    metric.append(name,el("dd","",fmt(stat.projection)));metrics.append(metric);
+   }
+   card.append(cardHeader,metrics);sections.get(key).append(card);
+  }
   const exclusions=officialExclusions.size?" "+officialExclusions.size+" officially out forecasts hidden.":"";
   modelNote.textContent=rows.length+" published forecast"+(rows.length===1?"":"s")+" across "+labels.size+(modelArchived?" started game":" upcoming game")+(labels.size===1?"":"s")+
-   ". "+(modelArchived?"Saved before tip; not live projections. ":"")+(filtered.length?"Showing "+displayed.length+" of "+filtered.length+" matching forecasts.":"No forecasts match these filters.")+
-   exclusions+" Projections only, not ranked picks.";
-  modelMore.hidden=filtered.length<=displayed.length;
+   ". "+(modelArchived?"Saved before tip; not live projections. ":"")+(filtered.length?
+    (displayed.length<players.size?"Showing "+displayed.length+" of "+players.size+" players.":""):"No forecasts match these filters.")+exclusions;
+  modelMore.hidden=players.size<=displayed.length;
  }
  function renderLive(s){
   const info=$("#ds5-live-info");if(!info)return;
