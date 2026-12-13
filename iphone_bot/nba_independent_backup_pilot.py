@@ -104,16 +104,20 @@ def check_window(schedule,native,health,injuries,now):
     games=fixtures(schedule,now)
     if not games:
         raise Closed("NO_UPCOMING_ET_SLATE")
-    tip=min(provider.timeparse(g["start"]) for g in games.values())
+    all_tips = [start for g in schedule.get("games", [])
+                if (start := provider.timeparse(g.get("start"))) and backup.date(start) == backup.date(now)]
+    tip=min(all_tips)
     remaining=tip-now
     if not dt.timedelta(minutes=15)<=remaining<=dt.timedelta(hours=2):
         raise Closed("SLATE_OUTSIDE_BACKUP_WINDOW")
     if native_ready(native,health,games,now):
         raise Closed("NATIVE_FRESH_SKIP")
     checked=provider.timeparse(health.get("checked_at"))
+    # A verified access denial remains relevant throughout the native retry pause.
+    evidence_age=dt.timedelta(hours=6 if health.get("http_status") in (401,403) else 2)
     if (health.get("status")!="NATIVE_REFRESH_FAILED_PRIOR_SNAPSHOT_PRESERVED"
             or health.get("fresh_quotes_published") is not False or not checked
-            or not dt.timedelta(0)<=now-checked<=dt.timedelta(hours=2)):
+            or not dt.timedelta(0)<=now-checked<=evidence_age):
         raise Closed("NATIVE_OUTAGE_NOT_RECENTLY_VERIFIED")
     backup.validate_injuries(injuries,now)
 
