@@ -47,7 +47,7 @@
  sidebar.append(logo,nav,el("p","ds5-side-footer","DS5 Sports Media · NBA / NFL intelligence and verified-data research"));
  const main=el("div","ds5-main");
  const title=el("header","ds5-titlebar");
- title.innerHTML='<div><h1>TODAY’S <span>SLATE</span></h1><p>Verified lines, form and matchup context.</p></div><div class="ds5-dames-stamp">DAME\'S PICKS<small>PROJECTIONS · MATCHUPS · GRADES</small></div>';
+ title.innerHTML='<div><h1>TODAY’S <span>SLATE</span></h1><p>Verified lines, form and matchup context.</p></div><div class="ds5-dames-stamp">DAME\'S PICKS</div>';
  const feature=el("div","ds5-feature-grid");
  const left=el("div","ds5-player-feature"),right=el("div","ds5-matchup-feature");
  const next=hero.querySelector(".hero-tile:not(.focus)");
@@ -241,7 +241,8 @@
   const visibleLineCount=visible.reduce((total,player)=>total+player.lines.length,0);
   propsNote.textContent=games.rows.length+" saved PrizePicks standard lines across "+games.covered+" of "+games.total+
    " games today · "+(games.rows.length-games.archivedCount)+" upcoming · "+games.archivedCount+
-   " archived. Saved before kickoff; not live odds or calibrated picks. Showing "+visibleLineCount+" of "+subset.length+" matching lines.";
+   " archived. Saved before kickoff; not live odds or calibrated picks."+
+   (visibleLineCount<subset.length?" Showing "+visibleLineCount+" of "+subset.length+".":"");
   let lastGame=null;
   function appendRow(content,cls){
    const tr=el("tr",cls),td=el("td");td.colSpan=6;td.append(content);tr.append(td);host.append(tr);
@@ -250,8 +251,9 @@
    if(lastGame!==game.id){
     lastGame=game.id;
     const group=el("div","ds5-projection-game-head");
-    group.append(el("h3","",game.away_code+" @ "+game.home_code),
-     el("span","ds5-projection-game-status",archived?"Archived pregame":"Saved pregame"));
+    const state=el("span","ds5-projection-game-status",archived?"Archived pregame":"Saved pregame");
+    state.title="Saved "+matchupTime({start:new Date(received).toISOString()});
+    group.append(el("h3","",game.away_code+" @ "+game.home_code),state);
     appendRow(group,"ds5-nfl-game-row");
    }
    const player=el("article","ds5-projection-player ds5-nfl-player");
@@ -272,8 +274,7 @@
     confidence.append(el("span","","Hit estimate"),el("strong","",lean.estimate===null?"Not calibrated":Math.round(lean.estimate*100)+"%"));
     tile.append(values,confidence);tiles.append(tile);
    }
-   player.append(head,tiles,el("p","ds5-nfl-card-note",
-    "Saved "+matchupTime({start:new Date(received).toISOString()})+" · Saved projection, not a live pick"));
+   player.append(head,tiles);
    appendRow(player,"ds5-nfl-player-row");
   }
   if(!visible.length)appendRow(el("p","ds5-empty","No saved lines match these filters."),"ds5-nfl-game-row");
@@ -301,7 +302,7 @@
   const passPanel=$("#ds5-pass-summary");passPanel?.replaceChildren();
   const {list,topList,passes,reviewed,qualified,unverified}=reviewSlate(s,rows,undefined,undefined,undefined,onePerPlayer);
   if(passPanel){
-   passPanel.append(el("p","ds5-subtitle",reviewed+" fresh standard lines reviewed · "+qualified+" qualified · "+passes.length+" passed"+
+   if(reviewed||qualified||passes.length)passPanel.append(el("p","ds5-subtitle",reviewed+" lines reviewed · "+qualified+" qualified · "+passes.length+" passed"+
      (unverified?" · "+unverified+" without a qualifying estimate":"")));
    if(passes.length){
     const details=el("details","");details.open=priorPassOpen;
@@ -488,8 +489,7 @@
     tb.append(tr);
    }t.append(tb);info.append(t);
   }
-  const note=el("p","");note.style.marginTop="12px";note.textContent="Player pace and actual totals are shown only in the verified live tracker. No projections are presented as live results.";
-  info.append(note);
+  if(liveGames.length&&live.classList.contains("ds5-inline-expanded"))info.append(el("p","","Verified scores. Player details are in Advanced tracker tools."));
  }
  function nflSeasonGrades(x){
   if(x?.official_grading_scope!=="FROZEN_STANDARD_LINE_ONLY"||x.source_snapshot_status!=="verified"||x.season!==2026)return null;
