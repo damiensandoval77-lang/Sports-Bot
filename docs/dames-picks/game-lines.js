@@ -1,0 +1,161 @@
+/* Game detail. Read published snapshots already loaded by the app; never fetch. */
+((root)=>{
+ "use strict";
+ const leagues=new Set(["NBA","NFL"]);
+ const labels={PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"Points + rebounds + assists",
+  player_points:"Points",player_rebounds:"Rebounds",player_assists:"Assists",
+  player_points_rebounds_assists:"Points + rebounds + assists"};
+ const marketKeys=new Set(["player_points","player_rebounds","player_assists","player_points_rebounds_assists"]);
+ const stamp=x=>Date.parse(x||"");
+ const clean=x=>typeof x==="string"?x.trim():"";
+ const norm=x=>clean(x).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const validLine=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
+ const hasTime=x=>Number.isFinite(x);
+ const gameId=x=>typeof x==="string"||typeof x==="number"?String(x).trim():"";
+ const started=(g,now)=>["live","final"].includes(g.state)||stamp(g.start)<=now;
+ const cutoffValid=(seen,received,tip,now)=>hasTime(seen)&&hasTime(received)&&hasTime(tip)&&
+  seen<=received&&received<=now&&received<tip;
+ const nearTip=15*60000, freshFor=30*60000;
+ const alias=x=>norm(x)==="laclippers"?"losangelesclippers":norm(x);
+ const orderedPair=(name,g)=>{
+  const pair=clean(name).split(" @ ").map(alias);
+  return pair.length===2&&pair[0]&&pair[1]&&pair[0]!==pair[1]&&
+   [g.away_name,g.away,g.away_code].map(alias).includes(pair[0])&&
+   [g.home_name,g.home,g.home_code].map(alias).includes(pair[1]);
+ };
+ function resolve(source,request){
+  if(!source||!request||!leagues.has(request.league)||source.league!==request.league||!gameId(request.gameId))return null;
+  const results=(source.games||[]).filter(g=>gameId(g.id)===gameId(request.gameId)&&hasTime(stamp(g.start)));
+  return results.length===1?results[0]:null;
+ }
+ function collect(source,request,now,{market={},frozen=null}={}){
+  const game=resolve(source,request);
+  if(!game)return {game:null,lines:[],moneyline:null};
+  const isPast=started(game,now), tip=stamp(game.start), rows=new Map();
+  // Keep the most recent exact standard quote per player, stat and source. A
+  // same-time contradiction is withheld; never show two conflicting values.
+  function insert(row){
+   if(!clean(row.player)||!clean(row.market)||!validLine(row.line))return;
+   const key=JSON.stringify([norm(row.player),row.market,row.book]);
+   const old=rows.get(key);
+   if(!old||row.seen>old.seen)rows.set(key,{...row,ambiguous:false});
+   else if(row.seen===old.seen&&(old.ambiguous||old.line!==row.line))rows.set(key,{...old,ambiguous:true});
+  }
+  const book="PrizePicks";
+  if(request.league==="NFL"){
+   for(const x of frozen?.rows||[]){
+    const p=x.p,seen=stamp(p?.captured);
+    if(gameId(x.game?.id)!==gameId(game.id)||p?.sport!=="NFL"||p.source!==book||p.marketTier!=="standard"||
+     !p.playerId||!source.matchEvent?.(p,game)||!cutoffValid(seen,seen,tip,now))continue;
+    insert({player:p.player,market:labels[p.stat]||p.stat,line:p.line,book,seen,
+     status:isPast?"Archived pregame lines":"Saved pregame lines"});
+   }
+  }else{
+   for(const p of source.picks||[]){
+    const modeled=p?.source===book&&p.marketTier==="standard";
+    const archivedOnly=isPast&&p?.source==="PrizePicks archived standard"&&p.quoteOnly===true&&!!p.quoteId;
+    if(p?.sport!=="NBA"||(!modeled&&!archivedOnly)||!Object.hasOwn(labels,p.stat)||stamp(p.start)!==tip)continue;
+    if(modeled&&!source.matchEvent?.(p,game))continue;
+    if(archivedOnly){
+     const sides=[game.away_code,game.home_code].map(norm);
+     if(!orderedPair(p.game,game)||!sides.every(Boolean)||sides[0]===sides[1]||
+      norm(p.team)===norm(p.opponent)||!sides.includes(norm(p.team))||!sides.includes(norm(p.opponent)))continue;
+    }
+    const received=stamp(p.captured),seen=archivedOnly?received:stamp(p.quoteObservedAt);
+    if(!cutoffValid(seen,received,tip,now)||(!isPast&&now-seen>=freshFor))continue;
+    insert({player:p.player,market:labels[p.stat],line:p.line,book,seen,
+     status:isPast?"Archived pregame lines":"Current standard lines"});
+   }
+   for(const q of market?.NBA?.quotes||[]){
+    const cutoff=stamp(q?.event_start),seen=stamp(q?.observed_at),received=stamp(q?.captured_at);
+    if(q?.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
+     !marketKeys.has(q.market_key)||gameId(q.canonical_game_id)!==gameId(game.id)||
+     !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
+     !cutoffValid(seen,received,cutoff,now)||(!isPast&&now<cutoff&&now-seen>=freshFor))continue;
+    insert({player:q.player,market:labels[q.market_key],line:q.line,book,seen,
+     status:isPast||now>=cutoff?"Archived pregame lines":"Current standard lines"});
+   }
+  }
+  const lines=[...rows.values()].filter(row=>!row.ambiguous).sort((a,b)=>
+   a.status.localeCompare(b.status)||a.player.localeCompare(b.player)||a.market.localeCompare(b.market)||a.line-b.line);
+  const ml=game.moneyline, money=(s)=>typeof s==="string"&&/^[+-][1-9][0-9]{2,4}$/.test(s);
+  const mlSeen=stamp(ml?.observed_at);
+  const moneyline=!isPast&&ml?.book==="DraftKings"&&money(ml.away)&&money(ml.home)&&
+   gameId(ml.id)===gameId(game.id)&&orderedPair(ml.game,game)&&Math.abs(stamp(ml.start)-tip)<=60000&&
+   stamp(ml.start)>now&&hasTime(mlSeen)&&mlSeen<=now&&now-mlSeen<120000?ml:null;
+  return {game,lines,moneyline};
+ }
+ if(typeof module==="object"&&module.exports)module.exports={collect,resolve};
+ if(!root.document)return;
+ const doc=root.document,c=(tag,cls,t)=>{const node=doc.createElement(tag);
+  if(cls)node.className=cls;if(t!==undefined)node.textContent=t;return node};
+ const dialog=c("dialog","ds5-game-lines");
+ dialog.id="ds5-game-lines";dialog.setAttribute("aria-labelledby","ds5-game-lines-title");
+ const close=c("button","ds5-game-lines-close","Close");close.type="button";
+ close.setAttribute("autofocus","");
+ const title=c("h2","","Game lines");title.id="ds5-game-lines-title";
+ const head=c("header","ds5-game-lines-head"),content=c("div","ds5-game-lines-content");
+ head.append(title,close);dialog.append(head,content);doc.body.append(dialog);
+ let selected=null,opener=null;
+ function line(title,subcategory,value){
+  const item=c("li","ds5-game-lines-row"), info=c("div","");
+  info.append(c("strong","",title),c("small","",subcategory));
+  item.append(info,c("b","ds5-game-lines-value",String(value)));return item;
+ }
+ function render(){
+  if(!selected)return;
+  const source=root.DS5DashboardSource?.(), now=Date.now();
+  const frozen=selected.league==="NFL"?root.DS5CurrentSlate?.frozenNFLBoard(source,now,{includeStarted:true}):null;
+  const {game,lines,moneyline}=collect(source,selected,now,{market:root.DS5MarketCacheSnapshot?.(),frozen});
+  const parts=[];
+  if(!game){
+   title.textContent="Game lines";
+   parts.push(c("p","ds5-game-lines-empty","This matchup is not available in the current schedule."));
+  }else{
+   const away=game.away_name||game.away_code||game.away,home=game.home_name||game.home_code||game.home;
+   title.textContent=away+" at "+home;
+   if(moneyline){
+    const group=c("section","ds5-game-lines-section"), list=c("ul","ds5-game-lines-list");
+    group.append(c("h3","","Team moneyline"),list);
+    list.append(line(away,moneyline.book,moneyline.away),line(home,moneyline.book,moneyline.home));parts.push(group);
+   }
+   for(const heading of ["Current standard lines","Saved pregame lines","Archived pregame lines"]){
+    const groupLines=lines.filter(x=>x.status===heading);
+    if(!groupLines.length)continue;
+    const section=c("section","ds5-game-lines-section"),list=c("ul","ds5-game-lines-list");
+    section.append(c("h3","",heading+" ("+groupLines.length+")"));
+    if(heading==="Archived pregame lines")section.append(c("p","ds5-game-lines-note","Pregame captures, not current prices."));
+    if(heading==="Saved pregame lines")section.append(c("p","ds5-game-lines-note","Saved snapshot, not live prices."));
+    for(const r of groupLines)list.append(line(r.player,r.market+" · "+r.book,r.line));
+    section.append(list);parts.push(section);
+   }
+   if(!lines.length)parts.push(c("p","ds5-game-lines-empty",source?.status==="loading"?
+    "Loading published player lines…":"No verified standard player lines are available for this matchup."));
+  }
+  const scroll=content.scrollTop;
+  content.replaceChildren(...parts);content.scrollTop=scroll;
+ }
+ function shut(){
+  if(typeof dialog.close==="function")dialog.close();else{dialog.removeAttribute("open");restore();}
+ }
+ function restore(){
+  const previous=selected;
+  selected=null;
+  const target=opener?.isConnected?opener:[...doc.querySelectorAll("[data-ds5-game-id]")].find(x=>
+   x.dataset.ds5GameId===previous?.gameId&&x.dataset.ds5League===previous?.league);
+  opener=null;target?.focus();
+ }
+ close.addEventListener("click",shut);
+ dialog.addEventListener("close",restore);
+ doc.addEventListener("ds5:open-game-lines",event=>{
+  const detail=event.detail;
+  if(!leagues.has(detail?.league)||!gameId(detail.gameId))return;
+  opener=doc.activeElement;selected={gameId:gameId(detail.gameId),league:detail.league};
+  render();content.scrollTop=0;
+  if(!dialog.open){
+   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+  }
+  close.focus();
+ });
+ for(const event of ["ds5:data-updated","ds5:market-cache-updated"])doc.addEventListener(event,()=>{if(dialog.open)render();});
+})(typeof window!=="undefined"?window:globalThis);
