@@ -213,6 +213,20 @@
   const allowed=p.direction===(more?"MORE":"LESS")&&h?.calibrated===true&&Number.isFinite(h.rate)&&h.rate>=0&&h.rate<=1;
   return {text:more?"Over":"Under",color:more?"over":"under",estimate:allowed?h.rate:null};
  }
+ function playerMarketTile({market,line,projection,signal,estimate=null,unknown="Not calibrated"}){
+  const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
+  const heading=el("header","ds5-nfl-market-heading");
+  const badge=el("span","ds5-nfl-lean ds5-nfl-lean-"+signal.color,signal.text);
+  badge.setAttribute("aria-label",signal.text==="No line"?"Verified line unavailable":"Projection lean: "+signal.text);
+  heading.append(el("h5","",market),badge);
+  const values=el("dl","ds5-nfl-market-values");
+  for(const [caption,value] of [["Line",num(line)===null?"—":String(line)],["Projection",fmt(projection)]]){
+   const cell=el("div","");cell.append(el("dt","",caption),el("dd","",value));values.append(cell);
+  }
+  const confidence=el("div","ds5-nfl-hit-estimate");
+  confidence.append(el("span","","Hit estimate"),el("strong","",Number.isFinite(estimate)?Math.round(estimate*100)+"%":unknown));
+  tile.append(heading,values,confidence);return tile;
+ }
  function renderFrozenNFL(s,host,games){
   propsNote.hidden=false;propsCtl.hidden=!games?.rows.length;showMore.hidden=true;
   if(!games?.rows.length){
@@ -261,18 +275,8 @@
    head.append(el("h4","",p.player),el("span","",p.team));
    const tiles=el("div","ds5-nfl-market-grid");
    for(const market of lines){
-    const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
-    const lean=nflProjectionLean(market),heading=el("header","ds5-nfl-market-heading");
-    const signal=el("span","ds5-nfl-lean ds5-nfl-lean-"+lean.color,lean.text);
-    signal.setAttribute("aria-label","Saved projection lean: "+lean.text);
-    heading.append(el("h5","",market.stat),signal);tile.append(heading);
-    const values=el("dl","ds5-nfl-market-values");
-    for(const [caption,value] of [["Line",String(market.line)],["Projection",fmt(market.projection)]]){
-     const cell=el("div","");cell.append(el("dt","",caption),el("dd","",value));values.append(cell);
-    }
-    const confidence=el("div","ds5-nfl-hit-estimate");
-    confidence.append(el("span","","Hit estimate"),el("strong","",lean.estimate===null?"Not calibrated":Math.round(lean.estimate*100)+"%"));
-    tile.append(values,confidence);tiles.append(tile);
+    const signal=nflProjectionLean(market);
+    tiles.append(playerMarketTile({market:market.stat,line:market.line,projection:market.projection,signal,estimate:signal.estimate}));
    }
    player.append(head,tiles);
    appendRow(player,"ds5-nfl-player-row");
@@ -334,11 +338,14 @@
   }
   if(!topList.length){cards.append(el("p","ds5-empty","No verified picks with a valid player ID for this view."));return;}
   for(const {p,game,hit} of topList){
-   const lean=p.direction==="MORE"?"More":"Less",pct=Math.round(hit.rate*100)+"%";
+   const over=p.direction==="MORE";
    const context=p.opponent+" · "+matchupTime(game);
-   const card=el("article","ds5-top-card");
-   card.append(el("h3","",p.player+" · "+p.stat),el("b",p.direction==="LESS"?"ds5-bad":"ds5-good",lean+" "+fmt(p.line)+" · "+pct+" estimated"),
-    el("small","","Projection "+fmt(p.projection)+" · vs "+context),el("small","","Last 5 completed · compared with "+fmt(p.line)));
+   const card=el("article","ds5-top-card ds5-projection-player");
+   const header=el("header","ds5-projection-player-head");
+   header.append(el("h3","",p.player),el("span","",p.team||""));
+   card.append(header,playerMarketTile({market:modelStatName[p.stat]||p.stat,line:p.line,projection:p.projection,
+    signal:{text:over?"Over":"Under",color:over?"over":"under"},estimate:hit.calibrated===true?hit.rate:null}),
+    el("small","","vs "+context),el("small","","Last 5 completed"));
    const logs=(Array.isArray(p.logs)?p.logs:[]).filter(x=>num(x?.actual)!==null&&Number.isFinite(stamp(x.date))&&stamp(x.date)<stamp(game.start))
      .sort((a,b)=>stamp(b.date)-stamp(a.date)).slice(0,5).reverse();
    const log=el("div","ds5-top-log");
@@ -458,13 +465,10 @@
    const card=el("article","ds5-projection-player");
    const cardHeader=el("div","ds5-projection-player-head");
    cardHeader.append(el("h4","",p.player),el("span","",p.team||""));
-   const metrics=el("dl","ds5-projection-stats");
+   const metrics=el("div","ds5-nfl-market-grid");
    for(const stat of playerStats.sort((a,b)=>rank(a.stat)-rank(b.stat)||a.stat.localeCompare(b.stat))){
-    const metric=el("div","ds5-projection-stat");
-    const name=el("dt","",modelStatOrder.includes(stat.stat)?stat.stat:(modelStatName[stat.stat]||stat.stat));
-    name.title=modelStatName[stat.stat]||stat.stat;
-    if(modelStatName[stat.stat])name.setAttribute("aria-label",modelStatName[stat.stat]);
-    metric.append(name,el("dd","",fmt(stat.projection)));metrics.append(metric);
+    metrics.append(playerMarketTile({market:modelStatName[stat.stat]||stat.stat,line:null,projection:stat.projection,
+     signal:{text:"No line",color:"neutral"},unknown:"Unavailable"}));
    }
    card.append(cardHeader,metrics);sections.get(key).append(card);
   }
