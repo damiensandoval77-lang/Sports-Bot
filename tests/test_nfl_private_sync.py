@@ -1,5 +1,7 @@
 """No-token/network tests for secure private-to-public NFL snapshot transfer."""
+import base64
 import csv
+import urllib.error
 import io
 import json
 import sys
@@ -8,7 +10,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from sync_private_nfl_snapshot import sync,validate_payload
+from sync_private_nfl_snapshot import sync,validate_payload,resolve_source_commit,request_bytes,github_json,PrivateAccessRejected
 CAPTURE="2026-11-09T17:00:00+00:00"
 NAME="latest_2026_00.csv"
 def payload(rows=8,capture=CAPTURE):
@@ -83,5 +85,33 @@ class TestNFLSync(unittest.TestCase):
         manifest=json.loads(data["latest_2026.json"].decode())
         with self.assertRaisesRegex(ValueError,"Blank NFL frozen prediction identity"):
             validate_payload(manifest,{NAME:data[NAME]})
+class PinnedPrivateSourceTests(unittest.TestCase):
+    def test_all_files_use_the_same_immutable_commit(self):
+        sha="a"*40
+        data={"encoding":"base64","content":base64.b64encode(b"example").decode()}
+        with patch("sync_private_nfl_snapshot.github_json",side_effect=[
+            {"object":{"type":"commit","sha":sha}},data,data]) as get:
+            pinned=resolve_source_commit("fixture-token")
+            self.assertEqual(pinned,sha)
+            self.assertEqual(request_bytes("latest_2026.json","fixture-token",pinned),b"example")
+            self.assertEqual(request_bytes(NAME,"fixture-token",pinned),b"example")
+        urls=[call.args[0] for call in get.call_args_list]
+        self.assertTrue(urls[0].endswith("/git/ref/heads/main"))
+        self.assertTrue(all(url.endswith("?ref="+sha) for url in urls[1:]))
+    def test_reject_unpinned_branch_and_unsafe_file(self):
+        with patch("sync_private_nfl_snapshot.github_json") as get:
+            with self.assertRaisesRegex(ValueError,"Invalid pinned"):
+                request_bytes(NAME,"fixture-token","main")
+            with self.assertRaisesRegex(ValueError,"Unsafe"):
+                request_bytes("../other","fixture-token","a"*40)
+            get.assert_not_called()
+    def test_auth_rejection_is_sanitized_and_not_retried(self):
+        for code in (401,403,404):
+            with patch("sync_private_nfl_snapshot.urllib.request.urlopen",
+                side_effect=urllib.error.HTTPError("https://example.invalid",code,"denied",{},None)) as call:
+                with self.assertRaisesRegex(PrivateAccessRejected,f"HTTP {code}"):
+                    github_json("https://example.invalid","fixture-token")
+                self.assertEqual(call.call_count,1)
+
 if __name__=="__main__":
     unittest.main()
