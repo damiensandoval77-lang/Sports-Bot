@@ -13,7 +13,11 @@ browser code.
    access or access to all repositories. Set an expiration/rotation policy.
 2. Open the public `damiensandoval77-lang/Sports-Bot` repository and choose
    **Settings → Secrets and variables → Actions → New repository secret**.
-   Name it exactly `NFL_PRIVATE_READ_TOKEN`. Paste the token only into
+   Name it exactly `NFL_PRIVATE_READ_T0KEN` (**digit zero** in `T0KEN`),
+   matching the repository's saved secret. The workflows map that secret
+   to the script environment variable `NFL_PRIVATE_READ_TOKEN` (letter O).
+   When rotating, update this existing secret rather than creating a second
+   similarly named secret. Paste the token only into
    GitHub's secret input, never into chat, JavaScript, a commit or logs.
 3. Merge the validated sync pull request after that secret exists (or have
    a maintainer merge it), then open

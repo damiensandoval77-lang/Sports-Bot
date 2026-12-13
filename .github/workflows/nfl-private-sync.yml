@@ -53,7 +53,8 @@ jobs:
       - name: Copy verified private NFL snapshots, never reveal the token
         if: github.event_name != 'pull_request'
         env:
-          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_TOKEN }}
+          # The saved repository secret contains digit zero in T0KEN.
+          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -80,7 +81,8 @@ jobs:
       - name: Commit only verified changed lines and graded research results
         if: github.event_name != 'pull_request'
         env:
-          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_TOKEN }}
+          # Use the same saved credential when a concurrent push needs a fresh sync.
+          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
         shell: bash
         run: |
           set -euo pipefail

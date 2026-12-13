@@ -61,7 +61,8 @@ def probe(path, token):
 
 def diagnose(raw, get=probe):
     metadata = token_metadata(raw)
-    report = {"schema": 1, "secret_name": "NFL_PRIVATE_READ_TOKEN", "token": metadata}
+    report = {"schema": 1, "secret_name": "NFL_PRIVATE_READ_T0KEN",
+              "environment_variable": "NFL_PRIVATE_READ_TOKEN", "token": metadata}
     if not raw.strip():
         report["result"] = "secret_missing_or_blank"
         return report
