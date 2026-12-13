@@ -5,19 +5,24 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 HTML=(ROOT/"docs/dames-picks/index.html").read_text()
+CLASSIC=(ROOT/"docs/dames-picks/classic.html").read_text()
+HOME_CARDS=(ROOT/"docs/dames-picks/ds5-v1.js").read_text()
 FEEDS=(ROOT/"docs/dames-picks/feeds.js").read_text()
 LANDING=(ROOT/"docs/index.html").read_text()
 
 class ProjectionDeliverySmoke(unittest.TestCase):
     def test_current_unified_board_does_not_fabricate_lines_from_no_line_research(self):
         self.assertIn('url=./dames-picks/', LANDING)
-        self.assertIn('lagged_matchup_all_market_ledger.json', HTML)
+        self.assertIn('unified-shell.js', HTML)
+        self.assertIn('lagged_matchup_all_market_ledger.json', CLASSIC)
+        self.assertIn('ai_no_line_pregame_archive.json', HOME_CARDS)
         self.assertIn('function includeArchivedStandard(rows,archive)', FEEDS)
         self.assertIn('projection:null,direction:null,chance:null', FEEDS)
         self.assertIn('quoteOnly:true', FEEDS)
-        self.assertIn('!x.quoteOnly&&x.projection!==null&&x.direction!==null', HTML)
-        self.assertIn('No sample data is substituted', HTML)
-        self.assertIn('p.quoteOnly?"NO AI"', HTML)
+        self.assertIn('!x.quoteOnly&&x.projection!==null&&x.direction!==null', CLASSIC)
+        self.assertIn('No sample data is substituted', CLASSIC)
+        self.assertIn('p.quoteOnly?"Line only"', CLASSIC)
+        self.assertIn('rate===null?"Not calibrated":pct(rate)', CLASSIC)
         # Price-free forecasts stay separately archived, never fabricated as
         # an observed PrizePicks price or a false calibrated hit chance.
         self.assertTrue((ROOT/"docs/ai_no_line_pregame_archive.json").exists())
