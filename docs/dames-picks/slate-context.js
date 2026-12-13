@@ -11,32 +11,48 @@
  function slate(games,now){
   return (games||[]).filter(g=>g.state==="scheduled"&&dateTime(g.start)>now&&etDay(dateTime(g.start))===etDay(now));
  }
- function frozenNFLBoard(source,now){
+ function frozenNFLBoard(source,now,{includeStarted=false}={}){
   const empty={rows:[],captured:0,covered:0,total:0};
   if(source?.league!=="NFL")return empty;
-  const games=slate(source.games,now);
-  const captured=dateTime(source.nflFrozenCapture);
-  if(!(captured<=now&&etDay(captured)===etDay(now)))return {...empty,total:games.length};
+  const started=g=>g.state==="live"||g.state==="final"||dateTime(g.start)<=now;
+  const games=includeStarted?(source.games||[]).filter(g=>["scheduled","live","final"].includes(g.state)&&
+   Number.isFinite(dateTime(g.start))&&etDay(dateTime(g.start))===etDay(now)):slate(source.games,now);
+  const today=etDay(now), captured=dateTime(source.nflFrozenCapture);
+  const dateChecks=new Map();
+  const validCapture=t=>{
+   if(!dateChecks.has(t))dateChecks.set(t,t<=now&&etDay(t)===today);
+   return dateChecks.get(t);
+  };
+  if(!includeStarted&&!validCapture(captured))return {...empty,total:games.length};
   const ids=new Map();
   for(const g of games){const id=String(g.id||"");if(id)ids.set(id,ids.has(id)?null:g);}
-  const rows=new Map(),ambiguous=new Set();
+  const rows=new Map(),ambiguous=new Set(),eligible=[],latestByGame=new Map();
   for(const p of source.picks||[]){
    if(p.sport!=="NFL"||p.source!=="PrizePicks"||p.marketTier!=="standard"||
       p.quoteOnly||p.chanceMethod!=="NFL_FROZEN_MODEL"||!p.playerId||!p.player||!p.stat||
-      typeof p.line!=="number"||!Number.isFinite(p.line)||dateTime(p.captured)!==captured)continue;
-   const game=ids.get(String(p.gameId||""));
-   if(!game||captured>=dateTime(game.start)||!source.matchEvent?.(p,game))continue;
+      typeof p.line!=="number"||!Number.isFinite(p.line))continue;
+   const game=ids.get(String(p.gameId||"")), received=dateTime(p.captured);
+   if(!game||!validCapture(received)||received>=dateTime(game.start)||!source.matchEvent?.(p,game))continue;
+   const archived=includeStarted&&started(game);
+   if(!archived&&received!==captured)continue;
+   eligible.push({p,game,received,archived});
+   latestByGame.set(game.id,Math.max(latestByGame.get(game.id)??0,received));
+  }
+  for(const row of eligible){
+   const {p,game,received}=row;
+   if(received!==latestByGame.get(game.id))continue;
    const key=JSON.stringify([game.id,p.playerId,p.team,p.stat,p.line]);
    const old=rows.get(key);
    if(old&&(old.p.player!==p.player||old.p.projection!==p.projection||old.p.direction!==p.direction)){
     ambiguous.add(key);continue;
    }
-   rows.set(key,{p,game});
+   rows.set(key,row);
   }
   const sorted=[...rows].filter(([key])=>!ambiguous.has(key)).map(([,x])=>x)
-    .sort((a,b)=>dateTime(a.game.start)-dateTime(b.game.start)||String(a.game.id).localeCompare(String(b.game.id))||
+    .sort((a,b)=>Number(a.archived)-Number(b.archived)||dateTime(a.game.start)-dateTime(b.game.start)||String(a.game.id).localeCompare(String(b.game.id))||
        a.p.player.localeCompare(b.p.player)||a.p.stat.localeCompare(b.p.stat)||a.p.line-b.p.line);
-  return {rows:sorted,captured,covered:new Set(sorted.map(x=>String(x.game.id))).size,total:games.length};
+  return {rows:sorted,captured,covered:new Set(sorted.map(x=>String(x.game.id))).size,total:games.length,
+   archivedCount:sorted.filter(x=>x.archived).length};
  }
  function lineCoverage(source, market, backup, now) {
   const games=slate(source?.games,now), ids=new Set(), books=new Set();
