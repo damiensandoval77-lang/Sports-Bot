@@ -158,6 +158,7 @@
  const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
  const primary=node("section"),news=node("section");
  primary.id="ds5-line-freshness";primary.className="ds5-slate-context";primary.setAttribute("aria-label","Line freshness and coverage");
+ if(new URLSearchParams(location.search).get("diagnostics")!=="1"){primary.hidden=true;primary.style.display="none";}
  news.id="ds5-around-slate";news.className="ds5-slate-context ds5-around-slate";news.setAttribute("aria-label","Around the Slate");
  const scrollPos=()=>{if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
  const mq=matchMedia("(max-width: 720px)");mq.addEventListener("change",scrollPos);scrollPos();top.before(primary);
