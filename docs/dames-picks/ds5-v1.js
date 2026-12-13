@@ -40,7 +40,7 @@
     if(document.body.classList.contains("unified-tool-mode"))window.DamesUnifiedUI?.open("player");
     const x=[...document.querySelectorAll(".sport-nav button")].find(btn=>btn.textContent.trim()===sport);
     if(x)x.click();
-   } else window.DamesUnifiedUI?.open(dest);
+   } else window.DamesUnifiedUI?.open(dest,b);
   });
   nav.append(b);
  }
@@ -65,7 +65,7 @@
   const head=el("div","ds5-summary-head");
   head.append(el("h2","",panelTitle));
   const btn=el("button","","Open full view");btn.type="button";btn.setAttribute("aria-label","Open "+panelTitle);
-  btn.addEventListener("click",()=>window.DamesUnifiedUI?.open(target));head.append(btn);
+  btn.addEventListener("click",()=>window.DamesUnifiedUI?.open(target,btn));head.append(btn);
   sec.append(head);const body=el("div");body.innerHTML=html;sec.append(body);return sec;
  }
  const props=createPanel("Today's Player Props","board",'<table><thead><tr><th>Player</th><th>Market</th><th>Std. line</th><th>Proj.</th><th>Hit est.</th><th>Lean</th></tr></thead><tbody id="ds5-props-rows"><tr><td colspan="6" class="ds5-empty">Loading verified standard-line data…</td></tr></tbody></table>');

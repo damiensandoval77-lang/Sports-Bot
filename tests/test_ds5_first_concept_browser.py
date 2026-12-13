@@ -3,6 +3,7 @@ Only local published snapshots are used; third-party live score/photo calls are 
 Tests functional navigations and valid empty-data handling, not mocked predictions.
 """
 import contextlib
+import re
 import os
 from pathlib import Path
 import socket
@@ -330,6 +331,63 @@ try:
             page.locator(".unified-navigation button[data-workspace=player]").click()
             page.wait_for_selector("body:not(.unified-tool-mode) .ds5-main", timeout=5000)
             assert page.locator(".ds5-main").is_visible(), "could not return to dashboard"
+            if not os.environ.get("DS5_BASE_URL") or os.environ.get("DS5_REQUIRE_WORKSPACE_CARDS") == "true":
+                # Real same-origin tool entry points with their native data/filters:
+                # every Open full view route shares the matte card layout.
+                tools = page.locator("#unified-workspace")
+                heading = tools.get_by_role("heading", level=1)
+                frame = tools.frame_locator("#unified-frame")
+                props_open = page.get_by_role("button", name="Open Today's Player Props", exact=True)
+                props_open.click()
+                expect(heading).to_have_text("Prop Board")
+                expect(heading).to_be_focused()
+                expect(frame.locator("body")).to_have_class(re.compile(r"ds5-workspace-embed"))
+                expect(frame.locator(".nav")).to_be_hidden()
+                expect(frame.locator(".head .brand")).to_be_hidden()
+                expect(frame.locator('[data-league="NFL"]')).to_be_visible()
+                frame.locator('[data-league="NFL"]').click()
+                expect(page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True)).to_have_class("selected")
+                frame.locator('[data-league="NBA"]').click()
+                expect(page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True)).to_have_class("selected")
+                expect(frame.locator("#section-title")).to_contain_text("Pregame board")
+                assert frame.locator(".metric").first.evaluate("(n) => getComputedStyle(n).backgroundColor")=="rgb(38, 35, 51)"
+                assert frame.locator(".metric").first.evaluate("(n) => getComputedStyle(n).borderTopWidth")=="1px"
+                bb = tools.bounding_box()
+                assert bb["x"] >= 0 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
+                search = frame.locator("#query")
+                search.fill("workspace functional lookup")
+                page.locator(".unified-navigation button[data-workspace=live]").click()
+                expect(heading).to_have_text("Live Scores")
+                expect(frame.locator("#section-title")).to_have_text("Today’s games")
+                expect(search).to_have_value("workspace functional lookup")
+                page.locator(".unified-navigation button[data-workspace=saved]").click()
+                expect(heading).to_have_text("Saved Picks")
+                expect(frame.locator("#section-title")).to_have_text("Saved props")
+                page.go_back()
+                expect(heading).to_have_text("Live Scores")
+                expect(frame.locator("#section-title")).to_have_text("Today’s games")
+                page.locator(".unified-navigation button[data-workspace=tracker]").click()
+                expect(heading).to_have_text("Live Tracker")
+                expect(frame.locator("#section-title")).to_have_text("Frozen pick tracker")
+                expect(tools.get_by_role("link", name=re.compile("Open Live Tracker in new tab"))).to_have_attribute(
+                    "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-cards-20261213$"))
+                tools.get_by_role("button", name="Back to dashboard").click()
+                expect(page.locator(".ds5-main")).to_be_visible()
+                expect(props_open).to_be_focused()
+                # The standalone deep link still works, with a standalone matte nav.
+                direct_context = browser.new_context(viewport=viewport, device_scale_factor=1)
+                direct_tab = direct_context.new_page()
+                direct_tab.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
+                if not os.environ.get("DS5_BASE_URL"):
+                    direct_tab.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
+                deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-cards-20261213"
+                direct_tab.goto(deep, wait_until="domcontentloaded", timeout=60000)
+                expect(direct_tab.locator("#section-title")).to_have_text("Saved props")
+                expect(direct_tab.locator("[data-league=\"NFL\"]")).to_have_class("active")
+                expect(direct_tab.locator(".nav")).to_be_visible()
+                assert direct_tab.locator(".metrics .metric").first.evaluate("(n) => getComputedStyle(n).backgroundColor")=="rgb(38, 35, 51)"
+                direct_context.close()
+                print(f"PASS {name}: boxed full-view routes, native controls, history, embedded nav and direct link")
             assert not errors, f"{name} JavaScript errors: {errors[:5]}"
             print(f"PASS {name}: first-concept layout, nav, live adapter, labels, and no runtime exception")
             page.close()

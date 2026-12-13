@@ -14,19 +14,60 @@
 #diagnostics:not([open]) > :not(summary){display:none!important}
 .provisional-panel{margin:30px 0 10px;padding:16px;border:1px dashed #858585;border-radius:16px;background:#171717;color:#ddd;overflow-wrap:anywhere;font-size:12px;line-height:1.5}.provisional-panel summary{cursor:pointer;font-weight:850;font-size:14px;color:#fff}.provisional-panel p{margin:10px 0}.provisional-row{border-top:1px solid #555;margin-top:18px;padding-top:12px}.provisional-row h3{font-size:15px;margin:0}.provisional-row dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.provisional-row dt{font-size:11px;color:#bbb}.provisional-row dd{font-size:20px;font-weight:750;margin:0}.provisional-status{font-weight:750}.provisional-notice{color:#ddd}#provisional-short-history[hidden],#trained-short-history[hidden]{display:none}
 </style><style id="unified-classic-theme">
-:root{--lime:#bb70ff;--pink:#b84dff;--mint:#27d99b;--violet:#d2a7ff;--ink:#07050f;--panel:#171125;--grey:#bcb3cd;--line:#53366e}
-body{background:#080512;color:#f8f3ff}
-.app{max-width:1020px;padding:25px 20px 125px}
-.brand .marker{background:#aa48f7;color:white;transform:none;box-shadow:0 0 16px #7436be}
-.selector button.active{background:#a047ec;color:white;border-color:#af72ed;box-shadow:0 0 0 2px #3c185b}
-.corner{border-color:#7c55aa;box-shadow:none;background:#251239}
-.pick{background:#161022;border:1px solid #653e89;border-radius:16px;box-shadow:0 3px 12px #0005;width:100%}
-.pick:nth-child(3n+2),.pick:nth-child(3n){box-shadow:0 3px 12px #0005}
-.metrics .metric{background:#251639;color:#efddff}
-.metrics .metric:nth-child(2){background:#241b33}.metrics .metric:nth-child(3){background:#142821}
-.chip.over{background:#31dba0}.chip.under{background:#ff627b}
-.nav{background:#160f23;border-color:#4e316a}.nav button.active{color:#d6a7ff}
-@media(min-width:1000px){.app{max-width:1150px}}
+:root{--lime:#c5afff;--pink:#ff889d;--mint:#7de2b3;--violet:#c5afff;--ink:#111017;--panel:#1c1b27;--grey:#bfb9ce;--line:#383645;--stat:#262333;--rad:.65rem;--focus:#dbcaff;--fg:#f6f2fb;background:var(--ink);color:var(--fg)}
+body{background:var(--ink);color:var(--fg)}
+.app{max-width:1440px;padding:22px clamp(14px,3vw,32px) 88px}
+.ds5-workspace-embed .app{padding-top:14px;padding-bottom:24px;min-height:0}
+.ds5-workspace-embed .nav,.ds5-workspace-embed .head .brand{display:none}
+.ds5-workspace-embed .selector{max-width:18rem;margin-bottom:10px}
+.head{align-items:center;margin:0 0 14px}.head .date{font-size:.78rem;color:var(--grey)}
+.brand{font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.025em;color:var(--fg);margin:4px 0}
+.brand .marker{padding:0;color:var(--violet);background:none;transform:none;box-shadow:none}
+.corner,.back,.smallbtn,.tabstrip button,.selector button,.nav button{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--stat);color:var(--fg);border-radius:var(--rad);box-shadow:none}
+.corner,.back{width:44px;height:44px;padding:0;font-size:1.25rem}
+.selector{max-width:25rem;margin-bottom:1rem}
+.selector button,.tabstrip button{padding:9px 13px;font-weight:700}
+.selector button.active,.tabstrip button.active,.nav button.active{border:1px solid var(--violet);background:#352b49;color:#efe5ff;box-shadow:none}
+.metrics{gap:8px;margin:0 0 14px}
+.metrics .metric,.metrics .metric:nth-child(2),.metrics .metric:nth-child(3){background:var(--stat);border:1px solid var(--line);border-radius:var(--rad);color:var(--fg);padding:10px 12px}
+.metric-label{color:var(--grey);font-weight:750;font-size:.66rem;white-space:normal}
+.metric-value{font-size:clamp(.95rem,4vw,1.3rem);font-weight:800;line-height:1.45;letter-spacing:0;overflow-wrap:anywhere}
+.section{margin:18px 0 11px;align-items:center;flex-wrap:wrap}
+.section h2{font-size:clamp(1rem,4vw,1.3rem);letter-spacing:0}
+.search{min-height:44px;background:var(--stat);border:1px solid var(--line);border-radius:var(--rad);color:var(--fg);margin-bottom:14px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
+.pick,.pick:nth-child(3n+2),.pick:nth-child(3n){background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:none;width:100%;min-width:0;padding:13px;align-self:stretch;overflow-wrap:anywhere}
+.pick:hover{border-color:var(--violet)}
+.pick .name{font-size:1rem;font-weight:800;letter-spacing:0;line-height:1.3;min-width:0}
+.pick-top,.pick-bottom{flex-wrap:wrap;gap:7px;align-items:flex-start}
+.context,.stampband,.note,.tiny,.muted{color:var(--grey);line-height:1.5}
+.context,.stampband,.note{font-size:.76rem}
+.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;margin-top:10px}
+.stat-grid>div,.triple>div{background:var(--stat);border:1px solid var(--line);border-radius:var(--rad);padding:7px;min-width:0}
+.stat-grid small,.triple label{font-size:.68rem;color:var(--grey);line-height:1.25;overflow-wrap:anywhere}
+.stat-grid strong,.triple strong{font-size:clamp(.95rem,4vw,1.2rem);font-weight:800}
+.stat-grid .chip{grid-column:1/-1;justify-self:start}
+.flag,.grade,.pick:nth-child(3n+2) .grade,.pick:nth-child(3n) .grade,.chip,.stampband .grade{background:var(--stat);border:1px solid var(--line);color:var(--violet);font-size:.66rem;line-height:1.3;padding:4px 7px;letter-spacing:.045em;border-radius:.45rem;font-weight:750;transform:none;white-space:normal;max-width:100%}
+.chip.over,.lean{background:#1d352d;color:var(--mint);border:1px solid #44695a}
+.chip.under,.lean.under{background:#402631;color:#ffa3b3;border:1px solid #704457}
+.chip.pass,.lean.pass{background:var(--stat);color:var(--grey);border:1px solid var(--line)}
+.stampband{border-top:1px solid var(--line);margin-top:10px;padding-top:9px;gap:7px;flex-wrap:wrap}
+.coverage,.empty,.provisional-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);color:var(--grey);font-size:.79rem;font-weight:550}
+.coverage{padding:10px 12px}.empty{grid-column:1/-1;padding:18px 12px}
+.nav{background:var(--panel);border-top:1px solid var(--line);gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav button{flex:1 1 0;color:var(--grey);font-size:.7rem;padding:4px}.nav button svg{width:16px;height:16px;margin:0 auto 3px}
+.detail-tools{margin:0 0 12px}.detail-title{font-size:clamp(1.4rem,6vw,2rem);letter-spacing:0;line-height:1.2}
+.tabstrip{margin:12px 0;gap:6px;scrollbar-width:thin}.tabstrip button{min-width:44px}
+.box,.hero,.take{padding:14px;margin:10px 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:none;color:var(--fg);min-width:0}
+.box h2,.hero-head h2{font-size:1rem;line-height:1.3;margin:0 0 11px}
+.box-row{margin:7px 0;gap:7px 12px;flex-wrap:wrap;overflow-wrap:anywhere}
+.triple{gap:6px;margin:11px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.meter{height:12px;border:1px solid var(--line);background:var(--stat)}
+.meter-fill{background:var(--violet)}.lean{border-radius:var(--rad);font-size:.86rem;padding:8px;margin-top:10px}
+#detail-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:start;gap:0 10px}
+#detail-content>.box:has(.cards),#detail-content>.take{grid-column:1/-1}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media(max-width:600px){.app{padding-left:12px;padding-right:12px}.metric{padding-inline:6px}.cards{grid-template-columns:1fr}#detail-content{grid-template-columns:1fr}}
 </style></head><body>
 <main class="app"><aside id="release-update" class="coverage" role="status" hidden>App improvements are ready. <button id="load-update" class="smallbtn" type="button">Update app</button></aside><div id="board">
  <header class="head"><div><div id="date" class="date"></div><div class="brand">Dame's <span class="marker">Picks</span></div></div><button class="corner" id="refresh" aria-label="Refresh bot feeds">↻</button></header>
@@ -37,7 +78,7 @@ body{background:#080512;color:#f8f3ff}
  <details id="diagnostics" class="stamp" style="display:none;margin:10px 0 16px" aria-label="Developer diagnostics"><summary>Diagnostics</summary><div id="status" class="stamp" aria-live="polite"></div><div class="stamp" style="margin:10px 0"><span id="app-build">App build: dp-nba-nfl-only-20261117-r53</span> · <button id="verify-app" type="button" style="background:transparent;border:1px solid #aaa;border-radius:8px;padding:5px 9px;color:#fafafa;font-size:12px">Check this phone</button><span id="verify-result" role="status" aria-live="polite"></span></div></details><div class="cards" id="cards"></div><section id="provisional-short-history" aria-label="Provisional short-history baselines" hidden></section><section id="trained-short-history" aria-label="Short-history trained research model" hidden></section>
 </div>
 <div id="detail" class="hidden"><div class="detail-tools"><button class="back" id="back" aria-label="Back">‹</button><span class="flag">SAVED BOT DATA</span><button class="corner" id="bookmark" aria-label="Save pick">♧</button></div>
- <h1 id="player" class="detail-title"></h1><div id="matchup" class="muted"></div><div id="markets" class="tabstrip"></div><div id="detail-content"></div>
+ <h1 id="player" tabindex="-1" class="detail-title"></h1><div id="matchup" class="muted"></div><div id="markets" class="tabstrip"></div><div id="detail-content"></div>
 </div></main>
 <nav class="nav" aria-label="Sections">
 <button class="active" data-view="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Board</button>
@@ -51,6 +92,9 @@ const $=id=>document.getElementById(id),m=window.DamesPicksModel,L=window.DamesP
 // Diagnostic view is deliberately opt-in and not advertised on public board.
 // A query parameter hides UI only; it is NOT authentication or access control.
 // Do not put private data, tokens, or credentials in page assets.
+const TOOL_PARAMS=new URLSearchParams(window.location.search);
+const EMBEDDED_WORKSPACE=window.parent!==window&&TOOL_PARAMS.get("embedded")==="1";
+if(EMBEDDED_WORKSPACE)document.body.classList.add("ds5-workspace-embed");
 const DIAGNOSTICS_ENABLED=new URLSearchParams(window.location.search).get("diagnostics")==="1";
 if(DIAGNOSTICS_ENABLED)$("diagnostics").style.display="block";
 const state={league:"NBA",mode:"board",nba:[],nfl:[],nflHealth:null,picked:null,gamePicked:null,liveGames:[],loading:false,errors:[],selected:new Set(),updated:null,health:null};
@@ -232,6 +276,10 @@ function refreshNBAQuoteNotice(){
  const el=$("nba-quote-freshness"),text=window.DamesPicksQuoteFreshness.notice(state.league==="NFL"?state.nflQuotes:state.nbaQuotes,state.league,state.mode,Date.now());
  if(el.textContent!==text)el.textContent=text;el.hidden=!text;
 }
+function estimateDisclosure(p){
+ const hit=m.hitEstimate(p);
+ return !isPassed(p)&&(hit||p.matchupPreview)&&!(hit?.calibrated===true&&hit.opponentAwareVerified===true)?'<small class="estimate-status">Not calibrated</small>':"";
+}
 function render(){
  refreshNBAQuoteNotice();
  window.DamesShortHistory?.render($("trained-short-history"),state.shortHistoryFeed,{league:state.league,mode:state.mode,now:Date.now(),term:$("query").value});
@@ -254,7 +302,7 @@ function render(){
  " exclusions":"Historical NBA AI-only grades unverified")+
  " · Live values show only fresh verified player snapshots";
  if(state.mode==="live"){renderLiveGames();return}
- $("cards").innerHTML=items.length?items.map((p,i)=>'<button class="pick" data-id="'+escapeText(m.key(p))+'"><div class="pick-top"><span class="name">'+escapeText(p.player)+'</span><span class="grade">'+escapeText(p.quoteOnly?"NO AI":p.grade==="EXCLUDED_VERIFIED_DNP"?"DNP · VOID":p.grade==="GRADED"?(p.hit===true?"HIT":p.hit===false?"MISS":"SETTLED"):"SAVED")+'</span></div><div class="context">'+escapeText(p.team+(p.position?" · "+p.position:"")+" · "+p.opponent+" · "+p.source+" · "+when(p.start))+'</div><div class="stat-grid"><div><small>'+escapeText(p.stat)+'</small><strong>'+fmt(p.line)+'</strong></div><div><small>Proj</small><strong>'+fmt(p.projection)+'</strong></div><div><small>Hit est.</small><strong>'+(isPassed(p)?"—":m.hitEstimate(p)?(m.hitEstimate(p).confidenceCorrected?"~":"")+pct(m.hitEstimate(p).rate):p.matchupPreview?"~"+pct(p.matchupPreview.rate):"—")+'</strong>'+'</div><span class="chip '+currentDirectionMark(p).mark+'">'+escapeText(currentDirectionMark(p).dir)+currentDirectionMark(p).symbol+'</span></div>'+(isPassed(p)?'<div class="context">'+escapeText(currentDirectionMark(p).reason)+'</div>':'')+'<div class="stampband over-under-footer">'+cardOverUnder(p)+'</div></button>').join(""):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
+ $("cards").innerHTML=items.length?items.map((p,i)=>'<button class="pick" data-id="'+escapeText(m.key(p))+'"><div class="pick-top"><span class="name">'+escapeText(p.player)+'</span><span class="grade">'+escapeText(p.quoteOnly?"NO AI":p.grade==="EXCLUDED_VERIFIED_DNP"?"DNP · VOID":p.grade==="GRADED"?(p.hit===true?"HIT":p.hit===false?"MISS":"SETTLED"):"SAVED")+'</span></div><div class="context">'+escapeText(p.team+(p.position?" · "+p.position:"")+" · "+p.opponent+" · "+p.source+" · "+when(p.start))+'</div><div class="stat-grid"><div><small>'+escapeText(p.stat)+'</small><strong>'+fmt(p.line)+'</strong></div><div><small>Proj</small><strong>'+fmt(p.projection)+'</strong></div><div><small>Hit est.</small><strong>'+(isPassed(p)?"—":m.hitEstimate(p)?(m.hitEstimate(p).confidenceCorrected?"~":"")+pct(m.hitEstimate(p).rate):p.matchupPreview?"~"+pct(p.matchupPreview.rate):"—")+'</strong>'+estimateDisclosure(p)+'</div><span class="chip '+currentDirectionMark(p).mark+'">'+escapeText(currentDirectionMark(p).dir)+currentDirectionMark(p).symbol+'</span></div>'+(isPassed(p)?'<div class="context">'+escapeText(currentDirectionMark(p).reason)+'</div>':'')+'<div class="stampband over-under-footer">'+cardOverUnder(p)+'</div></button>').join(""):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
  for(const b of $("cards").querySelectorAll("[data-id]"))b.onclick=()=>open(b.dataset.id);
 }
 
@@ -283,10 +331,14 @@ function renderLiveGames(){
    if(game)openGame(game);
  };
 }
+function announceWorkspaceDetail(){
+ $("player").focus({preventScroll:true});
+ if(EMBEDDED_WORKSPACE)window.parent.postMessage({type:"dames:workspace-detail"},location.origin);
+}
 function openGame(game){
  state.picked=null;state.gamePicked=game;
  $("board").classList.add("hidden");$("detail").classList.remove("hidden");
- renderGameDetail();scrollTo({top:0,behavior:"instant"});
+ renderGameDetail();scrollTo({top:0,behavior:"instant"});announceWorkspaceDetail();
 }
 function directionLabel(value){return value==="MORE"?"OVER":value==="LESS"?"UNDER":value;}
 function renderGameDetail(){
@@ -342,7 +394,7 @@ function renderGameDetail(){
 
 function open(id){
  const p=rows().find(x=>m.key(x)===id);if(!p)return;
- state.picked=p;$("board").classList.add("hidden");$("detail").classList.remove("hidden");renderDetail();scrollTo({top:0,behavior:"instant"});
+ state.picked=p;$("board").classList.add("hidden");$("detail").classList.remove("hidden");renderDetail();scrollTo({top:0,behavior:"instant"});announceWorkspaceDetail();
 }
 function renderDetail(){
  const p=state.picked;if(!p)return;
@@ -364,7 +416,7 @@ function renderDetail(){
    (p.sport==="NBA"?'<div class="note">Observed completed games before this pick’s game date, oldest → newest. Dashed line = saved line.</div>':'');
  }
  const live=p.live?'<section class="box"><h2>Live tracker · observed</h2><div class="box-row"><span>Actual '+escapeText(p.stat)+'</span><strong>'+fmt(p.live.actual)+'</strong></div><div class="box-row"><span>Frozen projection</span><strong>'+fmt(p.projection)+'</strong></div>'+(p.live.pace?'<div class="box-row"><span>Game-clock pace (estimate)</span><strong>'+fmt(p.live.pace.value)+'</strong></div><div class="note">At this game-clock rate over '+p.live.pace.regulationMinutes+' minutes; not an AI forecast or final grade.</div>':'<div class="note">Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes.</div>')+'<div class="box-row"><span>Original line</span><strong>'+fmt(p.line)+'</strong></div><div class="box-row"><span>Game</span><strong>'+escapeText(p.live.gameStatus)+'</strong></div><div class="note">'+escapeText(p.live.source)+' · '+escapeText(when(p.live.observedAt))+'. Observed stats are not verified final grades.</div></section>':'';
- $("detail-content").innerHTML='<section class="box hero"><div class="hero-head"><h2>Dame’s projection</h2><span class="grade">'+escapeText(p.quoteOnly?"LINE ONLY":p.grade==="EXCLUDED_VERIFIED_DNP"?"VERIFIED DNP · VOID":p.grade==="GRADED"?"GRADED":"FROZEN")+'</span></div><div class="triple"><div><label>LINE</label><strong>'+fmt(p.line)+'</strong></div><div><label>PROJ</label><strong class="neon">'+fmt(p.projection)+'</strong></div><div><label>HIT EST.</label><strong>'+((preview||history?.confidenceCorrected)?"~":"")+pct(chance)+'</strong>'+'</div></div>'+(chosen?'<div class="meter"><div class="meter-fill" style="width:'+Math.round(chance*100)+'%"></div></div><div class="meter-labels"><span>0%</span><span>Matchup probability estimate</span><span>100%</span></div>':'')+'<div class="lean '+(choice.mark==="over"?"":choice.mark)+'">'+escapeText(choice.dir+(choice.reason?"":" "+fmt(p.line)+" "+p.stat))+choice.symbol+'</div><div class="note">'+escapeText(choice.reason|| (history?.confidenceCorrected?history.validationNotice+' Applied '+when(history.asOf)+'. Raw saved confidence '+pct(history.rawRate)+'.':history?'Matchup-conditioned estimate for '+directionLabel(p.direction)+' versus the originally captured '+fmt(p.line)+' standard line. Not yet calibrated to measured hit rates.'+(history.opponentAwareVerified?' Opponent context verified in this model.':' Opponent-aware adjustment not independently verified for this frozen estimate.'):preview?(p.sport==="NFL"?'NFL ensemble estimate using recorded opponent-position defensive allowances and player production/usage inputs. Uncalibrated research probability, not a proven betting edge. Captured '+when(preview.asOf)+' before kickoff.'+(preview.pushRate>0?' Push probability '+pct(preview.pushRate)+' is separate and does not count as a win.':'')+(preview.playingTimeUncertain?' Returning-player estimate: recent playing time is uncertain.':'')+' Original frozen pick and grading remain unchanged.':'Position-versus-position matchup estimate based on the opposing team’s defensive rating, positional allowances, and projected minutes. Accuracy and probability calibration are being tracked prospectively; do not interpret this number as a proven betting edge. Estimate as of '+when(preview.asOf)+'; original frozen pick and grading remain unchanged.'):'MATCHUP HIT ESTIMATE UNAVAILABLE: no eligible verified opponent model; historical line-hit frequency is not used.'))+' The original saved line remains unchanged after tipoff.</div></section>'+
+ $("detail-content").innerHTML='<section class="box hero"><div class="hero-head"><h2>Dame’s projection</h2><span class="grade">'+escapeText(p.quoteOnly?"LINE ONLY":p.grade==="EXCLUDED_VERIFIED_DNP"?"VERIFIED DNP · VOID":p.grade==="GRADED"?"GRADED":"FROZEN")+'</span></div><div class="triple"><div><label>LINE</label><strong>'+fmt(p.line)+'</strong></div><div><label>PROJ</label><strong class="neon">'+fmt(p.projection)+'</strong></div><div><label>HIT EST.</label><strong>'+((preview||history?.confidenceCorrected)?"~":"")+pct(chance)+'</strong>'+(chosen?estimateDisclosure(p):"")+'</div></div>'+(chosen?'<div class="meter"><div class="meter-fill" style="width:'+Math.round(chance*100)+'%"></div></div><div class="meter-labels"><span>0%</span><span>Matchup probability estimate</span><span>100%</span></div>':'')+'<div class="lean '+(choice.mark==="over"?"":choice.mark)+'">'+escapeText(choice.dir+(choice.reason?"":" "+fmt(p.line)+" "+p.stat))+choice.symbol+'</div><div class="note">'+escapeText(choice.reason|| (history?.confidenceCorrected?history.validationNotice+' Applied '+when(history.asOf)+'. Raw saved confidence '+pct(history.rawRate)+'.':history?'Matchup-conditioned estimate for '+directionLabel(p.direction)+' versus the originally captured '+fmt(p.line)+' standard line. Not yet calibrated to measured hit rates.'+(history.opponentAwareVerified?' Opponent context verified in this model.':' Opponent-aware adjustment not independently verified for this frozen estimate.'):preview?(p.sport==="NFL"?'NFL ensemble estimate using recorded opponent-position defensive allowances and player production/usage inputs. Uncalibrated research probability, not a proven betting edge. Captured '+when(preview.asOf)+' before kickoff.'+(preview.pushRate>0?' Push probability '+pct(preview.pushRate)+' is separate and does not count as a win.':'')+(preview.playingTimeUncertain?' Returning-player estimate: recent playing time is uncertain.':'')+' Original frozen pick and grading remain unchanged.':'Position-versus-position matchup estimate based on the opposing team’s defensive rating, positional allowances, and projected minutes. Accuracy and probability calibration are being tracked prospectively; do not interpret this number as a proven betting edge. Estimate as of '+when(preview.asOf)+'; original frozen pick and grading remain unchanged.'):'MATCHUP HIT ESTIMATE UNAVAILABLE: no eligible verified opponent model; historical line-hit frequency is not used.'))+' The original saved line remains unchanged after tipoff.</div></section>'+
  '<section class="take"><strong>Dame’s Take</strong><p>'+escapeText(choice.reason||window.DamesTake.forSlate([...state.nba,...state.nfl]).get([p.sport,p.start,p.gameId||p.game,p.playerId||p.player,p.stat,p.line,p.captured,p.source||p.provider||""].join("|"))||"No verified model lean for this line.")+'</p></section>'+
  live+'<section class="box"><div class="hero-head"><h2>Last games</h2><span class="muted tiny">'+(p.form?.games??"—")+' season games</span></div>'+(logs||'<div class="note">A verified individual game-by-game series is not yet available for this stat. No chart is fabricated.</div>')+'<div class="box-row"><span>Season average</span><strong>'+fmt(p.form?.season)+'</strong></div><div class="box-row"><span>Last 5 average</span><strong>'+fmt(p.form?.l5)+'</strong></div><div class="box-row"><span>Last 10 average</span><strong>'+fmt(p.form?.l10)+'</strong></div></section>'+
  '<section class="box"><h2>Matchup</h2>'+(p.injury?'<div class="box-row"><span>Official NBA injury report</span><strong>'+escapeText(p.injury.status)+'</strong></div><div class="note">Report issued '+escapeText(when(p.injury.asOf))+'. This does not modify the frozen pick.</div>':'')+(p.depth?'<div class="box-row"><span>Depth chart</span><strong>'+escapeText(p.depth.role||"Unverified")+(p.depth.rank!==null?" · #"+fmt(p.depth.rank):"")+'</strong></div><div class="box-row"><span>Depth snapshot</span><strong>'+escapeText(p.depth.asOf?when(p.depth.asOf):"Unverified")+'</strong></div><div class="box-row"><span>Snap share, last 3</span><strong>'+(p.depth.snapPct!==null?Math.round(p.depth.snapPct*100)+"%":"—")+'</strong></div>':'')+'<div class="box-row"><span>Opponent</span><strong>'+escapeText(p.opponent||"—")+'</strong></div><div class="box-row"><span>Game</span><strong>'+escapeText(p.game)+'</strong></div><div class="box-row"><span>Positional defense rank</span><strong>Unverified</strong></div><div class="box-row"><span>Saved at</span><strong>'+escapeText(when(p.captured))+'</strong></div></section>'+
@@ -373,7 +425,7 @@ function renderDetail(){
 function back(){state.gamePicked=null;state.picked=null;$("detail").classList.add("hidden");$("board").classList.remove("hidden");render()}
 $("back").onclick=back;$("bookmark").onclick=()=>{const p=state.picked;if(!p)return;const k=m.key(p);state.selected.has(k)?state.selected.delete(k):state.selected.add(k);saveBookmarks();renderDetail()};
 $("refresh").onclick=refresh;$("query").oninput=render;
-for(const b of document.querySelectorAll("[data-league]"))b.onclick=()=>{state.league=b.dataset.league;document.querySelectorAll("[data-league]").forEach(x=>x.classList.toggle("active",x===b));back()};
+for(const b of document.querySelectorAll("[data-league]"))b.onclick=()=>{const changed=state.league!==b.dataset.league;state.league=b.dataset.league;document.querySelectorAll("[data-league]").forEach(x=>x.classList.toggle("active",x===b));back();if(changed&&EMBEDDED_WORKSPACE)window.parent.postMessage({type:"dames:workspace-league",league:state.league},location.origin);};
 for(const b of document.querySelectorAll("[data-view]"))b.onclick=()=>{state.mode=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));back()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(()=>{})});
 setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},120000);
@@ -523,11 +575,11 @@ $("date").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"sh
  if(["board","live","tracker","saved"].includes(view))
   document.querySelector('[data-view="'+view+'"]')?.click();
  window.addEventListener("message",event=>{
-  if(event.origin!==location.origin || !event.data || event.data.type!=="dames:select-view")return;
+  if(event.origin!==location.origin || event.source!==window.parent || !event.data || event.data.type!=="dames:select-view")return;
   const sport=event.data.league,tab=event.data.view;
-  if(["NBA","NFL"].includes(sport))
+  if(["NBA","NFL"].includes(sport)&&state.league!==sport)
    document.querySelector('[data-league="'+sport+'"]')?.click();
-  if(["board","live","tracker","saved"].includes(tab))
+  if(["board","live","tracker","saved"].includes(tab)&&state.mode!==tab)
    document.querySelector('[data-view="'+tab+'"]')?.click();
  });
 })();
