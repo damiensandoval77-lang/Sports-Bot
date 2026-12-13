@@ -245,13 +245,13 @@ async function fetchNFL(schedule,opts={}){
   const game_id=g.game_id,baseRow={game_id,espn_event_id:String(e.id),status:state,status_text:e.status?.type?.shortDetail||state,period:e.status?.period,clock:e.status?.displayClock,away:sides.away,home:sides.home,
    away_score:state==="pre"?null:scores.away,home_score:state==="pre"?null:scores.home,observed_at:iso,
    moneyline:quote?{...quote,id:String(game_id),game:sides.away+" @ "+sides.home}:null};
-  scoreboard.push(baseRow);
   let players=[];
   if(state==='in'||state==='post')try{
    const s=await getJSON(base+'/summary?event='+e.id,fetchImpl,opts.timeoutMs||12000),ss=nflSides({competitions:s.header?.competitions});
    if(String(s.header?.id||s.header?.competitions?.[0]?.id)!==String(e.id)||ss.away!==sides.away||ss.home!==sides.home)return null;
    players=nflPlayers(s,sides.away,sides.home);
-  }catch(_){return null; /* Keep last verified snapshot when summary fetch is blocked. */}
+  }catch(_){scoreboard.push(baseRow);return null; /* Keep last verified player snapshot; the independently matched team score is usable. */}
+  scoreboard.push(baseRow);
   return {...baseRow,players};
  }));
  const found=out.filter(Boolean);
