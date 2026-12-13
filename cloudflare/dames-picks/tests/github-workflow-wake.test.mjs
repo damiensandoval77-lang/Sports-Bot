@@ -76,6 +76,15 @@ test("all four grade slots wake existing grade mode only in the first fifteen mi
  const now=Date.parse("2026-12-13T17:00:00Z"),f=fake({schedule:fixture(now)});
  await wake(f,now);assert.equal(f.posts().find(p=>p.target==="nfl").inputs.mode,"auto");
 });
+test("NFL automatic capture, grade and schedule recovery retain the existing season-month limits",async()=>{
+ for(const month of [3,4,5,6,7,8]){
+  const now=Date.parse(`2026-${String(month).padStart(2,"0")}-13T17:00:00Z`);
+  for(const schedule of [fixture(now),fixture(now,3*HOUR),{}]){
+   const f=fake({schedule});await wake(f,now);
+   assert.deepEqual(f.posts().map(p=>p.target),["nba"]);
+  }
+ }
+});
 test("active and recently created main runs suppress duplicate clocks; PRs do not suppress production",async()=>{
  const f=fake({runs:{nba:[run({status:"in_progress",conclusion:null})],
   nfl:[run({created_at:iso(NOW-5*MINUTE),updated_at:iso(NOW-3*MINUTE)})]}});

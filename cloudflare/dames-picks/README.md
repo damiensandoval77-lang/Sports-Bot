@@ -42,6 +42,8 @@ and a kickoff in the next two hours; the private workflow repeats the check at
 actual execution time. Manual `mode=capture` remains available. Outside pregame,
 the clock can request existing `mode=grade` only at 05:00, 11:00, 17:00 and 23:00
 UTC during the first fifteen minutes, subject to the same active/recent guard.
+Automatic NFL capture, grade and schedule recovery retain the existing
+January/February/September–December season-month restriction.
 Private grading refreshes its free schedule. The relay waits for a successful
 private completion newer than its last successful source read.
 

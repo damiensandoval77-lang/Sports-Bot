@@ -158,9 +158,11 @@ export async function wakeGithubWorkflows(controller, env, {fetchImpl = fetch, n
   }
   result.workflows.nba = await dispatchIfIdle("nba", nba);
 
-  const window = nflWindow(schedule.value, now);
   const date = new Date(now);
-  const gradeSlot = [5, 11, 17, 23].includes(date.getUTCHours()) && date.getUTCMinutes() < 15;
+  // Match the existing NFL schedules' Jan/Feb/Sep-Dec season restriction.
+  const nflSeason = [0, 1, 8, 9, 10, 11].includes(date.getUTCMonth());
+  const window = nflSeason ? nflWindow(schedule.value, now) : {valid: true, pregame: false};
+  const gradeSlot = nflSeason && [5, 11, 17, 23].includes(date.getUTCHours()) && date.getUTCMinutes() < 15;
   if (window.pregame) {
     result.workflows.nfl = await dispatchIfIdle("nfl", nfl, {mode: "auto"});
   } else if (window.valid && gradeSlot) {
