@@ -76,10 +76,10 @@
  const showMore=el("button","","Show more");showMore.type="button";showMore.hidden=true;
  propsCtl.append(gameSelect,playerFilter,showMore);
  props.querySelector("table").before(propsNote,propsCtl);
- let boardLimit=12,previousLeague=null;
- function propFilterChange(){boardLimit=12;const s=source();if(s)renderPicks(s,cleanedPicks(s));}
+ let boardLimit=8,previousLeague=null;
+ function propFilterChange(){boardLimit=8;const s=source();if(s)renderPicks(s,cleanedPicks(s));}
  gameSelect.addEventListener("change",propFilterChange);playerFilter.addEventListener("input",propFilterChange);
- showMore.addEventListener("click",()=>{boardLimit+=25;const s=source();if(s)renderPicks(s,cleanedPicks(s));});
+ showMore.addEventListener("click",()=>{boardLimit+=12;const s=source();if(s)renderPicks(s,cleanedPicks(s));});
  const live=createPanel("Live Tracker","tracker",'<div id="ds5-live-info" class="ds5-empty">Waiting for independently verified game and player totals…</div>');
  const grade=createPanel("Grading (Last 30 Days)","saved",'<div class="ds5-grade-meter"><div class="ds5-grade-ring"><strong id="ds5-grade-rate">—</strong><small>HIT RATE</small></div><div class="ds5-grade-stats"><div><b id="ds5-grade-total">—</b> graded</div><div><b id="ds5-grade-hits">—</b> hits</div><div><b id="ds5-grade-misses">—</b> misses</div></div></div><div class="ds5-subtitle" id="ds5-grade-note">Verified settled predictions only. Incomplete results are excluded.</div>');
  lower.append(props,live,grade);
@@ -190,22 +190,57 @@
   }
   const query=playerFilter.value.trim().toLowerCase(), gameId=gameSelect.value;
   const subset=games.rows.filter(({p,game})=>(!gameId||String(game.id)===gameId)&&(!query||(p.player+" "+p.stat+" "+p.team).toLowerCase().includes(query)));
+  const players=new Map();
+  for(const row of subset){
+   const id=JSON.stringify([row.game.id,row.p.playerId]);
+   if(!players.has(id))players.set(id,{p:row.p,game:row.game,archived:row.archived,received:row.received,lines:[]});
+   players.get(id).lines.push(row.p);
+  }
+  const visible=[...players.values()].slice(0,boardLimit);
+  const visibleLineCount=visible.reduce((total,player)=>total+player.lines.length,0);
   propsNote.textContent=games.rows.length+" saved PrizePicks standard lines across "+games.covered+" of "+games.total+
    " games today · "+(games.rows.length-games.archivedCount)+" upcoming · "+games.archivedCount+
-   " archived. Saved before kickoff; not live odds or calibrated picks. Showing "+Math.min(subset.length,boardLimit)+" of "+subset.length+" matching lines.";
-  for(const {p,game,received,archived} of subset.slice(0,boardLimit)){
-   const tr=el("tr");
-   setCells(tr,[[p.player,"",p.team+" · "+game.away_code+" @ "+game.home_code+(archived?" · Archived pregame":" · Saved pregame")],[p.stat,""],[String(p.line),"","Saved "+matchupTime({start:new Date(received).toISOString()})],[fmt(p.projection),""],["Not calibrated",""],["—",""]]);
-   host.append(tr);
+   " archived. Saved before kickoff; not live odds or calibrated picks. Showing "+visibleLineCount+" of "+subset.length+" matching lines.";
+  let lastGame=null;
+  function appendRow(content,cls){
+   const tr=el("tr",cls),td=el("td");td.colSpan=6;td.append(content);tr.append(td);host.append(tr);
   }
-  if(!subset.length){const tr=el("tr"),td=el("td","ds5-empty","No saved lines match these filters.");td.colSpan=6;tr.append(td);host.append(tr);}
-  showMore.hidden=subset.length<=boardLimit;
+  for(const {p,game,received,archived,lines} of visible){
+   if(lastGame!==game.id){
+    lastGame=game.id;
+    const group=el("div","ds5-projection-game-head");
+    group.append(el("h3","",game.away_code+" @ "+game.home_code),
+     el("span","ds5-projection-game-status",archived?"Archived pregame":"Saved pregame"));
+    appendRow(group,"ds5-nfl-game-row");
+   }
+   const player=el("article","ds5-projection-player ds5-nfl-player");
+   const head=el("header","ds5-projection-player-head");
+   head.append(el("h4","",p.player),el("span","",p.team));
+   const tiles=el("div","ds5-nfl-market-grid");
+   for(const market of lines){
+    const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
+    tile.append(el("h5","",market.stat));
+    const values=el("dl","ds5-nfl-market-values");
+    for(const [caption,value] of [["Line",String(market.line)],["Projection",fmt(market.projection)]]){
+     const cell=el("div","");cell.append(el("dt","",caption),el("dd","",value));values.append(cell);
+    }
+    tile.append(values);tiles.append(tile);
+   }
+   player.append(head,tiles,el("p","ds5-nfl-card-note",
+    "Saved "+matchupTime({start:new Date(received).toISOString()})+" · Not calibrated"));
+   appendRow(player,"ds5-nfl-player-row");
+  }
+  if(!visible.length)appendRow(el("p","ds5-empty","No saved lines match these filters."),"ds5-nfl-game-row");
+  showMore.hidden=players.size<=boardLimit;
   return true;
  }
  function renderPicks(s,rows){
   const host=$("#ds5-props-rows"),cards=$("#ds5-top-cards");if(!host||!cards)return;
   host.replaceChildren();cards.replaceChildren();
-  if(previousLeague!==s.league){previousLeague=s.league;boardLimit=12;playerFilter.value="";gameSelect.value="";}
+  if(previousLeague!==s.league){previousLeague=s.league;boardLimit=8;playerFilter.value="";gameSelect.value="";}
+  const nflCards=s.league==="NFL", table=host.closest("table");
+  table.classList.toggle("ds5-nfl-card-board",nflCards);
+  if(nflCards)table.setAttribute("role","presentation");else table.removeAttribute("role");
   const frozen=s.league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(s,Date.now(),{includeStarted:true}):null;
   const populated=s.league==="NFL"?renderFrozenNFL(s,host,frozen):false;
   // When the verified saved NFL board has data, lead with it instead of empty fresh-market panels.

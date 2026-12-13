@@ -234,3 +234,20 @@ body:not(.unified-tool-mode) .unified-navigation{display:none}
  body.ds5-first-concept .ds5-summary{background:#15141f;border-color:#34313f;box-shadow:none}
  body.ds5-first-concept .ds5-summary-head{border-color:#302d3d}
 }
+
+/* Match NFL saved-board presentation to the NBA player cards. */
+.ds5-nfl-card-board{display:block;padding:.55rem .75rem .85rem}
+.ds5-nfl-card-board thead{display:none}
+.ds5-nfl-card-board tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.ds5-nfl-card-board tr,.ds5-nfl-card-board td{display:block;min-width:0}
+.ds5-nfl-card-board td{border:0;padding:0;white-space:normal;overflow:visible}
+.ds5-nfl-card-board .ds5-nfl-game-row{grid-column:1/-1}
+.ds5-nfl-card-board .ds5-nfl-game-row:not(:first-child){margin-top:.45rem}
+.ds5-nfl-market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.4rem;margin-top:.45rem}
+.ds5-nfl-market-tile{text-align:left;padding:.4rem .45rem;min-width:0}
+.ds5-nfl-market-tile h5{color:#eae3f7;margin:0 0 .25rem;font-size:.7rem;line-height:1.2;overflow-wrap:anywhere}
+.ds5-nfl-market-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem;margin:0;font-variant-numeric:tabular-nums}
+.ds5-nfl-market-values dt{color:#c6c0d3;font-size:.62rem}
+.ds5-nfl-market-values dd{color:#fff;font-size:.86rem;font-weight:800;margin:0;overflow-wrap:anywhere}
+.ds5-nfl-card-note{color:#bdb6cb;font-size:.65rem;margin:.45rem 0 0}
+@media(max-width:720px){.ds5-nfl-card-board tbody{grid-template-columns:minmax(0,1fr)}}
