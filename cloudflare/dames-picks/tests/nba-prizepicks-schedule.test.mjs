@@ -63,7 +63,8 @@ test("scheduled Starter path claims before spending, stores canonical cutoff, an
   {name:"Over",description:"Sample Player",point:20.5},
   {name:"Under",description:"Sample Player",point:20.5}
  ]}]}]};
- const fetcher=async raw=>{
+ const fetcher=async (raw,options)=>{
+  assert.equal(options.redirect,"manual"); // workerd rejects the Fetch API error mode.
   const url=new URL(raw);
   requests.push(url.href);
   if(url.hostname==="damiensandoval77-lang.github.io")return new Response(null,{status:503});
