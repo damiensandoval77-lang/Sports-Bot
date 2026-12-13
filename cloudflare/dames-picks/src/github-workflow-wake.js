@@ -22,11 +22,14 @@ export function githubWakeConfiguration(env) {
   const token = env?.GITHUB_ACTIONS_WAKE_TOKEN;
   const secretConfigured = typeof token === "string" && token.length >= 20 &&
     token.length <= 255 && !/\s/.test(token);
+  const credentialFormat = typeof token !== "string" ? "unrecognized" :
+    /^github_pat_[A-Za-z0-9_]+$/.test(token) ? "fine_grained" :
+    /^ghp_[A-Za-z0-9]+$/.test(token) ? "classic" : "unrecognized";
   const providerDisabled = env?.PAID_PROVIDER_REQUESTS === "disabled" &&
     env?.ODDS_API_COLLECTION === "disabled" && env?.ODDS_API_GITHUB_HANDOFF === "enabled";
   const capsUnchanged = String(env?.ODDS_API_MONTHLY_CREDIT_CAP) === "450" &&
     String(env?.ODDS_API_DAILY_CREDIT_CAP) === "12";
-  return {enabled, secret_configured: secretConfigured,
+  return {enabled, secret_configured: secretConfigured, credential_format: credentialFormat,
     configured: enabled && secretConfigured && providerDisabled && capsUnchanged,
     provider_calls: "disabled", collection_runtime: "github_actions",
     verification: "Match a completed GitHub run to its cloudflare-cron wake_slot"};
@@ -165,7 +168,10 @@ export async function wakeGithubWorkflows(controller, env, {fetchImpl = fetch, n
   const date = new Date(now);
   // Match the existing NFL schedules' Jan/Feb/Sep-Dec season restriction.
   const nflSeason = [0, 1, 8, 9, 10, 11].includes(date.getUTCMonth());
-  const window = nflSeason ? nflWindow(schedule.value, now) : {valid: true, pregame: false};
+  const checkedSchedule = nflWindow(schedule.value, now);
+  result.schedule_read = schedule.error ? {status: "blocked", reason: schedule.error.reason} :
+    checkedSchedule.valid ? {status: "verified"} : {status: "blocked", reason: "schedule_validation_failed"};
+  const window = nflSeason ? checkedSchedule : {valid: true, pregame: false};
   const gradeSlot = nflSeason && [5, 11, 17, 23].includes(date.getUTCHours()) && date.getUTCMinutes() < 15;
   if (window.pregame) {
     result.workflows.nfl = await dispatchIfIdle("nfl", nfl, {mode: "auto"});

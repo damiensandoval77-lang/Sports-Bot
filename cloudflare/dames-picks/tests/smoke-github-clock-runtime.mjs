@@ -34,7 +34,9 @@ export async function verifyGithubClockRuntime(){
     return Response.json(receipt??null);
    }};
   `}});
- for(const redirectStatus of [null,301,302,303,307,308]){
+ const cases=[...[null,301,302,303,307,308].map(redirectStatus=>({redirectStatus})),
+  {redirectStatus:null,scheduleStatus:403},{redirectStatus:null,invalidSchedule:true}];
+ for(const {redirectStatus,scheduleStatus,invalidSchedule} of cases){
   const now=Date.now(),scheduled=now-1000,calls=[];
   const schedule={season:2026,game_count:272,generated_at:iso(now-HOUR),
    games:Array.from({length:272},(_,i)=>({
@@ -51,7 +53,8 @@ export async function verifyGithubClockRuntime(){
     assert.equal(url.origin,"https://api.github.com","No redirect or provider destination may be contacted");
     if(url.pathname.includes("/contents/")){
      assert.equal(request.headers.get("Authorization"),null);
-     return Response.json(schedule);
+     if(scheduleStatus)return new Response(TOKEN,{status:scheduleStatus});
+     return Response.json(invalidSchedule?{}:schedule);
     }
     assert.equal(request.headers.get("Authorization"),"Bearer "+TOKEN);
     if(request.method==="POST"){
@@ -61,7 +64,7 @@ export async function verifyGithubClockRuntime(){
      return redirectStatus===null?new Response(null,{status:204}):
       new Response(TOKEN,{status:redirectStatus,headers:{Location:"https://redirect.invalid/never-contact"}});
     }
-    const active=url.pathname.includes("/nfl-prizepicks-line-logger.yml/")?[{
+    const active=/\/(nfl-prizepicks-line-logger|nfl-schedule-publish)\.yml\//.test(url.pathname)?[{
      id:1,head_branch:"main",event:"workflow_dispatch",status:"in_progress",conclusion:null,
      created_at:iso(now-40*MINUTE),run_started_at:iso(now-39*MINUTE),updated_at:iso(now-30*MINUTE)
     }]:[];
@@ -71,11 +74,15 @@ export async function verifyGithubClockRuntime(){
    const response=await mf.dispatchFetch("http://runtime.test/receipt?time="+scheduled);
    assert.equal(response.status,200);
    const receipt=await response.json();
-   if(calls.length!==5)console.log("Runtime test safe receipt:",receipt);
-   assert.equal(calls.length,5,"Four reads and one NBA dispatch must reach the controlled outbound service");
+   const refresh=(scheduleStatus||invalidSchedule)&&[0,1,8,9,10,11].includes(new Date(now).getUTCMonth());
+   const expectedCalls=refresh?6:5;
+   if(calls.length!==expectedCalls)console.log("Runtime test safe receipt:",receipt);
+   assert.equal(calls.length,expectedCalls,"Only existing reads, NBA dispatch and optional schedule recovery may run");
    assert.equal(calls.filter(call=>call.method==="POST").length,1);
    assert.ok(calls.every(call=>new URL(call.url).origin==="https://api.github.com"));
    assert.equal(JSON.stringify(receipt).includes(TOKEN),false);
+   assert.deepEqual(receipt.schedule_read,scheduleStatus?{status:"blocked",reason:`github_http_${scheduleStatus}`}:
+    invalidSchedule?{status:"blocked",reason:"schedule_validation_failed"}:{status:"verified"});
    if(redirectStatus===null){
     assert.equal(receipt.status,"checked");
     assert.equal(receipt.workflows.nba.status,"dispatch_accepted");
@@ -85,5 +92,5 @@ export async function verifyGithubClockRuntime(){
    }
   }finally{await mf.dispose();}
  }
- console.log("PASS REAL WORKERD CLOCK: scheduled native fetch reaches mock GitHub; all redirect hops rejected; zero external requests");
+ console.log("PASS REAL WORKERD CLOCK: native fetch, redirect rejection and safe schedule diagnostics; zero external requests");
 }
