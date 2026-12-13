@@ -202,6 +202,8 @@ try:
                 expect(page.locator("#ds5-props-rows")).to_contain_text("Archived Fixture")
                 expect(page.locator("#ds5-props-rows")).to_contain_text("Archived pregame")
                 expect(page.locator("#ds5-frozen-props-note")).to_contain_text("not live odds or calibrated picks")
+                bb = page.locator("#ds5-frozen-props-note").bounding_box()
+                assert bb["x"] >= -1 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
                 print(f"PASS {name}: upcoming and archived NFL lines are findable without qualifying uncalibrated picks")
 
 
@@ -296,7 +298,8 @@ try:
                     rank = page.locator("#ds5-top-cards")
                     expect(rank).not_to_contain_text("Not calibrated")
                     assert page.locator("#ds5-props-rows tr").count() > 0
-                    assert page.locator("#ds5-frozen-props-note").bounding_box()["width"] <= viewport["width"] + 1
+                    bb = report.bounding_box()
+                    assert bb["x"] >= -1 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
                 print(f"PASS public {name}: deployed NFL frozen-standard board: {summary}")
                 page.locator(".sport-nav").get_by_role("button", name="NBA", exact=True).click()
 
