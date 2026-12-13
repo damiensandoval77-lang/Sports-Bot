@@ -22,13 +22,17 @@ UTC=dt.timezone.utc
 MIN=dt.timedelta(minutes=1)
 MAX_MONTH=100
 MAX_DAY=12
+WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"
+TEAM_ALIASES={"LA Clippers":"Los Angeles Clippers"}
 
 def clock():
     return dt.datetime.now(UTC)
 
 def read_worker(path):
     # Read-only persisted diagnostics, never an upstream provider request.
-    with build_opener(NoRedirect()).open(Request(WORKER+path,headers={"Cache-Control":"no-cache"}),timeout=15) as response:
+    # Cloudflare rejects the default urllib agent; identify this application honestly.
+    headers={"Cache-Control":"no-cache","Accept":"application/json","User-Agent":WORKER_USER_AGENT}
+    with build_opener(NoRedirect()).open(Request(WORKER+path,headers=headers),timeout=15) as response:
         raw=response.read(250_001)
         if len(raw)>250_000:
             raise ValueError("worker response limit")
@@ -36,6 +40,10 @@ def read_worker(path):
 
 def number(x):
     return type(x) is int and x>=0
+
+def team_name(value):
+    # One documented provider/schedule alias, never fuzzy player or team matching.
+    return TEAM_ALIASES.get(value,value) if isinstance(value,str) else None
 
 def handoff(health,budget,now):
     proof=health.get("github_handoff") or {}
@@ -73,8 +81,11 @@ def match(events,schedule,now,attempts):
             continue
         if sum(isinstance(x,dict) and x.get("id")==eid for x in events)!=1:
             continue
+        home,away=team_name(e.get("home_team")),team_name(e.get("away_team"))
+        if not home or not away or home==away:
+            continue
         matches=[g for g in schedule["games"] if isinstance(g,dict) and
-            g.get("home")==e.get("home_team") and g.get("away")==e.get("away_team")
+            team_name(g.get("home"))==home and team_name(g.get("away"))==away
             and (tip:=when(g.get("start"))) and abs(tip-start)<=15*MIN]
         if len(matches)!=1:
             continue

@@ -1,7 +1,8 @@
 import datetime as dt
 import unittest
 from copy import deepcopy
-from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota
+from unittest.mock import patch
+from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota,read_worker,WORKER_USER_AGENT,NoRedirect
 
 class SharedCollectorTests(unittest.TestCase):
     def setUp(self):
@@ -81,6 +82,27 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertIsNone(quota({"x-requests-used":"1","x-requests-remaining":"499","x-requests-last":"1"}))
     def test_ambiguous_schedule_fails(self):
         self.schedule["games"].append({**self.fixture,"id":"401910099"})
+        self.assertEqual(match([self.event],self.schedule,self.now,[]),[])
+    def test_worker_read_identifies_application_without_changing_provider_transport(self):
+        with patch("iphone_bot.nba_odds_github_collector.build_opener") as opener:
+            response=opener.return_value.open.return_value.__enter__.return_value
+            response.read.return_value=b'{"paid_provider_calls":"disabled"}'
+            self.assertEqual(read_worker("/healthz"),{"paid_provider_calls":"disabled"})
+            self.assertIsInstance(opener.call_args.args[0],NoRedirect)
+            args,kwargs=opener.return_value.open.call_args
+            req=args[0]
+            self.assertEqual(req.full_url,"https://dames-picks-staging.damiensandoval77.workers.dev/healthz")
+            self.assertEqual(req.get_header("User-agent"),WORKER_USER_AGENT)
+            self.assertEqual(req.get_header("Accept"),"application/json")
+            self.assertEqual(req.get_header("Cache-control"),"no-cache")
+            self.assertEqual(kwargs["timeout"],15)
+            response.read.assert_called_once_with(250_001)
+    def test_clippers_exact_alias_matches_but_lakers_and_ambiguous_aliases_do_not(self):
+        self.event.update(home_team="San Antonio Spurs",away_team="Los Angeles Clippers")
+        self.fixture.update(home="San Antonio Spurs",away="LA Clippers")
+        self.assertEqual(len(match([self.event],self.schedule,self.now,[])),1)
+        self.assertEqual(match([{**self.event,"away_team":"Los Angeles Lakers"}],self.schedule,self.now,[]),[])
+        self.schedule["games"].append({**self.fixture,"id":"401910099","away":"Los Angeles Clippers"})
         self.assertEqual(match([self.event],self.schedule,self.now,[]),[])
 
 if __name__=="__main__":
