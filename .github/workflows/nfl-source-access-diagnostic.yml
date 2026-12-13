@@ -25,5 +25,6 @@ jobs:
       # A new queued run validates the latest saved repository secret.
       - name: Verify the newly saved relay credential in a fresh run
         env:
-          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_TOKEN }}
+          # The saved repository secret contains digit zero in T0KEN.
+          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
         run: python scripts/diagnose_nfl_source_access.py
