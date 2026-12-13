@@ -127,3 +127,24 @@ test("UI surfaces guarded pace on game rows and pick detail",()=>{
  assert.ok(html.includes('escapeText(versus+paceLabel)'));
  assert.equal((html.match(/Pace unavailable: needs a fresh regulation clock and at least 5 elapsed minutes\./g)||[]).length,2);
 });
+
+test("pregame team moneylines remain separate and disappear at tip or when a score exists",()=>{
+ const start=NOW+60000,time=new Date(start).toISOString(),e=event("42","pre","Boston Celtics","Brooklyn Nets",0,0);
+ e.status.type.name="STATUS_SCHEDULED";e.date=time;
+ const comp=e.competitions[0];comp.competitors[0].team.id="2";comp.competitors[1].team.id="17";
+ const offer={provider:{id:"100",name:"DraftKings"},awayTeamOdds:{team:{id:"2"}},homeTeamOdds:{team:{id:"17"}},
+  moneyline:{away:{close:{odds:"-297"}},home:{close:{odds:"+242"}}}};
+ comp.odds=[offer];
+ const {feed,board,pregameMoneylines}=L.build(NOW,[e],{});
+ const g={id:"42",start:time,game:"Boston Celtics @ Brooklyn Nets"};
+ assert.equal(pregameMoneylines.length,1);assert.equal(board.games.length,0);assert.equal(feed.games[0].state,"pre");
+ assert.equal(L.moneylineForGame(pregameMoneylines,g,null,NOW).away,"-297");
+ assert.equal(L.moneylineForGame(pregameMoneylines,g,{},NOW),null);
+ assert.equal(L.moneylineForGame(pregameMoneylines,g,null,start),null);
+ assert.equal(L.moneylineForGame(pregameMoneylines,{...g,game:"Other @ Fixture"},null,NOW),null);
+ assert.equal(L.moneylineForGame([{...pregameMoneylines[0],observed_at:new Date(NOW-120001).toISOString()}],g,null,NOW),null);
+ e.status.type.state="in";assert.equal(L.build(NOW,[e],{}).pregameMoneylines.length,0);
+ e.status.type.state="post";assert.equal(L.build(NOW,[e],{}).pregameMoneylines.length,0);
+ e.status.type.state="pre";offer.awayTeamOdds.team.id="17";assert.equal(L.pregameMoneyline(e,NOW),null);
+ offer.awayTeamOdds.team.id="2";delete offer.moneyline.home.close;assert.equal(L.pregameMoneyline(e,NOW),null);
+});
