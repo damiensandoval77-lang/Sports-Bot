@@ -90,8 +90,9 @@ test("verified final grades are not confused with pending and DNP",()=>{
  assert.equal(summary.pending,1);
 });
 test("public interface identifies frozen, unmodeled, and DNP status without synthetic wins",()=>{
- assert.ok(html.includes('p.quoteOnly?"NO AI"'));
+ assert.ok(html.includes('p.quoteOnly?"Line only"'));
  assert.ok(html.includes('p.grade==="EXCLUDED_VERIFIED_DNP"'));
- assert.ok(html.includes('class="stampband over-under-footer"')); // quote-only NO AI remains in badge; footer is history split only
+ assert.ok(html.includes('class="classic-hit-estimate"')); // estimate is withheld when not calibrated
+ assert.ok(html.includes('Not calibrated'));
  assert.ok(html.includes('No sample data is substituted'));
 });
