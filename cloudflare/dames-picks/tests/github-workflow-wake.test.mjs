@@ -22,7 +22,7 @@ function fixture(now=NOW,remaining=HOUR){
 function run(overrides={},now=NOW){return {id:1,head_branch:"main",event:"schedule",status:"completed",
  conclusion:"success",created_at:iso(now-40*MINUTE),run_started_at:iso(now-39*MINUTE),
  updated_at:iso(now-30*MINUTE),...overrides};}
-function fake({schedule=fixture(),runs={},status={},postStatus=204,fail}={}){
+function fake({schedule=fixture(),scheduleStatus=200,runs={},status={},postStatus=204,fail}={}){
  const calls=[];
  const fetchImpl=async(url,options)=>{
   calls.push({url,options});
@@ -32,7 +32,7 @@ function fake({schedule=fixture(),runs={},status={},postStatus=204,fail}={}){
   if(fail)throw Error("unsafe transport details "+TOKEN);
   if(url.includes("/contents/")){
    assert.equal(options.headers.Authorization,undefined,"Public schedule must not need Contents token access");
-   return new Response(JSON.stringify(schedule),{status:200});
+   return new Response(scheduleStatus===200?JSON.stringify(schedule):TOKEN,{status:scheduleStatus});
   }
   assert.equal(options.headers.Authorization,"Bearer "+TOKEN);
   const target=Object.keys(files).find(key=>url.includes(files[key]));
@@ -59,6 +59,19 @@ test("a first pregame tick starts the same NBA runner and guarded NFL auto mode 
  assert.equal(receipt.workflows.relay.reason,"no_successful_private_run");
  assert.equal(receipt.wake_slot,"cloudflare-cron:2026-12-13T21:00:00.000Z");
  assert.equal(receipt.requests,6);
+ assert.deepEqual(receipt.schedule_read,{status:"verified"});
+});
+test("credential format is a value-free classification and does not change configuration gates",()=>{
+ for(const [token,format,configured] of [
+  [TOKEN,"fine_grained",true],["ghp_"+"a".repeat(40),"classic",true],
+  ['"'+TOKEN+'"',"unrecognized",true],["x".repeat(30),"unrecognized",true],
+  ["github_pat_x","fine_grained",false],[TOKEN+"\n","unrecognized",false],[undefined,"unrecognized",false]
+ ]){
+  const health=githubWakeConfiguration({...env,GITHUB_ACTIONS_WAKE_TOKEN:token});
+  assert.equal(health.credential_format,format);
+  assert.equal(health.configured,configured);
+  if(typeof token==="string")assert.equal(JSON.stringify(health).includes(token),false);
+ }
 });
 test("second and millisecond precision timestamps dispatch with one canonical slot and safe timing evidence",async()=>{
  for(const offset of [46_000,1]){
@@ -172,10 +185,20 @@ test("stale, future, incomplete or duplicate schedules block NFL capture and req
   assert.equal(f.posts().some(p=>p.target==="nfl"),false);
   assert.equal(f.posts().filter(p=>p.target==="schedule").length,1);
   assert.equal(r.workflows.nfl.reason,"schedule_unverified");
+  assert.deepEqual(r.schedule_read,{status:"blocked",reason:"schedule_validation_failed"});
   assert.ok(r.requests<=9);
  }
  const f=fake({schedule:stale,runs:{schedule:[run()]}});await wake(f);
  assert.equal(f.posts().some(p=>p.target==="schedule"),false,"A recent refresh cannot loop every fifteen minutes");
+});
+test("public schedule HTTP failures keep their safe reason separate from validation and never expose the response body",async()=>{
+ for(const scheduleStatus of [401,403,429,503]){
+  const f=fake({scheduleStatus});const r=await wake(f);
+  assert.deepEqual(r.schedule_read,{status:"blocked",reason:`github_http_${scheduleStatus}`});
+  assert.equal(r.workflows.nfl.reason,"schedule_unverified");
+  assert.equal(f.posts().some(p=>p.target==="nfl"),false);
+  assert.equal(JSON.stringify(r).includes(TOKEN),false);
+ }
 });
 test("strict kickoff boundaries remain unchanged",()=>{
  assert.equal(nflWindow(fixture(NOW,0),NOW).pregame,false);
@@ -217,6 +240,7 @@ test("HTTP errors, redirects and transport exceptions return bounded safe codes 
  }
  const f=fake({fail:true});const r=await wake(f);
  assert.equal(JSON.stringify(r).includes(TOKEN),false);assert.equal(r.status,"partial_failure");
+ assert.deepEqual(r.schedule_read,{status:"blocked",reason:"request_failed"});
 });
 test("malformed workflow history fails closed for that target",async()=>{
  const f=fake({runs:{nba:[run({created_at:"not-a-date"})]}});const r=await wake(f);
@@ -241,6 +265,7 @@ test("public health is configuration evidence only and neither starts work nor e
  const health=await response.json();
  assert.equal(health.scheduler_mode,"cloudflare_cron_github_actions");
  assert.equal(health.github_actions_wake.configured,true);
+ assert.equal(health.github_actions_wake.credential_format,"fine_grained");
  assert.match(health.github_actions_wake.verification,/completed GitHub run/);
  assert.equal(JSON.stringify(health).includes(TOKEN),false);assert.equal(f.calls.length,0);
  const post=await worker.fetch(new Request("https://example.test/api/internal/wake",{method:"POST"}),env);
