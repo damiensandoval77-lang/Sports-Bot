@@ -304,3 +304,19 @@ test("configured collector is reported as configured, not falsely marked active 
  assert.equal(st.status,200);
  assert.equal((await st.json()).odds_collector_configured,true);
 });
+
+
+test("disabled collection configuration remains readable when D1 daily reads are exhausted",async()=>{
+ const env={DB:{prepare(){throw Error("D1 daily read limit reached")}},
+  PAID_PROVIDER_REQUESTS:"disabled",ODDS_API_COLLECTION:"disabled",ODDS_API_GITHUB_HANDOFF:"enabled",
+  ODDS_API_MONTHLY_CREDIT_CAP:"100",ODDS_API_DAILY_CREDIT_CAP:"12",CF_VERSION_METADATA:{id:"actual-deployment"}};
+ const response=await worker.fetch(request("/healthz"),env);
+ assert.equal(response.status,200);
+ const body=await response.json();
+ assert.equal(body.provider_collection_configured,false);
+ assert.equal(body.paid_provider_calls,"disabled");
+ assert.equal(body.github_handoff.enabled,true);
+ assert.deepEqual(body.github_handoff.credit_caps,{monthly:100,daily:12});
+ assert.deepEqual(body.github_handoff.cron_disabled_receipts,[]);
+ assert.equal(body.github_handoff.worker_version,"actual-deployment");
+});
