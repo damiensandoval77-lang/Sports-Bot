@@ -66,7 +66,7 @@ test("scheduled Starter path claims before spending, stores canonical cutoff, an
  const fetcher=async raw=>{
   const url=new URL(raw);
   requests.push(url.href);
-  if(url.hostname==="damiensandoval77-lang.github.io")return Response.json(schedule);
+  if(url.hostname==="damiensandoval77-lang.github.io")return new Response(null,{status:503});
   if(url.pathname.endsWith("/events"))return Response.json([event],{headers:{"x-requests-last":"0","x-requests-remaining":"499","x-requests-used":"1"}});
   assert.ok(claims.has(event.id));
   assert.equal(url.searchParams.get("bookmakers"),"prizepicks");
@@ -75,7 +75,8 @@ test("scheduled Starter path claims before spending, stores canonical cutoff, an
  };
  const env={APP_STAGE:"staging",PAID_PROVIDER_REQUESTS:"enabled",ODDS_API_COLLECTION:"enabled",
   ODDS_API_NBA_PRIZEPICKS_STARTER_ONLY:"enabled",ODDS_API_KEY:"fixture-key-not-real",
-  ODDS_API_MONTHLY_CREDIT_CAP:"100",ODDS_API_DAILY_CREDIT_CAP:"12",DB:db};
+  ODDS_API_MONTHLY_CREDIT_CAP:"100",ODDS_API_DAILY_CREDIT_CAP:"12",DB:db,
+  ASSETS:{fetch:async req=>{assert.equal(new URL(req.url).pathname,"/nba_schedule.json");return Response.json(schedule);}}};
  const run=await collectOddsIfEnabled(env,{fetcher,now,clock:()=>now});
  assert.equal(run.status,"ok");assert.equal(run.quotes_stored,1);
  assert.equal(inserted[0][3],new Date(cutoff).toISOString());
