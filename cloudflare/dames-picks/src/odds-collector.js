@@ -96,7 +96,7 @@ export async function fetchOddsJSON(fetcher,url,key){
  try{
   const response=await fetcher(url.toString(),{
    headers:{"x-api-key":key,"accept":"application/json"},
-   cache:"no-store",redirect:"error",signal:controller.signal
+   cache:"no-store",redirect:"manual",signal:controller.signal
   });
   if(!response.ok)throw Error("ODDS_API_HTTP_"+response.status);
   const body=await response.json();
@@ -167,7 +167,7 @@ export async function collectOddsIfEnabled(env,{
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),8000);
   try{
-   const res=await fetcher(SCHEDULE_URL,{cache:"no-store",redirect:"error",signal:controller.signal});
+   const res=await fetcher(SCHEDULE_URL,{cache:"no-store",redirect:"manual",signal:controller.signal});
    if(!res.ok)throw Error("schedule unavailable");
    schedule=await res.json();
   }catch(_){
