@@ -24,5 +24,6 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_nfl_source_access_diagnosis.py' -v
       - name: Read-only diagnosis using the scheduled relay credential
         env:
-          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_TOKEN }}
+          # Match the relay: the saved secret contains digit zero in T0KEN.
+          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
         run: python scripts/diagnose_nfl_source_access.py
