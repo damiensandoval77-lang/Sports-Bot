@@ -1,0 +1,60 @@
+"use strict";
+const {test}=require("node:test"),assert=require("node:assert/strict");
+const {collect}=require("../docs/dames-picks/game-lines.js");
+const now=Date.parse("2026-12-13T23:00:00Z"), iso=t=>new Date(t).toISOString();
+const tip=now+20*60000, start=iso(tip);
+const first={id:"401",start,away_code:"DET",home_code:"IND",away_name:"Detroit Pistons",home_name:"Indiana Pacers",state:"scheduled"};
+const second={...first,id:"402",away_code:"UTA",away_name:"Utah Jazz"};
+const market={NBA:{quotes:[]}};
+const nba={league:"NBA",games:[first,second],picks:[],matchEvent:(p,g)=>p.gameId===g.id};
+const request={league:"NBA",gameId:"401"};
+const quote=(over={})=>({canonical_game_id:"401",league:"NBA",source:"the_odds_api",bookmaker:"prizepicks",is_standard:true,
+ matchup:"Detroit Pistons @ Indiana Pacers",player:"Player A",market_key:"player_assists",line:4.5,
+ event_start:start,observed_at:iso(now-1000),captured_at:iso(now),...over});
+const preview=(rows,n=now)=>collect(nba,request,n,{market:{NBA:{quotes:rows}}});
+test("only the selected game and verified supported markets",()=>{
+ const rows=[quote(),quote({player:"Player B",market_key:"player_rebounds"}),
+  quote({canonical_game_id:"402"}),quote({player:"Other matchup",matchup:"Indiana Pacers @ Detroit Pistons"}),
+  quote({player:"Alternate",market_key:"player_assists_alternate"}),quote({is_standard:false,player:"Promo"}),
+  quote({player:"Unverified",source:"unknown"}),quote({player:"After tip",captured_at:iso(tip)}),
+  quote({player:"Future",observed_at:iso(now+1000),captured_at:iso(now+1000)})];
+ const result=preview(rows);
+ assert.deepEqual(result.lines.map(r=>[r.player,r.market,r.status,r.line]),
+  [["Player A","Assists","Current standard lines",4.5],["Player B","Rebounds","Current standard lines",4.5]]);
+ assert.equal(collect(nba,{...request,league:"NFL"},now,{market}).game,null);
+ assert.equal(collect({...nba,games:[first,first]},request,now,{market}).game,null);
+});
+test("reject same-time contradiction, use later quote only and separate stale/archived",()=>{
+ assert.equal(preview([quote(),quote({line:5.5})]).lines.length,0);
+ const newest=quote({observed_at:iso(now),line:5.5});
+ assert.equal(preview([quote(),newest]).lines[0].line,5.5);
+ assert.equal(preview([quote({observed_at:iso(now-31*60000)})]).lines.length,0);
+ assert.equal(preview([quote()],tip).lines[0].status,"Archived pregame lines");
+});
+test("NFL frozen rows stay exactly tied to captured pregame and enter archive at kickoff",()=>{
+ const game={...first},q={sport:"NFL",gameId:"401",source:"PrizePicks",marketTier:"standard",playerId:"x",
+  player:"QB",stat:"Passing Yards",line:225.5,captured:iso(now-1000)};
+ const source={...nba,league:"NFL",games:[game]};
+ const f={rows:[{p:q,game},{p:{...q,player:"Wrong ID",gameId:"402"},game},{p:{...q,player:"Late",captured:start},game}]};
+ const result=collect(source,{...request,league:"NFL"},now,{frozen:f});
+ assert.equal(result.lines.length,1);
+ assert.equal(result.lines[0].status,"Saved pregame lines");
+ assert.equal(collect(source,{...request,league:"NFL"},tip,{frozen:f}).lines[0].status,"Archived pregame lines");
+});
+test("moneylines must be paired, fresh, exact game and off at tip",()=>{
+ const ml={id:"401",start,game:"Detroit Pistons @ Indiana Pacers",away:"+125",home:"-150",book:"DraftKings",observed_at:iso(now-1000)};
+ const get=(override,n=now)=>collect({...nba,games:[{...first,moneyline:{...ml,...override}}]},request,n).moneyline;
+ assert.ok(get({}));
+ assert.equal(get({away:123}),null);
+ assert.equal(get({id:"402"}),null);
+ assert.equal(get({observed_at:iso(now-120000)}),null);
+ assert.equal(get({},tip),null);
+});
+test("legacy NBA archived quote applies to exact ordered matchup only",()=>{
+ const q={sport:"NBA",source:"PrizePicks archived standard",quoteOnly:true,quoteId:"verified",team:"DET",opponent:"IND",
+  game:"Detroit Pistons @ Indiana Pacers",player:"Player A",start,captured:iso(now),stat:"PTS",line:11.5};
+ const get=(override)=>collect({...nba,picks:[{...q,...override}]},request,tip).lines;
+ assert.equal(get({}).length,1);
+ assert.equal(get({opponent:"BOS"}).length,0);
+ assert.equal(get({game:"Indiana Pacers @ Detroit Pistons"}).length,0);
+});

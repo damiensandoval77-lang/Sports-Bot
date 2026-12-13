@@ -165,3 +165,16 @@ test("NFL reuses the existing scoreboard for later moneylines and in-progress sc
  assert.equal(started.moneyline,null);assert.equal(result.games.some(g=>g.game_id==="den-nyj"),false);
  assert.equal(paths.length,2);
 });
+
+test("scoreboard game controls open the exact matchup and omit the check-time label",()=>{
+ const source=fs.readFileSync("docs/dames-picks/concept-3-connected.js","utf8");
+ const out=source.slice(source.indexOf("function renderGames()"),source.indexOf("function picksOfSelected()"));
+ assert.match(out,/createElement\("button"\)/);
+ assert.match(out,/dataset\.ds5GameId=gameId/);
+ assert.match(out,/CustomEvent\("ds5:open-game-lines",\{detail:\{gameId,league\}\}\)/);
+ assert.doesNotMatch(out,/Checked|checked\+|observed_at/);
+ const index=fs.readFileSync("docs/dames-picks/index.html","utf8");
+ assert.match(index,/src="game-lines\.js\?v=/);
+});
+
+require("../../tests/test_ds5_game_lines.cjs");
