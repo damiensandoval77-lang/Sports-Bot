@@ -17,7 +17,7 @@ BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
 PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js")
 # The branded homepage is checked byte-for-byte independently from the pinned
 # classic runtime. Retired sports are not required assets of the NBA/NFL app.
-FILES=("index.html",*PINNED_FILES,"release.json")
+FILES=("index.html","live-odds-bridge.js",*PINNED_FILES,"release.json")
 
 
 def digest(data):
