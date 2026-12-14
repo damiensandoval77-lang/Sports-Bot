@@ -225,7 +225,7 @@
    const cell=el("div","");cell.append(el("dt","",caption),el("dd","",value));values.append(cell);
   }
   const confidence=el("div","ds5-nfl-hit-estimate");
-  confidence.append(el("span","",estimateLabel),el("strong","",Number.isFinite(estimate)?Math.round(estimate*100)+"%":unknown));
+  confidence.append(el("span","",estimateLabel),el("strong","",Number.isFinite(estimate)?Math.round(estimate*100)+"%":signal.text==="Pass"?"No lean":unknown));
   if(estimateNote)confidence.title=estimateNote;
   tile.append(heading,values,confidence);return tile;
  }
