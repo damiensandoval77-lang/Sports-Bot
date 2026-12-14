@@ -177,5 +177,5 @@
   }
   close.focus();
  });
- for(const event of ["ds5:data-updated","ds5:market-cache-updated"])doc.addEventListener(event,()=>{if(dialog.open)render();});
+ for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated"])doc.addEventListener(event,()=>{if(dialog.open)render();});
 })(typeof window!=="undefined"?window:globalThis);

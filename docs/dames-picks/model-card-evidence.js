@@ -9,6 +9,49 @@
  const pair=x=>typeof x==="string"?x.split(" @ ").map(team):[];
  const samePair=(a,b)=>{const aa=pair(a),bb=pair(b);return aa.length===2&&aa[0]&&aa[1]&&aa[0]!==aa[1]&&aa[0]===bb[0]&&aa[1]===bb[1];};
  const sha=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+ let rosterDepartures=[],rosterState=root.document?"loading":"ready",rosterPromise=null,rosterChecked=0;
+ const aware=x=>typeof x==="string"&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(t(x));
+ function validDeparture(r,now){
+  if(!r||r.status!=="OFFICIAL_TRADE_VERIFIED"||typeof r.player_id!=="string"||!/^\d+$/.test(r.player_id)||
+   typeof r.player!=="string"||!r.player.trim()||![r.departed_team,r.destination_team].every(x=>typeof x==="string"&&/^[A-Z]{3}$/.test(x))||
+   r.departed_team===r.destination_team||!aware(r.effective_at)||!aware(r.observed_at)||!(t(r.effective_at)<=t(r.observed_at)&&t(r.observed_at)<=now)||
+   !Array.isArray(r.sources)||!r.sources.every(x=>typeof x==="string"))return false;
+  const releases=new Set(r.sources.map(x=>/^https:\/\/www\.nba\.com\/([a-z0-9-]+)\/news\/[^?#\s]+$/.exec(x)?.[1]).filter(Boolean));
+  return releases.size>=2&&r.sources.some(x=>new RegExp("^https://www\\.nba\\.com/player/"+r.player_id+"/[a-z0-9-]+$").test(x));
+ }
+ function departedBefore(playerId,teamCode,start,reports,now=Date.now()){
+  if(!Number.isFinite(t(start)))return false;
+  const moves=(reports||[]).flatMap(report=>Array.isArray(report?.roster_departures)?report.roster_departures:[]).filter(r=>
+   validDeparture(r,now)&&String(playerId)===r.player_id&&t(r.effective_at)<=t(start));
+  if(!moves.length)return false;
+  const latest=Math.max(...moves.map(r=>t(r.effective_at))),destinations=new Set(moves.filter(r=>t(r.effective_at)===latest).map(r=>r.destination_team));
+  if(destinations.size===1&&destinations.has(teamCode))return false;
+  return moves.some(r=>r.departed_team===teamCode)||(destinations.size>1&&destinations.has(teamCode));
+ }
+ function setRosterDepartures(report,now=Date.now()){
+  if(!Array.isArray(report?.roster_departures))return;
+  const key=r=>JSON.stringify([r.player_id,r.departed_team,r.destination_team,r.effective_at]);
+  const rows=new Map(rosterDepartures.map(r=>[key(r),r]));
+  for(const r of report.roster_departures)if(validDeparture(r,now))rows.set(key(r),r);
+  rosterDepartures=[...rows.values()];
+ }
+ async function loadRoster(force=false){
+  if(!root.document)return;
+  if(rosterPromise)return rosterPromise;
+  if(!force&&rosterState==="ready"&&Date.now()-rosterChecked<60000)return;
+  rosterPromise=(async()=>{
+   try{
+    const response=await fetch(new URL("../verified_nba_roster_departures.json",root.location.href),
+      {cache:"no-store",signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error("Roster evidence unavailable");
+    const report=await response.json();
+    if(report?.status!=="OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED"||!Array.isArray(report.roster_departures))throw Error("Invalid roster evidence");
+    setRosterDepartures(report);rosterState="ready";rosterChecked=Date.now();
+   }catch(_){if(rosterState!=="ready")rosterState="unavailable";}
+   finally{rosterPromise=null;root.document.dispatchEvent(new Event("ds5:roster-context-updated"));}
+  })();
+  return rosterPromise;
+ }
  function identity(q,x){
   if(x.identity_method==="UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT")return norm(q.player)===norm(x.forecast_player);
   const a=x.identity_alias;
@@ -44,6 +87,9 @@
   for(const key of ["event_id","canonical_game_id","event_start","matchup","player","market_key","line"])
    if(x[key]!==q[key])return null;
   if(x.stat!==stats[q.market_key]||t(x.quote_observed_at)!==seen||t(x.quote_captured_at)!==received)return null;
+  // Current roster evidence can withdraw an upcoming comparison without
+  // altering its immutable historical source or assigning a new team.
+  if(now<tip&&(rosterState!=="ready"||departedBefore(x.player_id,x.team,x.forecast_start,[{roster_departures:rosterDepartures}],now)))return null;
   if(now<tip&&root.DS5OfficialAvailability?.out({player_id:x.player_id,team:x.team},
     {start:x.forecast_start,away_code:x.away_team,home_code:x.home_team},now))return null;
   const signal=lean(q.line,x.projection),p=x.probability,counts=p?.counts;
@@ -78,7 +124,9 @@
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",
    estimateNote:note(x.asOf,x.pushRate)};
  }
- const api={nba,nfl,lean};
+ const api={nba,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,
+  rosterStatus:()=>rosterState,rosterReports:()=>[{roster_departures:[...rosterDepartures]}]};
  root.DS5ModelCards=api;
+ if(root.document){loadRoster();root.document.addEventListener("ds5:recheck-published-lines",()=>loadRoster(true));}
  if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

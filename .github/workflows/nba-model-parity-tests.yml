@@ -6,6 +6,9 @@ on:
       - 'iphone_bot/train_provisional.py'
       - 'iphone_bot/compare_live_models.py'
       - 'iphone_bot/daily_projection_fallback.py'
+      - 'iphone_bot/verified_roster_departures.py'
+      - 'iphone_bot/tests/test_verified_roster_departures.py'
+      - 'docs/verified_nba_roster_departures.json'
       - 'iphone_bot/projection_uncertainty.py'
       - 'iphone_bot/preserve_no_line_forecasts.py'
       - 'iphone_bot/check_models.py'
@@ -32,3 +35,4 @@ jobs:
       - name: Verify prior-only features and immutable forecast uncertainty
         run: |
           python -m unittest iphone_bot.tests.test_nba_pregame_features iphone_bot.tests.test_projection_uncertainty iphone_bot.tests.test_model_readiness iphone_bot.tests.test_daily_projection_fallback iphone_bot.tests.test_preserve_no_line_forecasts -v
+          python -m unittest iphone_bot.tests.test_verified_roster_departures -v

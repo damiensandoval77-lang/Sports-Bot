@@ -1,0 +1,102 @@
+import copy
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import unittest
+
+from iphone_bot.daily_projection_fallback import build, retain_verified_upcoming
+from iphone_bot.preserve_no_line_forecasts import merge
+from iphone_bot.verified_roster_departures import apply_departures, departed_before, valid_departure
+
+
+EVIDENCE = json.loads((Path(__file__).resolve().parents[2]/"docs/verified_nba_roster_departures.json").read_text())
+
+
+class Model:
+    def predict(self, frame):
+        return [12.5] * len(frame)
+
+
+class RosterDepartureTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 14, 1, 0, tzinfo=timezone.utc)
+        self.tip = self.now + timedelta(hours=1)
+        self.row = {"player_id":"1630530", "player":"Trey Murphy III", "team":"NOP",
+            "game":"New Orleans Pelicans @ Sacramento Kings", "start":self.tip.isoformat(),
+            "stat":"PTS", "projection":20.0, "is_pregame_prediction":True,
+            "line":None, "direction":None, "calibrated_probability":None,
+            "captured_at":(self.now-timedelta(hours=1)).isoformat()}
+
+    def test_verified_numeric_identity_and_effective_time_only(self):
+        self.assertEqual(len(EVIDENCE["roster_departures"]), 4)
+        self.assertTrue(all(valid_departure(row, self.now) for row in EVIDENCE["roster_departures"]))
+        self.assertTrue(departed_before("1630530", "NOP", self.tip.isoformat(), [EVIDENCE], self.now))
+        self.assertFalse(departed_before("1630530", "BKN", self.tip.isoformat(), [EVIDENCE], self.now))
+        self.assertFalse(departed_before("999", "NOP", self.tip.isoformat(), [EVIDENCE], self.now))
+        self.assertFalse(departed_before("1630530", "NOP", "2026-12-10T23:00:00Z", [EVIDENCE], self.now))
+        self.assertFalse(departed_before("1630530", "NOP", self.tip.isoformat(), [EVIDENCE],
+                                        datetime(2026, 12, 13, 1, tzinfo=timezone.utc)))
+
+    def test_future_or_unverified_receipts_cannot_exclude_a_player(self):
+        source = EVIDENCE["roster_departures"][0]
+        for change in [{"observed_at":(self.now+timedelta(minutes=1)).isoformat()},
+                       {"effective_at":(self.now+timedelta(days=1)).isoformat()},
+                       {"status":"TRADE_RUMOR"}, {"player_id":"123"},
+                       {"sources":["https://example.com/rumor"]},
+                       {"sources":[source["sources"][0], source["sources"][0], source["sources"][-1]]}]:
+            self.assertFalse(valid_departure({**source, **change}, self.now))
+
+    def test_later_verified_return_allows_original_team_and_conflicts_do_not(self):
+        source = next(row for row in EVIDENCE["roster_departures"] if row["player_id"] == "1630530")
+        # Synthetic later transactions test semantics; they are not published evidence.
+        returned = {**source, "departed_team":"BKN", "destination_team":"NOP",
+                    "effective_at":"2027-01-10T18:30:00Z", "observed_at":"2027-01-10T19:00:00Z"}
+        evidence = {"roster_departures":[source, returned]}
+        now = datetime(2027, 1, 11, 1, tzinfo=timezone.utc)
+        tip = "2027-01-12T02:00:00Z"
+        self.assertFalse(departed_before("1630530", "NOP", tip, [evidence], now))
+        self.assertTrue(departed_before("1630530", "BKN", tip, [evidence], now))
+        self.assertTrue(departed_before("1630530", "NOP", "2027-01-09T02:00:00Z", [evidence], now))
+        conflict = {"roster_departures":[source, returned, {**returned, "destination_team":"PHX"}]}
+        for team in ("NOP", "BKN", "PHX"):
+            self.assertTrue(departed_before("1630530", team, tip, [conflict], now))
+        self.assertFalse(departed_before("1630530", "SAC", tip, [conflict], now))
+
+    def test_retention_cannot_restore_former_team_and_original_archive_stays_immutable(self):
+        original = {"status":"PREGAME_PROJECTIONS_NO_LINES", "generated_at":self.row["captured_at"],
+                    "predictions":[self.row]}
+        retained = retain_verified_upcoming(original, {"status":"MODEL_OR_INPUT_UNAVAILABLE", "predictions":[]}, self.now)
+        self.assertEqual(len(retained["predictions"]), 1)
+        filtered = apply_departures(retained, EVIDENCE, self.now)
+        self.assertEqual(filtered["predictions"], [])
+        self.assertEqual(filtered["roster_departure_rows_withheld"], 1)
+        self.assertEqual(filtered["status"], "NO_ELIGIBLE_PLAYER_PROJECTIONS")
+        archive = {"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE", "predictions":[self.row]}
+        before = copy.deepcopy(archive)
+        merged = merge(archive, filtered, self.now)
+        self.assertEqual(archive, before)
+        self.assertEqual(merged["predictions"], [self.row])
+        self.assertEqual(len(merged["roster_departures"]), 4)
+        self.assertTrue(departed_before(self.row["player_id"], self.row["team"], self.row["start"], [merged], self.now))
+
+    def test_new_team_still_requires_five_actual_same_team_games(self):
+        now = datetime(2026, 12, 20, 20, tzinfo=timezone.utc)
+        form = {"season":"2026-27", "updated_at":now.isoformat(),
+                "players":[{"player_id":"1630530", "player":"Trey Murphy III", "team":"BKN"}]}
+        schedule = {"generated_at":now.isoformat(), "games":[{"game":"Brooklyn Nets @ Detroit Pistons",
+                    "start":(now+timedelta(hours=3)).isoformat(), "game_state":"pre"}]}
+        models = {stat:{"features":["PTS_L5"], "fill_values":{}, "model":Model()}
+                  for stat in ("PTS", "REB", "AST", "PRA")}
+        history = [{"id":"1630530", "team":"BKN" if day<=4 else "NOP",
+            "date":(now.date()-timedelta(days=day)).isoformat(), "PTS":20, "REB":5,
+            "AST":3, "MIN":30, "FGA":15, "FG3A":6, "TOV":2} for day in range(1, 10)]
+        report = build(schedule, form, history, models, now)
+        self.assertEqual(apply_departures(report, EVIDENCE, now)["predictions"], [])
+        history[4]["team"] = "BKN"
+        eligible = apply_departures(build(schedule, form, history, models, now), EVIDENCE, now)
+        self.assertEqual(len(eligible["predictions"]), 4)
+        self.assertEqual({row["team"] for row in eligible["predictions"]}, {"BKN"})
+
+
+if __name__ == "__main__":
+    unittest.main()

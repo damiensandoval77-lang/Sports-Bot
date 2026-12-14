@@ -414,13 +414,16 @@
   if(modelHost.hidden)return;
   if(!modelOnlyPromise){
    modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
-    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");modelOnly=new Map();for(const p of [...x.predictions,...(Array.isArray(x.prediction_versions)?x.prediction_versions:[])]){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
+    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");window.DS5ModelCards?.setRosterDepartures(x);modelOnly=new Map();for(const p of [...x.predictions,...(Array.isArray(x.prediction_versions)?x.prediction_versions:[])]){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
     .catch(()=>{modelOnly=null;}).finally(()=>refresh());
   }
   modelList.replaceChildren();
   modelMore.hidden=true;
   if(modelOnly===undefined){modelNote.textContent="Loading published forecasts…";return;}
   if(modelOnly===null){modelNote.textContent="The published NBA projection archive is unavailable.";return;}
+  if(!modelArchived&&window.DS5ModelCards?.rosterStatus()!=="ready"){
+   modelNote.textContent=window.DS5ModelCards?.rosterStatus()==="loading"?"Checking published roster evidence…":"Published roster evidence is unavailable. Recheck published lines to retry.";return;
+  }
   const now=Date.now(),day=etDate(now);
   const games=s.games.filter(g=>{
    const tip=stamp(g.start);
@@ -432,6 +435,7 @@
   for(const p of modelOnly.get(day)||[]){
    if(p.is_pregame_prediction!==true||p.line!==null||p.direction!==null||num(p.projection)===null||!p.player_id||typeof p.player!=="string"||!p.player.trim()||typeof p.stat!=="string"||!/^[A-Z][A-Z0-9_ +.-]{1,23}$/i.test(p.stat)||!(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
    const matches=games.filter(g=>window.DS5CurrentSlate?.modelOnlyMatches(p,g));if(matches.length!==1)continue;
+   if(!modelArchived&&window.DS5ModelCards?.departedBefore(p.player_id,p.team,p.start,window.DS5ModelCards.rosterReports(),now))continue;
    const [game]=matches;
    const key=[game.id,p.player_id,p.stat].join("|"),old=group.get(key);
    if(window.DS5OfficialAvailability?.out(p,game,Math.min(now,stamp(game.start)-1))){officialExclusions.add(key);continue;}
@@ -558,6 +562,7 @@
   renderPicks(s,rows);renderModelOnly(s);renderLive(s);renderGrades(s,rows);renderTake(s,rows);
  }
  document.addEventListener("ds5:data-updated",refresh);
+ document.addEventListener("ds5:roster-context-updated",refresh);
  refresh();
  setInterval(()=>{if(!document.hidden){const s=source();if(s){renderPicks(s,cleanedPicks(s));renderModelOnly(s);}}},30000);
  /* Updates to direct ESPN scores do not alter models or consume paid odds credits. */

@@ -19,15 +19,18 @@ import pandas as pd
 try:
  from .compare_live_models import predict_features,matchup
  from .projection_uncertainty import build_reference,merge_references
+ from .verified_roster_departures import apply_departures
 except ImportError:
  from compare_live_models import predict_features,matchup
  from projection_uncertainty import build_reference,merge_references
+ from verified_roster_departures import apply_departures
 ROOT=Path(__file__).resolve().parents[1]
 FORM=ROOT/"docs/current_form.json"
 GAMES=ROOT/"data/nba/current/current_games.json"
 SCHEDULE=ROOT/"docs/nba_schedule.json"
 OUT=ROOT/"docs/ai_projection_fallback.json"
 INJURIES=ROOT/"docs/injury_context.json"
+ROSTER_DEPARTURES=ROOT/"docs/verified_nba_roster_departures.json"
 STATS=("PTS","REB","AST","PRA")
 MODEL_DIR=ROOT/"models/nba/provisional"
 ET=ZoneInfo("America/New_York")
@@ -246,6 +249,13 @@ def main():
  except (OSError,ValueError):
   reports={}
  status=apply_official_out(status,reports,now)
+ # Apply departures after retention so a stale former-team forecast cannot
+ # return when current inference has insufficient new-team games.
+ try:
+  roster=json.loads(ROSTER_DEPARTURES.read_text())
+ except (OSError,ValueError):
+  roster={}
+ status=apply_departures(status,roster,now)
  OUT.write_text(json.dumps(status,separators=(",",":"))+"\n")
  print("Line-independent NBA forecast:",status["status"],
        "games:",status.get("games_covered",0),
