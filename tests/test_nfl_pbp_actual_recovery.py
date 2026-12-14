@@ -1,0 +1,74 @@
+import copy
+import sys
+import unittest
+from pathlib import Path
+from datetime import datetime,timezone
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+import recover_nfl_pbp_actuals as a
+from nfl_reviewed_dnp import scope_key
+from nfl_verified_participation import SCHEMA
+from reconcile_nfl_picks import grade_finals
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.g={"game_id":"2026_10_JAX_TEN","week":10,"home":"TEN","away":"JAX","home_score":17,"away_score":24,
+                "kickoff_utc":"2026-11-15T18:00:00Z","status":"final"}
+        self.gid=self.g["game_id"]; self.pid="00-0000001"; self.peer="00-0000002"
+        self.scope=dict(game_id=self.gid,player_id=self.pid,player="Test Candidate",position="WR",
+                        team="JAX",target="REC_YDS",line="1.5",pick="Less",captured_at="2026-11-15T17:00:00Z",
+                        odds_type="standard",grade_status="player_not_in_verified_boxscore")
+        self.peer_row={"team":"JAX","player_id":self.peer,"targets":1,"receptions":1,"receiving_yards":10,"receiving_tds":0}
+        self.hashes={url:"a"*64 for url in a.SOURCES}
+        self.snap={"schema":SCHEMA,"season":2026,"week":10,"game_id":self.gid,"player_id":self.pid,
+                   "pfr_player_id":"TestCa00","team":"JAX","opponent":"TEN","offense_snaps":12,
+                   "identity_source":a.REGISTRY_SOURCE,"identity_sha256":"a"*64,"snap_source":a.SNAP_SOURCE,"snap_sha256":"a"*64}
+        self.now=datetime(2026,12,14,12,tzinfo=timezone.utc)
+        base={"game_id":self.gid,"home_team":"TEN","away_team":"JAX","season_type":"REG","week":"10",
+              "total_home_score":"17","total_away_score":"24","play_type":"no_play","posteam":"JAX","two_point_attempt":"0"}
+        self.plays=[{**base,"play_id":str(i)} for i in range(1,81)]
+        self.plays.append({**base,"play_id":"81","play_type":"pass","pass_attempt":"1","rush_attempt":"0",
+             "sack":"0","complete_pass":"1","interception":"0","pass_touchdown":"0","receiver_player_id":self.peer,
+             "passer_player_id":"00-0000003","receiving_yards":"10","passing_yards":"10","lateral_reception":"0"})
+        self.team={"game_id":self.gid,"team":"JAX","opponent_team":"TEN","season":"2026","week":"10","season_type":"REG",
+                   "targets":"1","receptions":"1","receiving_yards":"10","receiving_tds":"0"}
+        self.previous={"schema":a.SCHEMA,"season":2026,"records":[]}
+    def build(self,**kwargs):
+        args=dict(pending=[self.scope],schedule={self.gid:self.g},boxes={self.gid:{self.peer:self.peer_row}},
+                  invalid=set(),pbp=self.plays,teams=[self.team],participation={(self.gid,self.pid):self.snap},
+                  hashes=self.hashes,previous=self.previous,now=self.now)
+        args.update(kwargs);return a.build(**args)
+    def test_missing_row_can_be_zero_only_after_all_sources_reconcile(self):
+        doc,report=self.build()
+        self.assertEqual(report["new_scoped_actuals"],1)
+        recovered=a.validate_document(doc,{self.gid:self.g})
+        self.assertEqual(recovered,{scope_key(self.scope):0.})
+        grades,pending,_=grade_finals([self.scope],{self.gid:self.g},{self.gid:{self.peer:self.peer_row}},set(),pbp_actuals=recovered)
+        self.assertEqual(grades[0]["actual"],"0");self.assertEqual(grades[0]["won"],"1");self.assertFalse(pending)
+        self.assertEqual(self.build(previous=doc)[0],doc)
+    def test_positive_explicit_events_require_exact_total_reconciliation(self):
+        event={**self.plays[-1],"play_id":"82","receiver_player_id":self.pid,"receiving_yards":"5","passing_yards":"5"}
+        team={**self.team,"targets":"2","receptions":"2","receiving_yards":"15"}
+        doc,report=self.build(pbp=self.plays+[event],teams=[team])
+        self.assertEqual(a.validate_document(doc,{self.gid:self.g})[scope_key(self.scope)],5.)
+        self.assertFalse(self.build(pbp=self.plays+[event])[0]["records"])
+    def test_no_absence_inference_missing_flags_laterals_or_wrong_final(self):
+        cases=[{"participation":{}},{"invalid":{self.gid}},{"pbp":self.plays[:5]},
+               {"teams":[{**self.team,"targets":"2"}]},
+               {"pbp":self.plays[:-1]+[{**self.plays[-1],"lateral_reception":"1"}]},
+               {"pbp":self.plays[:-1]+[{**self.plays[-1],"receiver_player_id":""}]},
+               {"pbp":self.plays[:-1]+[{**self.plays[-1],"total_home_score":"10"}]},
+               {"pbp":self.plays+[self.plays[-1]]},
+               {"boxes":{self.gid:{self.peer:{**self.peer_row,"receiving_yards":11}}}}]
+        for kwargs in cases:
+            with self.subTest(kwargs=list(kwargs)):
+                self.assertFalse(self.build(**kwargs)[0]["records"])
+    def test_no_fantasy_alts_late_or_altered_scope(self):
+        for key,value in (("target","FPTS"),("odds_type","demon"),("captured_at","2026-11-16T00:00:00Z")):
+            self.assertFalse(self.build(pending=[{**self.scope,key:value}])[0]["records"])
+        doc,_=self.build();proof=copy.deepcopy(doc);proof["records"][0]["standard_markets"][0]["actual"]=7
+        with self.assertRaises(ValueError):a.validate_document(proof,{self.gid:self.g})
+        recovered=a.validate_document(doc,{self.gid:self.g})
+        changed={**self.scope,"line":"2.5"}
+        self.assertFalse(grade_finals([changed],{self.gid:self.g},{self.gid:{self.peer:self.peer_row}},set(),pbp_actuals=recovered)[0])
+
+if __name__=="__main__":unittest.main()
