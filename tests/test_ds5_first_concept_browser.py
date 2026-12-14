@@ -160,6 +160,34 @@ def verify_live_market_cards(browser, viewport, url, production):
     finally:
         page.close()
 
+def verify_public_game_cards(page, league, name):
+    # This check uses the published slate and normal browser ESPN adapter,
+    # never the separate injected quote/clock fixture above.
+    expect(page.locator("#games-btn")).to_have_text(f"All {league} Games")
+    games = page.locator(f'#sports .game[data-ds5-league="{league}"]')
+    expect(games.first).to_be_visible(timeout=45000)
+    assert games.first.locator(".team").count() == 2
+    scoped = games.filter(has=page.locator(".status", has_text=re.compile(r"\bET$"))).first
+    upcoming = scoped.count() > 0
+    chosen = scoped if upcoming else games.first
+    teams = chosen.locator(".teamtxt").all_text_contents()
+    preliminary = chosen.locator("small.status")
+    if upcoming:
+        expect(preliminary).to_be_visible()
+        market = preliminary.inner_text()
+        if market != "Pregame odds unavailable":
+            expect(preliminary).to_have_attribute("title", "DraftKings via ESPN")
+            assert re.search(r"\bML\b|Spread [-+]|Total \d", market), market
+    chosen.click()
+    detail = page.locator("#ds5-game-lines")
+    expect(detail).to_be_visible()
+    headline = detail.locator("h2").inner_text()
+    assert " at " in headline, (headline, teams)
+    if upcoming and not detail.get_by_role("heading", name=re.compile(r"Team moneyline|Pregame team markets")).count():
+        expect(detail).to_contain_text("No current verified team odds")
+    detail.get_by_role("button", name="Close", exact=True).click()
+    print(f"PASS public {name}: {league} score cards and game drawer on the real slate ({headline}; pregame={upcoming})", flush=True)
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("DS5_SCREENSHOT_DIR", "/tmp/ds5-first-concept"))
 OUT.mkdir(parents=True, exist_ok=True)
@@ -196,7 +224,7 @@ try:
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.add_init_script(
                 "window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;"
-                "window.DAMES_DISABLE_DIRECT_SCORES=true;"
+                + ("" if production else "window.DAMES_DISABLE_DIRECT_SCORES=true;")
             )
             if not os.environ.get("DS5_BASE_URL"):
                 local_root = f"http://127.0.0.1:{port}/"
@@ -500,19 +528,32 @@ try:
                 button.click()
                 expect(button).to_have_attribute("aria-pressed", "false")
                 print(f"PASS public {name}: default off, switched on/off; live Top 5: {shown[:180]!r}")
+                verify_public_game_cards(page, "NBA", name)
                 page.locator(".sport-nav").get_by_role("button", name="NFL", exact=True).click()
+                verify_public_game_cards(page, "NFL", name)
                 report = page.locator("#ds5-frozen-props-note")
                 expect(report).to_be_visible()
                 expect(report).not_to_contain_text("Loading the saved NFL board…", timeout=45000)
                 summary = report.inner_text()
                 if "saved PrizePicks standard lines across" in summary:
-                    expect(page.locator("#ds5-props-rows")).to_contain_text("Not calibrated")
                     expect(page.get_by_role("searchbox", name="Filter NFL props by player or market")).to_be_visible()
-                    if " · 0 upcoming · " not in summary:
-                        expect(page.locator("#ds5-line-freshness")).to_contain_text("saved NFL standard lines")
+                    tiles = page.locator("#ds5-props-rows .ds5-nfl-market-tile")
+                    expect(tiles.first).to_be_visible()
+                    for tile in tiles.all():
+                        badge = tile.locator(".ds5-nfl-lean").inner_text()
+                        footer = tile.locator(".ds5-nfl-hit-estimate")
+                        label = footer.locator("span").inner_text()
+                        value = footer.locator("strong").inner_text()
+                        if badge == "Pass":
+                            assert (label, value) == ("Hit estimate", "No lean")
+                        elif re.fullmatch(r"\d{1,3}%", value):
+                            assert label == "Model estimate" and 0 <= int(value[:-1]) <= 100
+                            expect(footer).to_have_attribute("title", re.compile("Uncalibrated", re.I))
+                        else:
+                            assert (label, value) == ("Hit estimate", "Not calibrated")
                     rank = page.locator("#ds5-top-cards")
                     expect(rank).not_to_contain_text("Not calibrated")
-                    assert page.locator("#ds5-props-rows tr").count() > 0
+                    expect(rank).not_to_contain_text("Model estimate")
                     bb = report.bounding_box()
                     assert bb["x"] >= -1 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
                 print(f"PASS public {name}: deployed NFL frozen-standard board: {summary}")
