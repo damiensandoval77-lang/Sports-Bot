@@ -19,6 +19,9 @@ body.player-detail-simple #intelligence {
  padding:20px!important;
  margin:0!important;
  align-items:center;
+ border:1px solid #73568e;
+ background:linear-gradient(115deg,#32233f,#241d31 55%,#1c1927);
+ box-shadow:0 10px 28px #08050f38,inset 0 1px 0 #ffffff12;
 }
 body.player-detail-simple #intelligence .portrait {
  width:64px!important;
@@ -27,12 +30,15 @@ body.player-detail-simple #intelligence .portrait {
  grid-row:auto!important;
  border-radius:18px;
  overflow:hidden;
+ border:1px solid #d0afff;
+ box-shadow:0 0 0 4px #b888f31a,0 5px 16px #08040e55;
 }
 body.player-detail-simple #intelligence .portrait-fallback {
- font-size:25px!important;
- font-weight:800;
- background:#29203b;
- color:#e4ccff;
+ font-size:27px!important;
+ font-weight:900;
+ letter-spacing:.3px;
+ background:linear-gradient(145deg,#9066c8,#5c3888);
+ color:#fff;
 }
 body.player-detail-simple #intelligence .player-name {
  padding:0!important;
@@ -40,9 +46,12 @@ body.player-detail-simple #intelligence .player-name {
  min-width:0;
 }
 body.player-detail-simple #intelligence h1 {
- font-size:clamp(23px,3vw,31px)!important;
+ font-size:clamp(25px,3.2vw,34px)!important;
  line-height:1.15!important;
+ font-weight:850;
+ color:#fcf8ff;
  letter-spacing:-.65px;
+ overflow-wrap:anywhere;
 }
 body.player-detail-simple #intelligence .subline {
  font-size:12px!important;
@@ -52,9 +61,14 @@ body.player-detail-simple #intelligence .subline {
 }
 body.player-detail-simple #intelligence .player-name > small {
  font-size:12px!important;
+ font-weight:650;
+ color:#ddcdea;
 }
 body.player-detail-simple #lab {
  margin:0;
+ border-color:#665078;
+ background:linear-gradient(150deg,#251c32,#191522 65%);
+ box-shadow:0 8px 24px #08050f2e,inset 0 1px 0 #ffffff0a;
 }
 body.player-detail-simple #lab > .panelhead {
  padding:17px 20px 0!important;
@@ -144,8 +158,8 @@ body.player-detail-simple #lab .metricboxes {
 }
 body.player-detail-simple #lab .metricbox {
  padding:16px 10px!important;
- background:#191321;
- border:1px solid #3e324b;
+ background:#21192e;
+ border:1px solid #58446a;
  border-radius:12px;
  text-align:left;
  min-width:0;
@@ -153,6 +167,11 @@ body.player-detail-simple #lab .metricbox {
 body.player-detail-simple #lab .detail-line {order:0}
 body.player-detail-simple #lab .detail-projection {order:1}
 body.player-detail-simple #lab .detail-estimate {order:2}
+body.player-detail-simple #lab .metricbox.detail-projection {
+ background:linear-gradient(140deg,#50316e,#352447);
+ border-color:#b78bfb;
+ box-shadow:inset 0 1px 0 #f0deff1f,0 3px 12px #09030f33;
+}
 body.player-detail-simple #lab .metricbox small {
  font-size:11px!important;
  line-height:1.4;
@@ -164,7 +183,17 @@ body.player-detail-simple #lab .metricbox b {
  font-size:clamp(24px,4vw,32px)!important;
  line-height:1.15;
  letter-spacing:-.6px;
- color:#f1eaf9!important;
+ color:#f7f2ff!important;
+ font-variant-numeric:tabular-nums;
+}
+body.player-detail-simple #lab .metricbox.detail-projection small {
+ color:#f0e3ff;
+ font-weight:750;
+}
+body.player-detail-simple #lab .metricbox.detail-projection b {
+ font-size:clamp(30px,4.2vw,38px)!important;
+ font-weight:850;
+ color:#fff!important;
 }
 body.player-detail-simple .detail-estimate-context {
  margin:14px 0 0;
@@ -336,8 +365,9 @@ body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > :is(.grid
  body.player-detail-simple #lab .labgrid {padding:12px 16px 16px!important}
  body.player-detail-simple #lab .metricboxes {gap:7px}
  body.player-detail-simple #lab .metricbox {padding:13px 9px!important}
- body.player-detail-simple #lab .metricbox small {font-size:10px!important}
+ body.player-detail-simple #lab .metricbox small {font-size:11px!important}
  body.player-detail-simple #lab .metricbox b {font-size:25px!important}
+ body.player-detail-simple #lab .metricbox.detail-projection b {font-size:clamp(24px,7.5vw,32px)!important}
  body.player-detail-simple [aria-label="Recent game performance"] > .panelbody {padding:12px 16px 8px!important}
  body.player-detail-simple #player-more-stats {padding:0 16px}
  body.player-detail-simple #bars,

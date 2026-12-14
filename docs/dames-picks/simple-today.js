@@ -157,6 +157,13 @@
     estimateLabel:r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown}));
    const el=root.DS5PlayerMarketCard({player:group.player,context:matchup(group.game)+" · "+time(group.game.start),markets,className:"simple-player-card"});
    el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
+   const head=el.querySelector(".ds5-projection-player-head"),name=head?.querySelector("h4"),context=head?.querySelector("span");
+   if(head&&name&&context){
+    const avatar=node("span","simple-player-avatar",group.player.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase());
+    avatar.setAttribute("aria-hidden","true");
+    const identity=node("div","simple-player-identity");identity.append(name,context);head.replaceChildren(avatar,identity);
+    if(group.team)head.append(node("span","simple-player-team",group.team));
+   }
    const shared=sharedMetadata(group.records);
    const metadataText=r=>shortStatus(r)+(r.capturedAt?" · "+r.captureLabel+" "+time(r.capturedAt,true):"");
    if(shared)el.querySelector(".ds5-projection-player-head")?.after(node("p","simple-card-meta simple-shared-meta",metadataText(shared)));
