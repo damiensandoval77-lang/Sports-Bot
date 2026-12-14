@@ -1,6 +1,7 @@
 """Shared manual/scheduled NBA points collector; uses the exact proven Python transport.
 GitHub stores cutover observations and credit reservations independently of D1.
-Only standard two-sided lines, no projections, grades, native source relabeling or purchases.
+Only standard two-sided lines. Existing model comparisons remain separate from
+provider provenance; no grades, native source relabeling or extra purchases.
 """
 import argparse
 import datetime as dt
@@ -14,6 +15,7 @@ from pathlib import Path
 from urllib.request import Request, build_opener
 from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, evaluate
+from iphone_bot.nba_market_projection_join import attach_published_models
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -349,6 +351,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
                 state["budget_halt"]=claim["outcome"]
             else:
                 rows=[row for market in markets for row in eligible_rows(data,event,gid,cutoff,captured,market)]
+                rows=attach_published_models(rows,schedule,captured)
                 counts=Counter(row["market_key"] for row in rows)
                 claim["verified_rows_by_market"]={market:counts[market] for market in STANDARD_MARKETS}
                 claim["outcome"]="verified" if rows else "no_verified_rows"
