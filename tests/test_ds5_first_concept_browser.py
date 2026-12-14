@@ -219,6 +219,33 @@ try:
             if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
                 verify_live_market_cards(browser, viewport, url, production)
                 print(f"PASS {name}: 28 verified NBA quote tiles in Live Market Lines; expire at tip", flush=True)
+            if not production:
+                journey = browser.new_page(viewport=viewport, device_scale_factor=1)
+                journey.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
+                local_root = f"http://127.0.0.1:{port}/"
+                journey.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
+                journey.goto(url, wait_until="domcontentloaded", timeout=60000)
+                sections = journey.get_by_role("navigation", name="Sections", exact=True)
+                landing = journey.locator("#ds5-research-landing")
+                expect(landing).to_be_hidden()
+                sections.get_by_role("button", name="Player Intelligence", exact=True).click()
+                expect(landing.get_by_role("heading", name="Player Intelligence")).to_be_visible()
+                expect(journey.locator("#intelligence")).to_be_hidden()
+                player = landing.get_by_role("combobox", name="Find player")
+                expect(journey.locator('#concept3-players option[value="Zion Williamson"]')).to_have_count(1, timeout=20000)
+                player.fill("Zion Williamson")
+                landing.get_by_role("button", name="Search", exact=True).click()
+                expect(journey.locator("#intelligence h1")).to_have_text("Zion Williamson")
+                sections.get_by_role("button", name="Prediction Lab", exact=True).click()
+                expect(landing.get_by_role("heading", name="Prediction Lab")).to_be_visible()
+                expect(journey.locator("#lab #stat")).to_be_visible()
+                sections.get_by_role("button", name="Dame's Picks", exact=True).click()
+                expect(landing).to_be_hidden()
+                expect(journey.locator("#unified-workspace")).to_be_hidden()
+                expect(journey.locator(".ds5-titlebar")).to_be_visible()
+                assert journey.evaluate("() => window.scrollY") <= 2
+                journey.close()
+                print(f"PASS {name}: native home, Player Intelligence search and Prediction Lab", flush=True)
             page = browser.new_page(viewport=viewport, device_scale_factor=1)
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
