@@ -1,0 +1,109 @@
+name: One-time live NFL receiving rollout proof
+on:
+  push:
+    branches: [codex/verify-receiving-live-20261214]
+    paths: ['.github/workflows/verify-receiving-live-20261214.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Verify actual published source and phone card (no provider calls)
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import csv, datetime as dt, io, json, math, re, time, urllib.request
+          from zoneinfo import ZoneInfo
+          from playwright.sync_api import sync_playwright
+          from recent_catch_rate_receipt import valid_point_only, instant, KEY
+          root="https://damiensandoval77-lang.github.io/Sports-Bot/"
+          lower=instant("2026-12-14T21:05:59Z")
+          def get(path):
+              req=urllib.request.Request(root+path+"?rollout_probe="+str(time.time_ns()),headers={"Cache-Control":"no-cache","User-Agent":"DamesPicks-ReadOnly-Rollout-Verification"})
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  return response.read().decode("utf-8-sig")
+          def load():
+              m=json.loads(get("nfl/data/latest_2026.json"))
+              if instant(m["captured_at"]) < lower:
+                  return m,[],[]
+              rows=[]
+              for name in m["files"]:
+                  assert re.fullmatch(r"latest_2026_\d+\.csv",name)
+                  rows+=list(csv.DictReader(io.StringIO(get("nfl/data/"+name))))
+              assert len(rows)==m["rows"] and all(x["captured_at"]==m["captured_at"] for x in rows)
+              sched={g["game_id"]:g for g in json.loads(get("nfl/data/schedule_2026.json"))["games"]}
+              now=dt.datetime.now(dt.timezone.utc)
+              relevant=[x for x in rows if x["target"]=="REC_YDS" and x["odds_type"]=="standard" and x["game_id"] in sched and instant(sched[x["game_id"]]["kickoff_utc"])>now]
+              applied=[]
+              for x in relevant:
+                  e=json.loads(x.get("matchup_evidence") or "{}")
+                  receipt=e.get(KEY,{})
+                  if receipt.get("status")=="applied":
+                      assert valid_point_only(x,e)
+                      g=sched[x["game_id"]]
+                      assert {x["team"],x["opponent"]}=={g["home"],g["away"]}
+                      applied.append((x,g))
+              return m,relevant,applied
+          deadline=time.monotonic()+270
+          while True:
+              try:
+                  manifest,relevant,applied=load()
+                  if instant(manifest["captured_at"])>=lower or time.monotonic()>deadline:
+                      break
+              except (AssertionError,ValueError,KeyError,urllib.error.URLError) as exc:
+                  if time.monotonic()>deadline:
+                      raise
+                  print("Public snapshot not coherent yet:",type(exc).__name__,flush=True)
+              time.sleep(10)
+          from collections import Counter
+          fallback=Counter()
+          for x in relevant:
+              r=json.loads(x.get("matchup_evidence") or "{}").get(KEY,{})
+              if r.get("status")!="applied":fallback[r.get("reason","NO_ROLLOUT_RECEIPT")]+=1
+          result={"captured_at":manifest["captured_at"],"standard_pregame_REC_YDS":len(relevant),"applied":len(applied),"fallback":dict(fallback)}
+          if not applied:
+              result["status"]="NO_ELIGIBLE_NEW_PREGAME_ROW" if instant(manifest["captured_at"])>=lower else "NEW_CAPTURE_NOT_YET_PUBLISHED"
+              print(json.dumps(result,indent=2))
+              raise SystemExit(0)
+          row,game=applied[0]
+          point,line=float(row["proj"]),float(row["line"])
+          day=instant(game["kickoff_utc"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(headless=True)
+              page=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=1,is_mobile=True,has_touch=True)
+              page.goto(root+"dames-picks/?rollout_probe="+str(time.time_ns()),wait_until="domcontentloaded",timeout=60000)
+              page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
+              page.wait_for_function("window.DS5DashboardSource?.().league==='NFL'")
+              page.wait_for_function("(d)=>Array.from(document.querySelectorAll('#app-day option')).some(o=>o.value===d)",arg=day,timeout=30000)
+              page.locator("#app-day").select_option(day)
+              page.locator("#app-prop-search").fill(row["player"])
+              page.wait_for_function("(id)=>Array.from(document.querySelectorAll('#app-game-filter option')).some(o=>o.value===id)",arg=row["game_id"],timeout=45000)
+              page.locator("#app-game-filter").select_option(row["game_id"])
+              card=page.locator(".simple-player-card").filter(has=page.locator("h4",has_text=row["player"]))
+              tile=card.locator(".ds5-nfl-market-tile").filter(has=page.locator("h5",has_text="Receiving Yards"))
+              tile.first.wait_for(state="visible",timeout=45000)
+              matched=False
+              expected="Pass" if abs(point-line)<=.25+1e-9 else "Over" if point>line else "Under"
+              for item in tile.all():
+                  values=item.locator(".ds5-nfl-market-values dd").all_inner_texts()
+                  if len(values)!=2:continue
+                  if math.isclose(float(values[0]),line,abs_tol=.001) and math.isclose(float(values[1]),point,abs_tol=.051):
+                      lean=item.locator(".ds5-nfl-lean").inner_text()
+                      estimate=item.locator(".ds5-nfl-hit-estimate strong").inner_text()
+                      assert lean==expected and "%" not in estimate
+                      assert item.is_visible()
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                      result.update(status="VERIFIED_LIVE_PHONE_CARD",player=row["player"],game=row["game_id"],line=line,projection=point,display_projection=values[1],lean=lean,estimate=estimate,viewport=page.viewport_size)
+                      matched=True
+                      break
+              assert matched,"Actual source point/line did not render in the phone card"
+              browser.close()
+          print(json.dumps(result,indent=2))
+          PY
