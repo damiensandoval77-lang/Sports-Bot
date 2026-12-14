@@ -1,0 +1,353 @@
+{
+  "scope": "HISTORICAL_POOLED_VS_ROLE_JOINT_DISTRIBUTION_DIAGNOSTIC",
+  "shared_center": "FIXED_65PCT_LAST3_35PCT_LAST8_COMPONENT_MEANS",
+  "reference_season": "2024-25",
+  "previously_seen_diagnostic_season": "2025-26",
+  "both_arms_same_evaluation_rows": true,
+  "production_changed": false,
+  "live_probabilities": false,
+  "promotion_eligible": false,
+  "authentic_lines_scored": 0,
+  "prop_hit_rate": null,
+  "sources": {
+    "2024-25": {
+      "sha256": "a4cc538112a7c4c7a4f42476022726159907ed71fc13cdd9a070c9950c2b50d6",
+      "paired_candidates": 24222,
+      "role_counts": {
+        "NEW_OR_SHIFTING_ROLE": 6146,
+        "STABLE_HIGH_MINUTES_START_UNKNOWN": 6329,
+        "STABLE_OTHER": 8594,
+        "VOLATILE_ROTATION": 3153
+      },
+      "excluded_box_rows": {
+        "fewer_than_three_verified_prior_games": 1936
+      }
+    },
+    "2025-26": {
+      "sha256": "2119a573915ebcd548a290e9d2d9c509921adb85b7e01e570908f423d60cb3a3",
+      "paired_candidates": 24696,
+      "role_counts": {
+        "NEW_OR_SHIFTING_ROLE": 6098,
+        "STABLE_OTHER": 9558,
+        "VOLATILE_ROTATION": 3309,
+        "STABLE_HIGH_MINUTES_START_UNKNOWN": 5731
+      },
+      "excluded_box_rows": {
+        "fewer_than_three_verified_prior_games": 1952
+      }
+    }
+  },
+  "role_pools": {
+    "STABLE_STARTER": {
+      "weight": 0.0,
+      "observations": 0,
+      "games": 0
+    },
+    "STABLE_HIGH_MINUTES_START_UNKNOWN": {
+      "weight": 0.65,
+      "observations": 6329,
+      "games": 1100
+    },
+    "STABLE_OTHER": {
+      "weight": 0.65,
+      "observations": 8594,
+      "games": 1107
+    },
+    "VOLATILE_ROTATION": {
+      "weight": 0.65,
+      "observations": 3153,
+      "games": 1023
+    },
+    "NEW_OR_SHIFTING_ROLE": {
+      "weight": 0.65,
+      "observations": 6146,
+      "games": 1159
+    },
+    "MISSING_PRIOR_ROLE": {
+      "weight": 0.0,
+      "observations": 0,
+      "games": 0
+    }
+  },
+  "metrics": {
+    "NEW_OR_SHIFTING_ROLE": {
+      "AST": {
+        "paired": 6098,
+        "dates": 158,
+        "pooled_crps": 0.929212,
+        "role_crps": 0.933439,
+        "role_minus_pool_crps": 0.004227,
+        "paired_date_cluster_crps_95": [
+          0.003659,
+          0.004775
+        ],
+        "synthetic_near_center_brier_pooled": 0.242671,
+        "synthetic_near_center_brier_role": 0.242813
+      },
+      "PRA": {
+        "paired": 6098,
+        "dates": 158,
+        "pooled_crps": 4.291764,
+        "role_crps": 4.300798,
+        "role_minus_pool_crps": 0.009035,
+        "paired_date_cluster_crps_95": [
+          0.007476,
+          0.010736
+        ],
+        "synthetic_near_center_brier_pooled": 0.248367,
+        "synthetic_near_center_brier_role": 0.248626
+      },
+      "PTS": {
+        "paired": 6098,
+        "dates": 158,
+        "pooled_crps": 3.187002,
+        "role_crps": 3.195533,
+        "role_minus_pool_crps": 0.00853,
+        "paired_date_cluster_crps_95": [
+          0.006817,
+          0.010319
+        ],
+        "synthetic_near_center_brier_pooled": 0.248705,
+        "synthetic_near_center_brier_role": 0.248705
+      },
+      "REB": {
+        "paired": 6098,
+        "dates": 158,
+        "pooled_crps": 1.369325,
+        "role_crps": 1.371932,
+        "role_minus_pool_crps": 0.002607,
+        "paired_date_cluster_crps_95": [
+          0.002059,
+          0.003152
+        ],
+        "synthetic_near_center_brier_pooled": 0.245651,
+        "synthetic_near_center_brier_role": 0.245634
+      }
+    },
+    "STABLE_HIGH_MINUTES_START_UNKNOWN": {
+      "AST": {
+        "paired": 5731,
+        "dates": 149,
+        "pooled_crps": 1.327119,
+        "role_crps": 1.303382,
+        "role_minus_pool_crps": -0.023737,
+        "paired_date_cluster_crps_95": [
+          -0.026437,
+          -0.021171
+        ],
+        "synthetic_near_center_brier_pooled": 0.248835,
+        "synthetic_near_center_brier_role": 0.247708
+      },
+      "PRA": {
+        "paired": 5731,
+        "dates": 149,
+        "pooled_crps": 5.283458,
+        "role_crps": 5.233989,
+        "role_minus_pool_crps": -0.049469,
+        "paired_date_cluster_crps_95": [
+          -0.058049,
+          -0.041577
+        ],
+        "synthetic_near_center_brier_pooled": 0.248759,
+        "synthetic_near_center_brier_role": 0.248412
+      },
+      "PTS": {
+        "paired": 5731,
+        "dates": 149,
+        "pooled_crps": 4.372604,
+        "role_crps": 4.314244,
+        "role_minus_pool_crps": -0.05836,
+        "paired_date_cluster_crps_95": [
+          -0.066656,
+          -0.050081
+        ],
+        "synthetic_near_center_brier_pooled": 0.248858,
+        "synthetic_near_center_brier_role": 0.248709
+      },
+      "REB": {
+        "paired": 5731,
+        "dates": 149,
+        "pooled_crps": 1.57301,
+        "role_crps": 1.564888,
+        "role_minus_pool_crps": -0.008122,
+        "paired_date_cluster_crps_95": [
+          -0.010018,
+          -0.006301
+        ],
+        "synthetic_near_center_brier_pooled": 0.246695,
+        "synthetic_near_center_brier_role": 0.246563
+      }
+    },
+    "STABLE_OTHER": {
+      "AST": {
+        "paired": 9558,
+        "dates": 149,
+        "pooled_crps": 0.855339,
+        "role_crps": 0.859548,
+        "role_minus_pool_crps": 0.004209,
+        "paired_date_cluster_crps_95": [
+          0.003594,
+          0.004833
+        ],
+        "synthetic_near_center_brier_pooled": 0.241091,
+        "synthetic_near_center_brier_role": 0.241344
+      },
+      "PRA": {
+        "paired": 9558,
+        "dates": 149,
+        "pooled_crps": 4.014998,
+        "role_crps": 4.025041,
+        "role_minus_pool_crps": 0.010043,
+        "paired_date_cluster_crps_95": [
+          0.007826,
+          0.012362
+        ],
+        "synthetic_near_center_brier_pooled": 0.249205,
+        "synthetic_near_center_brier_role": 0.249201
+      },
+      "PTS": {
+        "paired": 9558,
+        "dates": 149,
+        "pooled_crps": 3.000129,
+        "role_crps": 3.008085,
+        "role_minus_pool_crps": 0.007956,
+        "paired_date_cluster_crps_95": [
+          0.006063,
+          0.009845
+        ],
+        "synthetic_near_center_brier_pooled": 0.249261,
+        "synthetic_near_center_brier_role": 0.249262
+      },
+      "REB": {
+        "paired": 9558,
+        "dates": 149,
+        "pooled_crps": 1.328038,
+        "role_crps": 1.330999,
+        "role_minus_pool_crps": 0.002961,
+        "paired_date_cluster_crps_95": [
+          0.002313,
+          0.003624
+        ],
+        "synthetic_near_center_brier_pooled": 0.246882,
+        "synthetic_near_center_brier_role": 0.246889
+      }
+    },
+    "VOLATILE_ROTATION": {
+      "AST": {
+        "paired": 3309,
+        "dates": 148,
+        "pooled_crps": 0.918805,
+        "role_crps": 0.920541,
+        "role_minus_pool_crps": 0.001737,
+        "paired_date_cluster_crps_95": [
+          0.00119,
+          0.002287
+        ],
+        "synthetic_near_center_brier_pooled": 0.244025,
+        "synthetic_near_center_brier_role": 0.243569
+      },
+      "PRA": {
+        "paired": 3309,
+        "dates": 148,
+        "pooled_crps": 4.427723,
+        "role_crps": 4.423057,
+        "role_minus_pool_crps": -0.004666,
+        "paired_date_cluster_crps_95": [
+          -0.006773,
+          -0.00249
+        ],
+        "synthetic_near_center_brier_pooled": 0.249554,
+        "synthetic_near_center_brier_role": 0.249481
+      },
+      "PTS": {
+        "paired": 3309,
+        "dates": 148,
+        "pooled_crps": 3.23984,
+        "role_crps": 3.24327,
+        "role_minus_pool_crps": 0.00343,
+        "paired_date_cluster_crps_95": [
+          0.002205,
+          0.004648
+        ],
+        "synthetic_near_center_brier_pooled": 0.249325,
+        "synthetic_near_center_brier_role": 0.249492
+      },
+      "REB": {
+        "paired": 3309,
+        "dates": 148,
+        "pooled_crps": 1.419028,
+        "role_crps": 1.417613,
+        "role_minus_pool_crps": -0.001415,
+        "paired_date_cluster_crps_95": [
+          -0.001966,
+          -0.000875
+        ],
+        "synthetic_near_center_brier_pooled": 0.246343,
+        "synthetic_near_center_brier_role": 0.246299
+      }
+    },
+    "all_roles": {
+      "AST": {
+        "paired": 24696,
+        "dates": 158,
+        "pooled_crps": 0.991566,
+        "role_crps": 0.988963,
+        "role_minus_pool_crps": -0.002603,
+        "paired_date_cluster_crps_95": [
+          -0.003392,
+          -0.001878
+        ],
+        "synthetic_near_center_brier_pooled": 0.243671,
+        "synthetic_near_center_brier_role": 0.243482
+      },
+      "PRA": {
+        "paired": 24696,
+        "dates": 158,
+        "pooled_crps": 4.433,
+        "role_crps": 4.427012,
+        "role_minus_pool_crps": -0.005987,
+        "paired_date_cluster_crps_95": [
+          -0.008254,
+          -0.003719
+        ],
+        "synthetic_near_center_brier_pooled": 0.248941,
+        "synthetic_near_center_brier_role": 0.248913
+      },
+      "PTS": {
+        "paired": 24696,
+        "dates": 158,
+        "pooled_crps": 3.39689,
+        "role_crps": 3.388992,
+        "role_minus_pool_crps": -0.007898,
+        "paired_date_cluster_crps_95": [
+          -0.010086,
+          -0.005767
+        ],
+        "synthetic_near_center_brier_pooled": 0.249038,
+        "synthetic_near_center_brier_role": 0.249027
+      },
+      "REB": {
+        "paired": 24696,
+        "dates": 158,
+        "pooled_crps": 1.407273,
+        "role_crps": 1.406988,
+        "role_minus_pool_crps": -0.000285,
+        "paired_date_cluster_crps_95": [
+          -0.000849,
+          0.000301
+        ],
+        "synthetic_near_center_brier_pooled": 0.246462,
+        "synthetic_near_center_brier_role": 0.246425
+      }
+    }
+  },
+  "exact_archive_intake": {
+    "rows_examined": 2338,
+    "verified_standard_flag": 2338,
+    "no_pretip_role_attestation": 2338,
+    "replayed": 0,
+    "promotion_eligible": false,
+    "blocker": "No validated role-attested original replay input and same point-model residual provenance",
+    "source_sha256": "17592fd38fa92e951ce391d949b390b41e85eb14fe8f2c8b8cfcd8b69e77ac2d"
+  }
+}
