@@ -3,6 +3,18 @@ on:
   pull_request:
     paths:
       - 'iphone_bot/nba_pregame_features.py'
+      - 'iphone_bot/nba_advanced_features.py'
+      - 'iphone_bot/nba_archive_minutes.py'
+      - 'iphone_bot/nba_model_training.py'
+      - 'iphone_bot/nba_model_context.py'
+      - 'iphone_bot/requirements-nba-provisional.txt'
+      - 'iphone_bot/evaluate_conditional_uncertainty.py'
+      - 'docs/nba_advanced_model_validation.json'
+      - 'docs/nba_conditional_uncertainty_validation.json'
+      - 'iphone_bot/tests/test_nba_advanced_features.py'
+      - 'iphone_bot/tests/test_nba_archive_minutes.py'
+      - 'iphone_bot/tests/test_nba_model_training.py'
+      - 'iphone_bot/tests/test_conditional_uncertainty.py'
       - 'iphone_bot/train_provisional.py'
       - 'iphone_bot/compare_live_models.py'
       - 'iphone_bot/daily_projection_fallback.py'
@@ -31,8 +43,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install offline model dependencies
-        run: pip install numpy pandas joblib scikit-learn
+        run: pip install -r iphone_bot/requirements-nba-provisional.txt
       - name: Verify prior-only features and immutable forecast uncertainty
         run: |
           python -m unittest iphone_bot.tests.test_nba_pregame_features iphone_bot.tests.test_projection_uncertainty iphone_bot.tests.test_model_readiness iphone_bot.tests.test_daily_projection_fallback iphone_bot.tests.test_preserve_no_line_forecasts -v
           python -m unittest iphone_bot.tests.test_verified_roster_departures -v
+          python -m unittest iphone_bot.tests.test_nba_advanced_features iphone_bot.tests.test_nba_archive_minutes iphone_bot.tests.test_nba_model_training iphone_bot.tests.test_conditional_uncertainty iphone_bot.tests.test_nba_market_projection_join iphone_bot.tests.test_nba_prospective_comparisons -v

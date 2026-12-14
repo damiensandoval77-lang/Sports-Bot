@@ -41,6 +41,51 @@ test('invalid probability proof hides only percentage, preserving genuine point 
   const q=quote();q.model_attachment.probability[key]=value;const x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.estimate,null,key);
  }
 });
+function conditionalQuote(){
+ const q=quote();q.model_attachment.probability.method='CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED';
+ q.model_attachment.probability.conditioning={schema:'MODEL_PROJECTION_QUARTILES_V1',feature:'model_projection',
+  boundary_rule:'lower_inclusive_upper_exclusive',bin_index:1,cuts:[10,20,30],lower:10,upper:20,
+  bin_sample_sizes:[1100,1000,1200,1300],population_sample_size:4600,
+  parent_reference_id:'e'.repeat(64),selection_evidence_sha256:'f'.repeat(64)};
+ return q;
+}
+test('conditional NBA probability uses the exact projection bin with unchanged strict sides and pushes',()=>{
+ const q=conditionalQuote(),x=cards.nba(q,now);a.equal(x.estimate,.35);a.equal(x.projection,12);
+ a.equal(x.estimateLabel,'Model estimate');a.match(x.estimateNote,/10.0% push/);
+ const c=q.model_attachment.probability.conditioning;
+ q.model_attachment.projection=10;a.equal(cards.nba(q,now).estimate,null); // Valid bin, Pass has no chosen side.
+ q.line=9;q.model_attachment.line=9;a.equal(cards.nba(q,now).estimate,.35); // Inclusive lower boundary.
+ q.model_attachment.projection=20;a.equal(cards.nba(q,now).estimate,null); // Upper boundary belongs to next bin.
+ q.model_attachment.projection=30;c.bin_index=3;c.lower=30;c.upper=null;
+ c.bin_sample_sizes=[1100,1300,1200,1000];a.equal(cards.nba(q,now).estimate,.35); // Unbounded final bin.
+});
+test('conditional proof rejects wrong bins, boundaries, sample counts and parent/selection hashes',()=>{
+ const changes={schema:'other',feature:'actual_points',boundary_rule:'upper_inclusive',bin_index:4,
+  cuts:[10,10,30],lower:9,upper:21,bin_sample_sizes:[1100,1001,1200,1299],population_sample_size:4601,
+  parent_reference_id:'not-a-hash',selection_evidence_sha256:'F'.repeat(64)};
+ for(const [key,value] of Object.entries(changes)){
+  const q=conditionalQuote();q.model_attachment.probability.conditioning[key]=value;
+  const x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.estimate,null,key);
+ }
+ for(const c of [null,[],{}, { ...conditionalQuote().model_attachment.probability.conditioning,bin_index:true},
+  {...conditionalQuote().model_attachment.probability.conditioning,cuts:[10,20,NaN]},
+  {...conditionalQuote().model_attachment.probability.conditioning,bin_sample_sizes:[999,1000,1200,1401]}]){
+  const q=conditionalQuote();q.model_attachment.probability.conditioning=c;a.equal(cards.nba(q,now).estimate,null);
+ }
+ const q=conditionalQuote();q.model_attachment.projection=9.9;a.equal(cards.nba(q,now).estimate,null);
+});
+test('conditional proof still requires exact counts and pregame model provenance; legacy remains unchanged',()=>{
+ for(const [key,value] of Object.entries({reference_id:'other',reference_sha256:'bad',model_reference:'a'.repeat(64),
+  reference_generated_at:'2026-12-14T00:46:00Z',calibration_train_before:'2026-12-11',counts:{more:351,less:549,push:100},more:.9})){
+  const q=conditionalQuote();q.model_attachment.probability[key]=value;a.equal(cards.nba(q,now).estimate,null,key);
+ }
+ a.equal(cards.nba(quote(),now).estimate,.35);
+ for(const c of [null,conditionalQuote().model_attachment.probability.conditioning]){
+  const q=quote();q.model_attachment.probability.conditioning=c;a.equal(cards.nba(q,now).estimate,null);
+ }
+ const archived=conditionalQuote();a.equal(cards.nba(archived,Date.parse(archived.event_start)).estimate,.35);
+ const original=JSON.stringify(archived);cards.nba(archived,now);a.equal(JSON.stringify(archived),original);
+});
 test('archive keeps genuine frozen estimates and source times, never creates retrospective probability',()=>{
  const q=quote();const x=cards.nba(q,Date.parse(q.event_start));a.equal(x.archived,true);a.equal(x.estimate,.35);
  q.model_attachment.kind='ARCHIVED_PRETIP_COMPARISON';q.model_attachment.attached_at='2026-12-14T02:01:00Z';
@@ -67,6 +112,17 @@ test('NFL legacy V1, missing sides, normalized errors, unverified or mismatched 
  for(const [key,value] of Object.entries({method:'NFL_MATCHUP_RESIDUAL_V1',moreRate:undefined,lessRate:.6,opponentAwareVerified:false,asOf:'2026-12-14T01:32:00Z'})){
   const p=nfl();p.matchupPreview[key]=value;a.equal(cards.nfl(p,{}).estimate,null,key);
  }
+});
+test('NFL V3 cards reuse the validated full receipt, retaining the displayed side even below50%',()=>{
+ require('../docs/dames-picks/feeds.js');const model=globalThis.DamesPicksModel,p=nfl();p.target='REC';
+ p.matchupPreview.method='NFL_MATCHUP_DISTRIBUTION_V3';p.matchupPreview.forecastSeason=2026;p.matchupPreview.forecastWeek=14;
+ p.matchupPreview.distributionProof={schema:'NFL_OPPONENT_FEATURES_V2',method:'NFL_MATCHUP_DISTRIBUTION_V3',
+  model_id:'NFL_ADVANCED_MARKET_V1',probability_method:'chronological_conditional_residuals_scoring_grid',scoring_grid:1,
+  predictive_distribution:{schema:'NFL_PREDICTIVE_DISTRIBUTION_V1',target:'REC',method:'conditional_residuals',
+   samples:120,calibrated:false,calibration_from:[2024,1],calibration_before:[2025,1]}};
+ const x=cards.nfl(p,model);a.equal(x.estimate,.35);a.equal(x.estimateLabel,'Model estimate');a.equal(p.direction,'LESS');
+ a.equal(cards.nfl(p,{}).estimate,null);p.matchupPreview.distributionProof.predictive_distribution.samples=0;
+ a.equal(cards.nfl(p,model).estimate,null);delete p.matchupPreview.distributionProof;a.equal(cards.nfl(p,model).estimate,null);
 });
 test('calibrated estimate requires exact displayed direction; uncalibrated fallback cannot promote itself',()=>{
  const p=nfl();p.direction='MORE';const x=cards.nfl(p,{hitEstimate:()=>({calibrated:true,rate:.61})});a.equal(x.estimate,.61);a.equal(x.estimateLabel,'Hit estimate');

@@ -147,13 +147,31 @@ function nba(ledger,form){
 }
 /* Fresh NFL evidence is exported with its original pregame probability. Old
    rows without evidence remain unavailable; never infer it from hit history. */
+function nflPredictiveDistributionVerified(e,target,season,week){
+ const d=e?.predictive_distribution,countTargets=["PASS_TD","PASS_INT","ANY_TD"],
+  otherTargets=["PASS_YDS","PASS_ATT","PASS_CMP","PASS_RUSH_YDS","RUSH_YDS","RUSH_ATT","REC_YDS","REC","TGT","RUSH_REC_YDS","FPTS"];
+ const pair=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isInteger)&&x[0]>=2000&&x[0]<=2100&&x[1]>=1&&x[1]<=23;
+ const before=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]);
+ const forecast=[n(season),n(week)],count=countTargets.includes(target);
+ if(!e||e.schema!=="NFL_OPPONENT_FEATURES_V2"||e.method!=="NFL_MATCHUP_DISTRIBUTION_V3"||
+  e.model_id!=="NFL_ADVANCED_MARKET_V1"||(!count&&!otherTargets.includes(target))||
+  !d||typeof d!=="object"||Array.isArray(d)||d.schema!=="NFL_PREDICTIVE_DISTRIBUTION_V1"||
+  d.target!==target||d.calibrated!==false||!Number.isInteger(d.samples)||d.samples<1||
+  !(count?["poisson","negative_binomial"]:["global_residuals","conditional_residuals"]).includes(d.method)||
+  !pair(d.calibration_from)||!pair(d.calibration_before)||!pair(forecast)||
+  !before(d.calibration_from,d.calibration_before)||before(forecast,d.calibration_before)||
+  e.probability_method!=="chronological_"+d.method+"_scoring_grid"||e.scoring_grid!==(target==="FPTS"?.02:1))return false;
+ return true;
+}
 function nflMatchupPreview(p,start){
  let x;try{x=JSON.parse(p.matchup_evidence||"null")}catch(_){return null}
  if(!x||!["NFL_OPPONENT_FEATURES_V1","NFL_OPPONENT_FEATURES_V2"].includes(x.schema)||
-    !["NFL_MATCHUP_RESIDUAL_V1","NFL_MATCHUP_POISSON_V1","NFL_MATCHUP_RESIDUAL_V2","NFL_MATCHUP_POISSON_V2"].includes(x.method)||
+    !["NFL_MATCHUP_RESIDUAL_V1","NFL_MATCHUP_POISSON_V1","NFL_MATCHUP_RESIDUAL_V2","NFL_MATCHUP_POISSON_V2","NFL_MATCHUP_DISTRIBUTION_V3"].includes(x.method)||
     x.calibrated!==false||x.research_only!==true||
     !/^[a-f0-9]{64}$/.test(x.artifact_sha256||""))return null;
- if(x.schema.endsWith("V2")!==x.method.endsWith("V2")||
+ const advanced=x.method==="NFL_MATCHUP_DISTRIBUTION_V3";
+ if((advanced?!nflPredictiveDistributionVerified(x,p.target,p.season,p.week):
+    (x.schema.endsWith("V2")!==x.method.endsWith("V2")||Object.hasOwn(x,"predictive_distribution")))||
     (x.schema==="NFL_OPPONENT_FEATURES_V1"&&Number.isInteger(n(p.line))))return null;
  const direction=p.pick==="More"?"MORE":p.pick==="Less"?"LESS":null;
  for(const k of ["player_id","game_id","team","opponent","target"])
@@ -174,6 +192,9 @@ function nflMatchupPreview(p,start){
     !Object.keys(features).length||Object.entries(features).some(([k,v])=>
       !/^OPP_ALLOW_(REC_YDS|RUSH_YDS|REC|FPTS)_L6$/.test(k)||!used.includes(k)||n(v)===null||n(v)<0))return null;
  return {rate:selected,moreRate:more,lessRate:less,asOf:p.captured_at,method:x.method,calibrated:false,
+  ...(advanced?{forecastSeason:n(p.season),forecastWeek:n(p.week),distributionProof:{schema:x.schema,method:x.method,
+    model_id:x.model_id,probability_method:x.probability_method,scoring_grid:x.scoring_grid,
+    predictive_distribution:x.predictive_distribution}}:{}),
   sport:"NFL",pushRate:push,playingTimeUncertain:x.eligibility_context?.playing_time_uncertain===true,opponentAwareVerified:true,source:"Frozen NFL opponent-position ensemble research estimate"};
 }
 function nflRequiresProviderEvent(start){return stamp(start)>=Date.parse("2026-11-13T02:00:00Z")}
@@ -847,7 +868,7 @@ function gradingAuditSummary(payload,now=Date.now()){
   pending:d.pending,voided:d.void_dnp+d.excluded_nonparticipant,
   stale:now-checked>4*3600000||now-checked< -120000,checkedAt:payload.checked_at};
 }
-root.DamesPicksModel={nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
+root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
@@ -874,7 +895,7 @@ function message(c,formatTime){
 }
 root.DamesPicksCoverage={tonight,message};
 })(typeof window!=="undefined"?window:globalThis);
-globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261117-r53";
+globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261117-r54";
 
 /* Snapshot freshness is separate from immutable saved forecast validity. */
 (function(root){

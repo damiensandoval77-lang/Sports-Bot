@@ -11,6 +11,19 @@ on:
       - 'iphone_bot/projection_uncertainty.py'
       - 'iphone_bot/tests/test_projection_uncertainty.py'
       - 'iphone_bot/train_provisional.py'
+      - 'iphone_bot/nba_model_training.py'
+      - 'iphone_bot/nba_model_context.py'
+      - 'iphone_bot/nba_advanced_features.py'
+      - 'iphone_bot/nba_archive_minutes.py'
+      - 'iphone_bot/evaluate_advanced_nba.py'
+      - 'iphone_bot/evaluate_conditional_uncertainty.py'
+      - 'iphone_bot/tests/test_conditional_uncertainty.py'
+      - 'docs/nba_conditional_uncertainty_validation.json'
+      - 'iphone_bot/requirements-nba-provisional.txt'
+      - 'iphone_bot/tests/test_nba_advanced_features.py'
+      - 'iphone_bot/tests/test_nba_archive_minutes.py'
+      - 'iphone_bot/tests/test_nba_model_training.py'
+      - 'docs/nba_advanced_model_validation.json'
       - 'iphone_bot/compare_live_models.py'
       - 'iphone_bot/nba_pregame_features.py'
       - 'iphone_bot/tests/test_nba_pregame_features.py'
@@ -47,20 +60,24 @@ jobs:
           ref: main
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - name: Install trained AI and source dependencies
-        run: pip install -r iphone_bot/requirements-training.txt pyarrow requests "scikit-learn>=1.4,<2" "joblib>=1.3,<2"
+        run: pip install -r iphone_bot/requirements-training.txt -r iphone_bot/requirements-nba-provisional.txt pyarrow requests
       - name: Verify trained projection fallback never invents props or market confidence
         run: |
           python -m py_compile iphone_bot/daily_projection_fallback.py
           python -m unittest discover -s iphone_bot/tests -p 'test_projection_uncertainty.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_conditional_uncertainty.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_model_readiness.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_nba_pregame_features.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_nba_advanced_features.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_nba_archive_minutes.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_nba_model_training.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_daily_projection_fallback.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_verified_roster_departures.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_reconcile_official_nba_schedule.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_fetch_hoopr_official_reconcile.py' -v
-      - name: Train existing preseason AI models on the established historical archive
+      - name: Train market-specific validated NBA models on the established historical archive
         run: |
           python -u iphone_bot/download_archived_nba.py
           python -u -m src.sports.nba.features

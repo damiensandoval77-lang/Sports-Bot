@@ -2,6 +2,7 @@
 ((root)=>{
  "use strict";
  const method="CHRONOLOGICAL_VALIDATION_EMPIRICAL_RESIDUALS_UNCALIBRATED";
+ const conditionalMethod="CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED";
  const stats={player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"};
  const t=x=>Date.parse(x||""),finite=x=>typeof x==="number"&&Number.isFinite(x);
  const norm=x=>String(x||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -9,6 +10,22 @@
  const pair=x=>typeof x==="string"?x.split(" @ ").map(team):[];
  const samePair=(a,b)=>{const aa=pair(a),bb=pair(b);return aa.length===2&&aa[0]&&aa[1]&&aa[0]!==aa[1]&&aa[0]===bb[0]&&aa[1]===bb[1];};
  const sha=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+ function validConditioning(c,n,projection){
+  if(!c||typeof c!=="object"||Array.isArray(c)||c.schema!=="MODEL_PROJECTION_QUARTILES_V1"||
+   c.feature!=="model_projection"||c.boundary_rule!=="lower_inclusive_upper_exclusive"||
+   !Number.isInteger(c.bin_index)||c.bin_index<0||c.bin_index>3||
+   !Array.isArray(c.cuts)||c.cuts.length!==3||!c.cuts.every(finite)||
+   !(0<c.cuts[0]&&c.cuts[0]<c.cuts[1]&&c.cuts[1]<c.cuts[2])||
+   !Array.isArray(c.bin_sample_sizes)||c.bin_sample_sizes.length!==4||
+   !c.bin_sample_sizes.every(v=>Number.isInteger(v)&&v>=1000)||
+   !Number.isInteger(c.population_sample_size)||
+   c.bin_sample_sizes.reduce((total,v)=>total+v,0)!==c.population_sample_size||
+   !sha(c.parent_reference_id)||!sha(c.selection_evidence_sha256))return false;
+  const lower=c.bin_index===0?0:c.cuts[c.bin_index-1],upper=c.bin_index<3?c.cuts[c.bin_index]:null;
+  return finite(c.lower)&&c.lower===lower&&c.upper===upper&&Number.isInteger(n)&&
+   c.bin_sample_sizes[c.bin_index]===n&&finite(projection)&&projection>=lower&&
+   (upper===null||projection<upper);
+ }
  let rosterDepartures=[],rosterState=root.document?"loading":"ready",rosterPromise=null,rosterChecked=0;
  const aware=x=>typeof x==="string"&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(t(x));
  function validDeparture(r,now){
@@ -95,7 +112,9 @@
   const signal=lean(q.line,x.projection),p=x.probability,counts=p?.counts;
   const countOK=counts&&["more","less","push"].every(k=>Number.isInteger(counts[k])&&counts[k]>=0&&counts[k]<=p.sample_size&&
     finite(p[k])&&Math.abs(p[k]-counts[k]/p.sample_size)<1e-10)&&counts.more+counts.less+counts.push===p.sample_size;
-  const probabilityOK=p&&x.kind==="FROZEN_PRETIP_COMPARISON"&&t(x.attached_at)<tip&&p.method===method&&p.calibrated===false&&
+  const methodOK=p&&((p.method===method&&!Object.hasOwn(p,"conditioning"))||
+   (p.method===conditionalMethod&&validConditioning(p.conditioning,p.sample_size,x.projection)));
+  const probabilityOK=p&&methodOK&&x.kind==="FROZEN_PRETIP_COMPARISON"&&t(x.attached_at)<tip&&p.calibrated===false&&
    p.reference_id===x.error_reference_id&&typeof p.reference_id==="string"&&p.reference_id.length>0&&
    sha(p.model_reference)&&p.model_reference===x.model_reference&&sha(p.reference_sha256)&&
    p.support==="nonnegative_integer"&&p.rounding==="nearest_integer_half_up"&&Number.isInteger(p.sample_size)&&p.sample_size>=1000&&countOK&&
@@ -117,8 +136,11 @@
   if(p.direction===signal.side&&h?.calibrated===true&&finite(h.rate)&&h.rate>=0&&h.rate<=1)
    return {...base,estimate:h.rate,estimateNote:"Calibrated estimate for the displayed side."};
   const x=p.matchupPreview;
+  const methodOK=x&&(/^NFL_MATCHUP_(RESIDUAL|POISSON)_V2$/.test(x.method||"")||
+   (x.method==="NFL_MATCHUP_DISTRIBUTION_V3"&&
+    model?.nflPredictiveDistributionVerified?.(x.distributionProof,p.target,x.forecastSeason,x.forecastWeek)===true));
   if(x?.sport!=="NFL"||x.calibrated!==false||x.opponentAwareVerified!==true||
-     !/^NFL_MATCHUP_(RESIDUAL|POISSON)_V2$/.test(x.method||"")||
+     !methodOK||
      ![x.moreRate,x.lessRate,x.pushRate].every(v=>finite(v)&&v>=0&&v<=1)||
      Math.abs(x.moreRate+x.lessRate+x.pushRate-1)>1e-8||t(x.asOf)!==t(p.captured))return base;
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",

@@ -9,10 +9,10 @@ import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 try:
-    from .projection_uncertainty import merge_references,valid_reference
+    from .projection_uncertainty import merge_references,valid_reference,reference_applies
     from .verified_roster_departures import merge_departures
 except ImportError:
-    from projection_uncertainty import merge_references,valid_reference
+    from projection_uncertainty import merge_references,valid_reference,reference_applies
     from verified_roster_departures import merge_departures
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -49,6 +49,7 @@ def merge(existing,feed,now=None):
         if version:
             reference=references.get(item.get("error_reference_id"),{})
             if (not valid_reference(reference,created.isoformat())
+                or not reference_applies(reference,proj)
                 or reference.get("model_reference")!=item.get("model_reference")
                 or reference.get("stat")!=item.get("stat")):return
             key=key+(item["model_reference"],item["error_reference_id"],proj)
