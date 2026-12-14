@@ -622,7 +622,17 @@ def run(root=ROOT,recovery_ref=None):
     voids=sum(g["grade_status"] in VOID_STATUSES for g in graded)
     from collections import Counter
     std_pending=[p for p in pending if p["odds_type"]=="standard"]
+    std_void=sum(r["odds_type"]=="standard" and r["grade_status"] in VOID_STATUSES for r in graded)
+    now=datetime.now(timezone.utc)
+    overdue=[p for p in std_pending if (tip:=utc(schedule[p["game_id"]].get("kickoff_utc"))) and
+             (now-tip).total_seconds()>=12*3600]
     metrics={"season":2026,"archived_pregame_lines":len(history),
+             "standard_expected_final_picks":len(official_standard)+std_void+len(std_pending),
+             "standard_void_picks":std_void,
+             "standard_final_pick_game_ids":sorted({r["game_id"] for r in graded+pending if r["odds_type"]=="standard"}),
+             "standard_overdue_pending_picks":len(overdue),
+             "standard_overdue_by_game":dict(sorted(Counter(p["game_id"] for p in overdue).items())),
+             "standard_settlement_status":"COMPLETE" if not std_pending else "OVERDUE" if overdue else "AWAITING_VERIFIED_STATS",
              "standard_pending_player_games":len({(p["game_id"],p["player_id"]) for p in std_pending}),
              "standard_pending_by_game":dict(sorted(Counter(p["game_id"] for p in std_pending).items())),
              "standard_pending_by_market":dict(sorted(Counter(p["target"] for p in std_pending).items())),

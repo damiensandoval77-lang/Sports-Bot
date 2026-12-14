@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/pipeline_heartbeat.py'
+      - 'iphone_bot/nfl_grading_heartbeat.py'
       - 'iphone_bot/current_standard_source_health.py'
       - 'iphone_bot/tests/test_current_standard_source_health.py'
       - 'iphone_bot/heartbeat_recovery.py'
@@ -27,6 +28,7 @@ on:
     paths:
       - '.github/workflows/pipeline-heartbeat.yml'
       - 'iphone_bot/pipeline_heartbeat.py'
+      - 'iphone_bot/nfl_grading_heartbeat.py'
       - 'iphone_bot/current_standard_source_health.py'
       - 'iphone_bot/tests/test_current_standard_source_health.py'
       - 'iphone_bot/heartbeat_recovery.py'
@@ -40,7 +42,7 @@ permissions:
   actions: write
   issues: write
 concurrency:
-  group: deployed-pipeline-heartbeat
+  group: ${{ github.event_name == 'pull_request' && format('pipeline-heartbeat-pr-{0}', github.ref) || 'deployed-pipeline-heartbeat' }}
   cancel-in-progress: false
 jobs:
   heartbeat:

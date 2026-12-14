@@ -110,6 +110,16 @@ class Recovery(unittest.TestCase):
             self.assertEqual(result["status"], "INCOMPLETE")
             self.assertEqual(result["recoveries"][0]["status"], "BLOCKED")
 
+    def test_free_nfl_watchdog_dispatches_only_when_needed(self):
+        w="nfl-pick-grading.yml"
+        runs=[{"headBranch":"main","status":"completed","conclusion":"success","createdAt":(NOW-dt.timedelta(minutes=45)).isoformat()}]
+        def cmd(args):return json.dumps(runs) if args[0]=="run" else ""
+        old={"stages":[{"stage":"nfl_unresolved_player_grades","status":"FAIL","recovery_workflow":w}]}
+        urgent={"stages":[{"stage":"nfl_grade_accountability","status":"FAIL","recovery_workflow":w}]}
+        self.assertEqual(recover(old,now=NOW,command=cmd)["recoveries"][0]["status"],"SKIPPED")
+        self.assertEqual(recover(urgent,now=NOW,command=cmd)["recoveries"][0]["status"],"DISPATCHED")
+        self.assertEqual(recover(report("nfl-boxscores-publish.yml"),now=NOW,command=lambda args:"[]" if args[0]=="run" else "")["recoveries"][0]["status"],"DISPATCHED")
+
     def test_warning_and_pass_do_not_trigger_recovery(self):
         data = {"stages": [{"status": state, "recovery_workflow": A} for state in ["OK", "WARN"]]}
         self.assertEqual(recover(data, now=NOW, command=lambda args: self.fail("unexpected dispatch"))["recoveries"], [])
