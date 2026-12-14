@@ -81,3 +81,17 @@ test('exact archived active rows remain valid without latest snapshot',()=>{
  assert.equal(cards.length,1);assert.equal(cards[0].matchupPreview.rate,.6);
  assert.equal(cards[0].captured,p.captured_at);
 });
+
+
+test('NFL fallback Under excludes pushes and never invents missing legacy probabilities',()=>{
+ const {p,x}=row();Object.assign(p,{player:'Player',position:'WR',stat:'Receptions',proj:'3',odds_type:'standard',pick:'Less',line:'4',p_more:'.3',p_less:'.5',p_push:'.2'});
+ const schedule={games:[{game_id:'G',kickoff_utc:tip,status:'in'}]};
+ const card=r=>m.nfl([[r]],schedule)[0];
+ assert.equal(card(p).chance,.5);
+ assert.equal(card({...p,p_less:'',p_push:''}).chance,null);
+ assert.equal(card({...p,p_push:'.1'}).chance,null);
+ assert.equal(card({...p,pick:'More'}).chance,.3);
+ Object.assign(x,{schema:'NFL_OPPONENT_FEATURES_V2',method:'NFL_MATCHUP_RESIDUAL_V2',direction:'LESS',original_line:4,modeled_more_probability:.3,modeled_less_probability:.5,modeled_push_probability:.2,selected_probability:.5});
+ assert.equal(card({...p,p_less:'',p_push:'',matchup_evidence:JSON.stringify(x)}).chance,.5);
+ assert.equal(card({...p,p_less:'.6',p_push:'.1',matchup_evidence:JSON.stringify(x)}).chance,null);
+});

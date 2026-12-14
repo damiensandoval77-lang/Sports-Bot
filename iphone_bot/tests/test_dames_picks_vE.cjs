@@ -35,7 +35,7 @@ test("NFL manifest CSV parsing retains comma-containing nested historical logs",
 test("NFL uses only verified pretip standard offers and avoids false final grades",()=>{
  const p={captured_at:"2026-11-09T20:00:00Z",game_id:"2026_10_WAS_NYG",player:"Rachaad White",
  player_id:"00-0037256",team:"WAS",opponent:"NYG",position:"RB",stat:"Rush Attempts",
- odds_type:"standard",line:"18.5",proj:"9.5",p_more:".03",pick:"Less",
+ odds_type:"standard",line:"18.5",proj:"9.5",p_more:".03",p_less:".97",p_push:"0",pick:"Less",
  season_avg:"7.71",season_games:"7",season_game_log:'[{"week":9,"actual":7}]'};
  const schedule={games:[{game_id:p.game_id,kickoff_utc:"2026-11-10T01:00:00Z"}]};
  const r=m.nfl([[p,{...p,odds_type:"demon"},{...p,captured_at:"2026-11-11T01:00:00Z"}]],schedule);
@@ -155,7 +155,15 @@ test("Production source feeds keep expected real stat keys and health flags",()=
  const nba=JSON.parse(fs.readFileSync("docs/tonight_capture_gradeability.json","utf8"));
  assert.ok(Array.isArray(liveNBA.games));
  assert.ok(Array.isArray(liveNFL.games));
- assert.ok(nba.summary&&typeof nba.summary.total_standard_markets_without_frozen_model==="number");
+ assert.equal(nba.schema,"SHARED_NBA_CAPTURE_GRADEABILITY_V1");
+ assert.ok(Array.isArray(nba.games)&&nba.summary);
+ for(const key of ["total_standard_source_quotes","total_frozen_research_comparisons","total_line_backed","total_line_backed_graded","total_ai_only_graded"]){
+   assert.ok(Number.isInteger(nba.summary[key])&&nba.summary[key]>=0,key);
+   const field={total_standard_source_quotes:"standard_source_quotes",total_frozen_research_comparisons:"frozen_research_comparisons",total_line_backed:"frozen_line_backed",total_line_backed_graded:"line_backed_graded",total_ai_only_graded:"ai_only_graded"}[key];
+   assert.equal(nba.summary[key],nba.games.reduce((n,g)=>n+g[field],0),key);
+ }
+ assert.ok(nba.summary.total_line_backed_graded<=nba.summary.total_line_backed);
+ assert.equal(nba.primary_pick_certification,"NOT_CERTIFIED_SHARED_RESEARCH");
  const page=fs.readFileSync("docs/dames-picks/classic.html","utf8");
  for(const name of ["live_player_tracking.json","nfl/data/live_2026.json","pp_graded_2026.csv",
  "tonight_capture_gradeability.json","ai_forecast_today_grade_status.json","dames-picks-bookmarks-v1"])
