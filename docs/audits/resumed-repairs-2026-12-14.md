@@ -81,3 +81,45 @@ The shared saved-source publisher ran successfully with **zero provider requests
 Production audits correctly remained degraded for the two historical pretip capture gaps, unresolved original-forecast grades, stale downstream settlement receipts, and uncertified research comparisons. These conditions were not relabeled as a successful launch certification.
 
 A further investigation found that the recovery coordinator ignored the former "today" grading receipt after Eastern midnight. The free-source grader was rerun through its current-main checkout in [run 49207596387, attempt 2](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49207596387). It published **72 additional verified actuals and four explicit DNP exclusions**, preserving the original forecasts. Further rollover recovery and reviewed roster-departure handling are recorded in the follow-up section below once deployed and verified.
+
+## Follow-up production verification — December 14, 2026
+
+[PR 643](https://github.com/damiensandoval77-lang/Sports-Bot/pull/643) merged as `3e01cfb5a0f2320d42ef6d3791604cefb7d04510` after all four applicable Actions checks and its exact-head Cloudflare build passed. The recovery coordinator now reads both rolling grading receipts by their actual Eastern game dates, retains the newest valid receipt per date, and treats equal-time conflicts conservatively. Its existing free-workflow allowlist and cooldowns remain in force. The same trusted collector clock can wake recovery even when the independent GitHub schedule is delayed.
+
+The grader now uses the already reviewed official pretip departure evidence only for the exact original player, former team, game and tip. It requires an independently verified final matchup and rejects contradictory participation or transaction evidence. Exclusions never replace another team's results or invent an actual score.
+
+The fresh [NBA grading run 49263416877](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49263416877) published the sixteen reviewed exclusions. Its normal completion successfully started the free multimarket grader, nightly audit, published-pick settlement and prospective comparison audit. All six production runs succeeded. The updated nightly receipt accounts for all 576 saved December 13 forecasts; the separate published-standard-pick settlement receipt is READY.
+
+### Public NBA preservation check at 5:26:41 a.m. Eastern
+
+[PR 644](https://github.com/damiensandoval77-lang/Sports-Bot/pull/644) merged as `3714113351494ba602a50e6bb9d6eff7d56374df` after both applicable Actions checks and its Cloudflare build passed. It connects both NBA graders and the NFL final-stat and grading writers directly to the controlled Pages deployment, retaining the successful, same-repository, main-branch guards. This closes the gap in which committed grades could wait for an unrelated collector to refresh the public website.
+
+After [Pages run 49264752437](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49264752437) succeeded, the public ledger/archive comparison passed:
+
+| Live verification | Result |
+|---|---:|
+| Prior ledger records present and unchanged | 22,740 of 22,740 |
+| Original archived forecast dictionaries unchanged | 2,532 of 2,532 |
+| Original frozen versions unchanged | 2,300 of 2,300 |
+| Original error-reference receipts unchanged | 20 of 20 |
+| Additional reviewed nonparticipant exclusions | 16 |
+| New numerical grades or DNPs from the departure adapter | 0 |
+| Unsupported Lawson Lovering forecasts still pending | 4 |
+
+Every new exclusion has null actual, error, absolute error, minutes, line and betting grade. The public ledger contains 22,756 records and its verified SHA-256 is `3dae6653205d8359738e185c0859c883073431416f12051fc997867a5e030110`. The December 13 public receipt reports **576 = 452 graded + 108 verified DNP exclusions + 16 verified pretip-transfer exclusions**, with zero unresolved saved forecasts for that date.
+
+Across the originally reviewed December 12–13 backlog, **92 of 96** forecasts are now accounted for: 72 numerical grades, four explicit DNP exclusions and sixteen verified former-team nonparticipant exclusions. The four unsupported December 12 forecasts remain pending. Today's fallback already withholds the sixteen former-team projection rows; the historical player logs and frozen forecasts are preserved.
+
+### Current readiness limits
+
+The refreshed combined audit removed the old stale/browser/settlement problems. Public-browser and published-standard-pick settlement checks are READY. The app remains **DEGRADED**, with launch certification false, because the two historical pretip capture gaps, December 12's four unresolved forecasts, 101 pending NFL standard props and uncertified research status remain real limitations. Current NBA source and comparison checks are waiting for the 1:00 p.m. Eastern capture window, rather than overdue.
+
+Provider limits remain **12 credits per UTC day and 450 per UTC month**. The recovery, grading and verification work used saved observations and free final-stat sources.
+
+### Observed automatic handoffs
+
+After the publication change, NBA grader run 49263416877 attempt 2 completed successfully at 5:27:34 a.m. Eastern. Its completion started [controlled Pages run 49265125249](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49265125249) two seconds later; deployment completed successfully at 5:28 a.m. The same completion refreshed both nightly and published-pick settlement receipts. This is an observed grading-to-website handoff, separate from the deployment initially triggered by the code merge.
+
+The natural **5:30 a.m. Eastern Cloudflare wake** created [collector run 49265697227](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49265697227) at 5:30:47 a.m. without a manual trigger. It completed successfully with `no_eligible_pregame_event` at 5:31:23 a.m. Its new [recovery child 49265821988](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49265821988) started from `workflow_run` at 5:31:29 a.m. and passed. The plan selected `nba_odds_github_board.json`, reported `credit_spending_allowed: false`, and correctly dispatched no additional work because the dated rolling receipts were current. Its `grades_unresolved: 0` refers to those rolling receipts; it does not erase the four December 12 evidence gaps in the historical coverage audit.
+
+That same scheduled completion also ran the current comparison publisher and controlled Pages deployment successfully. The grading-to-publication path, live mobile browser check, and independent clock-to-recovery path were therefore observed in production. The remaining limitations above are preserved rather than reported as complete data coverage or calibrated prediction accuracy.
