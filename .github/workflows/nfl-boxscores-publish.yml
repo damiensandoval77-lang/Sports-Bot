@@ -109,7 +109,7 @@ jobs:
         id: final_export
         continue-on-error: true
         run: python scripts/export_nfl_boxscores.py
-      - name: Supplement missing finals with exact verified ESPN observations
+      - name: Supplement missing final games and unresolved standard player rows with verified ESPN observations
         if: github.event_name != 'pull_request'
         id: final_supplement
         continue-on-error: true

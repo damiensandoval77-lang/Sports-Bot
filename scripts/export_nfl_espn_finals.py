@@ -125,6 +125,39 @@ def validate_stored(game, scheduled):
     if any(v is not None and (isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v)) for p in rows for k in FIELDS.values() for v in [p.get(k)]): raise ValueError('Invalid final numeric stats')
     return True
 
+def explicit_offensive_activity(player):
+    """A listed positive offensive opportunity is not an inferred zero or DNP."""
+    return any(type(player.get(k)) in (int,float) and math.isfinite(player[k]) and player[k]>0
+               for k in ("attempts","carries","targets","receptions"))
+
+
+def pending_final_recovery_games(root, scheduled, already_observed, now):
+    """Target missing standard player stats, even in older fully published games.
+
+    A previously saved exact final receipt is not replaced by a fresh mutable
+    observation. Unknown fantasy/participation-only rows still need other proof.
+    """
+    path=Path(root)/"pp_grading_pending_2026.csv"
+    if not path.exists(): return set()
+    supported=set(FIELDS)-{"RUSH_TD","REC_TD"}
+    supported.update(("RUSH_REC_YDS","PASS_RUSH_YDS","ANY_TD"))
+    with path.open(newline="",encoding="utf-8") as file:
+        pending=list(csv.DictReader(file))
+    result=set()
+    for row in pending:
+        gid=row.get("game_id")
+        game=scheduled.get(gid)
+        if (row.get("odds_type")!="standard" or row.get("target") not in supported
+                or row.get("grade_status") not in ("player_not_in_verified_boxscore","missing_required_player_stat")
+                or gid in already_observed or not game or game.get("status")!="final"
+                or game.get("home_score") is None or game.get("away_score") is None
+                or row.get("team") not in (game.get("away"),game.get("home"))
+                or not utc(game["kickoff_utc"])<now):
+            continue
+        result.add(gid)
+    return result
+
+
 def run(root=ROOT, now=None, fetch=load, registry_text=None):
     now=now or datetime.now(timezone.utc)
     schedule=json.loads((root/'schedule_2026.json').read_text())
@@ -136,16 +169,26 @@ def run(root=ROOT, now=None, fetch=load, registry_text=None):
     for gid,g in games.items(): validate_stored(g,scheduled.get(gid))
     manifest=json.loads((root/'boxscores/manifest.json').read_text())
     covered=set(manifest.get('game_ids',[]))
-    needed=[g for g in scheduled.values() if g.get('status')=='final' and g['game_id'] not in covered and
+
+    recovery=pending_final_recovery_games(root,scheduled,set(games),now)
+    recent=[g for g in scheduled.values() if g.get('status')=='final' and g['game_id'] not in covered and
             timedelta(0)<=now-utc(g['kickoff_utc'])<=timedelta(days=3)]
-    if not needed: print('No recent final game needs supplemental observations');return
+    needed=sorted({g["game_id"]:g for g in recent+[scheduled[gid] for gid in recovery]}.values(),
+                  key=lambda g:(g["game_id"] not in recovery,utc(g["kickoff_utc"])),reverse=False)[:32]
+    print("NFL player-stat recovery: ",len(recovery),"older or covered final games with pending standard lines;",
+          len(needed),"bounded source requests planned")
+    if not needed: print('No recent final or unresolved standard player game needs supplemental observations');return
     if registry_text is None:
         with urlopen(Request(REGISTRY,headers={'User-Agent':'DamesPicks-FinalVerification'}),timeout=60) as rsp:
             registry_text=rsp.read().decode()
     registry=identities(registry_text)
     errors=[]
     for week in sorted({g['week'] for g in needed}):
-        board=fetch(WEEK_SCOREBOARD.format(season=2026,week=week))
+        try:
+            board=fetch(WEEK_SCOREBOARD.format(season=2026,week=week))
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            errors.append("week "+str(week)+": "+type(exc).__name__)
+            continue
         for g in [x for x in needed if x['week']==week]:
             candidates=[e for e in board.get('events',[]) if abs((utc(e['date'])-utc(g['kickoff_utc'])).total_seconds())<=60 and
                         {canonical_team((s.get('team') or {}).get('abbreviation')) for s in (e.get('competitions') or [{}])[0].get('competitors',[])}=={canonical_team(g['home']),canonical_team(g['away'])}]
@@ -158,7 +201,7 @@ def run(root=ROOT, now=None, fetch=load, registry_text=None):
                 if previous and previous['players']!=record['players']:
                     raise ValueError('Changed previously verified final stats; review required')
                 games[g['game_id']]=previous or record
-            except (ValueError,KeyError,TypeError) as e:errors.append(g['game_id']+': '+str(e))
+            except (OSError,ValueError,KeyError,TypeError) as e:errors.append(g['game_id']+': '+type(e).__name__+': '+str(e)[:180])
     content=json.dumps({'season':2026,'scope':'PARTIAL_EXPLICIT_FINAL_STATS_NO_ZERO_INFERENCE','games':sorted(games.values(),key=lambda g:g['game_id'])},sort_keys=True,indent=2)+'\n'
     if not out.exists() or out.read_text()!=content:
         out.parent.mkdir(parents=True,exist_ok=True);temp=out.with_suffix('.tmp');temp.write_text(content);temp.replace(out)

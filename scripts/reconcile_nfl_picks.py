@@ -191,20 +191,35 @@ def verified_boxscores(schedule,boxroot=ROOT/"boxscores"):
             boxes[gid]={p["player_id"]:p for p in players}
     supplement=Path(boxroot)/"espn_verified_finals.json"
     if supplement.exists():
-        from export_nfl_espn_finals import validate_stored
+
+        from export_nfl_espn_finals import validate_stored, explicit_offensive_activity
+        from collections import Counter
         extra=json.loads(supplement.read_text())
         if extra.get("season")!=2026: raise ValueError("Wrong supplement season")
         official=set(boxes)
-        seen=set()
+        counts=Counter(g.get("game_id") for g in extra.get("games",[]))
+        recovered=0
         for game in extra.get("games",[]):
             gid=game.get("game_id")
-            if gid in official: continue  # Full nflverse publication always wins.
             try:
-                if gid in seen: raise ValueError("Duplicate final supplement")
-                seen.add(gid)
+                if counts[gid]!=1: raise ValueError("Duplicate final supplement")
                 validate_stored(game,schedule.get(gid))
-                boxes[gid]={p["player_id"]:p for p in game["players"]}
-            except (ValueError,KeyError,TypeError): problems.add(gid)
+                if gid in official:
+                    # The full source wins for every existing player, not just
+                    # every game. An independent exact final may contain a
+                    # positively participating player absent from nflverse.
+                    # Never overwrite existing stats or infer absent fields.
+                    for player in game["players"]:
+                        pid=player["player_id"]
+                        if pid not in boxes[gid] and explicit_offensive_activity(player):
+                            boxes[gid][pid]={**player,"explicit_final_supplement":True}
+                            recovered+=1
+                else:
+                    boxes[gid]={p["player_id"]:p for p in game["players"]}
+            except (ValueError,KeyError,TypeError):
+                if gid not in official: problems.add(gid)
+                else: print("WARNING: rejected player-level supplement; full verified boxscore retained",gid)
+        print("NFL explicit missing player rows recovered:",recovered)
     from verified_nfl_gamebook import supplement
     supplement(boxroot,schedule,boxes)
     # An invalid source never counts as a verified outcome.
@@ -595,7 +610,12 @@ def run(root=ROOT,recovery_ref=None):
                         and g["grade_status"]=="graded"]
     genuine_grades=sum(g["grade_status"]=="graded" for g in graded)
     voids=sum(g["grade_status"] in VOID_STATUSES for g in graded)
+    from collections import Counter
+    std_pending=[p for p in pending if p["odds_type"]=="standard"]
     metrics={"season":2026,"archived_pregame_lines":len(history),
+             "standard_pending_player_games":len({(p["game_id"],p["player_id"]) for p in std_pending}),
+             "standard_pending_by_game":dict(sorted(Counter(p["game_id"] for p in std_pending).items())),
+             "standard_pending_by_market":dict(sorted(Counter(p["target"] for p in std_pending).items())),
              "rejected_non_pregame_or_invalid_lines":rejected,
              "final_games_with_frozen_picks":len(frozen_final_ids),
              "frozen_final_pick_candidates":expected_independent,
