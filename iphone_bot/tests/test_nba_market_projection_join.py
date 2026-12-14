@@ -1,0 +1,115 @@
+import datetime as dt
+import hashlib
+import json
+import unittest
+from copy import deepcopy
+from unittest.mock import patch
+
+from iphone_bot import nba_market_projection_join as join
+
+try:
+    from iphone_bot.projection_uncertainty import valid_reference
+except ImportError:
+    valid_reference = None
+
+
+class ProjectionJoinTests(unittest.TestCase):
+    def setUp(self):
+        self.now = join.when("2026-12-14T01:31:00Z")
+        self.quote = dict(league="NBA", source="the_odds_api", bookmaker="prizepicks", is_standard=True,
+            event_id="a"*32, canonical_game_id="401910103", event_start="2026-12-14T02:00:00Z",
+            observed_at="2026-12-14T01:30:00Z", captured_at=self.now.isoformat(),
+            matchup="New Orleans Pelicans @ Sacramento Kings", market_key="player_points",
+            player="Zion Williamson", line=10, model_projection=None, hit_estimate=None, grade=None,
+            player_identity_verified=False)
+        self.game = dict(id=self.quote["canonical_game_id"], start=self.quote["event_start"],
+            away="New Orleans Pelicans", home="Sacramento Kings", away_abbreviation="NOP", home_abbreviation="SAC")
+        self.schedule = dict(coverage_complete=True, games=[self.game])
+        self.prediction = dict(player_id="1629627", player="Zion Williamson", team="NOP", game=self.quote["matchup"],
+            start=self.game["start"], stat="PTS", projection=10.0, captured_at="2026-12-14T00:45:00Z",
+            source_recent_games=20, latest_prior_game="2026-12-12", is_pregame_prediction=True,
+            model_reference="b"*64, line=None, direction=None, calibrated_probability=None)
+        self.reference = dict(model_reference="b"*64, source_sha256="d"*64, stat="PTS", method=join.METHOD,
+            support="nonnegative_integer", rounding="nearest_integer_half_up", calibrated=False,
+            generated_at=self.prediction["captured_at"], calibration_train_before="2026-12-01",
+            calibration_from="2026-12-01", calibration_through="2026-12-10", training_cutoff="2026-12-13",
+            sample_size=1000, sorted_residuals=[-1.0]*250+[0.0]*500+[1.0]*250)
+        payload={k:v for k,v in self.reference.items() if k not in {"generated_at","reference_id"}}
+        rid=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",", ":"),allow_nan=False).encode()).hexdigest()
+        self.reference["reference_id"]=rid;self.prediction["error_reference_id"]=rid
+        self.report = dict(status="PREGAME_PROJECTIONS_NO_LINES", predictions=[self.prediction], error_references={rid:self.reference})
+        self.injuries = dict(status="OFFICIAL_NBA_REPORT_VERIFIED", injury_data_verified=True,
+            report_issued_at="2026-12-13T23:45:00Z", source_pdf="https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_06_45PM.pdf",players=[])
+
+    def attach(self):
+        return join.attachment(self.quote,self.schedule,[self.report],self.injuries,self.now)
+
+    def test_exact_projection_and_original_quotes_unchanged(self):
+        original=deepcopy(self.quote)
+        rows=join.attach_rows([self.quote],self.schedule,[self.report],self.injuries,self.now)
+        self.assertEqual(self.quote,original)
+        self.assertEqual({k:v for k,v in rows[0].items() if k!="model_attachment"},original)
+        self.assertEqual(rows[0]["model_attachment"]["projection"],10)
+        self.assertFalse(rows[0]["player_identity_verified"])
+        self.assertFalse(rows[0]["model_attachment"]["eligible_for_top_picks"])
+
+    def test_fail_closed_on_identity_game_time_nonforecast_or_out(self):
+        for field,value in [("player","Zion"),("team","LAC"),("start","2026-12-15T02:00:00Z"),
+                ("stat","REB"),("game","Sacramento Kings @ New Orleans Pelicans"),
+                ("captured_at","2026-12-14T01:32:00Z"),("captured_at","2026-12-13T01:00:00Z"),
+                ("is_pregame_prediction",False),("line",10),("direction","MORE"),
+                ("calibrated_probability",.6),("projection",float("nan"))]:
+            with self.subTest(field=field,value=value):
+                saved=deepcopy(self.prediction);self.prediction[field]=value
+                self.assertIsNone(self.attach());self.prediction.clear();self.prediction.update(saved)
+        self.injuries["players"]=[dict(player_id="1629627",team="NOP",game_date="2026-12-13",status="Out")]
+        self.assertIsNone(self.attach())
+
+    def test_ambiguous_identity_or_same_timestamp_conflict_withheld(self):
+        self.report["predictions"].append({**self.prediction,"player_id":"123"})
+        self.assertIsNone(self.attach())
+        self.report["predictions"][-1]={**self.prediction,"projection":11}
+        self.assertIsNone(self.attach())
+
+    def test_archived_comparison_records_actual_attach_time_and_no_retro_probability(self):
+        self.now=join.when(self.quote["event_start"])+dt.timedelta(minutes=1)
+        x=self.attach();self.assertEqual(x["kind"],"ARCHIVED_PRETIP_COMPARISON")
+        self.assertEqual(x["attached_at"],self.now.isoformat());self.assertIsNone(x["probability"])
+        self.assertEqual(x["forecast_captured_at"],join.when(self.prediction["captured_at"]).isoformat())
+
+    def test_immutable_original_attachment_and_latest_valid_prediction_version(self):
+        x=self.attach();self.quote["model_attachment"]=x
+        self.report["prediction_versions"]=[{**self.prediction,"projection":12,"captured_at":"2026-12-14T01:00:00Z"}]
+        self.assertEqual(self.attach()["projection"],12)
+        self.assertEqual(join.attach_rows([self.quote],self.schedule,[self.report],self.injuries,self.now)[0]["model_attachment"],x)
+
+    def test_archive_publication_timestamp_cannot_refresh_old_forecast(self):
+        self.report.update(status="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",generated_at=self.now.isoformat())
+        del self.prediction["captured_at"]
+        self.assertIsNone(self.attach())
+
+    def test_missing_model_validator_keeps_projection_without_fabricated_chance(self):
+        with patch.dict("sys.modules",{"iphone_bot.projection_uncertainty":None}):
+            x=self.attach();self.assertEqual(x["projection"],10);self.assertIsNone(x["probability"])
+
+    @unittest.skipUnless(valid_reference,"Model producer validator lands in the companion model PR")
+    def test_actual_reference_validator_and_discrete_push_mass(self):
+        self.assertTrue(valid_reference(self.reference,self.prediction["captured_at"]))
+        p=self.attach()["probability"]
+        self.assertEqual((p["more"],p["less"],p["push"]),(.25,.25,.5))
+        self.quote["line"]=9.5;p=self.attach()["probability"]
+        self.assertEqual((p["more"],p["less"],p["push"]),(.75,.25,0))
+        self.reference["sorted_residuals"][-1]=2
+        self.assertIsNone(self.attach()["probability"],"Mutated content cannot retain the original reference hash")
+
+    @unittest.skipUnless(valid_reference,"Model producer validator lands in the companion model PR")
+    def test_reference_model_time_and_availability_gates(self):
+        for field,value in [("model_reference","f"*64),("generated_at","2026-12-14T01:00:00Z")]:
+            old=self.reference[field];self.reference[field]=value
+            self.assertIsNone(self.attach()["probability"]);self.reference[field]=old
+        self.injuries["players"]=[dict(player_id="1629627",team="NOP",game_date="2026-12-13",status="Questionable")]
+        self.assertIsNone(self.attach()["probability"])
+
+
+if __name__ == "__main__":
+    unittest.main()
