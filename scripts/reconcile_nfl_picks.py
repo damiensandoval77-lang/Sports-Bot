@@ -612,6 +612,8 @@ def run(root=ROOT,recovery_ref=None):
     legacy_zeros=verified_zero_snaps(root,reviewed_zeros)
     from nfl_reviewed_dnp import load_reviewed_dnp, AUTO_FILENAME, AUTO_SCHEMA
     reviewed_dnps=load_reviewed_dnp(root,schedule) | load_reviewed_dnp(root,schedule,AUTO_FILENAME,AUTO_SCHEMA)
+    from recover_nfl_final_lineup_dnps import load as load_lineup_dnps
+    reviewed_dnps |= load_lineup_dnps(root,schedule)
     from recover_nfl_pbp_actuals import load as load_pbp_actuals
     pbp_actuals=load_pbp_actuals(root,schedule)
     graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps,pbp_actuals)
