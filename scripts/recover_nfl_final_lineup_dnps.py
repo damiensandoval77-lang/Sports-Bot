@@ -40,12 +40,23 @@ NAMES={"ARI":"Arizona Cardinals","ATL":"Atlanta Falcons","BAL":"Baltimore Ravens
 "MIN":"Minnesota Vikings","NE":"New England Patriots","NO":"New Orleans Saints","NYG":"New York Giants",
 "NYJ":"New York Jets","PHI":"Philadelphia Eagles","PIT":"Pittsburgh Steelers","SEA":"Seattle Seahawks",
 "SF":"San Francisco 49ers","TB":"Tampa Bay Buccaneers","TEN":"Tennessee Titans","WAS":"Washington Commanders"}
+# Official gamebook URLs independently discovered from the NFL static index.
+# Each is still parsed and verified against the exact scheduled fixture.
+KNOWN_GAMEBOOKS={
+  "2026_11_IND_HOU": "https://static.www.nfl.com/image/upload/v1795164523/gamecenter/ab997d97-4feb-11f1-abca-2c54536568a9.pdf",
+  "2026_11_TEN_DAL": "https://static.www.nfl.com/image/upload/v1795434524/gamecenter/ab99929a-4feb-11f1-abca-2c54536568a9.pdf",
+  "2026_12_DEN_PIT": "https://static.www.nfl.com/image/upload/v1795820335/gamecenter/abbf352d-4feb-11f1-abca-2c54536568a9.pdf",
+  "2026_13_DAL_SEA": "https://static.www.nfl.com/image/upload/v1796719731/gamecenter/ac207eae-4feb-11f1-abca-2c54536568a9.pdf",
+  "2026_13_LAC_TB": "https://static.www.nfl.com/image/upload/v1796644130/gamecenter/ac01664b-4feb-11f1-abca-2c54536568a9.pdf",
+  "2026_13_WAS_TEN": "https://static.www.nfl.com/image/upload/v1796633330/gamecenter/ac016953-4feb-11f1-abca-2c54536568a9.pdf",
+  "2026_14_HOU_WAS": "https://static.www.nfl.com/image/upload/v1797196485/gamecenter/ac4122e2-4feb-11f1-abca-2c54536568a9.pdf"
+}
 NONACTIVE={"INA","RES","CUT","DEV"}
 # Explicit full-game offensive markets only. Fantasy exception is safe here
 # because no game participation of any kind is independently verified.
 ELIGIBLE={"PASS_ATT","PASS_CMP","PASS_YDS","PASS_TD","PASS_INT","RUSH_ATT","RUSH_YDS","REC","REC_YDS","TGT",
           "RUSH_REC_YDS","PASS_RUSH_YDS","ANY_TD","FPTS"}
-ENTRY=re.compile(r"(?:^|[\s,])(?P<pos>3QB|[A-Z]{1,4})\s+(?P<num>\d{1,2})\s+(?P<name>.+?)(?=(?:[\s,]+(?:3QB|[A-Z]{1,4})\s+\d{1,2}\s+)|$)")
+ENTRY=re.compile(r"(?:^|[\s,])(?P<pos>3QB|[A-Z]{1,4}(?:/[A-Z]{1,4})?)\s+(?P<num>\d{1,2})\s+(?P<name>.+?)(?=(?:[\s,]+(?:3QB|[A-Z]{1,4}(?:/[A-Z]{1,4})?)\s+\d{1,2}\s+)|$)")
 
 def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
@@ -94,7 +105,7 @@ def lineups_valid(book):
         all_rows=[x for rows in v.values() for x in rows] if all(isinstance(x,list) for x in v.values()) else []
         if len(v["starters"])!=22 or not 46<=len(v["starters"])+len(v["substitutions"])+len(v["did_not_play"])<=49:return False
         if len(all_rows)!=len({x.get("number") for x in all_rows}):return False
-        if any(type(x.get("number")) is not int or not 0<=x["number"]<=99 or not re.fullmatch(r"[A-Z0-9]{1,4}",str(x.get("position",""))) or not normalized_name(x.get("name")) for x in all_rows):return False
+        if any(type(x.get("number")) is not int or not 0<=x["number"]<=99 or not re.fullmatch(r"(?:3QB|[A-Z]{1,4}(?:/[A-Z]{1,4})?)",str(x.get("position",""))) or not normalized_name(x.get("name")) for x in all_rows):return False
     return True
 
 def parse_page(xml,game):
@@ -162,9 +173,11 @@ def load_gamebook(game):
     try:candidates=pdf_candidates(get(source_page,12*1024*1024))
     except (OSError,ValueError):pass
     reviewed=reviewed_spec(game["game_id"])
-    if reviewed and reviewed["url"] not in candidates:candidates.append(reviewed["url"])
+    if game["game_id"] in KNOWN_GAMEBOOKS:
+        candidates=[KNOWN_GAMEBOOKS[game["game_id"]]]
+    elif reviewed and reviewed["url"] not in candidates:candidates.append(reviewed["url"])
     if not candidates or len(candidates)>8:raise ValueError("No unique gamebook link candidates")
-    valid=[]
+    valid=[];errors=[]
     for url in candidates:
         try:
             raw=get(url,12*1024*1024)
@@ -174,8 +187,9 @@ def load_gamebook(game):
                 xml=subprocess.check_output(["pdftotext","-f","1","-l","1","-bbox-layout",str(path),"-"],timeout=20)
             book=parse_page(xml,game)
             valid.append({**book,"game_page":source_page,"source_url":url,"source_sha256":hashlib.sha256(raw).hexdigest()})
-        except (ValueError,OSError,subprocess.SubprocessError,ET.ParseError):continue
-    if len(valid)!=1:raise ValueError("No unique exact final gamebook with complete lineup")
+        except (ValueError,OSError,subprocess.SubprocessError,ET.ParseError) as exc:
+            errors.append(f"{type(exc).__name__}: {str(exc)[:140]}")
+    if len(valid)!=1:raise ValueError("No unique exact final gamebook with complete lineup: "+"; ".join(errors))
     return valid[0]
 
 def safe_name_token(identity):
@@ -186,6 +200,7 @@ def safe_name_token(identity):
         name=str(identity.get("display_name","")).split()
         if len(name)!=2:return None
         last=name[-1]
+    last=re.sub(r"\s+(?:jr\.?|sr\.?|ii|iii|iv|v)$","",str(last),flags=re.I).strip()
     token=normalized_name(last)
     return token if len(token)>=3 else None
 
