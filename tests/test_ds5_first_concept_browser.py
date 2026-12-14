@@ -567,7 +567,7 @@ def verify_today_forecasts(browser,viewport,url):
             document.dispatchEvent(new Event('ds5:data-updated'));
         }""",[bos,tor,tomorrow])
         cards=page.locator("#app-props-list .simple-player-card")
-        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 players · 27 stats")
+        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 player cards · 27 stats")
         expect(cards).to_have_count(12)
         first=cards.filter(has=page.get_by_role("heading",name="Player 00",exact=True))
         expect(first.locator("h5")).to_have_text(["Points","Rebounds"])
