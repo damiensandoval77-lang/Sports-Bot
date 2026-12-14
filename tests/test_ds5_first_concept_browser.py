@@ -333,7 +333,11 @@ try:
                 expect(grouped_card.locator(".ds5-nfl-lean-over")).to_have_text("Over")
                 expect(grouped_card.locator(".ds5-nfl-lean-under")).to_have_text("Under")
                 expect(grouped_card.locator(".ds5-nfl-lean-neutral")).to_have_text("Pass")
-                expect(grouped_card.locator(".ds5-nfl-hit-estimate strong")).to_have_text(["Not calibrated"] * 3)
+                for stat in ["Passing Yards","Passing Touchdowns","Pass Attempts"]:
+                    tile=grouped_card.locator(".ds5-nfl-market-tile").filter(
+                        has=page.get_by_role("heading",name=stat,exact=True))
+                    expect(tile.locator(".ds5-nfl-hit-estimate strong")).to_have_text(
+                        "No lean" if stat=="Pass Attempts" else "Not calibrated")
                 page.evaluate("""() => {
                   const p=window.DS5DashboardSource().picks[0];p.direction='LESS';
                   p.matchupPreview={sport:'NFL',method:'NFL_MATCHUP_RESIDUAL_V2',calibrated:false,opponentAwareVerified:true,
@@ -348,7 +352,8 @@ try:
                 for stat in ["Passing Touchdowns","Pass Attempts"]:
                     unsupported=grouped_card.locator(".ds5-nfl-market-tile").filter(
                         has=page.get_by_role("heading",name=stat,exact=True))
-                    expect(unsupported.locator(".ds5-nfl-hit-estimate strong")).to_have_text("Not calibrated")
+                    expect(unsupported.locator(".ds5-nfl-hit-estimate strong")).to_have_text(
+                        "No lean" if stat=="Pass Attempts" else "Not calibrated")
                 expect(page.locator("#ds5-props-rows .ds5-projection-game-head h3")).to_have_text(["BUF @ MIA"])
                 expect(page.locator("#ds5-top-cards article")).to_have_count(0)
                 expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
