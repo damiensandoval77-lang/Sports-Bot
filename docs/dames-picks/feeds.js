@@ -227,8 +227,20 @@ function nfl(chunks,schedule,now=Date.now()){
   // Future markets require actual provider event attribution, never a name-only
   // join to both upcoming weeks. Keep already-started immutable history intact.
   if(nflRequiresProviderEvent(game.kickoff_utc)&&!nflFutureEvidenceVerified(p,game.kickoff_utc))continue;
-  const prob=n(p.p_more),direction=p.pick==="More"?"MORE":"LESS";
-  const chance=prob!==null&&prob>=0&&prob<=1?(direction==="MORE"?prob:1-prob):null;
+  const direction=p.pick==="More"?"MORE":"LESS";
+  const more=n(p.p_more),less=n(p.p_less),push=n(p.p_push);
+  const preview=nflMatchupPreview(p,game.kickoff_utc);
+  const valid=v=>v!==null&&v>=0&&v<=1;
+  const explicit=less!==null||push!==null;
+  // An Under is not the complement of an Over when pushes are possible.
+  // Prefer the immutable, normalized three-way forecast. Never invent missing
+  // legacy Under probabilities or overwrite the original stored direction.
+  const triplet=[more,less,push].every(valid)&&Math.abs(more+less+push-1)<=1e-8;
+  const evidenceTriplet=preview&&preview.method!=="NFL_MATCHUP_RESIDUAL_V1"&&preview.method!=="NFL_MATCHUP_POISSON_V1";
+  const consistent=(!explicit||triplet)&&(!evidenceTriplet||!explicit||
+    (Math.abs(less-preview.lessRate)<=1e-8&&Math.abs(push-preview.pushRate)<=1e-8));
+  const chance=!consistent?null:triplet?(direction==="MORE"?more:less):evidenceTriplet?preview.rate:
+    direction==="MORE"&&valid(more)?more:null;
   let logs=[];try{logs=JSON.parse(p.season_game_log||"[]")}catch(_){}
   const obj={
    sport:"NFL",playerId:p.player_id,player:p.player,position:p.position||"",team:p.team,opponent:p.opponent,
