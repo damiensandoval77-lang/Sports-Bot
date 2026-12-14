@@ -5,6 +5,15 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/daily_projection_fallback.py'
+      - 'iphone_bot/projection_uncertainty.py'
+      - 'iphone_bot/tests/test_projection_uncertainty.py'
+      - 'iphone_bot/train_provisional.py'
+      - 'iphone_bot/compare_live_models.py'
+      - 'iphone_bot/nba_pregame_features.py'
+      - 'iphone_bot/tests/test_nba_pregame_features.py'
+      - 'iphone_bot/check_models.py'
+      - 'iphone_bot/tests/test_model_readiness.py'
+      - 'src/sports/nba/features.py'
       - 'iphone_bot/preserve_no_line_forecasts.py'
       - 'iphone_bot/projection_delivery_health.py'
       - 'iphone_bot/pra_coherence_challenger.py'
@@ -39,9 +48,11 @@ jobs:
       - name: Install trained AI and source dependencies
         run: pip install -r iphone_bot/requirements-training.txt pyarrow requests "scikit-learn>=1.4,<2" "joblib>=1.3,<2"
       - name: Verify trained projection fallback never invents props or market confidence
-        if: github.event_name == 'pull_request'
         run: |
           python -m py_compile iphone_bot/daily_projection_fallback.py
+          python -m unittest discover -s iphone_bot/tests -p 'test_projection_uncertainty.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_model_readiness.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_nba_pregame_features.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_daily_projection_fallback.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_reconcile_official_nba_schedule.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_fetch_hoopr_official_reconcile.py' -v
@@ -105,7 +116,8 @@ jobs:
             cp "$RUNNER_TEMP/nba-form.json" docs/current_form.json
             python -u iphone_bot/projection_delivery_health.py
             python -u iphone_bot/pra_coherence_challenger.py
-            git add docs/pra_coherence_shadow.json docs/ai_projection_fallback.json docs/projection_delivery_health.json docs/ai_no_line_pregame_archive.json docs/nba_schedule.json docs/nba_schedule_status.json docs/current_form.json
+            python -u iphone_bot/check_models.py
+            git add docs/model_status.json docs/pra_coherence_shadow.json docs/ai_projection_fallback.json docs/projection_delivery_health.json docs/ai_no_line_pregame_archive.json docs/nba_schedule.json docs/nba_schedule_status.json docs/current_form.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Publish fresh NBA pregame player model projections without paid prop lines'
             if git push origin HEAD:main; then exit 0; fi

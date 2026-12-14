@@ -4,6 +4,7 @@ Training uses only prior-game rolling data and pregame context, never a player's
 same-game box score. These are NOT calibrated prop win probabilities.
 """
 import json
+import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,23 +13,28 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
+try:
+    from .nba_pregame_features import FEATURES,SCHEMA,build_training_frame
+except ImportError:
+    from nba_pregame_features import FEATURES,SCHEMA,build_training_frame
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/nba/processed/training_dataset.csv"
+RAW = ROOT / "data/nba/raw/raw_game_logs.csv"
 OUT = ROOT / "models/nba/provisional"
 TARGETS = ("PTS", "REB", "AST", "PRA")
-# Strict allowlist of lagged stats + pre-game schedule; never use live box-score columns.
-BASE = ("MIN_L5", "MIN_L10", "MIN_Season", "DAYS_REST", "IS_HOME",
-        "IS_B2B", "IS_FRESH", "GAMES_7D", "IS_4_IN_6")
-STATS = ("PTS", "REB", "AST", "FGA", "FG3A", "TOV")
-FEATURES = BASE + tuple(f"{s}_{w}" for s in STATS for w in
-                        ("L5", "L10", "Season"))
 MIN_TEST = 1000
 
 def main():
     if not DATA.exists():
         raise FileNotFoundError(f"Missing input: {DATA}")
-    df = pd.read_csv(DATA, low_memory=False)
+    # Preserve the established date boundaries for comparable evaluation, but
+    # rebuild inputs from raw prior histories. The broad legacy dataset removes
+    # target games below10minutes and has different train/live rolling rules.
+    legacy = pd.read_csv(DATA, usecols=["GAME_DATE"], low_memory=False)
+    dates = pd.to_datetime(legacy["GAME_DATE"], errors="raise").drop_duplicates().sort_values().to_numpy()
+    df = build_training_frame(pd.read_csv(RAW, low_memory=False))
+    training_source_sha256 = hashlib.sha256(RAW.read_bytes()).hexdigest()
     required = {"GAME_DATE", "PLAYER_ID", *TARGETS}
     missing = required - set(df.columns)
     if missing:
@@ -40,7 +46,6 @@ def main():
         raise ValueError(f"Insufficient available lagged features: {cols}")
     print(f"Loaded {len(df):,} game rows; {len(cols)} lagged features", flush=True)
     # Date boundary, never split different players' games on the same date.
-    dates = df["GAME_DATE"].drop_duplicates().sort_values().to_numpy()
     if len(dates) < 150:
         raise ValueError("Not enough historical game dates")
     cutoff = pd.Timestamp(dates[int(len(dates) * 0.8)])
@@ -109,6 +114,9 @@ def main():
             "baseline_mae": round(float(mean_absolute_error(actual, baseline)), 4),
         }
         joblib.dump({"model": model, "features": cols,
+                     "feature_schema": SCHEMA,
+                     "training_source_sha256": training_source_sha256,
+                     "training_cohort":"PRIOR_PLAYER_TEAM_SEASON_PLAYED_GAMES_MIN1",
                      "fill_values": medians.to_dict(), "target": target,
                      "cutoff": cutoff.strftime("%Y-%m-%d"),
                      "experimental_residuals": residuals.tolist(),
@@ -130,6 +138,9 @@ def main():
         "holdout_through": str(df.loc[te, "GAME_DATE"].max().date()),
         "input_rows": int(len(df)),
         "feature_names": cols,
+        "feature_schema": SCHEMA,
+        "training_source_sha256": training_source_sha256,
+        "training_cohort":"Prior-only player/team/season histories; all played games with at least one minute.",
         "metrics": results,
         "status": "RESEARCH_ONLY",
         "limitations": [
@@ -137,7 +148,7 @@ def main():
             "This is a chronological offline holdout, not a live betting backtest.",
             "Model residual distributions are derived from a separate chronological 60%-80% slice, not from sportsbook prop outcomes.",
             "Experimental error-frequency estimates are not calibrated probabilities or verified betting hit rates.",
-            "Some existing upstream engineered features may reflect future information; only the explicit lagged-feature allowlist is used here."
+            "Only the shared prior-history feature builder is used; no target-game minutes>=10 selection or same-game workload input."
         ]
     }
     (OUT / "evaluation.json").write_text(json.dumps(report, indent=2))

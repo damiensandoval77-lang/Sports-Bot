@@ -1,0 +1,294 @@
+{
+  "status": "RETROSPECTIVE_TRAIN_LIVE_FEATURE_PARITY_EVALUATION",
+  "generated_at": "2026-12-14T00:19:42.784049+00:00",
+  "candidate_schema": "NBA_PRIOR_PLAYER_TEAM_SEASON_FEATURES_V2",
+  "historical_source_sha256": "208f256679d030cab2cda41db88ee042413f8b16e1c2adb01d6330f6f336962d",
+  "training_before": "2025-11-25",
+  "holdout_from": "2025-11-25",
+  "holdout_through": "2026-04-12",
+  "train_rows": 69885,
+  "holdout_rows": 19175,
+  "metrics": {
+    "PTS": {
+      "n": 19175,
+      "dates": 129,
+      "legacy_live_feature_mae": 4.829702002901729,
+      "candidate_mae": 4.6759782027703,
+      "mae_delta": -0.15372380013142814,
+      "date_clustered_delta_ci95": [
+        -0.17187687141032518,
+        -0.1353514819825432
+      ],
+      "legacy_bias": 0.3934104212387238,
+      "candidate_bias": 0.03702499143959462,
+      "accepted_by_predeclared_gate": true,
+      "by_observed_minutes": {
+        "under10": {
+          "n": 2270,
+          "legacy_mae": 5.13446181165953,
+          "candidate_mae": 3.7256786552591863,
+          "mae_delta": -1.4087831564003428
+        },
+        "10_to24": {
+          "n": 7223,
+          "legacy_mae": 4.037151487928533,
+          "candidate_mae": 4.025157855993405,
+          "mae_delta": -0.011993631935128514
+        },
+        "24plus": {
+          "n": 9682,
+          "legacy_mae": 5.349510679184642,
+          "candidate_mae": 5.384308644581883,
+          "mae_delta": 0.03479796539723986
+        }
+      },
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "legacy_mae": 4.15688653005892,
+          "candidate_mae": 3.4818187136714527,
+          "mae_delta": -0.6750678163874682,
+          "date_clustered_delta_ci95": [
+            -0.7491651310022197,
+            -0.595447843029468
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "legacy_mae": 4.354987998471712,
+          "candidate_mae": 4.299418786008217,
+          "mae_delta": -0.05556921246349521,
+          "date_clustered_delta_ci95": [
+            -0.07391382283742978,
+            -0.03723770076674767
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "legacy_mae": 5.412550021195934,
+          "candidate_mae": 5.4097212303629005,
+          "mae_delta": -0.0028287908330340583,
+          "date_clustered_delta_ci95": [
+            -0.020442994096810357,
+            0.01485948544057402
+          ]
+        }
+      }
+    },
+    "REB": {
+      "n": 19175,
+      "dates": 129,
+      "legacy_live_feature_mae": 1.9892971014394547,
+      "candidate_mae": 1.926718573879268,
+      "mae_delta": -0.06257852756018659,
+      "date_clustered_delta_ci95": [
+        -0.06995743045179297,
+        -0.05525446592728529
+      ],
+      "legacy_bias": 0.22200961838093372,
+      "candidate_bias": 0.0068535080716237715,
+      "accepted_by_predeclared_gate": true,
+      "by_observed_minutes": {
+        "under10": {
+          "n": 2270,
+          "legacy_mae": 2.256883270248819,
+          "candidate_mae": 1.6417902764871188,
+          "mae_delta": -0.6150929937617001
+        },
+        "10_to24": {
+          "n": 7223,
+          "legacy_mae": 1.7632356911895757,
+          "candidate_mae": 1.747236852527849,
+          "mae_delta": -0.01599883866172684
+        },
+        "24plus": {
+          "n": 9682,
+          "legacy_mae": 2.0952071368699055,
+          "candidate_mae": 2.1274192254390165,
+          "mae_delta": 0.032212088569111175
+        }
+      },
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "legacy_mae": 1.9397085259034792,
+          "candidate_mae": 1.6403487478031757,
+          "mae_delta": -0.2993597781003033,
+          "date_clustered_delta_ci95": [
+            -0.3299840772157383,
+            -0.267487914794323
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "legacy_mae": 1.931179259308312,
+          "candidate_mae": 1.9110231838527088,
+          "mae_delta": -0.020156075455602853,
+          "date_clustered_delta_ci95": [
+            -0.029612891865911827,
+            -0.010817811579573995
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "legacy_mae": 2.0471819910264877,
+          "candidate_mae": 2.054528121407785,
+          "mae_delta": 0.007346130381297849,
+          "date_clustered_delta_ci95": [
+            0.0022493655867818264,
+            0.01218236803819058
+          ]
+        }
+      }
+    },
+    "AST": {
+      "n": 19175,
+      "dates": 129,
+      "legacy_live_feature_mae": 1.4089930622738198,
+      "candidate_mae": 1.3844203708238898,
+      "mae_delta": -0.02457269144993011,
+      "date_clustered_delta_ci95": [
+        -0.028530434143074844,
+        -0.020248646571956345
+      ],
+      "legacy_bias": 0.08303030113995459,
+      "candidate_bias": 0.02076228149808408,
+      "accepted_by_predeclared_gate": true,
+      "by_observed_minutes": {
+        "under10": {
+          "n": 2270,
+          "legacy_mae": 1.1487835986973498,
+          "candidate_mae": 0.9376303720016838,
+          "mae_delta": -0.211153226695666
+        },
+        "10_to24": {
+          "n": 7223,
+          "legacy_mae": 1.175685487322573,
+          "candidate_mae": 1.1668959938338737,
+          "mae_delta": -0.008789493488699299
+        },
+        "24plus": {
+          "n": 9682,
+          "legacy_mae": 1.6440535968938819,
+          "candidate_mae": 1.6514511364017963,
+          "mae_delta": 0.00739753950791437
+        }
+      },
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "legacy_mae": 1.0686761718686644,
+          "candidate_mae": 0.9570007952317354,
+          "mae_delta": -0.11167537663692918,
+          "date_clustered_delta_ci95": [
+            -0.1253616975189828,
+            -0.09709577807669846
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "legacy_mae": 1.2557129484516758,
+          "candidate_mae": 1.2408288572160933,
+          "mae_delta": -0.01488409123558233,
+          "date_clustered_delta_ci95": [
+            -0.01921970612156763,
+            -0.010737053927597167
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "legacy_mae": 1.6477634696748082,
+          "candidate_mae": 1.6527319571574932,
+          "mae_delta": 0.004968487482684949,
+          "date_clustered_delta_ci95": [
+            0.0001479709162930047,
+            0.009991640177846975
+          ]
+        }
+      }
+    },
+    "PRA": {
+      "n": 19175,
+      "dates": 129,
+      "legacy_live_feature_mae": 6.425489363128769,
+      "candidate_mae": 6.1456651033941565,
+      "mae_delta": -0.2798242597346129,
+      "date_clustered_delta_ci95": [
+        -0.31114044460574597,
+        -0.24487240572680868
+      ],
+      "legacy_bias": 0.749770084671143,
+      "candidate_bias": 0.07189238261543196,
+      "accepted_by_predeclared_gate": true,
+      "by_observed_minutes": {
+        "under10": {
+          "n": 2270,
+          "legacy_mae": 8.53686640807654,
+          "candidate_mae": 5.834703066622911,
+          "mae_delta": -2.7021633414536272
+        },
+        "10_to24": {
+          "n": 7223,
+          "legacy_mae": 5.381071994417934,
+          "candidate_mae": 5.368598032415466,
+          "mae_delta": -0.012473962002467464
+        },
+        "24plus": {
+          "n": 9682,
+          "legacy_mae": 6.709624951041073,
+          "candidate_mae": 6.798282256580461,
+          "mae_delta": 0.088657305539388
+        }
+      },
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "legacy_mae": 6.374623077671557,
+          "candidate_mae": 5.104902394610508,
+          "mae_delta": -1.2697206830610503,
+          "date_clustered_delta_ci95": [
+            -1.4016201642082062,
+            -1.1166110438543961
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "legacy_mae": 5.955314147869018,
+          "candidate_mae": 5.87563081991354,
+          "mae_delta": -0.07968332795547765,
+          "date_clustered_delta_ci95": [
+            -0.10616950685585397,
+            -0.05090152118686444
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "legacy_mae": 6.749825454421554,
+          "candidate_mae": 6.747624247420461,
+          "mae_delta": -0.0022012070010930984,
+          "date_clustered_delta_ci95": [
+            -0.02966375895265208,
+            0.024677611098797757
+          ]
+        }
+      }
+    }
+  },
+  "calibrated": false,
+  "prospective_accuracy_improvement_verified": false,
+  "production_modified": false,
+  "gate": "Fixed candidate, fixed original date cutoff, identical held-out cohort; upper95% date-clustered MAE delta below zero for each promoted market.",
+  "changes": [
+    "Same prior-only rolling and schedule features during fitting and inference.",
+    "Same player/team/season history available to the live publisher.",
+    "All observed played games with at least one minute; no selection on target minutes>=10."
+  ],
+  "limitations": [
+    "Previously inspected historical archive, not an untouched confirmation sample.",
+    "Conditional on playing; verified DNPs remain void.",
+    "No real-line probability, betting edge or future accuracy claim.",
+    "Improvement is concentrated in lower-minute players. Pregame MIN_L10>=24 has no clear PTS/PRA improvement and small REB/AST MAE increases (0.00735/0.00497).",
+    "Players who ultimately played at least24minutes have small retrospective MAE increases in every market; actual minutes are not available to select a pregame cohort.",
+    "Opponent, official injury and usage-role upgrades require separate pregame evidence and validation."
+  ]
+}
