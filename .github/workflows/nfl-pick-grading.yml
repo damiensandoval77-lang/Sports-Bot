@@ -6,6 +6,8 @@ on:
       - 'scripts/nfl_verified_participation.py'
       - 'scripts/nfl_reviewed_dnp.py'
       - 'scripts/recover_nfl_pbp_actuals.py'
+      - 'scripts/recover_nfl_final_lineup_dnps.py'
+      - 'tests/test_nfl_final_lineup_dnps.py'
       - 'tests/test_nfl_pbp_actual_recovery.py'
       - 'scripts/recover_nfl_explicit_dnps.py'
       - 'tests/test_nfl_automatic_dnps.py'
@@ -36,6 +38,8 @@ on:
       - 'scripts/nfl_verified_participation.py'
       - 'scripts/nfl_reviewed_dnp.py'
       - 'scripts/recover_nfl_pbp_actuals.py'
+      - 'scripts/recover_nfl_final_lineup_dnps.py'
+      - 'tests/test_nfl_final_lineup_dnps.py'
       - 'tests/test_nfl_pbp_actual_recovery.py'
       - 'scripts/recover_nfl_explicit_dnps.py'
       - 'tests/test_nfl_automatic_dnps.py'
@@ -159,6 +163,13 @@ jobs:
         id: pbp_recovery
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         run: python scripts/recover_nfl_pbp_actuals.py
+      - name: Verify complete final game-day lineups for nonactive frozen players
+        id: final_lineups
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: |
+          python -m unittest discover -s tests -p 'test_nfl_final_lineup_dnps.py' -v
+          if ! command -v pdftotext >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils; fi
+          python scripts/recover_nfl_final_lineup_dnps.py
       - name: Reconcile again after the current-cycle recovery attempts
         run: python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
       - name: Measure frozen pregame real-line probability performance
@@ -200,7 +211,7 @@ jobs:
             node scripts/export_nfl_standard_results.cjs
             git add docs/nfl/data/verified_zero_snap_stats_2026.json 2>/dev/null || true
             git add docs/nfl/data/verified_inactives_2026.json
-            for file in verified_pbp_standard_actuals_2026.json player_recovery_health_2026.json; do
+            for file in verified_pbp_standard_actuals_2026.json player_recovery_health_2026.json verified_final_lineup_dnps_2026.json final_lineup_recovery_health_2026.json; do
               if [ -f "docs/nfl/data/$file" ]; then git add "docs/nfl/data/$file"; fi
             done
             if [ -f docs/nfl/data/verified_automatic_no_offensive_snap_2026.json ]; then
@@ -229,6 +240,7 @@ jobs:
             python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
             python scripts/recover_nfl_explicit_dnps.py || automatic_dnp_refresh_failed=1
             python scripts/recover_nfl_pbp_actuals.py || pbp_refresh_failed=1
+            python scripts/recover_nfl_final_lineup_dnps.py || pbp_refresh_failed=1
             python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
             python scripts/audit_nfl_prospective_calibration.py
             python scripts/audit_nfl_recent_catch_rate.py
@@ -237,7 +249,7 @@ jobs:
           echo "::error::Could not publish NFL grading after five safe retries"
           exit 1
       - name: Keep failed inactive source refresh visible after preserving grades
-        if: steps.inactive_evidence.outcome == 'failure' || steps.automatic_dnp_evidence.outcome == 'failure' || steps.pbp_recovery.outcome == 'failure'
+        if: steps.inactive_evidence.outcome == 'failure' || steps.automatic_dnp_evidence.outcome == 'failure' || steps.pbp_recovery.outcome == 'failure' || steps.final_lineups.outcome == 'failure'
         run: |
           echo "::error::Some official inactive, explicit DNP or PBP evidence could not be refreshed. Prior verified records were retained."
           exit 1
