@@ -83,12 +83,19 @@ def validate_record(record, game):
                     for k in ("source_sha256", "identity_sha256")))
 
 
-def load_reviewed_dnp(root, schedule):
-    path = Path(root) / FILENAME
+AUTO_SCHEMA = "NFL_AUTOMATIC_ZERO_OFFENSE_STANDARD_PROPS_V1"
+AUTO_FILENAME = "verified_automatic_no_offensive_snap_2026.json"
+
+
+def load_reviewed_dnp(root, schedule, filename=FILENAME, schema=SCHEMA):
+    path = Path(root) / filename
     if not path.exists():
         return set()
-    data = json.loads(path.read_text())
-    if data.get("schema") != SCHEMA or data.get("season") != 2026:
+    return validate_document(json.loads(path.read_text()), schedule, schema)
+
+
+def validate_document(data, schedule, schema=SCHEMA):
+    if data.get("schema") != schema or data.get("season") != 2026:
         raise ValueError("Unverified zero-offense DNP receipt schema")
     scopes = set()
     seen = set()

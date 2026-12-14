@@ -5,6 +5,8 @@ on:
       - 'scripts/nfl_fantasy_scoring.py'
       - 'scripts/nfl_verified_participation.py'
       - 'scripts/nfl_reviewed_dnp.py'
+      - 'scripts/recover_nfl_explicit_dnps.py'
+      - 'tests/test_nfl_automatic_dnps.py'
       - 'tests/test_nfl_reviewed_dnp.py'
       - 'docs/nfl/data/verified_no_offensive_snap_2026.json'
       - 'scripts/export_nfl_verified_inactives.py'
@@ -31,6 +33,8 @@ on:
       - 'scripts/nfl_fantasy_scoring.py'
       - 'scripts/nfl_verified_participation.py'
       - 'scripts/nfl_reviewed_dnp.py'
+      - 'scripts/recover_nfl_explicit_dnps.py'
+      - 'tests/test_nfl_automatic_dnps.py'
       - 'tests/test_nfl_reviewed_dnp.py'
       - 'docs/nfl/data/verified_no_offensive_snap_2026.json'
       - 'scripts/export_nfl_verified_inactives.py'
@@ -125,12 +129,18 @@ jobs:
           python -m unittest discover -s tests -p 'test_nfl_fantasy_scoring.py' -v
           python -m unittest discover -s tests -p 'test_nfl_verified_inactives.py' -v
           python -m unittest discover -s tests -p 'test_nfl_reviewed_dnp.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_automatic_dnps.py' -v
       - name: Collect exact-game inactive reports without guessing DNPs
         if: github.event_name != 'pull_request'
         id: inactive_evidence
         continue-on-error: true
         # Existing verified grades still publish when a source is unavailable.
         run: python scripts/export_nfl_verified_inactives.py
+      - name: Verify explicit zero-offense DNPs using stable source IDs
+        if: github.event_name != 'pull_request'
+        id: automatic_dnp_evidence
+        continue-on-error: true
+        run: python scripts/recover_nfl_explicit_dnps.py
       - name: Identify unreviewed zero-receiving candidates without grading them
         if: github.event_name != 'pull_request'
         continue-on-error: true
@@ -171,10 +181,14 @@ jobs:
           git config user.email actions@users.noreply.github.com
           nfl_inactive_evidence_copy=$(mktemp)
           cp docs/nfl/data/verified_inactives_2026.json "$nfl_inactive_evidence_copy"
+          automatic_dnp_refresh_failed=0
           for attempt in 1 2 3 4 5; do
             node scripts/export_nfl_standard_results.cjs
             git add docs/nfl/data/verified_zero_snap_stats_2026.json 2>/dev/null || true
             git add docs/nfl/data/verified_inactives_2026.json
+            if [ -f docs/nfl/data/verified_automatic_no_offensive_snap_2026.json ]; then
+              git add docs/nfl/data/verified_automatic_no_offensive_snap_2026.json
+            fi
             git add 'docs/nfl/data/frozen_pick_history_2026.csv*' \
                     docs/nfl/data/pp_graded_2026.csv \
                     docs/nfl/data/pp_grading_pending_2026.csv \
@@ -186,15 +200,16 @@ jobs:
                     docs/nfl/data/original_evidence_recovery_2026.json
             if git diff --cached --quiet; then
               echo "NFL frozen grades unchanged; preserving stable Pages deployment"
-              exit 0
+              exit "$automatic_dnp_refresh_failed"
             fi
             git commit -m "Reconcile and grade archived NFL pregame predictions"
-            if python scripts/publish_nfl_snapshot.py; then exit 0; fi
+            if python scripts/publish_nfl_snapshot.py; then exit "$automatic_dnp_refresh_failed"; fi
             echo "Concurrent Sports-Bot NFL data or dependency change; refresh and recompute on new main"
             sleep "$attempt"
             git fetch origin main
             git reset --hard origin/main
             python scripts/export_nfl_verified_inactives.py --merge-evidence "$nfl_inactive_evidence_copy"
+            python scripts/recover_nfl_explicit_dnps.py || automatic_dnp_refresh_failed=1
             python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
             python scripts/audit_nfl_prospective_calibration.py
             python scripts/audit_nfl_recent_catch_rate.py
@@ -202,7 +217,7 @@ jobs:
           echo "::error::Could not publish NFL grading after five safe retries"
           exit 1
       - name: Keep failed inactive source refresh visible after preserving grades
-        if: steps.inactive_evidence.outcome == 'failure'
+        if: steps.inactive_evidence.outcome == 'failure' || steps.automatic_dnp_evidence.outcome == 'failure'
         run: |
-          echo "::error::Some official inactive evidence could not be refreshed. Prior verified records were retained."
+          echo "::error::Some official inactive or explicit DNP evidence could not be refreshed. Prior verified records were retained."
           exit 1
