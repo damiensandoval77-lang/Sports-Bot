@@ -270,8 +270,8 @@ def build(pending,schedule,boxes,invalid,pbp,teams,participation,hashes,previous
             why="FINAL_GAME_OR_BOXSCORE_UNVERIFIED"
         elif team not in (game["home"],game["away"]) or not id_ok(pid):
             why="FIXTURE_OR_PLAYER_IDENTITY_INVALID"
-        elif pid in boxes[gid]:
-            why="EXISTING_PLAYER_ROW_REQUIRES_EXACT_COMPONENTS"
+        elif pid in boxes[gid] and boxes[gid][pid].get("team")!=team:
+            why="EXISTING_PLAYER_ROW_IDENTITY_CONFLICT"
         elif not verified_offensive_snaps(player,gid):
             why="NO_VERIFIED_POSITIVE_OFFENSIVE_SNAPS"
         elif any(x.get("team")!=team or x.get("player")!=first.get("player") or x.get("position")!=first.get("position") for x in markets):
@@ -292,8 +292,19 @@ def build(pending,schedule,boxes,invalid,pbp,teams,participation,hashes,previous
         for group in GROUPS:
             proof=prove_group(p,team,group,pid,ts[0],boxes[gid])
             if proof is not None:
+                observed=verify_group(proof,group,pid)
+                # Existing fields are corroboration, not permission to replace
+                # an actual. Reviewed gamebook placeholders for a held market
+                # are explicitly not a verified value for that market.
+                existing=boxes[gid].get(pid) or {}
+                held=set(existing.get("excluded_recovery_targets",[]))
+                if not existing.get("standard_recovery_only"):held=set()
+                if any(integer(existing.get(k)) is not None and integer(existing[k])!=v
+                       for k,v in observed.items()
+                       if not (k=="targets" and "TGT" in held)):
+                    continue
                 groups[group]=proof
-                values.update(verify_group(proof,group,pid))
+                values.update(observed)
         # The ordinary counting groups prove base fantasy components. Extras
         # require the complete independent team and all-player weekly tables
         # to allocate every nonnegative count to other identified players.

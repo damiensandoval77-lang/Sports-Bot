@@ -478,6 +478,13 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
         else:
             actual=actual_for(r["target"],p)
             if actual is None:reason="missing_required_player_stat"
+        # A partial but verified player row can lack an exact component.
+        # Only a separately reconciled, frozen-scope recovery may fill it.
+        if reason in ("missing_required_player_stat","unsupported_exact_fantasy_scoring") and r.get("odds_type")=="standard":
+            supplemental=pbp_actuals.get(scope_key(r))
+            if supplemental is not None:
+                actual=supplemental
+                reason=None
         if reason:
             out.update(actual="",result="",won="",grade_status=reason)
             pending.append(out)
