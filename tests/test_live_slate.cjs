@@ -34,5 +34,11 @@ test('NFL kickoff cannot attach to a same-ID different fixture',()=>{
  const now=Date.parse('2026-12-14T06:00:00Z');
  const feed={checked_at:new Date(now).toISOString(),games:[{game_id:'2026_14_PIT_JAX',away:'PIT',home:'JAX',status:'pre',players:[]}]};
  const schedule={games:[{game_id:'2026_14_PIT_JAX',away:'JAX',home:'PIT',kickoff_utc:'2026-12-15T01:15:00Z'}]};
- assert.equal(m.gameCatalog(null,feed,null,schedule,now)[0].start,undefined);
+ // Reject contradictory observations altogether; retain only the verified
+ // schedule fixture, rather than showing a mismatched live card with no time.
+ const row=m.gameCatalog(null,feed,null,schedule,now)[0];
+ assert.equal(row.sourceState,'schedule');assert.equal(row.fresh,false);
+ assert.equal(row.away,'JAX');assert.equal(row.home,'PIT');
+ assert.equal(row.players.length,0);assert.equal(row.awayScore,null);
+ assert.equal(row.start,schedule.games[0].kickoff_utc);
 });
