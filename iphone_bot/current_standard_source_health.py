@@ -9,10 +9,63 @@ from collections import Counter
 
 from iphone_bot.nba_standard_quote_archive import moment, valid_quote
 from iphone_bot.nba_prospective_comparisons import valid_comparison
+from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
+    APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES)
 
 UTC = dt.timezone.utc
 CAPTURE_WINDOW = dt.timedelta(hours=6)
 CAPTURE_DUE = dt.timedelta(minutes=30)
+
+
+
+def approved_credit_bounds(board, caps, now):
+    """Verify a dated owner's extension, including its narrow durable claims.
+
+    The baseline collector/disabled-worker contract remains 12/day and
+    450/month. A persisted receipt from the approved date can still be read
+    after midnight; it never authorizes a request on a different date.
+    """
+    if caps.get("monthly_cap") != MAX_MONTH:
+        return False
+    if caps.get("daily_cap") == MAX_DAY:
+        # Keep the baseline contract and reject reported overspend.
+        return all(k not in caps or type(caps[k]) is int and 0 <= caps[k] <= limit
+                   for k, limit in (("daily", MAX_DAY), ("monthly", MAX_MONTH)))
+    if (caps.get("daily_cap") != MAX_DAY + APPROVED_EXTRA_CREDITS
+            or caps.get("day_utc") != APPROVED_EXTRA_DAY.isoformat()
+            or caps.get("month_utc") != APPROVED_EXTRA_DAY.strftime("%Y-%m")
+            or now.date() < APPROVED_EXTRA_DAY):
+        return False
+    if not all(type(caps.get(k)) is int and 0 <= caps[k] <= limit
+               for k, limit in (("daily", MAX_DAY+APPROVED_EXTRA_CREDITS),
+                                ("monthly", MAX_MONTH))):
+        return False
+    attempts = board.get("attempts")
+    if not isinstance(attempts, list):
+        return False
+    extension_cost = 0
+    consumed_games = set()
+    for a in attempts:
+        if not isinstance(a, dict):
+            return False
+        if a.get("budget_authorization") != "owner-approved-2026-12-14-two-game-extension":
+            continue
+        claimed = moment(a.get("claimed_at"))
+        if (not claimed or claimed.date() != APPROVED_EXTRA_DAY or claimed > now
+                or a.get("canonical_id") not in APPROVED_EXTRA_GAMES
+                or a.get("requested_markets") != ["player_points"]
+                or type(a.get("maximum_reserved")) is not int or a["maximum_reserved"] != 1):
+            return False
+        # An unresolved charge is counted as reserved, never assumed free.
+        used = a.get("credits", 1)
+        if type(used) is not int or used not in (0, 1):
+            return False
+        if used:
+            if a["canonical_id"] in consumed_games:
+                return False
+            consumed_games.add(a["canonical_id"])
+        extension_cost += used
+    return max(0, caps["daily"]-MAX_DAY) <= extension_cost <= APPROVED_EXTRA_CREDITS
 
 
 def check(board, schedule, coverage, now):
@@ -33,7 +86,7 @@ def check(board, schedule, coverage, now):
         errors.append("SHARED_COLLECTOR_OBSERVATION_STALE_OR_INVALID")
     caps = board.get("credit_upper_bounds")
     caps = caps if isinstance(caps, dict) else {}
-    if caps.get("daily_cap") != 12 or caps.get("monthly_cap") != 450:
+    if not approved_credit_bounds(board, caps, now):
         errors.append("SHARED_COLLECTOR_LIMITS_UNVERIFIED")
     coverage_at = moment(coverage.get("generated_at")) if isinstance(coverage, dict) else None
     if (not isinstance(coverage, dict) or coverage.get("schema") != "AUTOMATIC_STANDARD_LINE_COVERAGE_V1"
