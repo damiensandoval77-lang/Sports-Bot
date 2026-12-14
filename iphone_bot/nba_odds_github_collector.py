@@ -394,7 +394,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
             claim["provider_used_after"]=used
             upper=credit_upper_bounds(state,used,captured)
             state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
-            if upper[0]>MAX_MONTH or upper[1]>effective_daily_cap(captured):
+            if upper[0]>MAX_MONTH or upper[1]>(daily_cap if extra_only else MAX_DAY):
                 claim["outcome"]="unexpected_external_credit_usage"
                 state["budget_halt"]=claim["outcome"]
             else:

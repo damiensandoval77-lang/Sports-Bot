@@ -195,6 +195,11 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.run_once(),"verified")
         self.assertEqual(self.state["credit_upper_bounds"]["daily"],14)
         self.assertEqual(self.state["credit_upper_bounds"]["monthly_cap"],450)
+        # Use a new unclaimed game to test the exhausted cap, not a game
+        # that is already blocked by the no-repurchase guard.
+        self.event["id"]="c"*32
+        self.fixture["id"]="401910115"
+        self.data["id"]=self.event["id"]
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),2)
         self.assertEqual(self.health["github_handoff"]["credit_caps"]["daily"],12)
