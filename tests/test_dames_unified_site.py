@@ -38,8 +38,10 @@ def main():
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "Landing page overflow"
             page.screenshot(path=str(OUT/f"dames-unified-home-{w}.png"),full_page=True)
             page.locator(".ds5-side-nav button").filter(has_text="Dame\'s Picks").first.click()
-            page.locator('[data-workspace="board"]').click()
-            assert page.locator("#unified-workspace").is_visible()
+            expect(page.locator("#unified-workspace")).to_be_hidden()
+            page.get_by_role("button", name="Open Today's Player Props", exact=True).click()
+            page.locator("#ds5-panel-today-s-player-props").locator("..").get_by_role("button", name="Advanced prop tools", exact=True).click()
+            expect(page.locator("#unified-workspace")).to_be_visible()
             old=page.frame_locator("#unified-frame")
             # The visible parent toolbar replaces the redundant embedded bottom bar;
             # wait for the rendered data view instead of the hidden legacy node.
