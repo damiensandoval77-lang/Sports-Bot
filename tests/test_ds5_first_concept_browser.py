@@ -177,7 +177,7 @@ def verify_public_game_cards(page, league, name):
         market = preliminary.inner_text()
         if market != "Pregame odds unavailable":
             expect(preliminary).to_have_attribute("title", "DraftKings via ESPN")
-            assert re.search(r"\\bML\\b|Spread [-+]|Total \d", market), market
+            assert re.search(r"\bML\b|Spread [-+]|Total \d", market), market
     chosen.click()
     detail = page.locator("#ds5-game-lines")
     expect(detail).to_be_visible()
