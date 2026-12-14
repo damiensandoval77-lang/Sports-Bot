@@ -19,7 +19,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nba-full-season-horizon-check
+  group: ${{ github.event_name == 'pull_request' && format('nba-full-season-horizon-pr-{0}', github.ref) || 'nba-full-season-horizon-check' }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -54,7 +54,10 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             rm -f docs/nba_schedule_horizon_audit.json
-            python -m iphone_bot.audit_nba_schedule_horizon --repair-window || test -f docs/nba_schedule_horizon_audit.json
+            audit_status=0
+            python -m iphone_bot.audit_nba_schedule_horizon --repair-window || audit_status=$?
+            if [ "$audit_status" -ne 0 ] && [ "$audit_status" -ne 2 ]; then exit "$audit_status"; fi
+            test -s docs/nba_schedule_horizon_audit.json
             git add docs/nba_schedule.json docs/nba_schedule_horizon_audit.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Publish verified NBA season and fourteen-day fixture audit'

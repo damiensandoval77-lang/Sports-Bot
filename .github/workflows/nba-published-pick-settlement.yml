@@ -29,7 +29,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: nba-published-pick-settlement
+  group: ${{ github.event_name == 'pull_request' && format('nba-published-pick-settlement-pr-{0}', github.ref) || 'nba-published-pick-settlement' }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -61,6 +61,11 @@ jobs:
             git reset --hard origin/main
             rc=0
             python -m iphone_bot.published_pick_settlement || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ]; then
+              echo "::error::Published settlement audit crashed; refusing stale status publication"
+              exit "$rc"
+            fi
+            test -s docs/dames-picks/published_pick_settlement.json
             git add docs/dames-picks/published_pick_settlement.json
             if git diff --cached --quiet; then break; fi
             git commit -m 'Record honest published NBA pick settlement health'

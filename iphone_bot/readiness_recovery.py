@@ -9,6 +9,9 @@ from pathlib import Path
 
 RECOVERABLE = {
     "schedule": "nba-schedule.yml",
+    "season_calendar": "nba-season-horizon-audit.yml",
+    "published_pick_settlement": "nba-published-pick-settlement.yml",
+    "nightly_grades": "nightly_settlement_health.yml",
     "ai_forecasts": "nba-no-line-daily-projections.yml",
     "prizepicks_lines": "nba-prizepicks-full-slate.yml",
     "pregame_capture": "nba-new-ai-all-markets.yml",
@@ -19,7 +22,9 @@ RECOVERABLE = {
 NO_COST = ("verify_unified_dames_browser.yml", "nba-schedule.yml", "nba-no-line-daily-projections.yml", "nba-prizepicks-site-publish.yml", "nba-new-ai-all-markets.yml",
            "nba-current-exact-line-comparisons.yml",
            "independent_scoreboard_refresh.yml", "independent_nba_player_boxscores.yml",
-           "nba-live-tracker-backup.yml")
+           "nba-live-tracker-backup.yml", "nba-season-horizon-audit.yml",
+           "nba-published-pick-settlement.yml", "nightly_settlement_health.yml",
+           "grade_frozen_ai_forecasts.yml", "nba-prizepicks-research-ledger.yml")
 
 def recovery_targets(report):
     if report.get("status") == "READY":
@@ -36,6 +41,22 @@ def recovery_targets(report):
     # Refresh real fixtures at any time; no-line generation is pretip only.
     if "schedule" in failed:
         out.append(RECOVERABLE["schedule"])
+    # Refresh the audit itself, not a different source producer.
+    if "season_calendar" in failed:
+        out.append(RECOVERABLE["season_calendar"])
+    if "published_pick_settlement" in failed:
+        out.append(RECOVERABLE["published_pick_settlement"])
+    if "nightly_grades" in failed:
+        reasons=components["nightly_grades"].get("reasons") or []
+        # Historical absent captures cannot be repaired after tipoff.
+        if any(x in reasons for x in ("STALE_SOURCE","MISSING_OR_INVALID_TIMESTAMP",
+                "FUTURE_TIMESTAMP_INVALID","WRONG_GRADING_DATE","OVERDUE_GRADING",
+                "PREVIOUS_DAY_AI_GRADING_INCOMPLETE","MISSING_PREVIOUS_DAY_AI_GRADE_REPORT")):
+            out.append(RECOVERABLE["nightly_grades"])
+        if {"PREVIOUS_DAY_AI_GRADING_INCOMPLETE","MISSING_PREVIOUS_DAY_AI_GRADE_REPORT"} & set(reasons):
+            out.append("grade_frozen_ai_forecasts.yml")
+        if "OVERDUE_GRADING" in reasons:
+            out.append("nba-prizepicks-research-ledger.yml")
     if "ai_forecasts" in failed and report.get("upcoming_games", 0) > 0:
         out.append(RECOVERABLE["ai_forecasts"])
     if "prizepicks_lines" in failed and report.get("upcoming_games", 0) > 0 and not shared:

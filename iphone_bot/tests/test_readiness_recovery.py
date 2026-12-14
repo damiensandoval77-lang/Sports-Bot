@@ -34,6 +34,18 @@ class RecoveryRoutingTests(unittest.TestCase):
             "ai_forecasts":{"required":True,"state":"BLOCKED"}}}
         self.assertEqual(recovery_targets(report),["nba-schedule.yml"])
 
+    def test_stale_required_audits_get_independent_free_recovery(self):
+        report={"status":"BLOCKED","upcoming_games":0,"components":{
+            "season_calendar":{"required":True,"state":"BLOCKED","reasons":["SEASON_HORIZON_AUDIT_STALE"]},
+            "published_pick_settlement":{"required":True,"state":"DEGRADED","reasons":["PUBLISHED_GRADEABILITY_AUDIT_STALE"]},
+            "nightly_grades":{"required":True,"state":"DEGRADED","reasons":["STALE_SOURCE"]}}}
+        self.assertEqual(recovery_targets(report),["nba-season-horizon-audit.yml","nba-published-pick-settlement.yml","nightly_settlement_health.yml"])
+        report["components"]["nightly_grades"]["reasons"]=["PREVIOUS_DAY_MISSING_PAPER_AND_PRIZEPICKS_CAPTURES"]
+        self.assertEqual(recovery_targets(report),["nba-season-horizon-audit.yml","nba-published-pick-settlement.yml"])
+    def test_missing_ai_or_overdue_grades_route_to_free_actual_grader(self):
+        report={"status":"DEGRADED","upcoming_games":0,"components":{
+            "nightly_grades":{"required":True,"state":"DEGRADED","reasons":["PREVIOUS_DAY_AI_GRADING_INCOMPLETE","OVERDUE_GRADING"]}}}
+        self.assertEqual(recovery_targets(report),["nightly_settlement_health.yml","grade_frozen_ai_forecasts.yml","nba-prizepicks-research-ledger.yml"])
     def test_ready_does_not_trigger_spend(self):
         self.assertEqual(recovery_targets({"status":"READY","components":{}}), [])
     def test_stale_lines_triggers_collector(self):

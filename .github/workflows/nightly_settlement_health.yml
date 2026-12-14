@@ -28,7 +28,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nightly-nba-grade-health
+  group: ${{ github.event_name == 'pull_request' && format('nightly-nba-grade-health-pr-{0}', github.ref) || 'nightly-nba-grade-health' }}
   cancel-in-progress: false
 
 jobs:
@@ -68,6 +68,7 @@ jobs:
             git reset --hard origin/main
             # Never publish a stale snapshot after another grader updated main.
             # Re-evaluate the original immutable ledgers on the newest commit.
+            audit_status=0
             python -m iphone_bot.nightly_settlement_health || audit_status=$?
             if [ "${audit_status:-0}" -ne 0 ] && [ "${audit_status:-0}" -ne 2 ]; then
               echo "::error::Nightly audit crashed; refusing health publication"
@@ -80,7 +81,13 @@ jobs:
           done
           exit 1
       - name: Flag overdue unresolved grades without changing outcomes
-        if: always() && github.event_name != 'pull_request' && steps.audit.outcome == 'failure'
+        if: always() && github.event_name != 'pull_request' && steps.audit.outcome != 'skipped'
         run: |
-          echo "::error::Nightly NBA grading check failed: overdue or invalid data; inspect docs/nightly_grade_health.json"
-          exit 1
+          test -s docs/nightly_grade_health.json
+          python - <<'PY'
+          import json,sys
+          report=json.load(open('docs/nightly_grade_health.json'))
+          if report.get('status')=='OVERDUE_UNRESOLVED_GRADES':
+              print('::error::Nightly grading still has overdue unresolved records')
+              sys.exit(1)
+          PY

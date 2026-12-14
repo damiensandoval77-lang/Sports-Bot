@@ -104,6 +104,17 @@ class ProductionLiveRecoveryContract(unittest.TestCase):
         self.assertEqual(recent("false","main","completed","success",recent_time,recent_time),1)
         self.assertEqual(recent("false","main","in_progress",None,early,early),1)
 
+    def test_stale_audit_recovery_producers_are_subscribed_and_isolated(self):
+        text=(ROOT/".github/workflows/production_readiness.yml").read_text()
+        subscribed=text.split("workflows:",1)[1].split("types:",1)[0]
+        for name in ("nba-season-horizon-audit.yml","nba-published-pick-settlement.yml","nightly_settlement_health.yml"):
+            source=(ROOT/".github/workflows"/name).read_text()
+            self.assertIn("- "+source.splitlines()[0].removeprefix("name: "),subscribed)
+            self.assertIn("github.event_name == 'pull_request' && format(",source)
+        self.assertIn('if ! recent=$(gh run list',text)
+        self.assertIn('if ! gh workflow run',text)
+        self.assertIn('exit "$recovery_failed"',text)
+
     def test_every_recovery_producer_completion_is_subscribed(self):
         text=(ROOT/".github/workflows/production_readiness.yml").read_text()
         subscribed=text.split("workflows:",1)[1].split("types:",1)[0]
