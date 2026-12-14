@@ -190,6 +190,7 @@ function panel(id,title){
 }
 function install(){
  const lower=q(".ds5-lower-grid");if(!lower)return;
+ const simple=document.body.dataset.appShell==="simple";
  const results=panel("ds5-official-results","Grading & Results");
  const watch=panel("ds5-watchlist","Watchlist & Game View");
  const wrapper=h("div");wrapper.className="ds5-extra-grid";wrapper.append(results,watch);lower.after(wrapper);
@@ -223,12 +224,19 @@ function install(){
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open)drawResults();});
  league.addEventListener("change",()=>drawResults(true));
+ if(simple){
+  // One sport control drives every destination. Results still load lazily.
+  const syncSport=()=>{const next=source()?.league;if(["NBA","NFL"].includes(next)&&league.value!==next){league.value=next;if(resultsDisclosure.open)drawResults(true);}};
+  league.closest("label").hidden=true;
+  document.addEventListener("ds5:data-updated",syncSport);
+  window.DS5ResultsView={open:()=>{syncSport();resultsDisclosure.open=true;},refresh:()=>{syncSport();if(resultsDisclosure.open)drawResults();}};
+ }
  for(const el of [market,from,to])el.addEventListener("change",()=>drawResults());
  const oldGrade=lower.querySelector("#ds5-grade-rate")?.closest("section")?.querySelector("button");
  const reveal=()=>{resultsDisclosure.open=true;results.scrollIntoView({block:"start"});resultsDisclosure.querySelector("summary").focus();};
- if(oldGrade){const copy=oldGrade.cloneNode(true);copy.textContent="Explore results";copy.setAttribute("aria-label","Explore published grading results");oldGrade.replaceWith(copy);copy.addEventListener("click",reveal);}
+ if(oldGrade&&!simple){const copy=oldGrade.cloneNode(true);copy.textContent="Explore results";copy.setAttribute("aria-label","Explore published grading results");oldGrade.replaceWith(copy);copy.addEventListener("click",reveal);}
  const nav=[...document.querySelectorAll(".ds5-side-nav button")].find(b=>b.textContent.includes("Grading & Results"));
- if(nav)nav.addEventListener("click",e=>{e.stopImmediatePropagation();window.DamesUnifiedUI?.open("player");reveal();},true);
+ if(nav&&!simple)nav.addEventListener("click",e=>{e.stopImmediatePropagation();window.DamesUnifiedUI?.open("player");reveal();},true);
  const show=h("details");show.append(h("summary","Open watchlist and games"),h("p","Saved on this browser only. No account sync, emails or push alerts."));
  const games=select([["","Select a game"]]);
  const controls=h("div");controls.className="ds5-extra-filters";controls.append(field("Game",games));

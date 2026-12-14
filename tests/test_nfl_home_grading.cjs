@@ -16,10 +16,22 @@ test("NFL rejects missing, nonstandard or arithmetically inconsistent public hea
   {...SAMPLE,official_grading_scope:"MIXED"},{...SAMPLE,source_snapshot_status:"unverified"},
   {...SAMPLE,standard_graded_picks_including_pushes:2000}])assert.equal(read(x),null);
 });
-test("scope labels and cached league re-entry use separate state",()=>{
+test("scope labels and cached league re-entry use separate state",async()=>{
  assert.match(ds,/NFL grading \(2026 season\)/);assert.match(ds,/Grading \(Last 30 Days\)/);
  assert.match(ds,/Published NFL grading totals unavailable/);
  const source=fs.readFileSync(path.join(folder,"concept-3-connected.js"),"utf8");
  assert.match(source,/get\("nfl\/data\/grading_health_2026.json"/);
- assert.match(source,/if\(!force&&state\.nflReady&&Date\.now\(\)-lastNFLLoad<300000\)\{if\(state\.league==="NFL"\)\{changeNotice\(nflLoadedNotice\(\)\);render\(\);\}return\}/);
+ const start=source.indexOf("async function loadNFL(");
+ const cachedLoad=source.slice(start,source.indexOf("\ndocument.addEventListener",start));
+ const calls=[],state={league:"NFL",nflReady:true,nflLoading:false};
+ const unavailable=()=>{throw new Error("A cached league re-entry must not fetch feeds");};
+ const load=new Function("state","Date","lastNFLLoad","refreshNFLGradeHealth","wireNFLStat", "changeNotice","nflLoadedNotice","render","get",
+  cachedLoad+";return loadNFL")(state,{now:()=>1010},1000,()=>calls.push("grading"),()=>calls.push("stats"),
+   text=>calls.push("notice:"+text),()=>"cached NFL",()=>calls.push("render"),unavailable);
+ await load();
+ assert.deepEqual([...calls].sort(),["grading","stats","notice:cached NFL","render"].sort());
+ assert.ok(calls.indexOf("stats")<calls.indexOf("render"),"Restore NFL stat options before rendering");
+ calls.length=0;state.league="NBA";
+ await load();
+ assert.deepEqual(calls,["grading"],"Cached NFL health cannot reset the active NBA controls");
 });

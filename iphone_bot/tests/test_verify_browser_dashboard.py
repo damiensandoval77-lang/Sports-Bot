@@ -2,11 +2,21 @@
 import datetime as dt
 import unittest
 from pathlib import Path
-from iphone_bot.verify_browser_dashboard import assess,EXPECTED
+from iphone_bot.verify_browser_dashboard import assess,EXPECTED,failed_probe
 
 NOW=dt.datetime(2026,11,9,19,20,tzinfo=dt.timezone.utc)
 
 class BrowserCardProbeTests(unittest.TestCase):
+    def test_failed_probe_does_not_invent_zero_cards_or_missing_current_games(self):
+        report=failed_probe(RuntimeError("navigation failed before observation"),NOW)
+        self.assertEqual(report["status"],"DEGRADED")
+        self.assertFalse(report["browser_render_verified"])
+        self.assertIsNone(report["rendered_ai_cards"])
+        self.assertIsNone(report["line_and_projection_cards"])
+        self.assertIsNone(report["missing_official_games"])
+        self.assertEqual(report["reasons"],["PUBLIC_BROWSER_PROBE_FAILED"])
+        self.assertIn("navigation failed",report["browser_errors"][0])
+
     def test_rendered_cards_cannot_mask_browser_exception(self):
         report=assess(120,["Actual card"],list(EXPECTED),["ReferenceError"],NOW,
                       {g:1 for g in EXPECTED},standard_lines=120,model_chances=120)

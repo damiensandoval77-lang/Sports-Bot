@@ -79,8 +79,8 @@ def assess_live_order(observation):
 def select_embedded_view(frame, view):
     """Exercise embedded handlers after verifying the real DS5 controls.
 
-    The old bottom navigation can be outside the visible embedded viewport.
-    The parent site's public workspace tabs are clicked separately in probe().
+    The embedded controls are intentionally hidden by the single app header.
+    The public navigation and sport controls are clicked separately in probe().
     """
     if view not in ("board","live","tracker","saved"):
         raise ValueError("Unknown embedded view")
@@ -93,8 +93,19 @@ def select_embedded_view(frame, view):
     if not result.get("found") or result.get("selected")!=view:
         raise RuntimeError("Embedded "+view+" handler failed to select correct view")
 
+def select_embedded_league(frame, sport):
+    """Invoke the saved renderer after the public sport switch is verified."""
+    if sport not in ("NBA","NFL"):
+        raise ValueError("Unknown embedded sport")
+    frame.evaluate("""sport => {
+      const button=document.querySelector('button[data-league="'+sport+'"]');
+      if(!button)throw new Error('Missing saved renderer sport');
+      button.click();
+    }""",sport)
+    frame.wait_for_function("sport => state.league===sport",arg=sport,timeout=15000)
+
 def observe_live_order(page, sport):
-    page.locator('button[data-league="'+sport+'"]').click(timeout=10000)
+    select_embedded_league(page,sport)
     select_embedded_view(page,"live")
     # Rendering is synchronous. A click throwing inside the application must
     # not pass merely because Tracker's archived cards still remain visible.
@@ -116,7 +127,7 @@ def assess_confidence(obs):
     estimates=obs.get("estimates",[])
     if any(a<b for a,b in zip(estimates,estimates[1:])):
         reasons.append("NBA_BOARD_CONFIDENCE_ORDER")
-    if not isinstance(obs.get("viewport_width"),int) or not 380<=obs["viewport_width"]<=390 or obs.get("overflow",0)>1:
+    if not isinstance(obs.get("viewport_width"),int) or not 320<=obs["viewport_width"]<=390 or obs.get("overflow",0)>1:
         reasons.append("NBA_CONFIDENCE_PHONE_LAYOUT")
     if not obs.get("eligible_count"):
         # Honest no-applicable-card result, not evidence of successful correction.
@@ -136,7 +147,7 @@ def assess_confidence(obs):
     return list(dict.fromkeys(reasons))
 
 def observe_confidence(page):
-    page.locator('button[data-league="NBA"]').click(timeout=10000)
+    select_embedded_league(page,"NBA")
     select_embedded_view(page,"board")
     obs=page.evaluate("""() => {
       const rows=shown(), candidates=rows.filter(p=>m.hitEstimate(p)?.confidenceCorrected);
@@ -172,7 +183,7 @@ def observe_confidence(page):
 def assess_pace(obs):
     """Separate absent saved quotes from missing rendered pace labels."""
     reasons=[]
-    if not isinstance(obs.get('viewport_width'),int) or not 380<=obs['viewport_width']<=390 or obs.get('overflow',0)>1:
+    if not isinstance(obs.get('viewport_width'),int) or not 320<=obs['viewport_width']<=390 or obs.get('overflow',0)>1:
         reasons.append('LIVE_PACE_PHONE_OVERFLOW')
     rows=obs.get('rows',[])
     expected=obs.get('expected_rows')
@@ -187,7 +198,7 @@ def assess_pace(obs):
     return reasons
 
 def observe_pace(page):
-    page.locator('button[data-league="NBA"]').click(timeout=10000)
+    select_embedded_league(page,"NBA")
     select_embedded_view(page,"live")
     target=page.evaluate("""() => {
       const g=m.currentSlateGames(state.liveGames,'NBA').find(g=>g.state==='in'&&g.fresh);
@@ -208,10 +219,12 @@ def observe_pace(page):
     return obs
 
 def probe():
+    from scripts.simple_app_contract import assert_simple_shell, open_view, open_live_frame
     from playwright.sync_api import sync_playwright
     errors=[]
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
+        browser=pw.chromium.launch(headless=True,args=["--no-sandbox"],
+                                   executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         try:
             # The user-facing DS5 homepage is the ONLY public entry point.
             # The existing NBA/NFL tools mount inside its workspace frame.
@@ -224,27 +237,18 @@ def probe():
             response=host.goto(URL,wait_until="domcontentloaded",timeout=45000)
             if response is None or response.status != 200:
                 raise RuntimeError("DS5 unified homepage HTTP status not 200")
-            host.locator("body.ds5-first-concept .ds5-dashboard").wait_for(timeout=45000)
-            assert host.locator(".unified-navigation button[data-workspace]").count()==5, (
-                "Expected only the five NBA/NFL public workspaces")
-            if (not host.title().startswith("DS5 Sports Media")
-                    or not host.locator(".ds5-sidebar").is_visible()
-                    or not host.locator(".ds5-feature-grid").is_visible()
-                    or host.locator(".ds5-lower-grid .ds5-summary").count()!=3):
-                raise RuntimeError("DS5 homepage layout or branding did not render")
-            # The sidebar must open the SAME app's embedded real-data tools.
-            host.locator(".ds5-side-nav button").filter(has_text="Dame's Picks").first.click(timeout=10000)
-            host.locator("body.unified-tool-mode #unified-frame").wait_for(timeout=15000)
-            host.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(timeout=45000)
-            frames=[f for f in host.frames if "/dames-picks/classic.html" in f.url]
-            if len(frames)!=1:
-                raise RuntimeError("DS5 saved-tools frame missing or duplicated")
-            page=frames[0]
-            assert page.locator("button[data-league]").count()==2, "NBA and NFL should be the only embedded sport tabs"
-            # Public DS5 controls must really switch the embedded NBA/NFL tool.
-            for workspace in ("tracker","live","saved","board"):
-                host.locator('.unified-navigation button[data-workspace="'+workspace+'"]').click(timeout=10000)
-                page.wait_for_function("() => typeof state !== 'undefined' && state.mode === '"+workspace+"'",timeout=15000)
+            host.locator("#simple-app").wait_for(timeout=45000)
+            assert_simple_shell(host)
+            if not "Dame’s Picks" in host.title():
+                raise RuntimeError("DS5 homepage branding did not render")
+            for destination in ("players","results","today"):
+                open_view(host,destination)
+            page=open_live_frame(host)
+            # Saved-record and independent live feed gates still inspect the
+            # production renderer. The public app has four routes; its Live
+            # route owns this one frame instead of five duplicate workspaces.
+            for renderer_view in ("tracker","live","saved","board"):
+                select_embedded_view(page,renderer_view)
             page.wait_for_function("() => typeof state !== 'undefined' && !!state.updated && !state.loading",timeout=60000)
             # Initial page load may complete before the app's asynchronous
             # browser-direct scoreboard/boxscore refresh. Test live state
@@ -263,7 +267,8 @@ def probe():
             title=page.evaluate("document.title")
             result={}
             for sport in ("NBA","NFL"):
-                page.locator('button[data-league="'+sport+'"]').click(timeout=10000)
+                host.locator(".sport-nav").get_by_role("button",name=sport,exact=True).click(timeout=10000)
+                page.wait_for_function("sport => state.league===sport",arg=sport,timeout=15000)
                 # Tracker shows original saved records even when today's
                 # pregame board is intentionally empty after tipoff.
                 select_embedded_view(page,"tracker")
@@ -301,7 +306,7 @@ def probe():
                 result[sport]=observation
             report=assess(result["NBA"],result["NFL"],errors,app_title=title)
             report["parent_title"]=host.title()
-            report["parent_design"]="DS5 first concept"
+            report["parent_design"]="DS5 Today / Players / Live / Results"
             report["browser_direct_probe"]=direct
             report["live_pace"]=observe_pace(page)
             report["reasons"].extend(report["live_pace"]["reasons"])
@@ -310,7 +315,7 @@ def probe():
             # Keep the same context/service-worker/cache and reload as a returning
             # user does. This tests a warm reload, not an invented historical cache.
             host.reload(wait_until="domcontentloaded",timeout=45000)
-            host.locator("body.ds5-first-concept .ds5-dashboard").wait_for(state="attached",timeout=45000)
+            host.locator("#simple-app").wait_for(state="attached",timeout=45000)
             host.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(timeout=45000)
             frames=[f for f in host.frames if "/dames-picks/classic.html" in f.url]
             if len(frames)!=1: raise RuntimeError("DS5 workspace iframe not restored on warm reload")

@@ -67,10 +67,13 @@ def assess(board_count,labels,tiles,errors,now,per_game=None,simulation_count=No
 def probe():
     """Check the current unified DOM and current official slate at phone width."""
     from playwright.sync_api import sync_playwright
+    from scripts.simple_app_contract import assert_simple_shell, open_live_frame
+    from iphone_bot.verify_unified_dames_browser import select_embedded_view
     now=dt.datetime.now(dt.timezone.utc)
     errors=[]
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
+        browser=pw.chromium.launch(headless=True,args=["--no-sandbox"],
+                                   executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         try:
             page=browser.new_page(viewport={"width":390,"height":844},
                                   locale="en-US",timezone_id="America/New_York")
@@ -80,17 +83,16 @@ def probe():
             # player intelligence, not the classic #cards DOM.
             response=page.goto(URL,wait_until="domcontentloaded",timeout=45000)
             if response is None or response.status!=200:raise RuntimeError("Public DS5 HTTP status not 200")
-            page.locator("body.ds5-first-concept .ds5-dashboard").wait_for(timeout=45000)
-            if not page.title().startswith("DS5 Sports Media"):
+            page.locator("#simple-app").wait_for(timeout=45000)
+            if not "Dame’s Picks" in page.title():
                 raise RuntimeError("DS5 parent brand missing")
-            page.locator(".ds5-side-nav button").filter(has_text="Dame's Picks").first.click(timeout=10000)
-            page.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(timeout=45000)
-            if not page.locator("body.unified-tool-mode #unified-workspace").is_visible():
-                raise RuntimeError("DS5 unified workspace is not visible")
-            page.goto(URL.rstrip("/")+"/classic.html",wait_until="domcontentloaded",timeout=45000)
+            assert_simple_shell(page)
+            host=page
+            page=open_live_frame(host)
             page.wait_for_function("() => typeof state!=='undefined' && !!state.updated && !state.loading",timeout=60000)
-            page.locator('button[data-league="NBA"]').click()
-            page.locator('button[data-view="board"]').click()
+            host.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
+            page.wait_for_function("() => state.league==='NBA'",timeout=15000)
+            select_embedded_view(page,"board")
             obs=page.evaluate("""() => {
               const sch=state.raw?.nbaSchedule;
               const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date());
@@ -108,7 +110,7 @@ def probe():
                 expected:games.map(g=>g.game),upcoming:games.filter(g=>Date.parse(g.start)>Date.now()).map(g=>g.game),
                 scheduleUsable:sch?.coverage_complete===true&&sch?.dates_eastern?.includes(day)===true};
             }""")
-            page.locator('button[data-view="live"]').click()
+            select_embedded_view(page,"live")
             tiles=page.evaluate("""() => [...document.querySelectorAll('#cards button[data-game]')].map(b=>
               state.liveGames.find(g=>g.sport+'|'+g.gameId===b.dataset.game)?.game).filter(Boolean)""")
             result=assess(obs['cards'],obs['names'],tiles,errors,now,obs['perGame'],
@@ -121,17 +123,22 @@ def probe():
             return result
         finally:browser.close()
 
+def failed_probe(error,now):
+    """A failed browser probe gives no evidence of counts or missing games."""
+    return {"checked_at":now.isoformat(),"status":"DEGRADED",
+            "browser_render_verified":False,"rendered_ai_cards":None,
+            "line_and_projection_cards":None,"missing_official_games":None,
+            "reasons":["PUBLIC_BROWSER_PROBE_FAILED"],
+            "browser_errors":[type(error).__name__+":"+str(error)[:280]],
+            "public_site":URL,
+            "note":"The probe did not complete; rendered coverage and missing games are unknown."}
+
 def main():
     now=dt.datetime.now(dt.timezone.utc)
     try:
         output=probe()
     except Exception as e:
-        output={"checked_at":now.isoformat(),"status":"DEGRADED",
-                "browser_render_verified":False,"rendered_ai_cards":0,
-                "line_and_projection_cards":0,"missing_official_games":sorted(EXPECTED),
-                "reasons":["PUBLIC_BROWSER_PROBE_FAILED"],
-                "browser_errors":[type(e).__name__+":"+str(e)[:280]],
-                "public_site":URL}
+        output=failed_probe(e,now)
     REPORT.write_text(json.dumps(output,indent=2,sort_keys=True)+"\n")
     print("PUBLIC BROWSER RENDER:",json.dumps(output,sort_keys=True))
     if output["status"]!="READY":

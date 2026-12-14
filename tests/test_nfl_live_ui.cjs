@@ -29,17 +29,18 @@ async function verify(browser,name,viewport){
  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
  assert(response?.ok(),name+' entry HTTP failure');
  await page.waitForURL('**/dames-picks/**',{timeout:15000});
- // The production DS5 shell lazy-loads the shared board in an iframe.
- // Enter it through visible navigation, not a direct classic.html test URL.
- await page.locator(".sport-nav").getByRole("button", {name:"NFL",exact:true}).click();
- await page.getByRole("button", {name:"Open Today's Player Props", exact:true}).click();
- assert(await page.getByRole("button", {name:"Collapse Today's Player Props", exact:true}).isVisible(),name+' native expanded props missing');
- await page.locator(".ds5-inline-expanded").getByRole("button", {name:"Advanced prop tools", exact:true}).click();
+ // Enter the single lazy Live renderer through the actual four-route app.
+ // The saved-board checks below still validate every original NFL record.
+ await page.locator(".sport-nav").getByRole("button",{name:"NFL",exact:true}).click();
+ const navigation=page.getByRole("navigation",{name:"Main navigation",exact:true});
+ assert.deepEqual(await navigation.getByRole("button").allTextContents(),["Today","Players","Live","Results"]);
+ await navigation.getByRole("button",{name:"Live",exact:true}).click();
  const boardFrame=await (await page.locator('#unified-frame').elementHandle()).contentFrame();
- assert(boardFrame,name+' prop-board iframe missing');
+ assert(boardFrame,name+' Live iframe missing');
  await boardFrame.waitForURL('**/classic.html**',{timeout:15000});
- await boardFrame.waitForFunction(()=>typeof state!=='undefined'&&!state.loading&&state.updated,null,{timeout:45000});
- await boardFrame.locator('[data-league="NFL"]').click();
+ await boardFrame.waitForFunction(()=>typeof state!=='undefined'&&!state.loading&&state.updated&&state.league==='NFL',null,{timeout:45000});
+ assert.equal(await boardFrame.evaluate(()=>state.mode),'live',name+' Live must open games first');
+ await boardFrame.evaluate(()=>document.querySelector('[data-view="board"]').click());
  const integrity=await boardFrame.evaluate(async()=>{
    const root=new URL('../nfl/data/',location.href);
    const json=async file=>{const r=await fetch(new URL(file,root),{cache:'no-store'});if(!r.ok)throw Error(file+' HTTP '+r.status);return r.json()};
@@ -90,7 +91,7 @@ async function verify(browser,name,viewport){
  await boardFrame.locator('#markets button').last().click();
  assert(await boardFrame.locator('#detail-content .hero').count()===1,name+' market switch broke detail');
  await boardFrame.locator('#back').click();
- await page.locator('[data-workspace="live"]').click();
+ await boardFrame.evaluate(()=>document.querySelector('[data-view="live"]').click());
  await boardFrame.waitForFunction(()=>document.querySelector('[data-view="live"]')?.classList.contains("active"),null,{timeout:15000});
  const game=await boardFrame.evaluate(()=>{const g=state.liveGames.find(g=>g.sport==='NFL'&&state.nfl.some(p=>p.gameId===g.gameId));if(!g)return null;openGame(g);return {id:g.gameId,count:m.displayCurrentPicks(state.nfl.filter(p=>p.gameId===g.gameId)).length};});
  assert(game&&game.count>0,name+' no saved game comparison');
@@ -120,7 +121,7 @@ async function verify(browser,name,viewport){
   assert((await boardFrame.locator('#matchup').innerText()).includes('Live feed unavailable'),name+' missing unavailable-source disclosure');
   await boardFrame.locator('#back').click();
  }
- await page.locator('[data-workspace="tracker"]').click();
+ await boardFrame.evaluate(()=>document.querySelector('[data-view="tracker"]').click());
  await boardFrame.waitForFunction(()=>document.querySelector('[data-view="tracker"]')?.classList.contains("active"),null,{timeout:15000});
  assert(await boardFrame.locator('#board').isVisible(),name+' tracker navigation broken');
  const metrics=await boardFrame.evaluate(()=>({screen:innerWidth,width:document.documentElement.scrollWidth}));

@@ -1,0 +1,348 @@
+/* One player, one saved comparison. Data and eligibility stay in the shared adapters. */
+body.player-detail-simple .tabs,
+body.player-detail-simple #intelligence .hero-tile,
+body.player-detail-simple #intelligence .player-stats,
+body.player-detail-simple #trends,
+body.player-detail-simple #teammates,
+body.player-detail-simple #matchup,
+body.player-detail-simple #ai,
+body.player-detail-simple [aria-label="Prop hit estimate"],
+body.player-detail-simple [aria-label="Projection distribution"],
+body.player-detail-simple .gridmiddle > .panel:has(.contextlist) {
+ display:none!important;
+}
+body.player-detail-simple #intelligence {
+ display:grid!important;
+ grid-template-columns:64px minmax(0,1fr)!important;
+ gap:16px!important;
+ min-height:0!important;
+ padding:20px!important;
+ margin:0!important;
+ align-items:center;
+}
+body.player-detail-simple #intelligence .portrait {
+ width:64px!important;
+ height:64px!important;
+ min-height:64px!important;
+ grid-row:auto!important;
+ border-radius:18px;
+ overflow:hidden;
+}
+body.player-detail-simple #intelligence .portrait-fallback {
+ font-size:25px!important;
+ font-weight:800;
+ background:#29203b;
+ color:#e4ccff;
+}
+body.player-detail-simple #intelligence .player-name {
+ padding:0!important;
+ gap:6px;
+ min-width:0;
+}
+body.player-detail-simple #intelligence h1 {
+ font-size:clamp(23px,3vw,31px)!important;
+ line-height:1.15!important;
+ letter-spacing:-.65px;
+}
+body.player-detail-simple #intelligence .subline {
+ font-size:12px!important;
+ white-space:normal!important;
+ line-height:1.5;
+ color:#b7afc7;
+}
+body.player-detail-simple #intelligence .player-name > small {
+ font-size:12px!important;
+}
+body.player-detail-simple #lab {
+ margin:0;
+}
+body.player-detail-simple #lab > .panelhead {
+ padding:17px 20px 0!important;
+ border-bottom:0;
+ background:none;
+}
+body.player-detail-simple #lab > .panelhead .glyph,
+body.player-detail-simple #lab > .panelhead .muted,
+body.player-detail-simple #lab .labform > span,
+body.player-detail-simple #prop-line,
+body.player-detail-simple #lab .detail-legacy {
+ display:none!important;
+}
+body.player-detail-simple #lab > .panelhead h2,
+body.player-detail-simple [aria-label="Recent game performance"] h2 {
+ font-size:16px!important;
+}
+body.player-detail-simple #lab .labgrid {
+ display:block!important;
+ padding:14px 20px 20px!important;
+}
+body.player-detail-simple #lab .labform {
+ display:flex;
+ gap:12px;
+ margin:0 0 16px;
+ font-size:13px;
+}
+body.player-detail-simple #lab .labform label {
+ color:#b9b0c8;
+}
+body.player-detail-simple #stat {
+ flex:1;
+ width:100%;
+ max-width:420px;
+ min-height:44px;
+ border-radius:10px;
+ padding:10px 12px;
+ font-size:14px;
+ background:#191321;
+ border:1px solid #51425f;
+}
+body.player-detail-simple .detail-fixture {
+ font-size:14px;
+ line-height:1.5;
+ font-weight:650;
+ color:#e9e4ee;
+}
+body.player-detail-simple .detail-meta {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:8px 14px;
+ margin:8px 0 17px;
+ color:#b8afc5;
+ font-size:12px;
+ line-height:1.5;
+}
+body.player-detail-simple .detail-lean {
+ display:inline-flex;
+ border:1px solid #51445e;
+ border-radius:20px;
+ padding:3px 9px;
+ color:#d4cbdc;
+ font-size:11px;
+ font-weight:700;
+}
+body.player-detail-simple .detail-lean[data-side="MORE"] {
+ color:#72d7b1;
+ border-color:#315b4e;
+ background:#183129;
+}
+body.player-detail-simple .detail-lean[data-side="LESS"] {
+ color:#eda9b2;
+ border-color:#794750;
+ background:#382128;
+}
+body.player-detail-simple #lab.detail-no-record .detail-meta,
+body.player-detail-simple #lab.detail-no-record .metricboxes {display:none!important}
+body.player-detail-simple #lab.detail-projection-only .detail-line,
+body.player-detail-simple #lab.detail-projection-only .detail-estimate,
+body.player-detail-simple #lab.detail-projection-only #detail-lean {display:none!important}
+body.player-detail-simple #lab.detail-projection-only .metricboxes {grid-template-columns:minmax(0,280px)!important}
+body.player-detail-simple #lab .metricboxes {
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:10px;
+}
+body.player-detail-simple #lab .metricbox {
+ padding:16px 10px!important;
+ background:#191321;
+ border:1px solid #3e324b;
+ border-radius:12px;
+ text-align:left;
+ min-width:0;
+}
+body.player-detail-simple #lab .detail-line {order:0}
+body.player-detail-simple #lab .detail-projection {order:1}
+body.player-detail-simple #lab .detail-estimate {order:2}
+body.player-detail-simple #lab .metricbox small {
+ font-size:11px!important;
+ line-height:1.4;
+ white-space:normal!important;
+ color:#b8afc5;
+}
+body.player-detail-simple #lab .metricbox b {
+ margin-top:9px;
+ font-size:clamp(24px,4vw,32px)!important;
+ line-height:1.15;
+ letter-spacing:-.6px;
+ color:#f1eaf9!important;
+}
+body.player-detail-simple .detail-estimate-context {
+ margin:14px 0 0;
+ color:#beb4cd;
+ font-size:12px;
+ line-height:1.6;
+}
+body.player-detail-simple .detail-push {
+ display:block;
+ margin-top:5px;
+ color:#beb4cd;
+ font-size:12px;
+ line-height:1.6;
+}
+body.player-detail-simple [hidden] {display:none!important}
+body.player-detail-simple .player-details {
+ margin-top:18px;
+ border-top:1px solid #392e45;
+ color:#d5cedf;
+ font-size:13px;
+}
+body.player-detail-simple .player-details > summary {
+ min-height:44px;
+ padding:14px 2px;
+ cursor:pointer;
+ font-weight:600;
+ line-height:1.5;
+}
+body.player-detail-simple .player-details > summary::marker {color:#bd91ef}
+body.player-detail-simple .player-details > summary:focus-visible {
+ outline:2px solid #bc8ce7;
+ outline-offset:2px;
+ border-radius:4px;
+}
+body.player-detail-simple #detail-evidence-note {
+ margin:0 0 4px!important;
+ font-size:12px!important;
+ line-height:1.7;
+ color:#b8afc5;
+ max-width:80ch;
+}
+body.player-detail-simple #player-past-predictions .grading {
+ padding:0 0 4px;
+ overflow-x:auto;
+}
+body.player-detail-simple .grading-head {
+ display:block;
+ line-height:1.6;
+ margin:0 0 10px;
+}
+body.player-detail-simple .grading-head small {display:block}
+body.player-detail-simple #splits > .panelhead {display:none}
+body.player-detail-simple #player-more-stats {
+ border-top:0;
+ margin:0;
+ padding:0 20px;
+}
+body.player-detail-simple #player-more-stats > summary {
+ padding:18px 0;
+}
+body.player-detail-simple #player-more-stats .panelbody {
+ padding:0 0 18px;
+ overflow-x:auto;
+}
+body.player-detail-simple .detail-history-note {
+ margin:12px 0 0;
+ color:#b8afc5;
+ font-size:12px;
+ line-height:1.6;
+}
+body.player-detail-simple [aria-label="Recent game performance"] > .panelhead {
+ padding:17px 20px 0!important;
+ border:0;
+ background:none;
+}
+body.player-detail-simple [aria-label="Recent game performance"] > .panelhead .glyph {display:none}
+body.player-detail-simple [aria-label="Recent game performance"] > .panelbody {
+ padding:14px 20px 8px!important;
+}
+body.player-detail-simple [aria-label="Recent game performance"] .charttitle {
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ flex-wrap:wrap;
+ font-size:12px;
+ line-height:1.6;
+}
+body.player-detail-simple [aria-label="Recent game performance"] .headright {
+ font-size:12px;
+}
+body.player-detail-simple #bars {
+ --detail-chart-height:120px;
+ height:160px!important;
+ padding:30px 4px 0 30px!important;
+ background:repeating-linear-gradient(to top,transparent 0,transparent 29px,#55446244 29px,#55446244 30px);
+ gap:10px;
+}
+body.player-detail-simple #bars .axislabel {
+ top:auto!important;
+ bottom:calc(var(--axis-position) * var(--detail-chart-height));
+ font-size:10px;
+ left:0;
+}
+body.player-detail-simple #bars .bar {
+ height:calc(var(--bar-height) * var(--detail-chart-height))!important;
+ bottom:calc(var(--bar-bottom) * var(--detail-chart-height));
+ max-width:56px;
+ margin-left:auto;
+ margin-right:auto;
+ min-height:1px;
+ background:linear-gradient(#c188ef,#8253b5);
+ border-top:1px solid #dfb6ff;
+ box-shadow:none;
+}
+body.player-detail-simple #bars .bar-negative {
+ background:#a56d8f;
+ border-color:#db9dc0;
+}
+body.player-detail-simple #bars .bar::before {font-size:11px}
+body.player-detail-simple #bars .tooltip:hover::after {display:none}
+body.player-detail-simple #barlabels {
+ padding-left:30px;
+ gap:10px;
+ font-size:10px;
+ margin-top:7px;
+}
+body.player-detail-simple #player-game-log {margin-top:14px}
+body.player-detail-simple .player-table-scroll {overflow-x:auto}
+body.player-detail-simple .player-details .table {
+ font-size:12px;
+ line-height:1.5;
+}
+body.player-detail-simple .player-details .table th {
+ font-size:11px;
+ white-space:normal;
+ padding:9px 6px;
+}
+body.player-detail-simple .player-details .table td {
+ font-size:12px!important;
+ padding:10px 6px!important;
+}
+body.player-detail-simple.ds5-no-selected-player #intelligence,
+body.player-detail-simple.ds5-no-selected-player #lab,
+body.player-detail-simple.ds5-no-selected-player #splits,
+body.player-detail-simple.ds5-no-selected-player [aria-label="Recent game performance"] {display:none!important}
+
+/* The standalone player page shares the same reading order without the app router. */
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap {
+ display:flex;
+ flex-direction:column;
+ gap:16px;
+ max-width:1000px;
+}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > #sports {order:0}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > #intelligence {order:1}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > .gridbottom {order:2}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > .gridtop {order:3}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > .gridmiddle {order:4}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > .footnote {order:5}
+body.player-detail-simple:not([data-app-shell="simple"]) > main.wrap > :is(.gridtop,.gridmiddle,.gridbottom) {
+ grid-template-columns:minmax(0,1fr)!important;
+ margin:0!important;
+}
+@media(max-width:600px) {
+ body.player-detail-simple #intelligence {padding:16px!important;grid-template-columns:52px minmax(0,1fr)!important;gap:12px!important}
+ body.player-detail-simple #intelligence .portrait {width:52px!important;height:52px!important;min-height:52px!important;border-radius:14px}
+ body.player-detail-simple #lab > .panelhead,
+ body.player-detail-simple [aria-label="Recent game performance"] > .panelhead {padding:16px 16px 0!important}
+ body.player-detail-simple #lab .labgrid {padding:12px 16px 16px!important}
+ body.player-detail-simple #lab .metricboxes {gap:7px}
+ body.player-detail-simple #lab .metricbox {padding:13px 9px!important}
+ body.player-detail-simple #lab .metricbox small {font-size:10px!important}
+ body.player-detail-simple #lab .metricbox b {font-size:25px!important}
+ body.player-detail-simple [aria-label="Recent game performance"] > .panelbody {padding:12px 16px 8px!important}
+ body.player-detail-simple #player-more-stats {padding:0 16px}
+ body.player-detail-simple #bars,
+ body.player-detail-simple #barlabels {gap:6px}
+ body.player-detail-simple #barlabels {font-size:9px}
+ body.player-detail-simple .detail-fixture {font-size:13px}
+ body.player-detail-simple .detail-meta {font-size:11px}
+}

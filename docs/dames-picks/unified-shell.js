@@ -2,6 +2,9 @@
    matching card presentation for both the embedded and standalone tools. */
 (() => {
  "use strict";
+ // The four-view shell owns routing on the main app. Keep this adapter only
+ // for pages that explicitly use the original standalone workspaces.
+ if(document.body.dataset.appShell==="simple")return;
  const names={player:"Player Intelligence",board:"Prop Board",live:"Live Scores",tracker:"Live Tracker",saved:"Saved Picks"};
  const captions={board:"Original pregame projections and exact standard PrizePicks lines",
   live:"Independent NBA/NFL scoreboards and verified player totals",
