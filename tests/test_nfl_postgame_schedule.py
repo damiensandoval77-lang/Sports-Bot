@@ -49,6 +49,21 @@ class PostgameScheduleTests(unittest.TestCase):
         self.assertIn("35 3,9,13,17,21 * 9-12,1-2 *", source)
         self.assertIn('github.event.schedule', source)
 
+    def test_boxscore_publish_retries_regenerate_instead_of_rebasing_conflicting_data(self):
+        source = (ROOT / '.github/workflows/nfl-boxscores-publish.yml').read_text()
+        block = source.split('for attempt in 1 2 3 4 5; do', 1)[1]
+        order = ('python scripts/export_nfl_schedule.py',
+                 'python scripts/export_nfl_boxscores.py || source_failed=1',
+                 'python scripts/export_nfl_espn_finals.py || source_failed=1',
+                 'python scripts/reconcile_nfl_boxscores.py',
+                 'node scripts/export_nfl_standard_results.cjs',
+                 'python scripts/publish_nfl_snapshot.py',
+                 'git fetch origin main', 'git reset --hard origin/main')
+        self.assertEqual([block.index(step) for step in order],
+                         sorted(block.index(step) for step in order))
+        self.assertIn('source_failed" -ne 0', block)
+        self.assertNotIn('python scripts/push_with_retry.py', block)
+
     def test_export_remains_final_only(self):
         source = (ROOT / 'scripts/export_nfl_boxscores.py').read_text()
         self.assertIn('g["status"]=="final"', source)
