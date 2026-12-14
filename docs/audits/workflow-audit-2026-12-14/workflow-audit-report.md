@@ -90,3 +90,30 @@ The scan examined explicit `continue-on-error`, `set +e`, and success exits. Mos
 The proposed changes have local evidence and strict tests but still require merge, controlled Pages publication, and fresh production runs. Existing stale PrizePicks research joins, absent research preview records, overdue grading, source-specific denials, and incomplete provider offer coverage must remain visible until their actual evidence improves. The new coverage receipt and repaired monitors do not turn those conditions green.
 
 The authorized **12 credits/day and 450/month** application caps remain unchanged, and no paid upgrade was made. The collector's bounded budget cannot establish that every provider offers every player or every stat. Current missing or unsupported source markets should be shown honestly while automatic collection and original capture retention continue.
+
+
+## PR 640 CI follow-up
+
+The exact PR checks exposed one additional retired markup assertion in `nba-odds-budget-coverage-tests.yml`: it required the classic board's coverage container and inline runtime inside the new simple homepage. The repair validates those controls in `classic.html`, and separately requires the current shell assets and its classic-frame mount. Its existing checks that legacy comparison workflows consume published quotes without repurchasing odds remain intact. The step description now states that exact scope rather than claiming it inventories every paid collector.
+
+The vE regression assertion was also updated to include genuine quote-only saved records in selected-game details, matching the reviewed display change. It does not create projections or treat line-only records as modeled picks.
+
+A bounded review of the other direct `index.html` readers in workflow validation found no further blocking retired-markup assertion. `dashboard-ui-check.yml` already reads the correct classic renderer for its coverage/navigation assertions; all six offline run steps passed unchanged, so no repair was applied to it. Four legacy syntax-only steps still inspect the shell or redirect's inline scripts, while the current simple app and classic renderer have separate syntax gates in the repaired release/results workflows. These checks were left unchanged rather than removing useful assertions or expanding the follow-up beyond the demonstrated failure.
+
+This follow-up changes no workflow count, schedule, permissions, provider requests, or credit limits. Runtime inventory timestamps remain the stated pre-merge evidence snapshot; CI success and deployment must be assessed for the final PR head.
+
+## Observed private-source deployment result
+
+The normal post-merge private source run [49216946748](https://github.com/damiensandoval77-lang/Nfl-Bot/actions/runs/49216946748) completed real collection, reconciliation, validated export and publication. Its immutable source commit is `b22651c6a74f9687a42449270a8518a6dd34f215`, with original capture time **2026-12-14 05:12:07 UTC**. The V2 pagination receipt records **934 unique NFL projections on one declared page**, of which **153 are standard-priced offers**. Exact public-source validation yields **138 individual-player lines across 36 players**: 69 modeled and 69 quote-only. The remaining 15 are explicitly multi-player Combo offers, excluded from individual-player cards as `multi_player_combo_offer`.
+
+| Upcoming game | Modeled standard offers | Quote-only offers | Individual-player lines | Players |
+|---|---:|---:|---:|---:|
+| Pittsburgh at Jacksonville | 46 | 60 | 106 | 25 |
+| San Francisco at LA Chargers | 23 | 9 | 32 | 11 |
+| Total | 69 | 69 | 138 | 36 |
+
+This proves the real source/parser/V2 publication path. The public relay must publish the matching manifest, CSV chunks and quote-only receipt together; it must not attach this quote receipt to the earlier modeled capture. The source-level figures above are separate from deployed public-site verification.
+
+### Exact overdue NBA evidence check
+
+The four overdue Dec.12 MIL/MEM forecasts are Lawson Lovering's PTS, REB, AST and PRA in the separate frozen AI forecast ledger. The published official-game cache contains 36 verified player rows (25 played and 11 explicit DNP), but no exact Lawson name/NBA-ID row or reviewed Dec.12 gamebook entry. Re-running the pure settlement logic with existing verified rows and exclusions produces no grade or exclusion for these four. The frozen grader already tries explicit ESPN DNP evidence and reports no fetch error. This is an unresolved participation-evidence requirement, not something the repaired paper-results UI gate can legitimately settle. Missing rows must not become zeroes or inferred DNPs.

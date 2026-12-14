@@ -154,6 +154,12 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
             route.fulfill(body=output.getvalue(),content_type="text/csv")
         elif path.endswith("/nfl/data/active_frozen_2026.json"):
             route.fulfill(json={"scope":"EXACT_ARCHIVED_PREGAME_ROWS","records":[]})
+        elif path.endswith("/nfl/data/standard_quote_only_2026.json"):
+            # This case isolates one saved model; unrelated provider-only
+            # offers are exercised separately by the quote adapter fixtures.
+            route.fulfill(json={"schema":"NFL_STANDARD_QUOTE_ONLY_V1","season":2026,
+                "source":"PrizePicks","source_commit":fixture["source_private_commit"],
+                "captured_at":row["captured_at"],"records":[],"frozen_records":[]})
         elif route.request.url.startswith(origin):route.continue_()
         else:route.abort()
     try:

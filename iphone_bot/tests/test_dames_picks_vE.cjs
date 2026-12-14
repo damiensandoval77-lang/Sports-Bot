@@ -591,7 +591,7 @@ test("Current tracker excludes previous slate without deleting historical grade 
  assert.equal(raw[1].grade,"GRADED");
  const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
  assert.ok(html.includes('m.displayCurrentPicks(data,now,state.mode==="tracker")'));
- assert.ok(html.includes('m.displayCurrentPicks(rows().filter(p=>(p.gameId===g.gameId||p.game===g.game)&&!p.quoteOnly))'));
+ assert.ok(html.includes('m.displayCurrentPicks(rows().filter(p=>(p.gameId===g.gameId||p.game===g.game)))'));
 });
 test("NFL tracker on a Tuesday shows only the most recent NFL slate, never mixed dates",()=>{
  const now=Date.parse("2026-11-11T02:08:00Z");

@@ -37,9 +37,12 @@ jobs:
           from pathlib import Path
           import re
           landing=Path('docs/index.html').read_text()
-          source=Path('docs/dames-picks/index.html').read_text()
+          home=Path('docs/dames-picks/index.html').read_text()
+          source=Path('docs/dames-picks/classic.html').read_text()
           model=Path('docs/dames-picks/feeds.js').read_text()
           assert 'url=./dames-picks/' in landing
+          assert 'simple-app.js' in home and 'simple-today.js' in home
+          assert 'classic.html' in Path('docs/dames-picks/simple-app.js').read_text()
           assert 'id="coverage"' in source
           assert 'No saved picks yet for ' in model
           assert 'const missing=games.filter' in model
@@ -51,7 +54,7 @@ jobs:
           PY
           node --check /tmp/sports-odds-diagnostics.js
           node --check docs/dames-picks/feeds.js
-      - name: Ensure only one scheduled workflow pays for odds
+      - name: Ensure legacy comparison workflows do not repurchase odds
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -64,5 +67,5 @@ jobs:
           assert 'python -u iphone_bot/fetch_props.py' in market
           assert 'python -u iphone_bot/fetch_props.py' not in compare
           assert 'python -u iphone_bot/fetch_props.py' not in trained
-          print('One scheduled paid odds workflow; comparisons consume published real quotes')
+          print('Legacy comparison workflows consume published quotes without repurchasing odds')
           PY

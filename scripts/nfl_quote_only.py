@@ -156,6 +156,11 @@ def build_quote_only(manifest, chunks, coverage, schedule, commit, previous=None
         if reason not in (PROVIDER_REASONS if full_board else ELIGIBLE_REASONS):
             excluded["pregame_identity_unverified"] = excluded.get("pregame_identity_unverified", 0) + 1
             continue
+        if full_board and isinstance(offer.get("stat"), str) and offer["stat"].endswith(" (Combo)"):
+            # A provider combo ID represents several players. Do not invent an
+            # individual-player identity or select one of its competing teams.
+            excluded["multi_player_combo_offer"] = excluded.get("multi_player_combo_offer", 0) + 1
+            continue
         team = text(offer.get("provider_team"), "provider team")
         start = offer.get("provider_start_time")
         kickoff = utc(start)

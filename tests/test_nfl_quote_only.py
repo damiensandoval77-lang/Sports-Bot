@@ -163,6 +163,15 @@ class NFLQuoteOnlyTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["verified_quote_only_offers"], 15)
         self.assertEqual(result["coverage"]["excluded_reasons"], dict(pregame_identity_unverified=2,not_pregame=1,schedule_identity_unverified=1))
 
+    def test_multi_player_combo_is_counted_without_fabricating_one_player_or_team(self):
+        values = full_board_fixture()
+        values[2]["unmatched"][0].update(player="Cam Little + Chris Boswell", stat="Kicking Points (Combo)",
+            provider_team="JAC/PIT", reason="provider_stat_not_modeled")
+        result = export(values)
+        self.assertEqual(result["coverage"]["provider_standard_offers"], 66)
+        self.assertEqual(result["coverage"]["verified_quote_only_offers"], 18)
+        self.assertEqual(result["coverage"]["excluded_reasons"], {"multi_player_combo_offer":1})
+
     def test_conflicting_same_capture_or_identity_and_fabricated_models_are_rejected(self):
         before = export()
         values = fixture(); values[2]["unmatched"][0]["line"] += 1
