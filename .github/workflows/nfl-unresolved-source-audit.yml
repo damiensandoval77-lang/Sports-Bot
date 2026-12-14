@@ -1,0 +1,36 @@
+name: NFL unresolved standard player source audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/nfl_unresolved_source_audit.py'
+      - 'tests/test_nfl_unresolved_source_audit.py'
+      - '.github/workflows/nfl-unresolved-source-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/nfl_unresolved_source_audit.py'
+      - '.github/workflows/nfl-unresolved-source-audit.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '18 6,18 * 1,2,9-12 *'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('nfl-unresolved-audit-pr-{0}', github.ref) || 'nfl-unresolved-audit' }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_nfl_unresolved_source_audit.py' -v
+      - run: python scripts/nfl_unresolved_source_audit.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nfl-unresolved-standard-source-audit
+          path: docs/nfl/data/unresolved_standard_source_audit_2026.json
+          retention-days: 30
