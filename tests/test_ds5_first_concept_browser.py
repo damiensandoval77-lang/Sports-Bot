@@ -160,6 +160,73 @@ def verify_live_market_cards(browser, viewport, url, production):
     finally:
         page.close()
 
+def verify_live_first_fixture(browser, viewport, url):
+    # Use the real dashboard entry with a fixed slate and independent score
+    # receipt. Provider routes are blocked; no odds or data collection runs.
+    page = browser.new_page(viewport=viewport)
+    now = "2026-12-13T21:00:00Z"
+    def game(game_id, time, away, home, away_name, home_name):
+        return dict(id=game_id,start=f"2026-12-13T{time}:00Z",away=away_name,home=home_name,
+                    away_abbreviation=away,home_abbreviation=home,game=f"{away_name} @ {home_name}")
+    final = game("101","18:00","PHX","UTA","Phoenix Suns","Utah Jazz")
+    awaiting = game("102","18:15","DEN","POR","Denver Nuggets","Portland Trail Blazers")
+    first_live = game("103","20:00","BOS","BKN","Boston Celtics","Brooklyn Nets")
+    second_live = game("104","20:30","HOU","CHI","Houston Rockets","Chicago Bulls")
+    later = game("105","23:00","DET","IND","Detroit Pistons","Indiana Pacers")
+    unknown = game("106","19:50","LAL","LAC","Los Angeles Lakers","LA Clippers")
+    routes = {
+        "/nba_schedule.json": {"games":[later,second_live,unknown,final,first_live,awaiting]},
+        "/nba_scoreboard_independent.json": {"is_live_score_source":True,"generated_at":now,
+            "games":[dict(id=g["id"],game=g["game"],game_state=state,away_score=88,home_score=92)
+                     for g,state in [(final,"post"),(first_live,"in"),(second_live,"in")]]
+                    + [{"id":unknown["id"],"game":"Wrong matchup","game_state":"in","away_score":88,"home_score":92}]},
+        "/current_form.json":{"players":[]},
+    }
+    origin = url.split("/dames-picks/")[0] + "/"
+    def router(route):
+        from urllib.parse import urlsplit
+        path = urlsplit(route.request.url).path
+        if path in routes:
+            route.fulfill(json=routes[path])
+        elif route.request.url.startswith(origin):
+            route.continue_()
+        else:
+            route.abort()
+    try:
+        page.route("**/*", router)
+        page.add_init_script(f"""window.DAMES_DISABLE_DIRECT_SCORES=true;
+            window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.fixtureScoreClock=Date.parse('{now}');
+            Date.now=()=>window.fixtureScoreClock;""")
+        page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        cards = page.locator("#sports .game[data-ds5-league=NBA]")
+        expect(cards).to_have_count(6)
+        expect(cards.first.locator(".status").first).to_have_text("LIVE · verified")
+        def order():
+            return cards.evaluate_all("(nodes)=>nodes.map(n=>n.dataset.ds5GameId)")
+        assert order()==["103","104","102","106","105","101"]
+        expect(cards.nth(2).locator(".status").first).to_have_text("Awaiting score")
+        expect(cards.nth(3).locator(".status").first).to_have_text("Awaiting score")
+        expect(cards.last.locator(".status").first).to_have_text("Final · verified")
+        assert page.locator("#sports").evaluate("(el)=>el.scrollLeft")==0
+        cards.first.click()
+        drawer = page.locator("#ds5-game-lines")
+        expect(drawer.locator("h2")).to_have_text("Boston Celtics at Brooklyn Nets")
+        drawer.get_by_role("button",name="Close",exact=True).click()
+        rail = page.locator("#sports")
+        if viewport["width"] == 390:
+            before = rail.evaluate("(el)=>{el.scrollLeft=el.scrollWidth;return el.scrollLeft;}")
+            assert before>0
+            page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
+            assert order()==["103","104","102","106","105","101"]
+            assert rail.evaluate("(el)=>el.scrollLeft")==before
+        # An old receipt must stop moving its games ahead of the slate.
+        page.evaluate("window.fixtureScoreClock+=21*60000")
+        page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
+        assert order()==["101","102","106","103","104","105"]
+        expect(page.locator("#sports .game .status",has_text="LIVE · verified")).to_have_count(0)
+    finally:
+        page.close()
+
 def verify_public_game_cards(page, league, name):
     # This check uses the published slate and normal browser ESPN adapter,
     # never the separate injected quote/clock fixture above.
@@ -167,6 +234,9 @@ def verify_public_game_cards(page, league, name):
     games = page.locator(f'#sports .game[data-ds5-league="{league}"]')
     expect(games.first).to_be_visible(timeout=45000)
     assert games.first.locator(".team").count() == 2
+    statuses = games.evaluate_all("(cards)=>cards.map(n=>n.querySelector('.status')?.textContent)")
+    ranks = [0 if x=="LIVE · verified" else 2 if x=="Final · verified" else 1 for x in statuses]
+    assert ranks==sorted(ranks), statuses
     scoped = games.filter(has=page.locator(".status", has_text=re.compile(r"\bET$"))).first
     upcoming = scoped.count() > 0
     chosen = scoped if upcoming else games.first
@@ -216,6 +286,9 @@ try:
             ("phone", {"width": 390, "height": 844})
         ]:
             production = bool(os.environ.get("DS5_BASE_URL"))
+            if not production:
+                verify_live_first_fixture(browser, viewport, url)
+                print(f"PASS {name}: verified live game priority, past unverified tip, and exact game click", flush=True)
             if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
                 verify_live_market_cards(browser, viewport, url, production)
                 print(f"PASS {name}: 28 verified NBA quote tiles in Live Market Lines; expire at tip", flush=True)
