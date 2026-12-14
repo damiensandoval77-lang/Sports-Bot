@@ -1,0 +1,7 @@
+# Recent catch-rate-only rollout gate
+
+Pinned research: [Sports-Bot #564](https://github.com/damiensandoval77-lang/Sports-Bot/pull/564), commit `86b136d57abbb1c357552a11d3e99ac5b8205055`. Authoritative producer: [Nfl-Bot #43](https://github.com/damiensandoval77-lang/Nfl-Bot/pull/43), source head `c74f9bda9e1d4ee581f490d9d083a71e7d81b830`. Source flag initially OFF: `NFL_RECENT_CATCH_RATE_ONLY`.
+
+Only new NFL standard REC_YDS forecasts may receive the point-only model. Existing UI already reads frozen source projection and applies its unchanged near-line lean policy. No display override, no simulated hit probability, no new paid data requests. A valid source receipt may intentionally have blank probability fields; the public relay accepts that narrow exception only with exact pinned model identity, source hashes, timing and point parity. Existing standard gates remain unchanged for all other rows.
+
+New same-line prospective pair audit is separate from the original ten Steelers–Jaguars research captures and the reused 105 historical comparisons. Do not reconstruct these earlier private captures, claim them as current offers or change original grades. Grade new comparisons only using verified final published results. A fixture is not live proof. Before activation, pass producer and relay tests, verify deployed compatible relay, then enable the single producer flag and verify a real captured receipt and phone-width card. If no real pregame line is available, state it explicitly.

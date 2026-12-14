@@ -37,6 +37,7 @@ def observation(row, games):
     try: e = json.loads(row.get('matchup_evidence') or '')
     except (ValueError, TypeError): return None, 'no_probability_evidence'
     if not isinstance(e, dict): return None, 'invalid_evidence'
+    if e.get('method') == 'NFL_RECENT_CATCH_RATE_ONLY_V1': return None, 'point_only_no_candidate_probability'
     start, capture, observed = map(timestamp, (game.get('kickoff_utc'), e.get('captured_at'), e.get('observed_at')))
     if not all((start, capture, observed)) or not observed <= capture < start: return None, 'not_pregame'
     if timestamp(row.get('captured_at')) != capture: return None, 'capture_mismatch'

@@ -2,6 +2,7 @@
 const fs=require('node:fs'), path=require('node:path');
 require('../docs/dames-picks/feeds.js');
 const M=globalThis.DamesPicksModel;
+const {pointOnly,METHOD}=require('./nfl_recent_catch_rate_receipt.cjs');
 function check(rows,schedule,manifest,now=Date.now()){
  const games=new Map((schedule.games||[]).map(g=>[g.game_id,g]));
  const problems=[], upcoming=new Map();let available=0,verified=0,integers=0;
@@ -27,7 +28,8 @@ function check(rows,schedule,manifest,now=Date.now()){
   if(upcoming.has(r.game_id))upcoming.set(r.game_id,upcoming.get(r.game_id)+1);
   let e;try{e=JSON.parse(r.matchup_evidence||'null')}catch(_){}
   const sideFields=e&&['less','push'].every(k=>r['p_'+k]!==''&&r['p_'+k]!=null&&Number.isFinite(Number(r['p_'+k]))&&Math.abs(Number(r['p_'+k])-Number(e['modeled_'+k+'_probability']))<=1e-8);
-  if(!M.nflFutureEvidenceVerified(r,g.kickoff_utc)||r.captured_at!==manifest.captured_at||!M.nflMatchupPreview(r,g.kickoff_utc)||e?.schema!=='NFL_OPPONENT_FEATURES_V2'||!sideFields){
+  const validDistribution=e?.method===METHOD?pointOnly(r,g.kickoff_utc):!!M.nflMatchupPreview(r,g.kickoff_utc)&&e?.schema==='NFL_OPPONENT_FEATURES_V2'&&sideFields;
+  if(!M.nflFutureEvidenceVerified(r,g.kickoff_utc)||r.captured_at!==manifest.captured_at||!validDistribution){
    problems.push('Missing/invalid V2 pregame distribution: '+[r.game_id,r.player_id,r.target,r.line].join('/'));
   }else verified++;
  }
