@@ -14,6 +14,7 @@ FREE_WORKFLOWS = frozenset({
     "independent_scoreboard_refresh.yml", "independent_nba_player_boxscores.yml",
     "nba-new-ai-multimarket-grade.yml", "nba-prizepicks-research-ledger.yml",
     "grade_frozen_ai_forecasts.yml", "nba-current-exact-line-comparisons.yml",
+    "nfl-pick-grading.yml", "nfl-boxscores-publish.yml",
 })
 ACTIVE = {"queued", "pending", "waiting", "requested", "in_progress"}
 
@@ -61,6 +62,14 @@ def recover(report, *, now=None, command=gh):
                 # Completion-triggered failures need a backoff too. Otherwise
                 # this independent heartbeat can bypass the readiness gate.
                 backoff = (900 if workflow == "nba-new-ai-all-markets.yml" else 300) if failed else 1800
+                if workflow=="nfl-pick-grading.yml" and not failed:
+                    # Historical missing evidence has a six-hour scheduled retry;
+                    # do not churn every heartbeat. Newly unaccounted finals
+                    # can bypass this longer cooldown, but never the active lock.
+                    urgent=any(row.get("stage")=="nfl_grade_accountability"
+                               and row.get("status")=="FAIL" and row.get("recovery_workflow")==workflow
+                               for row in report["stages"])
+                    if not urgent:backoff=10800
                 busy |= (now - created).total_seconds() <= backoff
             if busy:
                 item.update(status="SKIPPED", reason="ACTIVE_RECENT_SUCCESS_OR_FAILURE_BACKOFF")

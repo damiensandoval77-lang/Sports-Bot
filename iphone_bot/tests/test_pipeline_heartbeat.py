@@ -220,4 +220,42 @@ class Heartbeat(unittest.TestCase):
 
     def test_missing_feeds_report_non_ok(self):
         self.assertEqual(evaluate(NOW,{})["overall"],"FAIL")
+
+class NFLHeartbeat(unittest.TestCase):
+    def fixture(self):
+        from iphone_bot.nfl_grading_heartbeat import HEALTH,SCHEDULE,BOX
+        s=site()
+        games=[{"game_id":f"g{i}","status":"scheduled","kickoff_utc":time(days=1)} for i in range(272)]
+        games[0].update(status="final",home_score=20,away_score=10,kickoff_utc=time(hours=-14))
+        s[SCHEDULE]={"season":2026,"games":games}
+        s[BOX]={"final_games":1,"verified_games":1,"pending_games":0,"overdue_games":0}
+        s[HEALTH]={"official_grading_scope":"FROZEN_STANDARD_LINE_ONLY","expected_final_picks":10,"graded_picks":7,"void_picks":1,"pending_picks":2,
+            "standard_expected_final_picks":10,"standard_graded_picks_including_pushes":7,"standard_void_picks":1,"standard_pending_picks":2,
+            "standard_overdue_pending_picks":2,"standard_final_pick_game_ids":["g0"],"source_snapshot_status":"verified","invalid_boxscore_games":[]}
+        s["automatic_line_coverage.json"]={"schema":"AUTOMATIC_STANDARD_LINE_COVERAGE_V1","generated_at":NOW.isoformat(),
+            "input_errors":[],"games":[{"sport":"NFL","game_id":"g0","game_has_capture_proof":True,"quotes_with_model_projection":10}]}
+        return s
+    def test_missing_player_backlog_is_not_healthy_when_all_games_are_final(self):
+        r=evaluate(NOW,self.fixture())
+        self.assertEqual(stage(r,"nfl_final_sources")["status"],"OK")
+        self.assertEqual(stage(r,"nfl_grade_accountability")["status"],"OK")
+        self.assertEqual(stage(r,"nfl_unresolved_player_grades")["status"],"FAIL")
+        self.assertEqual(stage(r,"nfl_unresolved_player_grades")["recovery_workflow"],"nfl-pick-grading.yml")
+    def test_missing_final_modeled_game_requests_free_grading(self):
+        from iphone_bot.nfl_grading_heartbeat import HEALTH
+        s=self.fixture();s[HEALTH]["standard_final_pick_game_ids"]=[]
+        row=stage(evaluate(NOW,s),"nfl_grade_accountability")
+        self.assertEqual(row["status"],"FAIL")
+        self.assertEqual(row["evidence"]["missing_final_modeled_games"],["g0"])
+        self.assertEqual(row["recovery_workflow"],"nfl-pick-grading.yml")
+    def test_invalid_counts_or_final_source_refresh_fail_independently(self):
+        from iphone_bot.nfl_grading_heartbeat import HEALTH,BOX
+        s=self.fixture();s[HEALTH]["standard_pending_picks"]=0;s[BOX]["verified_games"]=0
+        r=evaluate(NOW,s)
+        self.assertEqual(stage(r,"nfl_final_sources")["recovery_workflow"],"nfl-boxscores-publish.yml")
+        self.assertEqual(stage(r,"nfl_grade_accountability")["status"],"FAIL")
+    def test_complete_valid_ledger_reports_zero_backlog(self):
+        from iphone_bot.nfl_grading_heartbeat import HEALTH
+        s=self.fixture();s[HEALTH].update(graded_picks=9,pending_picks=0,standard_graded_picks_including_pushes=9,standard_pending_picks=0,standard_overdue_pending_picks=0)
+        self.assertEqual(stage(evaluate(NOW,s),"nfl_unresolved_player_grades")["status"],"OK")
 if __name__=="__main__":unittest.main()

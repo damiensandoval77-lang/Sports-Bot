@@ -33,6 +33,15 @@ class PostgameScheduleTests(unittest.TestCase):
         self.assertIn("github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading'",source)
         self.assertIn('cancel-in-progress: false',source)
 
+    def test_current_final_queue_is_discovered_before_recovery_and_regenerated_after_conflict(self):
+        source=(ROOT / '.github/workflows/nfl-pick-grading.yml').read_text()
+        self.assertLess(source.index('Discover all current final picks'),source.index('Verify explicit zero-offense DNPs'))
+        self.assertLess(source.index('Discover all current final picks'),source.index('Reconcile independent play-level'))
+        self.assertLess(source.index('Reconcile independent play-level'),source.index('Reconcile again after the current-cycle'))
+        retry=source.split('git reset --hard origin/main',1)[1]
+        self.assertLess(retry.index('python scripts/reconcile_nfl_picks.py'),retry.index('python scripts/recover_nfl_pbp_actuals.py'))
+        self.assertIn('python scripts/audit_nfl_reliability.py',source)
+
     def test_thursday_post_midnight_recovery(self):
         moment = dt.datetime(2026, 11, 13, 4, 35, tzinfo=dt.timezone.utc)
         self.assertTrue(due(self.schedule, moment))

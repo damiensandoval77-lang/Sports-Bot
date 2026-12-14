@@ -135,6 +135,10 @@ jobs:
           python -m unittest discover -s tests -p 'test_nfl_reviewed_dnp.py' -v
           python -m unittest discover -s tests -p 'test_nfl_automatic_dnps.py' -v
           python -m unittest discover -s tests -p 'test_nfl_pbp_actual_recovery.py' -v
+      - name: Fetch immutable original evidence for one-time archive recovery
+        run: git fetch origin 7d787f218c9d5667536a391257f873126f42476f
+      - name: Discover all current final picks before attempting missing-stat recovery
+        run: python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
       - name: Collect exact-game inactive reports without guessing DNPs
         if: github.event_name != 'pull_request'
         id: inactive_evidence
@@ -155,14 +159,14 @@ jobs:
         id: pbp_recovery
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         run: python scripts/recover_nfl_pbp_actuals.py
-      - name: Fetch immutable original evidence for one-time archive recovery
-        run: git fetch origin 7d787f218c9d5667536a391257f873126f42476f
-      - name: Reconcile captured pregame lines with verified final player stats
+      - name: Reconcile again after the current-cycle recovery attempts
         run: python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
       - name: Measure frozen pregame real-line probability performance
         run: |
           python scripts/audit_nfl_prospective_calibration.py
           python scripts/audit_nfl_recent_catch_rate.py
+      - name: Independently verify every eligible final quote is represented
+        run: python scripts/audit_nfl_reliability.py
       - name: Check grading coverage, including pending results
         run: |
           python - <<'PY'
@@ -222,11 +226,13 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             python scripts/export_nfl_verified_inactives.py --merge-evidence "$nfl_inactive_evidence_copy"
+            python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
             python scripts/recover_nfl_explicit_dnps.py || automatic_dnp_refresh_failed=1
             python scripts/recover_nfl_pbp_actuals.py || pbp_refresh_failed=1
             python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
             python scripts/audit_nfl_prospective_calibration.py
             python scripts/audit_nfl_recent_catch_rate.py
+            python scripts/audit_nfl_reliability.py
           done
           echo "::error::Could not publish NFL grading after five safe retries"
           exit 1

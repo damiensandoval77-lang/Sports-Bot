@@ -14,6 +14,8 @@ FILES=["prizepicks.json","prizepicks_site.json","lagged_matchup_all_market_ledge
        "nba_scoreboard_independent.json","nba_player_tracking_independent.json",
        "tonight_capture_gradeability.json","pregame_lifecycle_readiness.json",
        "nightly_grade_health.json", "nba_odds_github_board.json", "automatic_line_coverage.json"]
+from iphone_bot.nfl_grading_heartbeat import FILES as NFL_FILES, evaluate as nfl_grading_health
+FILES.extend(NFL_FILES)
 REPAIR={"lines_publish":"nba-prizepicks-site-publish.yml",
         "picks_frozen":"nba-new-ai-all-markets.yml",
         "live_scores":"independent_scoreboard_refresh.yml",
@@ -269,6 +271,8 @@ def evaluate(now,site,espn=None):
             "Original pretip archive gaps stay visible after the daily calendar rolls",
             recovery_workflow=None, missing_games=past_gaps,
             missing_captures_cannot_be_recreated=True))
+    if any(name in site for name in NFL_FILES):
+        out.extend(nfl_grading_health(now,site))
     overall="FAIL" if any(x["status"]=="FAIL" for x in out) else "WARN" if any(
         x["status"]=="WARN" for x in out) else "OK"
     return {"checked_at":now.isoformat(),"overall":overall,"site":SITE,"stages":out,
