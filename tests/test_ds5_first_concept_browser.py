@@ -596,7 +596,7 @@ def verify_today_forecasts(browser,viewport,url):
         page.evaluate("""() => {window.todayFixtureClock=Date.parse('2026-12-13T21:05:00Z');
             document.dispatchEvent(new Event('ds5:data-updated'));}""")
         page.locator("#app-game-filter").select_option("nba-fixture-a")
-        expect(page.locator("#app-props-status")).to_contain_text("26 players")
+        expect(page.locator("#app-props-status")).to_contain_text("26 player cards")
         expect(cards.first.locator('[data-record-status="Archived projection only"]')).to_have_count(1)
         expect(cards.first.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
