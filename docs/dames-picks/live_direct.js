@@ -50,14 +50,23 @@ function pregameMoneyline(event, nowMs){
  const away=comp.competitors.find(x=>x.homeAway==="away"),home=comp.competitors.find(x=>x.homeAway==="home");
  if(!away?.team?.id||!home?.team?.id||away.team.id===home.team.id)return null;
  const fmt=v=>{
-  const s=String(v??"");if(!/^[+-][1-9]\d{2,4}$/.test(s))return null;return s;
+  const s=typeof v==="number"&&Number.isInteger(v)&&v>0?"+"+v:String(v??"");return /^[+-][1-9]\d{2,4}$/.test(s)?s:null;
  };
  for(const quote of Array.isArray(comp.odds)?comp.odds:[]){
   if(String(quote?.provider?.id)!=="100"||quote.provider.name!=="DraftKings"||
      String(quote.awayTeamOdds?.team?.id)!==String(away.team.id)||
      String(quote.homeTeamOdds?.team?.id)!==String(home.team.id))continue;
-  const a=fmt(quote.moneyline?.away?.close?.odds),h=fmt(quote.moneyline?.home?.close?.odds);
-  if(a&&h)return {id,game,start:event.date,away:a,home:h,book:"DraftKings",observed_at:new Date(nowMs).toISOString()};
+  const a=fmt(quote.moneyline?.away?.close?.odds)??fmt(quote.awayTeamOdds.moneyLine);
+  const h=fmt(quote.moneyline?.home?.close?.odds)??fmt(quote.homeTeamOdds.moneyLine);
+  const total=typeof quote.overUnder==="number"&&quote.overUnder>0&&quote.overUnder<=400?quote.overUnder:null;
+  // Expand the quoted favorite spread to both sides only if its abbreviation
+  // and exact numeric line agree with this same matched book record.
+  const detail=typeof quote.details==="string"?quote.details.match(/^([A-Z]{2,4}) (-\d{1,2}(?:\.\d+)?)$/):null;
+  const fav=detail?.[1],line=Number(detail?.[2]),awayCode=away.team.abbreviation,homeCode=home.team.abbreviation;
+  const hasSpread=!!fav&&awayCode!==homeCode&&(fav===awayCode||fav===homeCode)&&quote.spread===line;
+  const spread=hasSpread?{away:fav===awayCode?line:-line,home:fav===homeCode?line:-line}:null;
+  if((a&&h)||spread||total!==null)return {id,game,start:event.date,away:a&&h?a:null,home:a&&h?h:null,
+   ...(spread?{spread}:{}),...(total!==null?{total}:{}),book:"DraftKings",observed_at:new Date(nowMs).toISOString()};
  }
  return null;
 }
@@ -240,7 +249,7 @@ async function fetchNFL(schedule,opts={}){
   const matches=games.filter(g=>nflTeam(g.away)===sides.away&&nflTeam(g.home)===sides.home&&Math.abs(stamp(g.kickoff_utc)-stamp(e.date))<=60000);
   if(matches.length!==1)return null;
   const g=matches[0],scores=scoresOf(e.competitions?.[0]?.competitors);
-  if(scores.away===null||scores.home===null)return null;
+  if(state!=="pre"&&(scores.away===null||scores.home===null))return null;
   const quote=state==="pre"?pregameMoneyline(e,now):null;
   const game_id=g.game_id,baseRow={game_id,espn_event_id:String(e.id),status:state,status_text:e.status?.type?.shortDetail||state,period:e.status?.period,clock:e.status?.displayClock,away:sides.away,home:sides.home,
    away_score:state==="pre"?null:scores.away,home_score:state==="pre"?null:scores.home,observed_at:iso,

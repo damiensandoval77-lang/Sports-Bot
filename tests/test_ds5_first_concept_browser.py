@@ -116,14 +116,36 @@ def verify_live_market_cards(browser, viewport, url, production):
             expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
             expect(modeled.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(modeled.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title", re.compile("Uncalibrated.*10.0% push"))
-            page.evaluate("""() => {
+            receipt = page.evaluate("""async () => {
+                const now=Date.now(), start=new Date(now+300000).toISOString();
+                const e={id:'401910100',date:start,status:{type:{state:'pre',name:'STATUS_SCHEDULED'}},
+                  competitions:[{competitors:[
+                    {homeAway:'away',team:{id:'6',abbreviation:'DET',displayName:'Detroit Pistons'}},
+                    {homeAway:'home',team:{id:'11',abbreviation:'IND',displayName:'Indiana Pacers'}}],
+                    odds:[{provider:{id:'100',name:'DraftKings'},homeTeamOdds:{team:{id:'11'},moneyLine:-160},
+                      awayTeamOdds:{team:{id:'6'},moneyLine:135},overUnder:231.5,details:'IND -3.5',spread:-3.5}]}]};
+                const l=window.DamesPicksLive;
+                const n=await l.fetchNFL({games:[{game_id:'fixture',kickoff_utc:start,away:'DET',home:'IND'}]},
+                    {now,fetch:async()=>({ok:true,json:async()=>({events:[e]})})});
+                const bad=structuredClone(e);bad.competitions[0].odds[0].awayTeamOdds.team.id='99';
+                const book=l.pregameMoneyline(e,now);
+                const refused=l.pregameMoneyline(bad,now)===null&&l.pregameMoneyline(e,now+300000)===null;
                 const game={id:'401910100',start:'2026-12-13T22:00:00+00:00',state:'scheduled',
-                  away_name:'Detroit Pistons',home_name:'Indiana Pacers',away_code:'DET',home_code:'IND'};
+                  away_name:'Detroit Pistons',home_name:'Indiana Pacers',away_code:'DET',home_code:'IND',
+                  moneyline:{...book,start:'2026-12-13T22:00:00+00:00'}};
                 window.DS5DashboardSource=()=>({league:'NBA',games:[game],picks:[]});
                 document.dispatchEvent(new CustomEvent('ds5:open-game-lines',{detail:{league:'NBA',gameId:game.id}}));
+                return {book,refused,nfl:n?.scoreboard?.[0]?.moneyline?.away,
+                        score:n?.scoreboard?.[0]?.away_score};
             }""")
+            assert receipt["book"]["spread"] == {"home":-3.5,"away":3.5}
+            assert receipt["refused"] and receipt["nfl"] == "+135" and receipt["score"] is None
             detail=page.locator("#ds5-game-lines")
             expect(detail).to_be_visible()
+            expect(detail.get_by_role("heading",name="Pregame team markets")).to_be_visible()
+            expect(detail).to_contain_text("231.5")
+            expect(detail).to_contain_text("+3.5")
+            expect(detail).to_contain_text("-160")
             same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(same.locator("dd")).to_have_text(["21","19.0"])
