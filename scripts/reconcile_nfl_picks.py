@@ -596,8 +596,9 @@ def run(root=ROOT,recovery_ref=None):
     expected_independent=len(closing(history,final_ids))
     reviewed_zeros={}
     legacy_zeros=verified_zero_snaps(root,reviewed_zeros)
-    from nfl_reviewed_dnp import load_reviewed_dnp
-    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,load_reviewed_dnp(root,schedule))
+    from nfl_reviewed_dnp import load_reviewed_dnp, AUTO_FILENAME, AUTO_SCHEMA
+    reviewed_dnps=load_reviewed_dnp(root,schedule) | load_reviewed_dnp(root,schedule,AUTO_FILENAME,AUTO_SCHEMA)
+    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps)
     if expected!=expected_independent or expected!=len(graded)+len(pending):
         raise ValueError("NFL_FINAL_GRADE_COVERAGE_MISMATCH: no records written")
     # Only original frozen standard quotes enter official model hit rates.
