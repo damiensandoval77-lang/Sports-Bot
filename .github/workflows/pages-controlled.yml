@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/pages-controlled.yml'
       - 'scripts/verify_legacy_pages_release.py'
+      - 'scripts/wait_for_pages_artifact.py'
       - 'tests/test_verify_legacy_pages_release.py'
   workflow_run:
     # GitHub token pushes do not wake Pages. Publish on completion of trusted
@@ -42,9 +43,11 @@ on:
       - 'docs/nba_odds_github_board.json'
       - '.github/workflows/pages-controlled.yml'
       - 'scripts/verify_legacy_pages_release.py'
+      - 'scripts/wait_for_pages_artifact.py'
       - 'tests/test_verify_legacy_pages_release.py'
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -62,7 +65,7 @@ jobs:
           python-version: '3.11'
       - name: Verify Pages source-mode release checker offline
         run: |
-          python -m py_compile scripts/verify_legacy_pages_release.py
+          python -m py_compile scripts/verify_legacy_pages_release.py scripts/wait_for_pages_artifact.py
           python -m unittest discover -s tests -p 'test_verify_legacy_pages_release.py' -v
   deploy:
     env:
@@ -155,6 +158,11 @@ jobs:
         with:
           name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: docs
+      - name: Confirm newly uploaded Pages artifact is visible to deployment API
+        if: steps.mode.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/wait_for_pages_artifact.py
       - name: Publish snapshot to Pages without cancelling concurrent builds
         if: steps.mode.outputs.enabled == 'true'
         id: publish

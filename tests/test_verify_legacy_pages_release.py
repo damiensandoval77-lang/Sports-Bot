@@ -196,3 +196,34 @@ class RetryBudgetTests(unittest.TestCase):
         self.assertEqual(report['status'], 'FAIL')
         self.assertEqual(report['elapsed_seconds'], 45)
         self.assertEqual(self.timeouts, [25, 8])
+
+class PagesArtifactInventoryTests(unittest.TestCase):
+    def test_upload_metadata_lag_retries_only_the_inventory(self):
+        from scripts.wait_for_pages_artifact import wait
+        name="github-pages-attempt-1"
+        calls=[]; delays=[]
+        def fetch():
+            calls.append(1)
+            if len(calls)==1:raise OSError("fixture network failure")
+            if len(calls)==2:return {"artifacts":[]}
+            return {"artifacts":[{"name":name,"id":100,"expired":False,"size_in_bytes":12345}]}
+        self.assertTrue(wait(fetch,name,attempts=4,interval=5,sleep=delays.append))
+        self.assertEqual(len(calls),3)
+        self.assertEqual(delays,[5,5])
+
+    def test_wrong_expired_duplicate_empty_and_invalid_receipts_cannot_deploy(self):
+        from scripts.wait_for_pages_artifact import visible,wait
+        name="github-pages-attempt-2"
+        valid={"name":name,"id":100,"expired":False,"size_in_bytes":12345}
+        for bad in ({"artifacts":[]},{"artifacts":[{**valid,"name":"github-pages-attempt-1"}]},
+                    {"artifacts":[{**valid,"expired":True}]},{"artifacts":[valid,valid]},
+                    {"artifacts":[{**valid,"size_in_bytes":0}]},{}):
+            self.assertFalse(visible(bad,name))
+            self.assertFalse(wait(lambda:bad,name,attempts=2,sleep=lambda _:None))
+        self.assertTrue(visible({"artifacts":[valid]},name))
+
+    def test_pages_waits_for_exact_run_artifact_before_deploying(self):
+        workflow=(ROOT/".github/workflows/pages-controlled.yml").read_text()
+        self.assertLess(workflow.index("name: Package existing NBA and NFL site"),workflow.index("python scripts/wait_for_pages_artifact.py"))
+        self.assertLess(workflow.index("python scripts/wait_for_pages_artifact.py"),workflow.index("name: Publish snapshot to Pages"))
+        self.assertIn("actions: read",workflow)
