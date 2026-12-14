@@ -56,7 +56,8 @@ class CriticalProductionRepairContracts(unittest.TestCase):
 
     def test_new_market_snapshot_invalidates_old_successful_model(self):
         text=(WORK/"nba-prizepicks-site-publish.yml").read_text()
-        self.assertIn("python -m iphone_bot.model_dispatch_recovery --source docs/prizepicks_model_input.json",text)
+        self.assertIn("uses: ./.github/workflows/nba-current-exact-line-comparisons.yml",text)
+        self.assertNotIn("steps.publish.outputs.changed",text)
         from iphone_bot.model_dispatch_recovery import covering_runs
         import datetime as dt
         now=dt.datetime(2026,11,12,23,0,tzinfo=dt.timezone.utc)

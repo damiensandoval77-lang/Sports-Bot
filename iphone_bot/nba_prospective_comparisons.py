@@ -1,7 +1,8 @@
 """Freeze actual pretip card comparisons and audit them from existing final caches.
 
-Collector is the only archive writer. The audit writes a separate research report,
-never fetches odds/finals, changes a forecast, or writes official pick grades.
+The collector and shared comparison publisher freeze the same original proof.
+The audit writes a separate research report, never fetches odds/finals, changes
+a forecast, or writes official pick grades.
 """
 import argparse
 import copy
@@ -228,7 +229,7 @@ def read_json(path, default=None):
 
 
 def freeze_board(rows, now=None, root=ROOT):
-    """One collector hook; caller stages this path atomically with its board."""
+    """Collector hook; caller stages this path atomically with its board."""
     path = root/ARCHIVE
     previous = read_json(path, {"schema": SCHEMA, "records": []})
     result = freeze(rows, previous, now)

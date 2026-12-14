@@ -2,6 +2,15 @@ name: NFL frozen-pick grading and accuracy ledger
 on:
   pull_request:
     paths:
+      - 'scripts/nfl_fantasy_scoring.py'
+      - 'scripts/nfl_verified_participation.py'
+      - 'scripts/nfl_reviewed_dnp.py'
+      - 'tests/test_nfl_reviewed_dnp.py'
+      - 'docs/nfl/data/verified_no_offensive_snap_2026.json'
+      - 'scripts/export_nfl_verified_inactives.py'
+      - 'tests/test_nfl_fantasy_scoring.py'
+      - 'tests/test_nfl_verified_participation.py'
+      - 'tests/test_nfl_verified_inactives.py'
       - 'scripts/audit_nfl_prospective_calibration.py'
       - 'tests/test_nfl_prospective_calibration.py'
       - 'scripts/verified_nfl_gamebook.py'
@@ -18,6 +27,15 @@ on:
   push:
     branches: [main]
     paths:
+      - 'scripts/nfl_fantasy_scoring.py'
+      - 'scripts/nfl_verified_participation.py'
+      - 'scripts/nfl_reviewed_dnp.py'
+      - 'tests/test_nfl_reviewed_dnp.py'
+      - 'docs/nfl/data/verified_no_offensive_snap_2026.json'
+      - 'scripts/export_nfl_verified_inactives.py'
+      - 'tests/test_nfl_fantasy_scoring.py'
+      - 'tests/test_nfl_verified_participation.py'
+      - 'tests/test_nfl_verified_inactives.py'
       - 'scripts/audit_nfl_prospective_calibration.py'
       - 'tests/test_nfl_prospective_calibration.py'
       - 'scripts/verified_nfl_gamebook.py'
@@ -96,6 +114,17 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_nfl_prospective_calibration.py' -v
       - name: Verify complete official gamebook safeguards
         run: python -m unittest discover -s tests -p 'test_nfl*gamebook.py' -v
+      - name: Verify exact fantasy components and explicit inactive identities
+        run: |
+          python -m unittest discover -s tests -p 'test_nfl_fantasy_scoring.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_verified_inactives.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_reviewed_dnp.py' -v
+      - name: Collect exact-game inactive reports without guessing DNPs
+        if: github.event_name != 'pull_request'
+        id: inactive_evidence
+        continue-on-error: true
+        # Existing verified grades still publish when a source is unavailable.
+        run: python scripts/export_nfl_verified_inactives.py
       - name: Identify unreviewed zero-receiving candidates without grading them
         if: github.event_name != 'pull_request'
         continue-on-error: true
@@ -132,9 +161,12 @@ jobs:
           set -euo pipefail
           git config user.name nfl-grading-publisher
           git config user.email actions@users.noreply.github.com
+          nfl_inactive_evidence_copy=$(mktemp)
+          cp docs/nfl/data/verified_inactives_2026.json "$nfl_inactive_evidence_copy"
           for attempt in 1 2 3; do
             node scripts/export_nfl_standard_results.cjs
             git add docs/nfl/data/verified_zero_snap_stats_2026.json 2>/dev/null || true
+            git add docs/nfl/data/verified_inactives_2026.json
             git add 'docs/nfl/data/frozen_pick_history_2026.csv*' \
                     docs/nfl/data/pp_graded_2026.csv \
                     docs/nfl/data/pp_grading_pending_2026.csv \
@@ -152,8 +184,14 @@ jobs:
             echo "Concurrent Sports-Bot commit detected; refresh and recompute on new main"
             git fetch origin main
             git reset --hard origin/main
+            python scripts/export_nfl_verified_inactives.py --merge-evidence "$nfl_inactive_evidence_copy"
             python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
             python scripts/audit_nfl_prospective_calibration.py
           done
           echo "::error::Could not publish NFL grading after three safe retries"
+          exit 1
+      - name: Keep failed inactive source refresh visible after preserving grades
+        if: steps.inactive_evidence.outcome == 'failure'
+        run: |
+          echo "::error::Some official inactive evidence could not be refreshed. Prior verified records were retained."
           exit 1

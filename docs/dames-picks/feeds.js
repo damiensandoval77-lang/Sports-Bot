@@ -895,7 +895,14 @@ function gameCatalog(nbaFeed,nflFeed,nbaSchedule,nflSchedule,now=Date.now(),nbaS
    // Only show practical recent and upcoming games; do not crowd Live with 272 fixtures.
    if(start<now-48*3600000||start>now+8*86400000)continue;
    const id="NFL|"+g.game_id;
-   if(result.has(id))continue;
+   const existing=result.get(id);
+   if(existing){
+    // ESPN's compact player snapshot intentionally has no kickoff field.
+    // Attach the schedule time only for the exact same fixture; otherwise an
+    // observed Monday game sorts behind every schedule-only future game.
+    if(existing.away===g.away&&existing.home===g.home)existing.start=g.kickoff_utc;
+    continue;
+   }
    const verifiedFinal=g.status==="final"&&
      numberOrNull(g.away_score)!==null&&numberOrNull(g.home_score)!==null;
    result.set(id,{sport:"NFL",gameId:g.game_id,game:(g.away||"Away")+" @ "+(g.home||"Home"),
@@ -911,10 +918,11 @@ function gameCatalog(nbaFeed,nflFeed,nbaSchedule,nflSchedule,now=Date.now(),nbaS
 }
 // Live NBA view is one Eastern slate. Keep the full catalog for schedule coverage.
 function sortLiveGames(games){
- const order={in:0,stale:1,final:2,scheduled:3,unknown:4};
+ const order={in:0,stale:1,scheduled:2,unknown:3,final:4};
  const start=g=>{const t=stamp(g.start);return Number.isFinite(t)?t:Infinity};
- return games.slice().sort((a,b)=>(order[a.state]??4)-(order[b.state]??4)||
-   (start(a)<start(b)?-1:start(a)>start(b)?1:0)||String(a.game||"").localeCompare(String(b.game||"")));
+ const when=g=>{const t=start(g);return g.state==="final"&&Number.isFinite(t)?-t:t};
+ return games.slice().sort((a,b)=>(order[a.state]??3)-(order[b.state]??3)||
+   (when(a)<when(b)?-1:when(a)>when(b)?1:0)||String(a.game||"").localeCompare(String(b.game||"")));
 }
 function currentSlateGames(games,league,now=Date.now()){
  const selected=(games||[]).filter(g=>g.sport===league);
@@ -977,7 +985,7 @@ function message(c,formatTime){
 }
 root.DamesPicksCoverage={tonight,message};
 })(typeof window!=="undefined"?window:globalThis);
-globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r55";
+globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r56";
 
 /* Snapshot freshness is separate from immutable saved forecast validity. */
 (function(root){

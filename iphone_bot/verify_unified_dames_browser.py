@@ -62,14 +62,16 @@ def assess_live_order(observation):
     ids=[card.get("id") for card in cards]
     if len(ids)!=len(set(ids)) or set(ids)!=set(expected):
         reasons.append("LIVE_FIXTURE_RENDER_MISMATCH")
-    priorities={"in":0,"stale":1,"final":2,"scheduled":3,"unknown":4}
+    priorities={"in":0,"stale":1,"scheduled":2,"unknown":3,"final":4}
     previous=None
     for card in cards:
-        rank=priorities.get(card.get("state"),4)
+        rank=priorities.get(card.get("state"),3)
         try:
             start=dt.datetime.fromisoformat(card.get("start", "").replace("Z","+00:00")).timestamp()
         except (ValueError,TypeError,AttributeError):
             start=float("inf")
+        if card.get("state")=="final" and math.isfinite(start):
+            start=-start
         key=(rank,start)
         if previous is not None and key<previous:
             reasons.append("LIVE_FIXTURES_OUT_OF_ORDER")
@@ -352,7 +354,7 @@ def observe_pace(page):
     return obs
 
 def probe():
-    from scripts.simple_app_contract import assert_simple_shell, open_view, open_live_frame
+    from scripts.simple_app_contract import assert_simple_shell, open_view, open_live_frame, select_sport
     from playwright.sync_api import sync_playwright
     errors=[]
     with sync_playwright() as pw:
@@ -402,7 +404,7 @@ def probe():
             title=page.evaluate("document.title")
             result={}
             for sport in ("NBA","NFL"):
-                host.locator(".sport-nav").get_by_role("button",name=sport,exact=True).click(timeout=10000)
+                select_sport(host,sport)
                 page.wait_for_function("sport => state.league===sport",arg=sport,timeout=15000)
                 # Tracker shows original saved records even when today's
                 # pregame board is intentionally empty after tipoff.

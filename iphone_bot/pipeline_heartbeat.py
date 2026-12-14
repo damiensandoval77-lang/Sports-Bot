@@ -13,7 +13,7 @@ FILES=["prizepicks.json","prizepicks_site.json","lagged_matchup_all_market_ledge
        "lagged_matchup_live_all_markets.json","nba_schedule.json",
        "nba_scoreboard_independent.json","nba_player_tracking_independent.json",
        "tonight_capture_gradeability.json","pregame_lifecycle_readiness.json",
-       "nightly_grade_health.json"]
+       "nightly_grade_health.json", "nba_odds_github_board.json", "automatic_line_coverage.json"]
 REPAIR={"lines_publish":"nba-prizepicks-site-publish.yml",
         "picks_frozen":"nba-new-ai-all-markets.yml",
         "live_scores":"independent_scoreboard_refresh.yml",
@@ -235,9 +235,44 @@ def evaluate(now,site,espn=None):
                      count=len(overdue) if ledger_available else None,
                      games=sorted({r.get("game") for r in overdue})[:15],
                      recovery_workflow=REPAIR["settlement"] if overdue else None))
+    legacy_source_diagnostics=[]
+    if "nba_odds_github_board.json" in site:
+        from iphone_bot.current_standard_source_health import check as check_shared
+        receipt=site.get("automatic_line_coverage.json") or {}
+        shared=check_shared(site.get("nba_odds_github_board.json"),schedule,receipt,now)
+        replaced={"lines_publish","lines_fresh","lines_coverage","picks_frozen","capture_integrity","next_slate"}
+        legacy_source_diagnostics=[row for row in out if row["stage"] in replaced]
+        out=[row for row in out if row["stage"] not in replaced]
+        out.append(check("lines_publish","FAIL" if shared["errors"] else "OK",
+            "Actual shared collector observation, limits, and independent receipt",
+            recovery_workflow=None, source="nba_odds_github_board.json", errors=shared["errors"],
+            observed_at=shared["observed_at"]))
+        out.append(check("lines_coverage","FAIL" if shared["errors"] or shared["missing_due_games"] else
+                         "WARN" if shared["waiting_games"] else "OK",
+            "Current scheduled-game standard quote coverage; waiting is not capture proof",
+            recovery_workflow=None, reported_status=shared["status"], games=shared["games"],
+            source_quotes=shared["source_quotes"], provider_board_complete=False))
+        count=shared["source_quotes"]
+        models=shared["frozen_research_comparisons"]
+        out.append(check("picks_frozen","FAIL" if shared["errors"] or count>models else
+                         "WARN" if shared["waiting_games"] else "OK",
+            "Exact frozen research comparisons for observed quotes; not primary pick certification",
+            recovery_workflow="nba-current-exact-line-comparisons.yml" if count>models else None,
+            source_quotes=count, frozen_research_comparisons=models, calibrated=False))
+        past_gaps=[{"game":row.get("game"),"start":row.get("start"),
+                    "missing_reasons":row.get("missing_reasons",[])}
+                   for row in receipt.get("games",[]) if isinstance(row,dict)
+                   and row.get("sport")=="NBA" and row.get("started") is True
+                   and row.get("game_has_capture_proof") is not True]
+        out.append(check("historical_capture_integrity","FAIL" if past_gaps else
+                         "WARN" if shared["errors"] else "OK",
+            "Original pretip archive gaps stay visible after the daily calendar rolls",
+            recovery_workflow=None, missing_games=past_gaps,
+            missing_captures_cannot_be_recreated=True))
     overall="FAIL" if any(x["status"]=="FAIL" for x in out) else "WARN" if any(
         x["status"]=="WARN" for x in out) else "OK"
-    return {"checked_at":now.isoformat(),"overall":overall,"site":SITE,"stages":out}
+    return {"checked_at":now.isoformat(),"overall":overall,"site":SITE,"stages":out,
+            "legacy_source_diagnostics":legacy_source_diagnostics}
 
 def fetch(url):
     req=urllib.request.Request(url+"?hb="+str(int(dt.datetime.now().timestamp())),headers={"Cache-Control":"no-cache","User-Agent":"DamesPicks-Heartbeat"})

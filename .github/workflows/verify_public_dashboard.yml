@@ -1,9 +1,11 @@
 name: Verify public Sports-Bot dashboard deployment and real JSON
 on:
   workflow_run:
-    # Recheck the public site after fresh comparisons replace a failed snapshot.
+    # Recheck the actual shared source and independent coverage receipt.
     # Never trigger from Pages itself: publishing this receipt also deploys Pages.
-    workflows: ['Publish lightweight verified PrizePicks AI comparisons']
+    workflows:
+      - Shared NBA standard prop collector
+      - Audit NBA slate versus verified sportsbook props (no API credits)
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -14,11 +16,13 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/verify_deployed_dashboard.py'
+      - 'iphone_bot/current_standard_source_health.py'
       - 'iphone_bot/tests/test_verify_deployed_dashboard.py'
       - '.github/workflows/verify_public_dashboard.yml'
   pull_request:
     paths:
       - 'iphone_bot/verify_deployed_dashboard.py'
+      - 'iphone_bot/current_standard_source_health.py'
       - 'iphone_bot/tests/test_verify_deployed_dashboard.py'
       - '.github/workflows/verify_public_dashboard.yml'
 permissions:
@@ -28,7 +32,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deployed-site:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # A failed coverage run must still produce a public failure receipt.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -70,5 +75,5 @@ jobs:
       - name: Fail visibly when public deployment or data freshness unverified
         if: always() && github.event_name != 'pull_request' && steps.probe.outcome == 'failure'
         run: |
-          echo "::error::Public Sports-Bot page or saved research join is not verified. See docs/deployed_dashboard_probe.json"
+          echo "::error::Public app, current shared-source capture, or due research comparisons are not verified. See docs/deployed_dashboard_probe.json"
           exit 1

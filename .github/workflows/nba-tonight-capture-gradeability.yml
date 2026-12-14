@@ -5,6 +5,8 @@ on:
     workflows:
       - Guarded new NBA AI all markets PTS REB AST PRA
       - Publish lightweight PrizePicks site data and per-game coverage
+      - Publish current NBA exact-line model comparisons
+      - Audit NBA slate versus verified sportsbook props (no API credits)
     types: [completed]
     branches: [main]
   schedule:
@@ -18,6 +20,9 @@ on:
       - 'docs/lagged_matchup_all_market_ledger.json'
       - 'docs/ai_forecast_actual_ledger.json'
       - 'iphone_bot/tonight_capture_gradeability.py'
+      - 'iphone_bot/current_nba_capture_audit.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_nba_capture_audit.py'
       - 'iphone_bot/current_primary_coverage.py'
       - 'iphone_bot/tests/test_current_primary_coverage.py'
       - 'iphone_bot/audit_primary_model_missing.py'
@@ -26,6 +31,9 @@ on:
   pull_request:
     paths:
       - 'iphone_bot/tonight_capture_gradeability.py'
+      - 'iphone_bot/current_nba_capture_audit.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_nba_capture_audit.py'
       - 'iphone_bot/current_primary_coverage.py'
       - 'iphone_bot/tests/test_current_primary_coverage.py'
       - 'iphone_bot/tests/test_tonight_capture_gradeability.py'
@@ -52,6 +60,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           python -m unittest discover -s iphone_bot/tests -p 'test_tonight_capture_gradeability.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_current_nba_capture_audit.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_current_primary_coverage.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_audit_primary_model_missing.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_merge_new_ai_publishing.py' -v
@@ -84,8 +93,8 @@ jobs:
           done
           echo "::error::Could not publish per-game capture health after retries"
           exit 1
-      - name: Fail visibly if genuine source lines lack frozen models
+      - name: Fail visibly if source capture or original pretip evidence is missing
         if: always() && github.event_name != 'pull_request' && steps.capture.outcome == 'failure'
         run: |
-          echo "::error::CAPTURE INCOMPLETE: some games are missing saved lines, saved AI, or frozen line-backed models. Review docs/tonight_capture_gradeability.json"
+          echo "::error::CAPTURE INCOMPLETE: source, original pretip AI, archive evidence or historical capture gaps remain. Review docs/tonight_capture_gradeability.json"
           exit 1

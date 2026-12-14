@@ -63,4 +63,19 @@ class TestNFLBoxscores(unittest.TestCase):
   r.loc[0,"team"]="NYJ"
   with self.assertRaisesRegex(ValueError,"does not match"):
    build(s,r)
+ def test_complete_fantasy_components_and_real_fumble_total_survive_export(self):
+  from nfl_fantasy_scoring import REQUIRED_FIELDS,exact_score
+  s,r=self.setup_data()
+  for key in REQUIRED_FIELDS:r[key]=0
+  r['position']='QB';r['attempts']=20;r['carries']=0;r['targets']=0
+  r['passing_yards']=250;r['passing_tds']=2;r['passing_interceptions']=1
+  r['sack_fumbles_lost']=1;r['fumbles_lost_total']=1
+  weeks,_=build(s,r)
+  p=weeks[1][0]['players'][0]
+  self.assertEqual(p['fumbles_lost'],1)
+  self.assertEqual(exact_score(p,'g0'),16)
+ def test_wrong_source_week_rejected(self):
+  s,r=self.setup_data();r.loc[0,'week']=2
+  with self.assertRaisesRegex(ValueError,'week does not match'):
+   build(s,r)
 if __name__=="__main__":unittest.main()

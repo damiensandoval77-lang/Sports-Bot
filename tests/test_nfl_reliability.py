@@ -95,11 +95,16 @@ class TestAudit(unittest.TestCase):
             self.assertTrue(any("older than 36 hours" in p for p in result["problems"]))
 
     def test_verified_void_is_accounted_for_but_not_a_graded_win(self):
+        for status in ("void_verified_inactive", "void_verified_no_offensive_snap"):
+            with self.subTest(status=status):
+                self._assert_verified_void_accounting(status)
+
+    def _assert_verified_void_accounting(self, status):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
             self.make_data(root)
-            item={"game_id":"game0","grade_status":"void_verified_inactive",
+            item={"game_id":"game0","grade_status":status,
                   "actual":"","result":"Void","won":""}
             with (root/"pp_graded_2026.csv").open("w",newline="") as f:
                 writer=csv.DictWriter(f,fieldnames=list(item));writer.writeheader();writer.writerow(item)

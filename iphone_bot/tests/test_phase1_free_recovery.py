@@ -99,4 +99,59 @@ class FreeRecoveryTests(unittest.TestCase):
             flows=[r["workflow"] for r in plan(root,NOW)["dispatch_candidates"]]
             self.assertNotIn("publish_live_pp_ai_join.yml",flows)
 
+    def shared_inputs(self,root):
+        put(root,"nba_schedule.json",{"generated_at":"2026-11-10T18:00:00Z",
+            "games":[{"start":"2026-11-10T22:00:00Z"}],
+            "official_fixture_reconciliation":{"verified_daily_counts":{"2026-11-10":{"complete":True}}}})
+        put(root,"ai_projection_fallback.json",{"status":"PREGAME_PROJECTIONS_NO_LINES",
+            "generated_at":"2026-11-10T18:20:00Z","predictions":[{"player":"Test"}]})
+        put(root,"nba_odds_github_board.json",{"schema":1,"source":"the_odds_api",
+            "generated_at":"2026-11-10T18:30:00Z","quotes":[]})
+        # Even valid legacy inputs cannot select the retired production route.
+        put(root,"prizepicks_model_input.json",{"status":"FRESH_AUTHENTIC_PRIZEPICKS_LINES",
+            "is_live":True,"updated_at":"2026-11-10T18:30:00Z","picks":[{"line":25.5}]})
+        put(root,"prizepicks_site.json",{"status":"LIVE_THIRD_PARTY_PRIZEPICKS_LINES",
+            "generated_at":"2026-11-10T18:40:00Z"})
+
+    def test_shared_source_recovery_never_restarts_retired_feeds(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.shared_inputs(root)
+            report=plan(root,NOW)
+            self.assertEqual([r["workflow"] for r in report["dispatch_candidates"]],
+                ["nba-current-exact-line-comparisons.yml"])
+            self.assertEqual(report["active_standard_source"],"nba_odds_github_board.json")
+            self.assertFalse(report["credit_spending_allowed"])
+
+    def test_corrupt_selected_shared_source_does_not_fall_back_to_old_collectors(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.shared_inputs(root)
+            for invalid in ("{broken", "[]", "null"):
+                with self.subTest(invalid=invalid):
+                    (Path(root)/"docs/nba_odds_github_board.json").write_text(invalid)
+                    (Path(root)/"docs/nba_current_comparison_status.json").write_text(invalid)
+                    self.assertEqual([r["workflow"] for r in plan(root,NOW)["dispatch_candidates"]],
+                        ["nba-current-exact-line-comparisons.yml"])
+
+    def test_current_receipt_deduplicates_replay_but_new_model_requires_one(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.shared_inputs(root)
+            put(root,"nba_current_comparison_status.json",{
+                "schema":"CURRENT_NBA_EXACT_LINE_COMPARISONS_V1",
+                "status":"WAITING_FOR_CAPTURE","checked_at":"2026-11-10T18:40:00Z",
+                "source_generated_at":"2026-11-10T18:30:00Z",
+                "schedule_generated_at":"2026-11-10T18:00:00Z"})
+            self.assertEqual(plan(root,NOW)["dispatch_candidates"],[])
+            put(root,"ai_projection_fallback.json",{"status":"PREGAME_PROJECTIONS_NO_LINES",
+                "generated_at":"2026-11-10T18:50:00Z","predictions":[{"player":"Test"}]})
+            self.assertEqual([r["workflow"] for r in plan(root,NOW)["dispatch_candidates"]],
+                ["nba-current-exact-line-comparisons.yml"])
+
+    def test_shared_source_with_no_upcoming_fixture_does_not_replay_retired_history(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.shared_inputs(root)
+            schedule=json.loads((Path(root)/"docs/nba_schedule.json").read_text())
+            schedule["games"]=[]
+            put(root,"nba_schedule.json",schedule)
+            self.assertEqual(plan(root,NOW)["dispatch_candidates"],[])
+
 if __name__=="__main__":unittest.main()

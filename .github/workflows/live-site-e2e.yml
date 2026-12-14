@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'scripts/e2e_live_site.py'
+      - 'scripts/simple_app_contract.py'
+      - 'tests/test_e2e_source_scope.py'
       - 'scripts/mobile_card_scope.py'
       - 'tests/test_mobile_card_scope.py'
       - 'scripts/stalled_feed_probe.py'
@@ -14,6 +16,8 @@ on:
     paths:
       - 'docs/dames-picks/**'
       - 'scripts/e2e_live_site.py'
+      - 'scripts/simple_app_contract.py'
+      - 'tests/test_e2e_source_scope.py'
       - 'scripts/mobile_card_scope.py'
       - 'tests/test_mobile_card_scope.py'
       - 'scripts/stalled_feed_probe.py'
@@ -44,6 +48,7 @@ jobs:
           python -m py_compile scripts/e2e_live_site.py scripts/mobile_card_scope.py
           python -m unittest discover -s tests -p test_mobile_card_scope.py -v
           python -m unittest discover -s tests -p 'test_mobile_board_health.py' -v
+          python -m unittest discover -s tests -p 'test_e2e_source_scope.py' -v
       - name: Install isolated browser regression dependencies
         run: |
           pip install playwright==1.56.0

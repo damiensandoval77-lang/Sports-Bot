@@ -11,6 +11,10 @@ import datetime as dt
 import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
+try:
+    from .current_standard_source_health import check as check_shared_source
+except ImportError:
+    from current_standard_source_health import check as check_shared_source
 
 ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/"docs/production_readiness.json"
@@ -455,18 +459,61 @@ def check(now,files):
     if health.get("ai_forecast_accuracy_status")=="AI_FORECAST_GRADE_REPORT_NOT_PUBLISHED_FOR_DAY":
         issues.append("MISSING_PREVIOUS_DAY_AI_GRADE_REPORT")
     add("nightly_grades","READY" if not issues else "DEGRADED",issues,age)
+    shared = None
+    legacy_source_diagnostics = {}
+    if "nba_odds_github_board.json" in files:
+        # The app and automatic collector use this published board. Preserve
+        # historical-provider diagnostics without treating their retired feed
+        # timestamps as evidence that the current collection path is broken.
+        shared = check_shared_source(load("nba_odds_github_board.json"), {**schedule, "games": todays},
+                                     load("automatic_line_coverage.json"), now)
+        for name in ("prizepicks_lines", "pregame_capture", "current_primary_model_coverage",
+                     "unmodeled_provider_market_coverage", "published_pick_cards", "prizepicks_research_cards"):
+            legacy_source_diagnostics[name] = components.pop(name)
+        source_state = ("BLOCKED" if shared["errors"] else "DEGRADED" if shared["missing_due_games"]
+                        else "WAITING" if shared["waiting_games"] else "READY")
+        source_issues = shared["errors"] + (["DUE_SHARED_STANDARD_CAPTURES_MISSING"] if shared["missing_due_games"] else [])
+        if shared["waiting_games"]:
+            source_issues.append("SCHEDULED_CAPTURE_NOT_YET_DUE")
+        add("prizepicks_lines", source_state, source_issues,
+            age_of({"at": shared.get("observed_at")}, "at"), required=bool(upcoming))
+        components["prizepicks_lines"]["source"] = "nba_odds_github_board.json"
+        components["prizepicks_lines"]["provider_board_complete"] = False
+        archive_missing = [g for g in shared["games"] if g["source_quotes"] and not g["original_pretip_archive_proof"]]
+        capture_state = "BLOCKED" if shared["errors"] else "DEGRADED" if archive_missing else source_state
+        add("pregame_capture", capture_state,
+            shared["errors"] + (["CURRENT_SOURCE_ARCHIVE_PROOF_MISSING"] if archive_missing else source_issues),
+            capture_age, required=bool(upcoming))
+        count, modeled = shared["source_quotes"], shared["frozen_research_comparisons"]
+        model_state = ("BLOCKED" if shared["errors"] else "DEGRADED" if count > modeled
+                       else "WAITING" if not count and shared["waiting_games"] else "READY")
+        add("current_standard_model_comparisons", model_state,
+            shared["errors"] + (["STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"] if count > modeled else
+                                ["WAITING_FOR_SOURCE_QUOTES"] if model_state == "WAITING" else []),
+            required=bool(upcoming))
+        components["current_standard_model_comparisons"].update(
+            source_quotes=count, frozen_research_comparisons=modeled,
+            calibrated_probability_verified=False, scope="Exact saved research comparisons; not certified primary picks.")
     blocked=[name for name,x in components.items() if x["required"] and x["state"]=="BLOCKED"]
     degraded=[name for name,x in components.items() if x["required"] and x["state"]=="DEGRADED"]
-    overall="BLOCKED" if blocked else "DEGRADED" if degraded else "READY"
+    waiting=[name for name,x in components.items() if x["required"] and x["state"]=="WAITING"]
+    overall="BLOCKED" if blocked else "DEGRADED" if degraded else "WAITING_FOR_CAPTURE" if waiting else "READY"
     return {
        "checked_at":now.isoformat(),"game_date_eastern":day,
-       "status":overall,"ready_for_trustworthy_picks":overall=="READY",
+       "status":overall,
+       "operationally_ready":overall=="READY",
+       "ready_for_trustworthy_picks":overall=="READY" and shared is None,
+       "primary_pick_certification":("NOT_CERTIFIED_SHARED_RESEARCH" if shared is not None
+                                      else "LEGACY_PRIMARY_GATES_APPLY"),
        "readiness_is_not_model_accuracy":True,
        "today_schedule_games":len(todays),"upcoming_games":len(upcoming),
        "started_not_marked_final":len(in_progress),
        "next_tip_at":next_tip.isoformat() if next_tip else None,
        "components":components,"blocking_components":blocked,
        "degraded_components":degraded,
+       "waiting_components":waiting,
+       "active_standard_source":shared,
+       "legacy_source_diagnostics":legacy_source_diagnostics,
        "required_checks":sum(x["required"] for x in components.values()),
        "passing_required_checks":sum(x["required"] and x["state"]=="READY" for x in components.values()),
        "note":"Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance."
@@ -481,6 +528,7 @@ def main():
            "tonight_capture_gradeability.json","dames-picks/browser_readiness.json",
            "dames-picks/published_pick_settlement.json",
            "nba_schedule_horizon_audit.json"]
+    names.extend(["nba_odds_github_board.json", "automatic_line_coverage.json"])
     inputs={}
     for name in names:
         path=ROOT/"docs"/name
@@ -498,7 +546,7 @@ def main():
          "passing":result["passing_required_checks"],"required":result["required_checks"],
          "blocked":result["blocking_components"],
          "degraded":result["degraded_components"]},sort_keys=True))
-    if result["status"]!="READY":
+    if result["status"] not in ("READY", "WAITING_FOR_CAPTURE"):
         raise SystemExit(2)
 
 if __name__=="__main__":

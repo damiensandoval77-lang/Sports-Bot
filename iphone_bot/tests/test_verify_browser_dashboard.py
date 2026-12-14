@@ -2,7 +2,7 @@
 import datetime as dt
 import unittest
 from pathlib import Path
-from iphone_bot.verify_browser_dashboard import assess,EXPECTED,failed_probe
+from iphone_bot.verify_browser_dashboard import assess,EXPECTED,failed_probe,slate_requirements
 
 NOW=dt.datetime(2026,11,9,19,20,tzinfo=dt.timezone.utc)
 
@@ -91,6 +91,43 @@ class BrowserCardProbeTests(unittest.TestCase):
                       model_chances=0,expected_games=EXPECTED,required_upcoming=set())
         self.assertEqual(report["status"],"READY")
         self.assertEqual(report["upcoming_game_count"],0)
+
+    def test_capture_phase_uses_independent_eastern_day_and_tip_deadline(self):
+        now=dt.datetime(2026,12,14,12,tzinfo=dt.timezone.utc)
+        games=[{"game":"Later today","start":"2026-12-15T01:00:00+00:00"},
+               {"game":"Collecting","start":"2026-12-14T15:00:00+00:00"},
+               {"game":"Due","start":"2026-12-14T12:25:00+00:00"},
+               {"game":"Started","start":"2026-12-14T11:00:00+00:00"},
+               {"game":"Tomorrow","start":"2026-12-15T19:00:00+00:00"}]
+        expected,upcoming,due,window=slate_requirements(games,now)
+        self.assertEqual(expected,{"Later today","Collecting","Due","Started"})
+        self.assertEqual(upcoming,{"Later today","Collecting","Due"})
+        self.assertEqual(due,{"Due"})
+        self.assertEqual(window,{"Collecting","Due"})
+
+    def test_early_slate_is_explicitly_waiting_with_no_claim_of_full_coverage(self):
+        report=assess(0,[],list(EXPECTED),[],NOW,{},expected_games=EXPECTED,
+                      required_upcoming=set(),all_upcoming=EXPECTED,collection_window_open=set())
+        self.assertEqual(report["status"],"WAITING_FOR_CAPTURE_WINDOW")
+        self.assertTrue(report["browser_render_verified"])
+        self.assertFalse(report["all_upcoming_games_have_rendered_comparisons"])
+        self.assertEqual(report["waiting_for_capture_games"],sorted(EXPECTED))
+        self.assertEqual(report["rendered_ai_cards"],0)
+        self.assertEqual(report["capture_due_game_count"],0)
+
+    def test_open_collection_window_is_not_reported_as_ready(self):
+        report=assess(0,[],list(EXPECTED),[],NOW,{},expected_games=EXPECTED,
+                      required_upcoming=set(),all_upcoming=EXPECTED,collection_window_open=EXPECTED)
+        self.assertEqual(report["status"],"COLLECTING")
+        self.assertFalse(report["all_upcoming_games_have_rendered_comparisons"])
+
+    def test_waiting_cannot_hide_missing_navigation_or_browser_exception(self):
+        report=assess(0,[],[],["ReferenceError"],NOW,{},expected_games=EXPECTED,
+                      required_upcoming=set(),all_upcoming=EXPECTED,collection_window_open=set())
+        self.assertEqual(report["status"],"DEGRADED")
+        self.assertFalse(report["browser_render_verified"])
+        self.assertIn("UNHANDLED_JS_ERRORS",report["reasons"])
+        self.assertIn("OFFICIAL_NBA_GAMES_MISSING_NAVIGATION",report["reasons"])
 
     def test_workflow_runs_after_provider_join_publication(self):
         workflow=Path(".github/workflows/verify_browser_dashboard.yml").read_text()

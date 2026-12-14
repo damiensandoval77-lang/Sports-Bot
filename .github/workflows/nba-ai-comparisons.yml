@@ -1,6 +1,12 @@
 name: Update experimental AI sportsbook comparisons
 on:
   workflow_dispatch:
+    inputs:
+      historical_research:
+        description: Run the separate legacy research experiment against its original source contract
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths:
@@ -20,9 +26,16 @@ permissions:
 concurrency:
   group: nba-prop-feed
   cancel-in-progress: false
+# Production uses the same saved-source publisher for manual and automatic runs.
+# Legacy model names/results are preserved only in the explicit research path.
 jobs:
+  current-comparisons:
+    if: github.event_name != 'pull_request' && inputs.historical_research != true
+    uses: ./.github/workflows/nba-current-exact-line-comparisons.yml
+    permissions:
+      contents: write
   compare:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-research-once]') || contains(github.event.head_commit.message, 'Update NBA full slate player prop coverage')
+    if: (github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-research-once]') || contains(github.event.head_commit.message, 'Update NBA full slate player prop coverage')) && (github.event_name == 'pull_request' || inputs.historical_research == true)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

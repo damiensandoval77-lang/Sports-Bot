@@ -1,8 +1,10 @@
 import copy
 import datetime as dt
+import json
 import unittest
+from pathlib import Path
 
-from iphone_bot.automatic_line_coverage import build
+from iphone_bot.automatic_line_coverage import build, coverage_schedule
 from iphone_bot.nba_standard_quote_archive import freeze, digest, identity
 from scripts.nfl_quote_only import SCHEMA as NFL_SCHEMA
 
@@ -43,6 +45,39 @@ def fixtures():
 
 
 class AutomaticLineCoverageTests(unittest.TestCase):
+    def test_season_calendar_preserves_yesterday_when_rolling_schedule_moves_on(self):
+        root = Path(__file__).resolve().parents[2]
+        season = json.loads((root/"docs/nba_season_schedule_2026_27.json").read_text())
+        rolling = {"generated_at": NOW.isoformat(), "coverage_complete": True,
+            "dates_eastern": ["2026-12-14", "2026-12-15"],
+            "games": [{**row, "game_state": "pre"} for row in season["games"]
+                      if row["date_eastern"] in ("2026-12-14", "2026-12-15")]}
+        merged = coverage_schedule(rolling, season, {}, NOW)
+        yesterday = [row for row in merged["games"] if row["date_eastern"] == "2026-12-13"]
+        self.assertEqual(len(yesterday), 6)
+        self.assertEqual(merged["generated_at"], rolling["generated_at"])
+        data = fixtures()
+        data[0] = merged
+        data[1]["quotes"] = []
+        data[2] = []
+        report = build(*data, now=NOW)
+        due_nba = [row for row in report["games"] if row["sport"] == "NBA" and row["capture_due"]]
+        self.assertEqual(len(due_nba), 6)
+        self.assertTrue(all(not row["game_has_capture_proof"] for row in due_nba))
+        self.assertEqual(report["status"], "CAPTURE_GAPS")
+
+    def test_invalid_calendar_cannot_silently_shrink_coverage_and_daily_corrections_win(self):
+        root = Path(__file__).resolve().parents[2]
+        season = json.loads((root/"docs/nba_season_schedule_2026_27.json").read_text())
+        row = next(row for row in season["games"] if row["date_eastern"] == "2026-12-14")
+        correction = {**row, "game_state": "pre", "start": "2026-12-15T00:15:00+00:00"}
+        rolling = {"generated_at": NOW.isoformat(), "games": [correction]}
+        merged = coverage_schedule(rolling, season, {}, NOW)
+        self.assertEqual(next(g for g in merged["games"] if g["id"] == row["id"])["start"], correction["start"])
+        season["total_games"] -= 1
+        with self.assertRaises(ValueError):
+            coverage_schedule(rolling, season, {}, NOW)
+
     def test_current_shared_board_and_nfl_quote_only_both_count_without_model_invention(self):
         report = build(*fixtures(), now=NOW)
         self.assertEqual(report["status"], "OBSERVED_CAPTURE_RECEIPT")

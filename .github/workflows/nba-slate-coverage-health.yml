@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows:
       - 'Shared NBA standard prop collector'
+      - "Publish current NBA exact-line model comparisons"
       - 'Sync private NFL lines for public grading'
     types: [completed]
   pull_request:
@@ -13,6 +14,7 @@ on:
       - 'iphone_bot/odds_slate_health.py'
       - 'iphone_bot/tests/test_odds_slate_health.py'
       - 'iphone_bot/nba_standard_quote_archive.py'
+      - 'iphone_bot/season_schedule_baseline.py'
       - 'scripts/nfl_quote_only.py'
       - '.github/workflows/nba-slate-coverage-health.yml'
   push:
@@ -20,6 +22,8 @@ on:
     paths:
       - 'docs/odds_fetch_status.json'
       - 'docs/nba_schedule.json'
+      - 'docs/nba_season_schedule_2026_27.json'
+      - 'docs/verified_official_nba_fixtures.json'
       - 'docs/ai_pregame_archive.json'
       - 'docs/nba_odds_github_board.json'
       - 'docs/nba/standard-quotes/**'
@@ -27,6 +31,7 @@ on:
       - 'docs/nfl/data/standard_quote_only_2026.json'
       - 'docs/nfl/data/schedule_2026.json'
       - 'iphone_bot/automatic_line_coverage.py'
+      - 'iphone_bot/season_schedule_baseline.py'
       - 'iphone_bot/tests/test_automatic_line_coverage.py'
       - 'iphone_bot/odds_slate_health.py'
       - 'iphone_bot/tests/test_odds_slate_health.py'

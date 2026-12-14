@@ -13,7 +13,7 @@ FREE_WORKFLOWS = frozenset({
     "nba-prizepicks-site-publish.yml", "nba-new-ai-all-markets.yml",
     "independent_scoreboard_refresh.yml", "independent_nba_player_boxscores.yml",
     "nba-new-ai-multimarket-grade.yml", "nba-prizepicks-research-ledger.yml",
-    "grade_frozen_ai_forecasts.yml",
+    "grade_frozen_ai_forecasts.yml", "nba-current-exact-line-comparisons.yml",
 })
 ACTIVE = {"queued", "pending", "waiting", "requested", "in_progress"}
 

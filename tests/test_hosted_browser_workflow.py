@@ -7,7 +7,9 @@ class HostedBrowserWorkflowTests(unittest.TestCase):
     def test_hosted_verifier_is_not_run_against_unpublished_pr(self):
         workflow = yaml.safe_load(Path('.github/workflows/live-site-e2e.yml').read_text())
         triggers = workflow.get('on', workflow.get(True))
-        self.assertNotIn('pull_request', triggers)
+        self.assertIn('pull_request', triggers)
+        self.assertIn("github.event_name != 'pull_request'", workflow['jobs']['deployed-iphone']['if'])
+        self.assertEqual(workflow['jobs']['verifier-syntax']['if'], "github.event_name == 'pull_request'")
         self.assertEqual(triggers['push']['branches'], ['main'])
         self.assertIn('workflow_run', triggers)
         self.assertIn('schedule', triggers)

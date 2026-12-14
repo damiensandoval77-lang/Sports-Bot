@@ -41,6 +41,7 @@ MARKET={
  "REC_YDS":"receiving_yards","REC":"receptions","TGT":"targets"
 }
 OUTPUT_FIELDS=FIELDS+["actual","result","won","grade_status"]
+VOID_STATUSES={"void_verified_inactive", "void_verified_no_offensive_snap"}
 
 def read_csv(path):
     path=Path(path)
@@ -235,10 +236,16 @@ def verified_inactives(root=ROOT):
     if not path.exists():return set()
     data=json.loads(path.read_text(encoding="utf-8"))
     if data.get("season")!=2026:raise ValueError("Wrong verified inactive season")
+    schedule_path=Path(root)/"schedule_2026.json"
+    games={g["game_id"]:g for g in json.loads(schedule_path.read_text()).get("games",[])} if schedule_path.exists() else {}
     result=set()
     for r in data.get("inactives",[]):
         if not all(str(r.get(key) or "").strip() for key in ("game_id","player_id","player","source_url","published_at")):
             raise ValueError("Unattributed NFL inactive; refusing void")
+        if r.get("evidence") is not None:
+            from export_nfl_verified_inactives import validate_record
+            if not validate_record(r,games.get(r["game_id"])):
+                raise ValueError("Invalid exact-game NFL inactive evidence")
         pair=(r["game_id"],r["player_id"])
         if pair in result:raise ValueError("Duplicate verified inactive")
         result.add(pair)
@@ -333,14 +340,15 @@ def verified_full_game_scoring(root=ROOT):
         raise ValueError("Unverified team fumble attribution")
     return {data["game_id"]:data}
 
-def exact_fantasy_score(player,game_scoring):
+def exact_fantasy_score(player,game_scoring,game_id=None):
     """PrizePicks offensive full-PPR, only when all components are proven."""
     from verified_nfl_gamebook import verified_fantasy
     reviewed=verified_fantasy(player)
     if reviewed is not None:
         return number(reviewed)
     if not game_scoring or player.get("team") not in ("BUF","MIN"):
-        return None
+        from nfl_fantasy_scoring import exact_score
+        return exact_score(player,game_id)
     game_id=str(player.get("player_id") or "")
     # Confirm the boxscore matches the only two final-game touchdown scorers.
     tds=game_scoring["verified_game_scoring"]["touchdowns"]
@@ -387,7 +395,8 @@ def verified_scoped_receiving_zero(row,schedule,boxes,scoped):
         if any(x is None for x in values) or sum(values)!=receipt[total]:return False
     return True
 
-def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None):
+def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None,no_offense_dnp=None):
+    from nfl_reviewed_dnp import scope_key
     finals={g for g,s in schedule.items() if s.get("status")=="final" and
             s.get("home_score") is not None and s.get("away_score") is not None}
     expected=closing(history,finals)
@@ -397,6 +406,7 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
     zero_snaps=zero_snaps or set()
     full_scoring=full_scoring or {}
     scoped_zero_snaps=scoped_zero_snaps or {}
+    no_offense_dnp=no_offense_dnp or set()
     for r in expected:
         out=dict(r)
         gid=r["game_id"]
@@ -412,10 +422,20 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
             out.update(actual="",result="Void",won="",grade_status="void_verified_inactive")
             grades.append(out)
             continue
+        if (r.get("odds_type")=="standard" and scope_key(r) in no_offense_dnp
+                and gid in boxes and gid not in box_problems):
+            if p:raise ValueError("Verified zero-offense DNP conflicts with offensive boxscore: "+gid)
+            out.update(actual="",result="Void",won="",grade_status="void_verified_no_offensive_snap")
+            grades.append(out)
+            continue
         known_zero=(gid,r["player_id"]) in zero_snaps and r["target"] in ("REC","REC_YDS","TGT")
         scoped_zero=p is None and verified_scoped_receiving_zero(r,schedule,boxes,scoped_zero_snaps)
         if (known_zero or scoped_zero) and gid in boxes and gid not in box_problems:
-            if p:raise ValueError("Zero-receiving evidence conflicts with boxscore: "+gid)
+            # A later complete source row may corroborate a reviewed zero.
+            # Preserve that result, but stop on a nonzero or missing component.
+            if p and any(number(p.get(field)) != 0 for field in
+                         ("targets", "receptions", "receiving_yards")):
+                raise ValueError("Zero-receiving evidence conflicts with boxscore: "+gid)
             actual=0.0
             line=number(r["line"])
             side="More" if actual>line else "Less" if actual<line else "Push"
@@ -432,7 +452,7 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
                 if actual is None:reason="player_not_in_verified_boxscore"
             else:reason="player_not_in_verified_boxscore"
         elif r["target"]=="FPTS":
-            actual=exact_fantasy_score(p,full_scoring.get(gid))
+            actual=exact_fantasy_score(p,full_scoring.get(gid),gid)
             if actual is None:reason="unsupported_exact_fantasy_scoring"
         elif r["target"] not in MARKET and r["target"] not in ("RUSH_REC_YDS","PASS_RUSH_YDS","ANY_TD"):
             reason="unsupported_market"
@@ -561,7 +581,8 @@ def run(root=ROOT,recovery_ref=None):
     expected_independent=len(closing(history,final_ids))
     reviewed_zeros={}
     legacy_zeros=verified_zero_snaps(root,reviewed_zeros)
-    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros)
+    from nfl_reviewed_dnp import load_reviewed_dnp
+    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,load_reviewed_dnp(root,schedule))
     if expected!=expected_independent or expected!=len(graded)+len(pending):
         raise ValueError("NFL_FINAL_GRADE_COVERAGE_MISMATCH: no records written")
     # Only original frozen standard quotes enter official model hit rates.
@@ -573,7 +594,7 @@ def run(root=ROOT,recovery_ref=None):
     alternative_graded=[g for g in graded if g["odds_type"] in ("goblin","demon")
                         and g["grade_status"]=="graded"]
     genuine_grades=sum(g["grade_status"]=="graded" for g in graded)
-    voids=sum(g["grade_status"]=="void_verified_inactive" for g in graded)
+    voids=sum(g["grade_status"] in VOID_STATUSES for g in graded)
     metrics={"season":2026,"archived_pregame_lines":len(history),
              "rejected_non_pregame_or_invalid_lines":rejected,
              "final_games_with_frozen_picks":len(frozen_final_ids),

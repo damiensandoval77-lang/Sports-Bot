@@ -72,7 +72,7 @@ function nflRows(graded, pending, schedule){
   if(r.odds_type!=="standard" || !r.player_id || !r.target || !validNumber(r.line) || !day || !(date(r.captured_at)<date(kickoff)))return [];
   let result=isPending && r.grade_status&&!r.result&&!r.won?"pending":null;
   if(!isPending){
-   if(r.grade_status==="void_verified_inactive"&&r.result==="Void")result="void";
+   if(["void_verified_inactive","void_verified_no_offensive_snap"].includes(r.grade_status)&&r.result==="Void")result="void";
    if(r.grade_status==="graded"&&validNumber(r.actual)){
     if(r.result==="Push"&&Number(r.actual)===Number(r.line)&&!r.won)result="push";
     if(["More","Less"].includes(r.result)&&["0","1"].includes(r.won))result=r.won==="1"?"win":"loss";

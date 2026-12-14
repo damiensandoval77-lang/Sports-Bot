@@ -29,6 +29,14 @@ test("NBA classifies verified push, void, decision and pending without using res
 test("conflicting frozen versions fail closed",()=>{
  assert.equal(nbaRows(ledger([{...common,grade:"PENDING"},{...common,grade:"GRADED",actual:8,direction_hit:true}])).length,0);
 });
+test("NFL reviewed no-offense DNP is visible as void and excluded from win rate",()=>{
+ const csv="game_id,player_id,target,line,odds_type,captured_at,grade_status,actual,result,won\n"+
+  "exact,gsis-1,RUSH_YDS,6.5,standard,2026-11-14T18:00:00Z,void_verified_no_offensive_snap,,Void,\n";
+ const empty="game_id,player_id,target,line,odds_type,captured_at,grade_status,actual,result,won\n";
+ const rows=nflRows(csv,empty,{games:[{game_id:"exact",kickoff_utc:"2026-11-15T18:00:00Z"}]});
+ assert.equal(rows.length,1);assert.equal(rows[0].result,"void");
+ assert.equal(summarize(rows).voided,1);assert.equal(summarize(rows).decisions,0);assert.equal(summarize(rows).rate,null);
+});
 test("checked-in official NBA and NFL results reconcile to published aggregate receipts",()=>{
  const nba=summarize(nbaRows(JSON.parse(read("lagged_matchup_all_market_ledger.json"))));
  const nbaReceipt=JSON.parse(read("dames-picks/published_pick_settlement.json"));

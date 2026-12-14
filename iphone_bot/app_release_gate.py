@@ -104,24 +104,33 @@ def evaluate(inputs, now=None, previous=None):
     # Valid saved picks remain usable, but incomplete standard coverage cannot
     # establish the full-app release certification requested by the owner.
     status=capture.get("status")
-    if status not in ("CAPTURE_VERIFIED","CAPTURE_INCOMPLETE"):
-        errors.append("PRETIP_CAPTURE_SOURCE_INVALID")
-    summary=capture.get("summary") if isinstance(capture.get("summary"),dict) else {}
-    missing=summary.get("total_standard_markets_without_frozen_model")
-    if type(missing) is not int or missing != 0:
-        errors.append("PRIMARY_STANDARD_COVERAGE_INCOMPLETE")
-    if status=="CAPTURE_INCOMPLETE":
-        issues=capture.get("issues")
-        if (not isinstance(issues,list) or not issues or any(
-            not isinstance(issue,str) or
-            not issue.endswith(": STANDARD_MARKETS_WITHOUT_FROZEN_MODEL")
-            for issue in issues)):
-            errors.append("REQUIRED_PREGAME_PICK_ARTIFACT_MISSING")
-        if not isinstance(summary.get("games_with_line_backed_models"),int) or (
-            summary.get("games_with_line_backed_models",0)<summary.get("schedule_games",1)):
-            errors.append("SCHEDULED_GAME_WITHOUT_FROZEN_MODEL")
-    if status=="CAPTURE_VERIFIED" and summary.get("total_standard_markets_without_frozen_model",0)!=0:
-        errors.append("CAPTURE_REPORT_INCONSISTENT")
+    if capture.get("schema") == "SHARED_NBA_CAPTURE_GRADEABILITY_V1":
+        from iphone_bot.unified_dames_readiness import capture_issue_codes
+        errors.extend(capture_issue_codes(capture))
+        # The shared source supports honest saved comparisons, not certified
+        # primary picks. A waiting/operational capture is not full app release.
+        errors.append("SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS")
+        if capture.get("current_operational_status") == "WAITING_FOR_CAPTURE":
+            errors.append("CURRENT_SLATE_WAITING_FOR_CAPTURE")
+    else:
+        if status not in ("CAPTURE_VERIFIED","CAPTURE_INCOMPLETE"):
+            errors.append("PRETIP_CAPTURE_SOURCE_INVALID")
+        summary=capture.get("summary") if isinstance(capture.get("summary"),dict) else {}
+        missing=summary.get("total_standard_markets_without_frozen_model")
+        if type(missing) is not int or missing != 0:
+            errors.append("PRIMARY_STANDARD_COVERAGE_INCOMPLETE")
+        if status=="CAPTURE_INCOMPLETE":
+            issues=capture.get("issues")
+            if (not isinstance(issues,list) or not issues or any(
+                not isinstance(issue,str) or
+                not issue.endswith(": STANDARD_MARKETS_WITHOUT_FROZEN_MODEL")
+                for issue in issues)):
+                errors.append("REQUIRED_PREGAME_PICK_ARTIFACT_MISSING")
+            if not isinstance(summary.get("games_with_line_backed_models"),int) or (
+                summary.get("games_with_line_backed_models",0)<summary.get("schedule_games",1)):
+                errors.append("SCHEDULED_GAME_WITHOUT_FROZEN_MODEL")
+        if status=="CAPTURE_VERIFIED" and summary.get("total_standard_markets_without_frozen_model",0)!=0:
+            errors.append("CAPTURE_REPORT_INCONSISTENT")
     grade,errors=check("nba_grading",inputs.get("nba_grading"),90)
     grade_status = grade.get("status")
     if grade_status not in {"ALL_ARCHIVED_FORECASTS_ACCOUNTED_FOR", "VERIFIED_FINAL_ROWS_OUTSTANDING"}:

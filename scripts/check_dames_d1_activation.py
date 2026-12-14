@@ -11,6 +11,11 @@ import time
 import urllib.error
 import urllib.request
 
+try:
+    from scripts.dames_scheduler_evidence import scheduler_evidence
+except ModuleNotFoundError:
+    from dames_scheduler_evidence import scheduler_evidence
+
 BASE=os.getenv("DAMES_CF_STAGING","https://dames-picks-staging.damiensandoval77.workers.dev").rstrip("/")
 EXPECTED=("nba_scores","nba_player_stats","nfl_scores","nfl_player_stats",
           "prizepicks_standard_lines","frozen_ai_projections","postgame_grades")
@@ -42,23 +47,15 @@ def scan():
     if os.getenv("DAMES_CF_REQUIRE_BOOTSTRAP_VERSION")=="true":
         assert health.get("schema_bootstrap_version")=="0001 + 0002 odds","Updated Worker odds schema code is not published yet"
     print("DEPLOYED_BOOTSTRAP_VERSION",health.get("schema_bootstrap_version") or "not_yet_published",flush=True)
-    if s_code==503:
-        assert status.get("status")=="database_unavailable",("Unexpected D1 response",s_code,status)
-        return "binding_active_schema_pending"
     assert s_code==200 and status.get("database")=="connected",("D1 database error",s_code,status)
     rows=status.get("sources") or []
     missing=set(EXPECTED)-{r.get("source") for r in rows}
     assert not missing,("Missing expected source rows",sorted(missing))
     assert status.get("automatic_collectors")=="not_connected",("Unexpected automatic collectors",status)
-    hb=status.get("scheduled_heartbeat")
-    if not hb:return "schema_ready_awaiting_heartbeat"
-    assert hb.get("job")=="staging-heartbeat" and hb.get("outcome")=="success",hb
-    timestamp=hb.get("completed_at") or hb.get("scheduled_at")
-    when=dt.datetime.fromisoformat(str(timestamp).replace("Z","+00:00"))
-    if when.tzinfo is None:when=when.replace(tzinfo=dt.timezone.utc)
-    age=(dt.datetime.now(dt.timezone.utc)-when).total_seconds()
-    assert -180<=age<=3600,("Heartbeat is outside the expected window",age,hb)
-    return "schema_and_heartbeat_verified"
+    scheduler=scheduler_evidence(health,status)
+    print("ACTIVE_SCHEDULER_EVIDENCE",json.dumps(scheduler,sort_keys=True),flush=True)
+    assert scheduler["verified"],("Active scheduler is unverified",scheduler["errors"])
+    return "schema_and_active_scheduler_verified"
 
 def main():
     wait=int(os.getenv("DAMES_CF_BINDING_WAIT_SECONDS","120"))

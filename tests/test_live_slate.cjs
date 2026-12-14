@@ -20,3 +20,19 @@ test('observed game acquires exact schedule start without losing players',()=>{
  const out=m.gameCatalog(feed,null,schedule,null,now);
  assert.equal(out.length,1);assert.equal(out[0].start,schedule.games[0].start);assert.equal(out[0].players[0].stats.PTS,3);
 });
+test('observed NFL game acquires kickoff before sorting with future schedule fixtures',()=>{
+ const now=Date.parse('2026-12-14T06:00:00Z');
+ const feed={checked_at:new Date(now).toISOString(),games:[{game_id:'2026_14_PIT_JAX',away:'PIT',home:'JAX',status:'pre',players:[]}]};
+ const schedule={games:[{game_id:'2026_15_SF_LAC',away:'SF',home:'LAC',kickoff_utc:'2026-12-18T01:15:00Z'},
+  {game_id:'2026_14_PIT_JAX',away:'PIT',home:'JAX',kickoff_utc:'2026-12-15T01:15:00Z'}]};
+ const rows=m.gameCatalog(null,feed,null,schedule,now),sorted=m.sortLiveGames(rows);
+ assert.equal(sorted.length,2);assert.equal(sorted[0].gameId,'2026_14_PIT_JAX');
+ assert.equal(sorted[0].start,'2026-12-15T01:15:00Z');assert.equal(sorted[0].sourceState,'scheduled');
+ assert.equal(feed.games[0].start,undefined,'input snapshot remains unchanged');
+});
+test('NFL kickoff cannot attach to a same-ID different fixture',()=>{
+ const now=Date.parse('2026-12-14T06:00:00Z');
+ const feed={checked_at:new Date(now).toISOString(),games:[{game_id:'2026_14_PIT_JAX',away:'PIT',home:'JAX',status:'pre',players:[]}]};
+ const schedule={games:[{game_id:'2026_14_PIT_JAX',away:'JAX',home:'PIT',kickoff_utc:'2026-12-15T01:15:00Z'}]};
+ assert.equal(m.gameCatalog(null,feed,null,schedule,now)[0].start,undefined);
+});

@@ -30,8 +30,9 @@ class ProductionLiveRecoveryContract(unittest.TestCase):
         self.assertLess(merge,evaluate)
         self.assertLess(evaluate,stage)
         self.assertNotIn('cp "$RUNNER_TEMP/production_readiness.json"',text)
-        final=text.split("name: Fail visibly when bot is not ready for reliable picks",1)[1]
+        final=text.split("name: Fail visibly on degraded production data; retain explicit waiting state",1)[1]
         self.assertIn('.status == "READY"',final)
+        self.assertIn('.status == "WAITING_FOR_CAPTURE"',final)
         self.assertNotIn("steps.check.outcome == 'failure'",final)
 
     def test_recompute_accepts_health_failure_but_not_execution_failure(self):

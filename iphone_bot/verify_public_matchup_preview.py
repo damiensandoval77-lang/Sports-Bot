@@ -1,4 +1,4 @@
-"""Read-only public-phone acceptance for eligible opponent matchup research.
+"""Read-only public-phone acceptance for current exact-line NBA research.
 
 The four-destination homepage and the lazy classic renderer have separate
 release identities. Research estimates stay explicitly uncertified; missing
@@ -9,6 +9,9 @@ import os
 import re
 from datetime import datetime,timezone
 from pathlib import Path
+from urllib.parse import urljoin
+
+from iphone_bot.publish_current_nba_comparisons import current_state
 
 ROOT=Path(__file__).resolve().parents[1]
 URL=os.environ.get("SPORTS_BOT_PUBLIC_SITE_URL","https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/")
@@ -22,63 +25,112 @@ def assess_preview(result):
     checks={
         "CURRENT_APP_SHELL":result.get("shellRelease")==SHELL_RELEASE and result.get("wrapperVerified") is True,
         "CURRENT_LIVE_RENDERER":result.get("release")==RELEASE,
+        "CURRENT_PUBLISHED_SOURCE":result.get("currentSourceVerified") is True,
+        "NO_BROWSER_ERRORS":not result.get("browser_errors"),
+    }
+    capture=result.get("captureState") or {}
+    waiting=(capture.get("status") in ("WAITING_FOR_CAPTURE","NO_UPCOMING_GAMES")
+        and capture.get("eligible_quotes")==0 and capture.get("missing_due_games")==[]
+        and isinstance(capture.get("upcoming_games"),list)
+        and all(g.get("capture_due") is False for g in capture["upcoming_games"])
+        and result.get("matchupPreviewRows")==0 and result.get("visiblePreviewCards")==0)
+    if waiting:
+        result["checks"]=checks
+        result["reasons"]=[name for name,passed in checks.items() if not passed]
+        result["status"]=capture["status"] if all(checks.values()) else "BLOCKED"
+        result["preview_verified"]=False
+        result["scope"]="Current exact-line previews await eligible pregame quotes; this is not ready-for-picks or whole-site coverage approval."
+        return result
+    checks.update({
         "RESEARCH_PREVIEWS_AVAILABLE":result.get("matchupPreviewRows",0)>=1,
         "ELIGIBLE_UPCOMING_PREVIEW_RENDERED":result.get("visiblePreviewCards",0)>=1 and result.get("selectedCardVisible") is True,
         "NO_REDUNDANT_MODEL_LABEL":result.get("noRedundantCardLabel") is True and result.get("noRedundantDetailLabel") is True,
         "UNCERTAINTY_EXPLAINED":result.get("detailExplainsUncertainty") is True,
         "RESEARCH_NOT_CERTIFIED":result.get("noCertifiedHitChance") is True and result.get("cardEstimateUncalibrated") is True,
         "FROZEN_VALUES_UNCHANGED":result.get("frozenValuesUnchanged") is True,
-        "NO_BROWSER_ERRORS":not result.get("browser_errors"),
-    }
+    })
     result["checks"]=checks
     result["reasons"]=[name for name,passed in checks.items() if not passed]
     result["status"]="READY" if all(checks.values()) else "BLOCKED"
-    result["scope"]="Upcoming opponent-matchup research previews; not whole-site line coverage or certified hit probability."
+    result["preview_verified"]=result["status"]=="READY"
+    result["scope"]="Upcoming current exact-line model comparisons; not whole-site line coverage or certified hit probability."
     return result
 
 
 def observe_page(host):
-    from scripts.simple_app_contract import assert_simple_shell,open_live_frame
-    from scripts.mobile_card_scope import BOARD_CARDS
-    from iphone_bot.verify_unified_dames_browser import select_embedded_view
+    from scripts.simple_app_contract import assert_simple_shell,open_live_frame,open_view
     host.locator("#simple-app").wait_for(timeout=45000)
     assert_simple_shell(host)
     result={"wrapperVerified":True,"shellRelease":host.locator('meta[name="dames-release"]').get_attribute("content")}
     frame=open_live_frame(host)
     frame.wait_for_function("() => typeof state !== 'undefined' && !!state.updated && !state.loading",timeout=60000)
+    result["release"]=frame.locator('meta[name="dames-release"]').get_attribute("content")
     host.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
-    frame.wait_for_function("() => !state.loading && state.league==='NBA'",timeout=15000)
-    select_embedded_view(frame,"board")
-    result.update(frame.evaluate("""() => {
-      const previewRows=state.nba.filter(x=>x.matchupPreview);
-      const upcoming=shown().filter(x=>x.matchupPreview),picked=upcoming[0];
-      return {release:document.querySelector('meta[name="dames-release"]')?.content,
-        nbaRows:state.nba.length,matchupPreviewRows:previewRows.length,
-        upcomingCards:shown().length,visiblePreviewCards:upcoming.length,
-        noRedundantCardLabel:!document.getElementById('cards')?.innerText?.includes('Matchup model'),
-        firstPlayer:picked?.player||null,firstMarket:picked?.stat||null,
-        firstRate:picked?.matchupPreview?.rate??null,firstKey:picked?m.key(picked):null,
-        intactOriginalLine:picked?.line??null,intactOriginalProjection:picked?.projection??null,
-        noCertifiedHitChance:picked?m.hitEstimate(picked)===null:null};
+    open_view(host,"today")
+    host.wait_for_function("""() => window.DS5DashboardSource?.()?.league==='NBA' &&
+      window.DS5DashboardSource?.()?.status!=='loading' && window.DS5MarketCacheSnapshot?.()?.NBA &&
+      window.DS5ModelCards?.rosterStatus?.()==='ready' && window.DamesToday?.buildSlate""",timeout=60000)
+    board_response=host.request.get(urljoin(URL,"../nba_odds_github_board.json"))
+    schedule_response=host.request.get(urljoin(URL,"../nba_schedule.json"))
+    if board_response.status!=200 or schedule_response.status!=200:
+        raise ValueError("Current published quote board/schedule unavailable")
+    result["captureState"]=current_state(board_response.json(),schedule_response.json(),datetime.now(timezone.utc))
+    result["currentSourceVerified"]=True
+    result.update(host.evaluate("""() => {
+      const source=DS5DashboardSource(),now=Date.now(),market=DS5MarketCacheSnapshot(),today=DamesToday.etDay(now);
+      const days=[today,DamesToday.nextDay(today)];
+      const rows=days.flatMap(day=>DamesToday.buildSlate(source,now,{day,market,
+        archive:DS5ModelOnlySnapshot?.(),collect:DS5GameLines.collect,
+        modelOnlyMatches:DS5CurrentSlate.modelOnlyMatches,modelCards:DS5ModelCards,
+        officialOut:(p,g,t)=>DS5OfficialAvailability?.out(p,g,t)===true}).records);
+      const previews=rows.filter(r=>r.kind==='quote'&&Number.isFinite(r.projection)&&Date.parse(r.game.start)>now);
+      const picked=previews[0];
+      const quote=picked?(market.NBA?.quotes||[]).find(q=>String(q.canonical_game_id)===String(picked.game.id)&&
+        q.player===picked.player&&q.line===picked.line&&q.captured_at===picked.capturedAt&&
+        q.model_attachment?.stat===picked.stat):null;
+      return {nbaRows:rows.length,matchupPreviewRows:previews.length,upcomingCards:rows.length,
+        visiblePreviewCards:0,firstPlayer:picked?.player||null,firstMarket:picked?.stat||null,
+        firstGame:picked?String(picked.game.id):null,firstDay:picked?DamesToday.etDay(Date.parse(picked.game.start)):null,
+        firstCapture:picked?.capturedAt||null,
+        firstRate:picked?.estimate??null,intactOriginalLine:picked?.line??null,
+        intactOriginalProjection:picked?.projection??null,originalQuoteJson:quote?JSON.stringify(quote):null,
+        noCertifiedHitChance:quote?.model_attachment?.calibrated===false&&
+          quote?.model_attachment?.research_only===true&&quote?.model_attachment?.eligible_for_top_picks===false};
     }"""))
-    if result["visiblePreviewCards"]>0:
-        card=frame.locator(BOARD_CARDS+'[data-id='+json.dumps(result["firstKey"])+']')
-        result["renderedCardCount"]=frame.locator(BOARD_CARDS).count()
+    if result["matchupPreviewRows"]>0:
+        host.locator("#app-day").select_option(result["firstDay"])
+        host.locator("#app-prop-search").fill(result["firstPlayer"])
+        host.locator("#app-game-filter").select_option(result["firstGame"])
+        host.locator("#app-stat-filter").select_option(result["firstMarket"])
+        card=host.locator('#app-props-list .simple-player-card[data-player='+json.dumps(result["firstPlayer"])+
+            '][data-game-id='+json.dumps(result["firstGame"])+']')
+        result["renderedCardCount"]=host.locator("#app-props-list .simple-player-card").count()
         result["selectedCardVisible"]=card.count()==1 and card.is_visible()
         if result["selectedCardVisible"]:
+            result["visiblePreviewCards"]=1
             result["renderedCardExcerpt"]=card.inner_text()[:400]
-            estimate=card.locator(".classic-hit-estimate")
-            result["cardEstimateUncalibrated"]=(estimate.locator("span").inner_text()=="Hit estimate" and
-                                                  estimate.locator("strong").inner_text()=="Not calibrated")
-            card.click()
-            detail=frame.locator("#detail-content")
-            result["noRedundantDetailLabel"]="Matchup model" not in detail.inner_text()
-            detail.get_by_text("Estimate methodology",exact=True).click()
-            result["detailExplainsUncertainty"]="accuracy and probability calibration are being tracked prospectively" in detail.inner_text().lower()
-            selected=frame.evaluate("() => state.picked?{key:m.key(state.picked),line:state.picked.line,projection:state.picked.projection}:null")
-            result["frozenValuesUnchanged"]=selected=={
-                "key":result["firstKey"],"line":result["intactOriginalLine"],
-                "projection":result["intactOriginalProjection"]}
+            result["noRedundantCardLabel"]="Matchup model" not in card.inner_text()
+            estimate=card.locator('.ds5-nfl-market-tile[data-stat='+json.dumps(result["firstMarket"])+'] .ds5-nfl-hit-estimate')
+            label,value=estimate.locator("span").inner_text(),estimate.locator("strong").inner_text()
+            note=(estimate.get_attribute("title") or "").lower()
+            result["cardEstimateUncalibrated"]=(label=="Model estimate" and "uncalibrated" in note
+                or label=="Hit estimate" and value in ("Not calibrated","Unavailable","No lean"))
+            card.get_by_text("Source details",exact=True).click()
+            detail=card.locator(".simple-card-details")
+            detail_text=detail.inner_text().lower()
+            result["noRedundantDetailLabel"]="matchup model" not in detail_text
+            result["detailExplainsUncertainty"]=("uncalibrated" in detail_text
+                or "no compatible pregame probability reference" in detail_text)
+            selected=host.evaluate("""p => {
+              const quote=(DS5MarketCacheSnapshot().NBA?.quotes||[]).find(q=>
+                String(q.canonical_game_id)===p.firstGame&&q.player===p.firstPlayer&&
+                q.line===p.intactOriginalLine&&q.captured_at===p.firstCapture&&q.model_attachment?.stat===p.firstMarket);
+              const model=quote?DS5ModelCards.nba(quote):null;
+              return {quote:quote?JSON.stringify(quote):null,projection:model?.projection??null};
+            }""",result)
+            result["frozenValuesUnchanged"]=(selected["quote"]==result["originalQuoteJson"]
+                and selected["projection"]==result["intactOriginalProjection"])
+    result.pop("originalQuoteJson",None)
     return result
 
 
@@ -107,7 +159,7 @@ def verify():
     assess_preview(result)
     Path("public-matchup-preview-browser.json").write_text(json.dumps(result,indent=2)+"\n")
     print("PUBLIC_MATCHUP_PREVIEW",json.dumps(result))
-    if result["status"]!="READY":
+    if result["status"] not in ("READY","WAITING_FOR_CAPTURE","NO_UPCOMING_GAMES"):
         raise SystemExit("Public matchup research preview not verified: "+", ".join(result["reasons"]))
 
 

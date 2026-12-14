@@ -2,6 +2,7 @@
 import io,json,math,os,tempfile,time,urllib.request
 from pathlib import Path
 from datetime import datetime,timezone
+from nfl_fantasy_scoring import EXTRA_FIELDS, attach_source_receipt
 
 YEAR=2026
 SOURCE="https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet"
@@ -10,7 +11,7 @@ OUT=Path("docs/nfl/data/boxscores")
 MARKETS={"passing":("attempts","completions","passing_yards","passing_tds","passing_interceptions"),
          "rushing":("carries","rushing_yards","rushing_tds"),
          "receiving":("targets","receptions","receiving_yards","receiving_tds")}
-NUMERIC=set(("fumbles_lost",)).union(*MARKETS.values())
+NUMERIC=set(("fumbles_lost", *EXTRA_FIELDS)).union(*MARKETS.values())
 REQUIRED={"game_id","player_id","player_display_name","team","season","week","season_type"}
 
 def fetch_stats():
@@ -33,7 +34,7 @@ def numeric(value):
         return int(v) if math.isfinite(v) and v.is_integer() else round(v,2) if math.isfinite(v) else None
     except (ValueError,TypeError):return None
 
-def build(schedule,frame):
+def build(schedule,frame,participation=None):
     if schedule.get("game_count")!=272 or len(schedule.get("games",[]))!=272:
         raise ValueError("Incomplete NFL schedule")
     missing=REQUIRED-set(frame.columns)
@@ -58,6 +59,8 @@ def build(schedule,frame):
     games={}
     for row in f.to_dict("records"):
         game=finals[str(row["game_id"])]
+        if int(row["week"]) != int(game["week"]):
+            raise ValueError("Player week does not match scheduled game")
         if str(row["team"]) not in (game["home"],game["away"]):
             raise ValueError("Player team does not match scheduled matchup")
         record=games.setdefault(game["game_id"],{"game_id":game["game_id"],
@@ -69,9 +72,18 @@ def build(schedule,frame):
         # iPhone view, but a real 0-yard game with attempts remains included.
         activity=("attempts","carries","targets","receptions",
                   "passing_yards","rushing_yards","receiving_yards",
-                  "passing_tds","rushing_tds","receiving_tds")
-        if not any((numeric(row.get(col)) or 0)>0 for col in activity):
-            continue
+                  "passing_tds","rushing_tds","receiving_tds","special_teams_tds")
+        active=any((numeric(row.get(col)) or 0)>0 for col in activity)
+        proof=(participation or {}).get((game["game_id"],str(row["player_id"])))
+        if not active:
+            from nfl_verified_participation import verified_offensive_snaps
+            candidate={"player_id":str(row["player_id"]),"team":str(row["team"]),"offensive_participation":proof}
+            # Retain an actual complete zero-stat source row when offensive
+            # participation is independently verified through stable IDs.
+            # The outer loop only visits source rows; no absent row is made.
+            if (not verified_offensive_snaps(candidate,game["game_id"])
+                    or any(numeric(row.get(col)) is None for columns in MARKETS.values() for col in columns)):
+                continue
         name=str(row.get("player_display_name") or "").strip()
         # Never publish an anonymous offensive player row. The GSIS ID is
         # authoritative for joins, and the human-readable name is mandatory
@@ -82,6 +94,12 @@ def build(schedule,frame):
                 "player":name,
                 "team":str(row["team"]),"position":str(row.get("position") or "")}
         for col in sorted(NUMERIC):player[col]=numeric(row.get(col))
+        # nflverse names this total explicitly; there is no generic
+        # fumbles_lost column in its current weekly-player schema.
+        player["fumbles_lost"]=numeric(row.get("fumbles_lost_total"))
+        if proof and not any((numeric(row.get(col)) or 0)>0 for col in ("attempts","carries","targets")):
+            player["offensive_participation"]=proof
+        attach_source_receipt(player, game["game_id"])
         record["players"].append(player)
     weeks={}
     for game in games.values():
@@ -96,8 +114,8 @@ def build(schedule,frame):
             del weeks[week]
     return weeks,len(finals)
 
-def prepare(schedule,stats,previous=None):
-    weeks,finals=build(schedule,stats)
+def prepare(schedule,stats,previous=None,participation=None):
+    weeks,finals=build(schedule,stats,participation)
     old=set((previous or {}).get("game_ids",[]))
     current={g["game_id"] for items in weeks.values() for g in items}
     if not old.issubset(current):
@@ -138,7 +156,8 @@ def run():
     if schedule.get("season")!=YEAR:raise ValueError("Wrong NFL season")
     manifest_file=OUT/"manifest.json"
     previous=json.loads(manifest_file.read_text()) if manifest_file.exists() else {}
-    weeks,manifest=prepare(schedule,fetch_stats(),previous)
+    from nfl_verified_participation import fetch_receipts
+    weeks,manifest=prepare(schedule,fetch_stats(),previous,fetch_receipts())
     validate_against_published(weeks)
     # Do not commit timestamp-only refreshes; redundant commits repeatedly
     # cancel GitHub Pages deployments when NBA and NFL jobs share the site.
@@ -158,7 +177,9 @@ def run():
             print(f"NFL boxscores unchanged: {manifest['games_with_stats']} verified; no new Pages deployment")
             return
     OUT.mkdir(parents=True,exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="nfl-final-boxscores-") as tmp:
+    # Atomic replacement requires staging on the destination filesystem.
+    # /tmp can be a separate mount in manual runners and containers.
+    with tempfile.TemporaryDirectory(prefix=".nfl-final-boxscores-",dir=OUT) as tmp:
         stage=Path(tmp)
         for week,games in weeks.items():
             (stage/f"week_{week:02d}.json").write_text(

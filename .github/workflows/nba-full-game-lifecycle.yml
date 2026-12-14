@@ -5,6 +5,8 @@ on:
     workflows:
       - Publish lightweight PrizePicks site data and per-game coverage
       - Guarded new NBA AI all markets PTS REB AST PRA
+      - Publish current NBA exact-line model comparisons
+      - Audit NBA slate versus verified sportsbook props (no API credits)
     types: [completed]
     branches: [main]
   schedule:
@@ -17,6 +19,9 @@ on:
       - 'iphone_bot/tests/test_nba_full_game_lifecycle.cjs'
       - 'iphone_bot/tests/test_nba_full_game_lifecycle_grading.py'
       - 'iphone_bot/pregame_lifecycle_readiness.py'
+      - 'iphone_bot/current_nba_capture_audit.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_nba_capture_audit.py'
       - 'iphone_bot/tests/test_pregame_lifecycle_readiness.py'
       - 'docs/live-prop-tracker.js'
       - 'iphone_bot/grade_frozen_ai_forecasts.py'
@@ -28,6 +33,9 @@ on:
       - 'iphone_bot/tests/test_nba_full_game_lifecycle.cjs'
       - 'iphone_bot/tests/test_nba_full_game_lifecycle_grading.py'
       - 'iphone_bot/pregame_lifecycle_readiness.py'
+      - 'iphone_bot/current_nba_capture_audit.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_nba_capture_audit.py'
       - 'iphone_bot/tests/test_pregame_lifecycle_readiness.py'
       - '.github/workflows/nba-full-game-lifecycle.yml'
 permissions:
@@ -54,6 +62,7 @@ jobs:
           node --test iphone_bot/tests/test_live_prop_tracker.cjs
           python -m unittest discover -s iphone_bot/tests -p 'test_nba_full_game_lifecycle_grading.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_pregame_lifecycle_readiness.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_current_nba_capture_audit.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_archive_prizepicks_pregame_lines.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_grade_frozen_ai_forecasts.py' -v
           python -m py_compile iphone_bot/verify_live_pregame_line_browser.py
@@ -95,7 +104,7 @@ jobs:
             # stale receipt over newly captured source quotes or forecasts.
             rm -f docs/pregame_lifecycle_readiness.json
             python -m iphone_bot.pregame_lifecycle_readiness || true
-            python -c "import json; r=json.load(open('docs/pregame_lifecycle_readiness.json')); assert r.get('status') in ('READY','NOT_READY')"
+            python -c "import json; from iphone_bot.current_nba_capture_audit import ACCEPTED; r=json.load(open('docs/pregame_lifecycle_readiness.json')); assert r.get('status') in ACCEPTED | {'CAPTURE_INCOMPLETE','NOT_READY'}"
             git add docs/pregame_lifecycle_readiness.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Record objective next NBA slate preflight status'
@@ -105,6 +114,6 @@ jobs:
       - name: Block green readiness when the next slate is missing saved sources
         if: always() && steps.preflight.outcome != 'skipped'
         run: |
-          python -c "import json,sys; sys.exit(0 if json.load(open('docs/pregame_lifecycle_readiness.json'))['status']=='READY' else 1)" && exit 0
+          python -c "import json,sys; from iphone_bot.current_nba_capture_audit import ACCEPTED; sys.exit(0 if json.load(open('docs/pregame_lifecycle_readiness.json'))['status'] in ACCEPTED else 1)" && exit 0
           echo "::error::NEXT NBA SLATE NOT READY. Verify archived provider quotes, frozen projections and source completeness in docs/pregame_lifecycle_readiness.json"
           exit 1

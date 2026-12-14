@@ -4,7 +4,7 @@ The public shell and the classic saved-record renderer have different roles.
 These helpers enter the actual visible app routes; data canaries keep their
 existing evidence checks after entering the one lazy Live renderer.
 """
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 from playwright.sync_api import expect
 
 VIEWS = {"today": "Today", "players": "Players", "live": "Live", "results": "Results"}
@@ -30,6 +30,26 @@ def open_view(page, view):
     page.get_by_role("navigation", name="Main navigation", exact=True).get_by_role(
         "button", name=VIEWS[view], exact=True).click()
     assert_destination(page, view)
+
+
+def select_sport(page, sport):
+    """Use the visible shared control and verify its actual selected state."""
+    assert sport in ("NBA", "NFL")
+    button = page.locator(".sport-nav").get_by_role("button", name=sport, exact=True)
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function("sport => window.DS5DashboardSource?.().league===sport", arg=sport)
+
+
+def classic_url(url, **params):
+    """Resolve the one saved-record renderer without duplicating its filename."""
+    parts = urlsplit(url)
+    path = parts.path
+    if not path.endswith("/classic.html"):
+        path = (path.rsplit("/", 1)[0]+"/" if path.endswith(".html") else path.rstrip("/")+"/")+"classic.html"
+    query = {key: value[-1] for key, value in parse_qs(parts.query).items()}
+    query.update({key: str(value) for key, value in params.items()})
+    return urlunsplit((parts.scheme, parts.netloc, path, urlencode(query), ""))
 
 
 def assert_simple_shell(page, view="today"):

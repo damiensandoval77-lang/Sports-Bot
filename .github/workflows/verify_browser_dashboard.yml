@@ -9,6 +9,10 @@ on:
     paths:
       - 'docs/ai_prizepicks_quick_join_health.json'
       - 'docs/dames-picks/index.html'
+      - 'docs/dames-picks/simple-today.js'
+      - 'docs/dames-picks/release.json'
+      - 'scripts/simple_app_contract.py'
+      - 'docs/nba_odds_github_board.json'
       - 'iphone_bot/verify_browser_dashboard.py'
       - 'iphone_bot/tests/test_verify_browser_dashboard.py'
       - 'iphone_bot/reliability_guardrails.py'
@@ -16,6 +20,7 @@ on:
       - '.github/workflows/verify_browser_dashboard.yml'
   pull_request:
     paths:
+      - 'scripts/simple_app_contract.py'
       - 'iphone_bot/verify_browser_dashboard.py'
       - 'iphone_bot/tests/test_verify_browser_dashboard.py'
       - 'iphone_bot/reliability_guardrails.py'
@@ -48,6 +53,9 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check 'playwright==1.56.0'
           python -m playwright install --with-deps chromium
+      - name: Wait for matching public assets before checking Today
+        if: github.event_name != 'pull_request'
+        run: python scripts/verify_public_dames_release.py --timeout-seconds 240
       - name: Load real public Pages site and verify rendered line and AI cards
         if: github.event_name != 'pull_request'
         id: probe

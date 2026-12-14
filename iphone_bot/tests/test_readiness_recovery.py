@@ -2,6 +2,25 @@ import unittest
 from iphone_bot.readiness_recovery import recovery_targets
 
 class RecoveryRoutingTests(unittest.TestCase):
+    def test_shared_source_waiting_does_not_wake_retired_or_paid_collectors(self):
+        report={"status":"WAITING_FOR_CAPTURE","upcoming_games":11,
+                "active_standard_source":{"source_quotes":0},"components":{
+            "prizepicks_lines":{"required":True,"state":"WAITING"},
+            "pregame_capture":{"required":True,"state":"WAITING"}}}
+        self.assertEqual(recovery_targets(report), [])
+        report["status"]="BLOCKED"
+        report["components"]["prizepicks_lines"]["state"]="BLOCKED"
+        self.assertEqual(recovery_targets(report), [])
+
+    def test_shared_model_gap_routes_to_free_exact_comparison_publisher(self):
+        report={"status":"DEGRADED","upcoming_games":1,
+                "active_standard_source":{"source_quotes":10},"components":{
+            "current_standard_model_comparisons":{"required":True,"state":"DEGRADED"},
+            "pregame_capture":{"required":True,"state":"DEGRADED"}}}
+        self.assertEqual(recovery_targets(report), ["nba-current-exact-line-comparisons.yml"])
+        report["upcoming_games"]=0
+        self.assertEqual(recovery_targets(report), [])
+
     def test_stale_schedule_and_forecast_route_to_free_collectors(self):
         report={"status":"BLOCKED","upcoming_games":1,"components":{
             "schedule":{"required":True,"state":"BLOCKED"},

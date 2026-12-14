@@ -10,6 +10,11 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from scripts.dames_scheduler_evidence import scheduler_evidence
+except ModuleNotFoundError:
+    from dames_scheduler_evidence import scheduler_evidence
+
 ROOT="https://dames-picks-staging.damiensandoval77.workers.dev"
 OUT=Path("test-artifacts/dames-d1-postfix-proof.json")
 
@@ -71,26 +76,18 @@ def verify():
         errors.append("Seven expected source-health records missing or duplicated")
     if status.get("automatic_collectors")!="not_connected":
         errors.append("Unexpected claim that live-data collectors are connected")
-    heartbeat=status.get("scheduled_heartbeat")
-    if not isinstance(heartbeat,dict):
-        errors.append("No persisted Cloudflare Cron heartbeat observed")
-    else:
-        if heartbeat.get("job")!="staging-heartbeat" or heartbeat.get("outcome")!="success":
-            errors.append("Persisted Cron heartbeat has invalid job or outcome")
-        stamp=heartbeat.get("scheduled_at","")
-        try: at=datetime.fromisoformat(stamp.replace("Z","+00:00"))
-        except Exception: at=None
-        if at is None or abs((datetime.now(timezone.utc)-at).total_seconds())>45*60:
-            errors.append("Heartbeat is missing, out of date or in the future")
+    scheduler=scheduler_evidence(health,status)
+    proof["scheduler"]=scheduler
+    errors.extend(scheduler["errors"])
     proof["errors"]=errors
     proof["result"]="pass" if not errors else "incomplete"
     OUT.parent.mkdir(exist_ok=True,parents=True)
     OUT.write_text(json.dumps(proof,indent=2)+"\n")
     for error in errors:print("GATE:",error,flush=True)
     if errors:
-        print("NOT COMPLETE: D1/Cron unverified. No sports source is being automatically refreshed.",flush=True)
+        print("NOT COMPLETE: D1 or active scheduler evidence is unverified; inspect the independent results above.",flush=True)
         return 1
-    print("PASS: live Cloudflare D1 binding, seven source rows, persisted heartbeat, bounded odds configuration.",flush=True)
+    print("PASS: live Cloudflare D1 binding, seven source rows, verified active scheduler, bounded odds configuration.",flush=True)
     print("LIMIT: this D1 readiness check does NOT verify new player-prop quotes or production cutover.",flush=True)
     return 0
 

@@ -11,6 +11,12 @@ on:
       - 'iphone_bot/lagged_matchup_training.py'
       - '.github/workflows/nba-live-lagged-challenger.yml'
   workflow_dispatch:
+    inputs:
+      historical_research:
+        description: Run the separate legacy research experiment against its original source contract
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths:
@@ -23,8 +29,16 @@ permissions:
 concurrency:
   group: nba-live-lagged-challenger
   cancel-in-progress: false
+# Production uses the same saved-source publisher for manual and automatic runs.
+# Legacy model names/results are preserved only in the explicit research path.
 jobs:
+  current-comparisons:
+    if: github.event_name != 'pull_request' && inputs.historical_research != true
+    uses: ./.github/workflows/nba-current-exact-line-comparisons.yml
+    permissions:
+      contents: write
   guarded-points-only:
+    if: (github.event_name == 'pull_request' || inputs.historical_research == true)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

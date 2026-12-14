@@ -30,6 +30,7 @@ def refresh_published(page):
 def verify_nba_lab_comparison(browser, viewport, url):
     page = browser.new_page(viewport=viewport)
     snapshot = json.loads((ROOT / "tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
+    saved_fixture = json.loads((ROOT / "tests/fixtures/ds5_detail_nba_forecasts_20261214.json").read_text())
     base = url.split("/dames-picks/")[0] + "/"
     def route(r):
         if r.request.url.startswith(base):
@@ -41,6 +42,11 @@ def verify_nba_lab_comparison(browser, viewport, url):
         # Two unchanged rows copied from published odds-board commit
         # 64dd2d7aa22: the joined Zion AST receipt and quote-only Jalen PTS.
         page.route("**/nba_odds_github_board.json",lambda r:r.fulfill(json=snapshot))
+        # This receipt belongs to the Dec 13 slate. Keep its original exact
+        # fixture after the rolling public schedule advances to the next day.
+        page.route("**/nba_schedule.json",lambda r:r.fulfill(json={
+            "games":saved_fixture["games"],"coverage_complete":True,
+            "dates_eastern":["2026-12-13"]}))
         page.route("**/ai_no_line_pregame_archive.json",lambda r:r.fulfill(json={
             "status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":[]}))
         page.route("**/verified_nba_roster_departures.json",lambda r:r.fulfill(

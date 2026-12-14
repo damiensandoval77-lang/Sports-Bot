@@ -14,6 +14,9 @@ on:
       - 'docs/dames-picks/feeds.js'
       - 'docs/dames-picks/dames_take.js'
       - 'iphone_bot/unified_dames_readiness.py'
+      - 'iphone_bot/current_nba_capture_audit.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_nba_capture_audit.py'
       - 'iphone_bot/tests/test_unified_dames_readiness.py'
       - '.github/workflows/unified-dames-picks-readiness.yml'
   pull_request:
@@ -22,6 +25,9 @@ on:
       - 'docs/index.html'
       - 'docs/nfl/index.html'
       - 'iphone_bot/unified_dames_readiness.py'
+      - 'iphone_bot/current_nba_capture_audit.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_nba_capture_audit.py'
       - 'iphone_bot/tests/test_unified_dames_readiness.py'
       - '.github/workflows/unified-dames-picks-readiness.yml'
 permissions:
@@ -44,6 +50,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           python -m unittest discover -s iphone_bot/tests -p 'test_unified_dames_readiness.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_current_nba_capture_audit.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_latest_report_publication.py' -v
       - name: Produce honest unified integrity result
         id: integrity

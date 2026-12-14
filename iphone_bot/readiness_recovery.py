@@ -17,6 +17,7 @@ RECOVERABLE = {
     "live_player_stats": "independent_nba_player_boxscores.yml",
 }
 NO_COST = ("verify_unified_dames_browser.yml", "nba-schedule.yml", "nba-no-line-daily-projections.yml", "nba-prizepicks-site-publish.yml", "nba-new-ai-all-markets.yml",
+           "nba-current-exact-line-comparisons.yml",
            "independent_scoreboard_refresh.yml", "independent_nba_player_boxscores.yml",
            "nba-live-tracker-backup.yml")
 
@@ -28,7 +29,8 @@ def recovery_targets(report):
         return []
     failed = {key for key, value in components.items()
               if isinstance(value, dict) and value.get("required") is True
-              and value.get("state") != "READY"}
+              and value.get("state") in ("BLOCKED", "DEGRADED")}
+    shared = isinstance(report.get("active_standard_source"), dict)
     out = []
     # These required inputs previously went red without any recovery route.
     # Refresh real fixtures at any time; no-line generation is pretip only.
@@ -36,7 +38,7 @@ def recovery_targets(report):
         out.append(RECOVERABLE["schedule"])
     if "ai_forecasts" in failed and report.get("upcoming_games", 0) > 0:
         out.append(RECOVERABLE["ai_forecasts"])
-    if "prizepicks_lines" in failed and report.get("upcoming_games", 0) > 0:
+    if "prizepicks_lines" in failed and report.get("upcoming_games", 0) > 0 and not shared:
         out.append(RECOVERABLE["prizepicks_lines"])
     # A feed publisher cannot refresh the real DOM verification receipt.
     # Recheck the deployed app; failure remains visible until it actually passes.
@@ -53,8 +55,15 @@ def recovery_targets(report):
         out.append("nba-live-tracker-backup.yml")
     # Rerunning a capture audit cannot repair absent frozen projections.
     # Route pretip gaps to model generation and verify in the next audit.
-    if "pregame_capture" in failed and report.get("upcoming_games", 0) > 0:
+    if "pregame_capture" in failed and report.get("upcoming_games", 0) > 0 and not shared:
         out.append(RECOVERABLE["pregame_capture"])
+    # The shared collector has its own budgeted clock. A health check must not
+    # spend another provider credit or wake a retired feed. This publisher only
+    # attaches eligible, already captured forecasts and preserves original times.
+    if (shared and report.get("upcoming_games", 0) > 0
+            and {"pregame_capture", "current_standard_model_comparisons"} & failed
+            and report["active_standard_source"].get("source_quotes", 0) > 0):
+        out.append("nba-current-exact-line-comparisons.yml")
     return out
 
 def main():
