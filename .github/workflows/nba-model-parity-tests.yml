@@ -1,0 +1,34 @@
+name: NBA model feature parity and uncertainty integrity
+on:
+  pull_request:
+    paths:
+      - 'iphone_bot/nba_pregame_features.py'
+      - 'iphone_bot/train_provisional.py'
+      - 'iphone_bot/compare_live_models.py'
+      - 'iphone_bot/daily_projection_fallback.py'
+      - 'iphone_bot/projection_uncertainty.py'
+      - 'iphone_bot/preserve_no_line_forecasts.py'
+      - 'iphone_bot/check_models.py'
+      - 'iphone_bot/tests/test_nba_pregame_features.py'
+      - 'iphone_bot/tests/test_projection_uncertainty.py'
+      - 'iphone_bot/tests/test_model_readiness.py'
+      - 'iphone_bot/tests/test_daily_projection_fallback.py'
+      - 'iphone_bot/tests/test_preserve_no_line_forecasts.py'
+      - '.github/workflows/nba-model-parity-tests.yml'
+      - '.github/workflows/nba-no-line-daily-projections.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Install offline model dependencies
+        run: pip install numpy pandas joblib scikit-learn
+      - name: Verify prior-only features and immutable forecast uncertainty
+        run: |
+          python -m unittest iphone_bot.tests.test_nba_pregame_features iphone_bot.tests.test_projection_uncertainty iphone_bot.tests.test_model_readiness iphone_bot.tests.test_daily_projection_fallback iphone_bot.tests.test_preserve_no_line_forecasts -v

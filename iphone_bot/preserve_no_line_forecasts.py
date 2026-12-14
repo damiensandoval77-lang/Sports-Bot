@@ -8,6 +8,10 @@ import json
 import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+try:
+    from .projection_uncertainty import merge_references,valid_reference
+except ImportError:
+    from projection_uncertainty import merge_references,valid_reference
 
 ROOT=Path(__file__).resolve().parents[1]
 DEST=ROOT/"docs/ai_no_line_pregame_archive.json"
@@ -23,7 +27,9 @@ def dt(value):
 def merge(existing,feed,now=None):
     now=now or datetime.now(timezone.utc)
     seen={}
-    def accept(item,stamp):
+    versions={}
+    references=merge_references(existing,feed)
+    def accept(item,stamp,version=False):
         if not isinstance(item,dict):return
         created=dt(item.get("captured_at") or stamp)
         start=dt(item.get("start"))
@@ -37,18 +43,32 @@ def merge(existing,feed,now=None):
         except (ValueError,TypeError,KeyError):return
         if not __import__("math").isfinite(proj) or not 0<=proj<=300:return
         key=(str(item["player_id"]),str(item["team"]),str(item["game"]),start.isoformat(),str(item["stat"]))
+        target=seen
+        if version:
+            reference=references.get(item.get("error_reference_id"),{})
+            if (not valid_reference(reference,created.isoformat())
+                or reference.get("model_reference")!=item.get("model_reference")
+                or reference.get("stat")!=item.get("stat")):return
+            key=key+(item["model_reference"],item["error_reference_id"],proj)
+            target=versions
         # Earliest pretip snapshot always wins; later reruns cannot mutate it.
         candidate={**item,"captured_at":created.isoformat()}
-        if key not in seen or dt(seen[key]["captured_at"])>created:
-            seen[key]=candidate
+        if key not in target or dt(target[key]["captured_at"])>created:
+            target[key]=candidate
     if existing.get("status")=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE":
         for item in existing.get("predictions",[]):accept(item,existing.get("generated_at"))
+        for item in existing.get("prediction_versions",[]):accept(item,existing.get("generated_at"),True)
     if feed.get("status")=="PREGAME_PROJECTIONS_NO_LINES":
-        for item in feed.get("predictions",[]):accept(item,feed.get("generated_at"))
+        for item in feed.get("predictions",[]):
+            accept(item,feed.get("generated_at"))
+            accept(item,feed.get("generated_at"),True)
     rows=sorted(seen.values(),key=lambda p:(p["start"],p["game"],p["player"],p["stat"]))
     return {"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
       "generated_at":now.isoformat(),"source":"TRAINED_NBA_PLAYER_REGRESSORS_WITHOUT_MARKET_LINES",
       "predictions":rows,"games_covered":len({p["game"] for p in rows}),
+      "prediction_versions":sorted(versions.values(),key=lambda p:(p["start"],p["player"],p["stat"],p["captured_at"])),
+      "error_references":{key:reference for key,reference in references.items()
+          if any(row.get("error_reference_id")==key for row in [*rows,*versions.values()])},
       "notice":"Original pretip AI projections, immutable over 48-hour rolling game window. No book lines, betting pick direction or verified probability."}
 
 def main():
@@ -58,7 +78,9 @@ def main():
         extra=json.loads(Path(extra_path).read_text())
         if extra.get("status")=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE":
             current={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
-                     "predictions":current.get("predictions",[])+extra.get("predictions",[])}
+                     "predictions":current.get("predictions",[])+extra.get("predictions",[]),
+                     "prediction_versions":current.get("prediction_versions",[])+extra.get("prediction_versions",[]),
+                     "error_references":merge_references(current,extra)}
     fresh=json.loads(SOURCE.read_text()) if SOURCE.exists() else {}
     output=merge(current,fresh)
     DEST.write_text(json.dumps(output,separators=(",",":"))+"\n")

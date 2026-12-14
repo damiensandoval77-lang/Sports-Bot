@@ -18,8 +18,10 @@ import numpy as np
 import pandas as pd
 try:
  from .compare_live_models import predict_features,matchup
+ from .projection_uncertainty import build_reference,merge_references
 except ImportError:
  from compare_live_models import predict_features,matchup
+ from projection_uncertainty import build_reference,merge_references
 ROOT=Path(__file__).resolve().parents[1]
 FORM=ROOT/"docs/current_form.json"
 GAMES=ROOT/"data/nba/current/current_games.json"
@@ -44,6 +46,8 @@ def build(schedule,form,games,models,now=None):
    "research_only":True,"predictions":[],"games_covered":0,
    "source":"TRAINED_NBA_PLAYER_REGRESSORS_WITHOUT_MARKET_LINES",
    "message":"Player-stat projections only; no wagerable line or betting direction."}
+ references={stat:build_reference(models.get(stat),stat,now) for stat in STATS}
+ output["error_references"]={r["reference_id"]:r for r in references.values() if r}
  issued=parsed(form.get("updated_at"))
  if form.get("season")!="2026-27" or not issued or (now-issued)>timedelta(hours=48) or issued>now:
   return {**output,"status":"PLAYER_HISTORY_STALE"}
@@ -87,13 +91,18 @@ def build(schedule,form,games,models,now=None):
                      for col in cols}])[cols].apply(pd.to_numeric,errors="coerce").fillna(0)
      n=float(model["model"].predict(x)[0])
      if not np.isfinite(n) or n<0:continue
-     output["predictions"].append({
+     prediction={
        "player_id":pid,"player":p.get("player"),"team":team,
        "game":fixture["game"],"start":tip.isoformat(),"stat":stat,
        "projection":round(n,1),"source_recent_games":len(prior),
        "latest_prior_game":prior[-1]["date"],
        "is_pregame_prediction":True,"line":None,"direction":None,
-       "calibrated_probability":None})
+       "calibrated_probability":None}
+     reference=references.get(stat)
+     if reference:
+      prediction.update({"model_reference":reference["model_reference"],
+       "error_reference_id":reference["reference_id"],"captured_at":now.isoformat()})
+     output["predictions"].append(prediction)
     except (ValueError,TypeError,KeyError):continue
  output["games_covered"]=len({r["game"] for r in output["predictions"]})
  output["status"]="PREGAME_PROJECTIONS_NO_LINES" if output["predictions"] else "NO_ELIGIBLE_PLAYER_PROJECTIONS"
@@ -166,6 +175,7 @@ def retain_verified_upcoming(previous,generated,now):
   retained+=1
  if not retained:return generated
  generated={**generated,"predictions":newest,
+            "error_references":merge_references(previous,generated),
             "status":"PREGAME_PROJECTIONS_NO_LINES",
             "games_covered":len({p["game"] for p in newest}),
             "retained_prior_pretip_forecasts":retained,

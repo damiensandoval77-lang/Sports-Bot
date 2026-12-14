@@ -36,6 +36,7 @@ from shot_profile_research import predict_attempts as shot_attempt_profile
 from shooting_efficiency_v1 import forecast as shooting_efficiency_v1,opponent_defense_index
 from season_average_research import season_candidate
 from injury_projection_adjustment import teammate_minutes_ratio,opponent_defense_ratio,reproject
+from nba_pregame_features import predict_features
 
 ROOT=Path(__file__).resolve().parents[1]
 GAMES=ROOT/"data/nba/current/current_games.json"
@@ -73,23 +74,6 @@ def matchup(x):
     away,home=(TEAM.get(x.strip()) for x in parts)
     if not away or not home or away==home:return None
     return away,home
-def predict_features(game_rows,game_date,home):
-    by_stat={}
-    for stat in ("PTS","REB","AST","MIN","FGA","FG3A","TOV"):
-        values=[float(r[stat]) for r in game_rows if r.get(stat) is not None]
-        if len(values)<5:return None
-        by_stat[stat+"_L5"]=float(np.mean(values[-5:]))
-        by_stat[stat+"_L10"]=float(np.mean(values[-10:])) if len(values)>=10 else float(np.mean(values))
-        by_stat[stat+"_Season"]=float(pd.Series(values).ewm(span=30,adjust=False).mean().iloc[-1])
-    dates=[datetime.fromisoformat(r["date"]).date() for r in game_rows]
-    gap=(game_date-dates[-1]).days
-    if gap<1 or gap>9:return None
-    recent7=sum(0<(game_date-d).days<=7 for d in dates)
-    last6=sum(0<(game_date-d).days<=6 for d in dates)
-    by_stat.update({"DAYS_REST":min(gap,7),"IS_HOME":int(home),"IS_B2B":int(gap==1),
-      "IS_FRESH":int(gap>=3),"GAMES_7D":recent7,"IS_4_IN_6":int(last6>=3)})
-    return by_stat
-
 def main():
     now=datetime.now(timezone.utc)
     form=json.loads(FORM.read_text())
@@ -184,7 +168,8 @@ def main():
         if side not in ("More","Less"):continue
         game_date=start.astimezone(ZoneInfo("America/New_York")).date()
         history=sorted(by_id.get(str(person["player_id"]),{}).values(),key=lambda x:x["date"])
-        history=[g for g in history if datetime.fromisoformat(g["date"]).date()<game_date]
+        history=[g for g in history if g.get("team")==person["team"]
+                 and datetime.fromisoformat(g["date"]).date()<game_date]
         if len(history)<5:
             skipped["insufficient_stats"]+=1;continue
         features=predict_features(history,game_date,person["team"]==pair[1])
