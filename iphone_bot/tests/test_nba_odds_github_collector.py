@@ -169,6 +169,51 @@ class SharedCollectorTests(unittest.TestCase):
         self.data["id"]=self.event["id"]
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
+    def setup_owner_extension(self):
+        # Fixture: ordinary daily budget already exhausted; real handoff cap stays 12.
+        self.now=self.now.replace(day=14)
+        self.tip=self.now+dt.timedelta(minutes=30)
+        self.event["commence_time"]=self.tip.isoformat()
+        self.fixture.update(id="401910113",start=self.tip.isoformat())
+        self.schedule["generated_at"]=self.now.isoformat()
+        self.data["commence_time"]=self.event["commence_time"]
+        self.data["bookmakers"][0]["markets"][0]["last_update"]=self.now.isoformat()
+        self.state["handoff_observation"].update(
+            first_observed_at=(self.now-dt.timedelta(minutes=21)).isoformat(),
+            last_observed_at=(self.now-dt.timedelta(minutes=1)).isoformat())
+        self.used=12
+
+    def test_owner_extension_spends_only_two_single_market_credits(self):
+        self.setup_owner_extension()
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["daily_cap"],14)
+        self.assertEqual(self.state["attempts"][-1]["requested_markets"],["player_points"])
+        self.assertEqual(self.state["attempts"][-1]["budget_authorization"],"owner-approved-2026-12-14-two-game-extension")
+        self.event["id"]="b"*32
+        self.fixture["id"]="401910114"
+        self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],14)
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly_cap"],450)
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),2)
+        self.assertEqual(self.health["github_handoff"]["credit_caps"]["daily"],12)
+
+    def test_owner_extension_cannot_fund_unapproved_game(self):
+        self.setup_owner_extension()
+        self.fixture["id"]="401910115"
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(self.calls,["/events"])
+
+    def test_owner_extension_expires_at_utc_day_boundary_and_monthly_cap_wins(self):
+        self.setup_owner_extension()
+        self.assertEqual(collector.effective_daily_cap(self.now),14)
+        self.assertEqual(collector.effective_daily_cap(self.now+dt.timedelta(days=1)),12)
+        self.assertEqual(collector.effective_daily_cap(self.now-dt.timedelta(days=1)),12)
+        self.legacy["used_credits"]=438
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertFalse(any(x.endswith("/odds") for x in self.calls))
+
     def test_provider_counter_drop_within_month_halts_without_spending_or_forgetting_history(self):
         observe_quota(self.state,2,498,self.now-dt.timedelta(minutes=1))
         self.assertEqual(self.run_once(),"provider_counter_regressed")
