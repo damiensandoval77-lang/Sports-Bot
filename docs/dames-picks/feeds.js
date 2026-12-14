@@ -173,7 +173,7 @@ function nflMatchupPreview(p,start){
  if(!features||typeof features!=="object"||Array.isArray(features)||!Array.isArray(used)||
     !Object.keys(features).length||Object.entries(features).some(([k,v])=>
       !/^OPP_ALLOW_(REC_YDS|RUSH_YDS|REC|FPTS)_L6$/.test(k)||!used.includes(k)||n(v)===null||n(v)<0))return null;
- return {rate:selected,asOf:p.captured_at,method:x.method,calibrated:false,
+ return {rate:selected,moreRate:more,lessRate:less,asOf:p.captured_at,method:x.method,calibrated:false,
   sport:"NFL",pushRate:push,playingTimeUncertain:x.eligibility_context?.playing_time_uncertain===true,opponentAwareVerified:true,source:"Frozen NFL opponent-position ensemble research estimate"};
 }
 function nflRequiresProviderEvent(start){return stamp(start)>=Date.parse("2026-11-13T02:00:00Z")}
@@ -185,10 +185,14 @@ function nflProviderEventVerified(p,start){
 function nflTrainingSupportVerified(p){
  let e;try{e=JSON.parse(p.matchup_evidence||"null")}catch(_){return false}
  const rules={PASS_YDS:[["QB"],"PASS_ATT_L5",15],PASS_ATT:[["QB"],"PASS_ATT_L5",15],PASS_CMP:[["QB"],"PASS_ATT_L5",15],PASS_TD:[["QB"],"PASS_ATT_L5",15],PASS_INT:[["QB"],"PASS_ATT_L5",15],PASS_RUSH_YDS:[["QB"],"PASS_ATT_L5",15],RUSH_YDS:[["QB","RB","WR"],"RUSH_ATT_L5",2],RUSH_ATT:[["QB","RB","WR"],"RUSH_ATT_L5",2],REC_YDS:[["RB","WR","TE"],"TGT_L5",2],REC:[["RB","WR","TE"],"TGT_L5",2],TGT:[["RB","WR","TE"],"TGT_L5",2],RUSH_REC_YDS:[["RB","WR","TE"],"TOUCH_L5",3],ANY_TD:[["QB","RB","WR","TE"],"TOUCH_L5",3],FPTS:[["QB","RB","WR","TE"],"TOUCH_L5",3]};
- const rule=rules[p.target],x=e?.training_support;
+ const x=e?.training_support,override=x?.position_override;
+ if(override!==undefined&&override!=="QB_FPTS_PASS_ATT_L5_V1")return false;
+ if(override==="QB_FPTS_PASS_ATT_L5_V1"&&(p.target!=="FPTS"||p.position!=="QB"))return false;
+ if(override==="QB_FPTS_PASS_ATT_L5_V1"&&(!x.rules||Object.keys(x.rules).length!==1||!Object.hasOwn(x.rules,"PASS_ATT_L5")))return false;
+ const rule=override==="QB_FPTS_PASS_ATT_L5_V1"?[["QB"],"PASS_ATT_L5",15]:rules[p.target];
  if(!rule||!x||x.verified!==true||x.source!=="NFL_TRAINING_RULES_V1"||x.target!==p.target||x.position!==p.position||x.position_allowed!==true||!rule[0].includes(p.position)||!Number.isInteger(x.history_games)||x.history_games<=0||!Number.isInteger(x.current_season_history_games)||x.current_season_history_games<0)return false;
  const value=x.rules?.[rule[1]];
- return !!(value&&typeof value.value==="number"&&Number.isFinite(value.value)&&value.minimum===rule[2]&&value.value>=rule[2]);
+ return !!(value&&Object.keys(x.rules).length===1&&typeof value.value==="number"&&Number.isFinite(value.value)&&value.minimum===rule[2]&&value.value>=rule[2]);
 }
 function nflFutureEvidenceVerified(p,start){return nflProviderEventVerified(p,start)&&nflTrainingSupportVerified(p)}
 function nfl(chunks,schedule,now=Date.now()){
