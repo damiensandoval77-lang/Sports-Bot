@@ -20,4 +20,13 @@ class LineupTests(unittest.TestCase):
         self.assertFalse(no_participation(book,identity))
         book["lineups"]["TEN"]["substitutions"].pop()
         self.assertFalse(lineups_valid(book))
+    def test_same_surname_different_initial_is_not_same_player(self):
+        book=self.fixture()
+        identity={"display_name":"Wan'Dale Robinson","last_name":"Robinson"}
+        entry=book["lineups"]["TEN"]["substitutions"][0]
+        entry["name"]="M.Robinson"
+        self.assertTrue(no_participation(book,identity))
+        for name in ("W.Robinson","Wa.Robinson","Robinson","William Robinson"):
+            entry["name"]=name
+            self.assertFalse(no_participation(book,identity))
 if __name__=="__main__":unittest.main()

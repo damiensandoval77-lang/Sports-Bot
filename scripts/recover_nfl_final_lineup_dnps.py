@@ -207,10 +207,17 @@ def safe_name_token(identity):
 def no_participation(book,identity):
     token=safe_name_token(identity)
     if not token or not lineups_valid(book):return False
-    # Conservative ambiguity rule: any occurrence of the surname in any
-    # playing lineup blocks recovery, even an unrelated same-name player.
+    # A shared surname is not sufficient to identify a player. Only reject a
+    # potential collision when its initial matches or cannot be established.
+    # Never dismiss a collision in an unrecognized or ambiguous name format.
+    first=normalized_name(str(identity.get("display_name","")).split(" ",1)[0])
     for side in book["lineups"].values():
-        if any(token in normalized_name(x["name"]) for x in side["starters"]+side["substitutions"]):return False
+        for x in side["starters"]+side["substitutions"]:
+            label=x["name"]
+            if token not in normalized_name(label):continue
+            m=re.fullmatch(r"([A-Za-z]{1,3})\.\s*(.+)",label)
+            if not m or not first or not normalized_name(m.group(2)).startswith(token):return False
+            if m.group(1)[0].lower()==first[0]:return False
     return True
 
 def validate_record(record,game):
