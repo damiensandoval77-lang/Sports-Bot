@@ -174,6 +174,40 @@ The next Cloudflare scheduled run checks this key **using `GET https://api.the-o
 - D1 migrations: https://developers.cloudflare.com/d1/reference/migrations/
 - Cron handler: https://developers.cloudflare.com/workers/runtime-apis/handlers/scheduled/
 
+## Isolated branch Previews
+
+The project pins Wrangler **4.173.1**. Worker Previews require at least 4.135.0;
+the former 4.68.0 pin rejected the Dashboard's `wrangler preview` command before
+deployment, even after the static build succeeded.
+
+Keep the existing build command `npm run build`. The Preview deploy command is
+`npm run preview`, equivalent to `npx wrangler preview --ignore-base-config`.
+The flag prevents a new Preview from importing the Dashboard Previews Base,
+which was observed to contain the staging database binding. Production deploys
+continue to use the existing deploy command and top-level configuration.
+
+The committed `previews` block uses `APP_STAGE=preview`, binds no D1 or Secrets
+Store resources, and disables collection, paid calls, GitHub handoff and GitHub
+wakes. Its zero budgets apply only to Previews; production remains 450/month
+and 12/day. Do not copy production secrets into Preview settings. Wrangler
+preserves secrets already assigned to an existing Preview, so the flag is not a
+secret-removal command.
+
+The Preview serves the branch's published static site and JSON files. Its
+health route identifies a static snapshot; data APIs report
+`preview_api_disabled`. HTTP handlers and scheduled callbacks cannot access a
+database, provider or GitHub wake even if an unsafe binding or opt-in flag is
+accidentally supplied. Main's existing 15-minute wake and database configuration
+remain unchanged.
+
+Primary references:
+
+- Requirements: https://developers.cloudflare.com/workers/previews/get-started/
+- Configuration: https://developers.cloudflare.com/workers/previews/configuration/
+- Isolation: https://developers.cloudflare.com/workers/previews/resources/
+- Command flag: https://developers.cloudflare.com/workers/wrangler/commands/workers/#preview
+- Version: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/package.json
+
 ## Read-only coverage and research identity gate (2026-11-18)
 
 Bookmaker presence in a provider response does not establish accepted quote

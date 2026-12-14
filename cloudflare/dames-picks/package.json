@@ -8,9 +8,10 @@
     "test": "node --test tests/*.test.mjs",
     "check": "node --check src/worker.js && node --check scripts/build-assets.mjs && npm test && npm run build",
     "dev": "npm run build && wrangler dev",
+    "preview": "wrangler preview --ignore-base-config",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
-    "wrangler": "4.68.0"
+    "wrangler": "4.173.1"
   }
 }

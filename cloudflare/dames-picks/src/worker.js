@@ -28,6 +28,16 @@ const EXPECTED = [
 ];
 const json = (value, status = 200, extra = {}) =>
   new Response(JSON.stringify(value), {status, headers:{...JSON_HEADERS,...extra}});
+const isReadOnlyPreview = env => env?.APP_STAGE === "preview";
+
+function previewHealth() {
+  return json({service:SERVICE,stage:"preview",status:"static_snapshot_only",
+    worker_reachable:true,database_access:"disabled",
+    provider_collection_active:false,provider_collection_configured:false,
+    paid_provider_calls:"disabled",scheduler_mode:"disabled",
+    github_handoff:{enabled:false},github_actions_wake:{enabled:false},
+    message:"Published site snapshot; data APIs and scheduled collection are disabled in this Preview."});
+}
 
 export function hasD1(env) {
   return typeof env?.DB?.prepare === "function";
@@ -237,6 +247,7 @@ export async function ensureOddsSchema(db){
  return {initialized:true};
 }
 export async function cronHeartbeat(controller, env) {
+  if (isReadOnlyPreview(env)) return {status:"skipped",reason:"read_only_preview"};
   if (!hasD1(env)) return {status:"skipped",reason:"d1_not_bound"};
   if (!["disabled","enabled"].includes(env.PAID_PROVIDER_REQUESTS))
     return {status:"skipped",reason:"invalid_paid_configuration"};
@@ -267,6 +278,13 @@ export default {
     const api = path.startsWith("/api/");
     if ((api || path === "/healthz") && request.method !== "GET") {
       return json({error:"method_not_allowed"},405,{"allow":"GET"});
+    }
+    if (isReadOnlyPreview(env)) {
+      // Preview bindings are deliberately empty. Also refuse accidental
+      // dashboard bindings before any D1 read, secret access or API handler.
+      if (path === "/healthz" || path === "/api/v1/health") return previewHealth();
+      if (api) return json({status:"preview_api_disabled",stage:"preview",
+        message:"This Preview serves published static snapshots only."},503);
     }
     if (path === "/healthz" || path === "/api/v1/health") return health(env);
     if (path === "/api/v1/status") return status(env);
@@ -301,6 +319,9 @@ export default {
     return env.ASSETS.fetch(request);
   },
   scheduled(controller, env, context) {
+    // Worker Previews do not receive Cron events. Keep direct/test invocation
+    // inert too, even if a dashboard binding or opt-in flag is misconfigured.
+    if (isReadOnlyPreview(env)) return;
     context.waitUntil((async()=>{
       if(env.GITHUB_ACTIONS_WAKE === "enabled"){
         const receipt=await wakeGithubWorkflows(controller,env);

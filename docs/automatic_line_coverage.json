@@ -1,6 +1,6 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-14T05:08:50.574176+00:00",
+  "generated_at": "2026-12-14T05:28:55.283248+00:00",
   "status": "CAPTURE_GAPS",
   "scope": {
     "from_date_eastern": "2026-12-13",
@@ -38,17 +38,19 @@
     },
     "NFL": {
       "fresh_current_provider_receipt_complete": false,
-      "source_scope": "supported_model_stat_names_only",
+      "source_scope": "all_observed_nfl_provider_standard_offers",
       "capture_counts": {
-        "excluded_reasons": {},
-        "excluded_unmatched_offers": 0,
-        "modeled_standard_offers": 47,
-        "observed_standard_offers_accounted_for": 66,
-        "provider_board_complete": false,
-        "provider_standard_offers": 66,
-        "source_scope": "supported_model_stat_names_only",
-        "unmatched_provider_standard_offers": 19,
-        "verified_quote_only_offers": 19
+        "excluded_reasons": {
+          "multi_player_combo_offer": 15
+        },
+        "excluded_unmatched_offers": 15,
+        "modeled_standard_offers": 69,
+        "observed_standard_offers_accounted_for": 138,
+        "provider_board_complete": true,
+        "provider_standard_offers": 153,
+        "source_scope": "all_observed_nfl_provider_standard_offers",
+        "unmatched_provider_standard_offers": 84,
+        "verified_quote_only_offers": 69
       },
       "limitation": "A complete current provider response does not prove every scheduled game has an offer."
     }
@@ -1076,25 +1078,39 @@
       "capture_due": false,
       "exclusions": {},
       "collector_attempts": [],
-      "provider_quotes_observed": 88,
-      "source_player_labels": 20,
+      "provider_quotes_observed": 131,
+      "source_player_labels": 26,
       "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "Consecutive Pass Completions": 2,
+        "FG Made": 1,
         "Fantasy Score": 17,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 15,
+        "Longest Rush": 4,
         "Pass Attempts": 3,
         "Pass Completions": 3,
         "Pass Yards": 3,
         "Pass+Rush Yds": 5,
+        "Passer Rating": 2,
+        "Punts": 2,
         "Rec Targets": 13,
         "Receiving Yards": 24,
         "Receptions": 3,
         "Rush Attempts": 4,
-        "Rush Yards": 10,
-        "Rush+Rec Yds": 3
+        "Rush Yards": 11,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 4,
+        "Sacks": 2,
+        "Tackles+Ast": 1
       },
-      "current_fresh_quotes": 66,
-      "originally_saved_pretip_quotes": 88,
-      "quotes_with_model_projection": 69,
-      "quotes_without_model_projection": 19,
+      "current_fresh_quotes": 106,
+      "originally_saved_pretip_quotes": 131,
+      "quotes_with_model_projection": 71,
+      "quotes_without_model_projection": 60,
       "game_has_capture_proof": true,
       "missing_reasons": [
         "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
@@ -1105,7 +1121,7 @@
         "validated_modeled_snapshot"
       ],
       "first_source_capture": "2026-12-08T01:00:39.556075+00:00",
-      "last_source_capture": "2026-12-14T02:09:40.519976+00:00",
+      "last_source_capture": "2026-12-14T05:12:07.654200+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
