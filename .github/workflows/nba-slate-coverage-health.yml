@@ -1,12 +1,33 @@
 name: Audit NBA slate versus verified sportsbook props (no API credits)
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - 'Shared NBA standard prop collector'
+      - 'Sync private NFL lines for public grading'
+    types: [completed]
+  pull_request:
+    paths:
+      - 'iphone_bot/automatic_line_coverage.py'
+      - 'iphone_bot/tests/test_automatic_line_coverage.py'
+      - 'iphone_bot/odds_slate_health.py'
+      - 'iphone_bot/tests/test_odds_slate_health.py'
+      - 'iphone_bot/nba_standard_quote_archive.py'
+      - 'scripts/nfl_quote_only.py'
+      - '.github/workflows/nba-slate-coverage-health.yml'
   push:
     branches: [main]
     paths:
       - 'docs/odds_fetch_status.json'
       - 'docs/nba_schedule.json'
       - 'docs/ai_pregame_archive.json'
+      - 'docs/nba_odds_github_board.json'
+      - 'docs/nba/standard-quotes/**'
+      - 'docs/nfl/data/latest_2026*'
+      - 'docs/nfl/data/standard_quote_only_2026.json'
+      - 'docs/nfl/data/schedule_2026.json'
+      - 'iphone_bot/automatic_line_coverage.py'
+      - 'iphone_bot/tests/test_automatic_line_coverage.py'
       - 'iphone_bot/odds_slate_health.py'
       - 'iphone_bot/tests/test_odds_slate_health.py'
       - '.github/workflows/nba-slate-coverage-health.yml'
@@ -15,35 +36,65 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nba-slate-health-only
+  group: nba-slate-health-only-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
   cancel-in-progress: false
 jobs:
   coverage:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
+          ref: ${{ github.head_ref || 'main' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
       - name: Verify independent schedule and prop coverage logic
-        if: github.event_name == 'pull_request'
         run: |
           python -m unittest discover -s iphone_bot/tests -p 'test_odds_slate_health.py' -v
-          python -m py_compile iphone_bot/odds_slate_health.py
-      - name: Publish honest coverage and credit health without API requests
+          python -m unittest discover -s iphone_bot/tests -p 'test_automatic_line_coverage.py' -v
+          python -m py_compile iphone_bot/odds_slate_health.py iphone_bot/automatic_line_coverage.py
+      - name: Publish current NBA and NFL source coverage without API requests
+        if: github.event_name != 'pull_request'
+        id: coverage
         run: |
-          python iphone_bot/odds_slate_health.py
+          set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/odds_slate_health.json
-          if git diff --cached --quiet; then echo 'No status changes'; exit 0; fi
-          git commit -m 'Update independent NBA slate odds credit and missing-games status'
           for attempt in 1 2 3; do
-            if git push origin HEAD:main; then exit 0; fi
+            # Recompute from the newest complete inputs after any concurrent
+            # writer, rather than rebasing stale coverage over a new capture.
             git fetch origin main
-            git rebase origin/main || { git rebase --abort || true; exit 1; }
+            git reset --hard origin/main
+            python iphone_bot/odds_slate_health.py
+            health_rc=0
+            python -m iphone_bot.automatic_line_coverage || health_rc=$?
+            test -s docs/automatic_line_coverage.json
+            git add docs/odds_slate_health.json docs/automatic_line_coverage.json
+            if git diff --cached --quiet; then
+              echo "health_rc=$health_rc" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git commit -m 'Publish actual NBA and NFL automatic line coverage receipt'
+            if git push origin HEAD:main; then
+              echo "health_rc=$health_rc" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           done
+          echo '::error::Could not publish source coverage against current main'
+          exit 1
+      - name: Retain the actual source coverage receipt
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: automatic-line-coverage
+          path: |
+            docs/automatic_line_coverage.json
+            docs/odds_slate_health.json
+          retention-days: 14
+      - name: Keep missing or invalid automatic captures visibly failed
+        if: github.event_name != 'pull_request' && steps.coverage.outputs.health_rc != '0'
+        run: |
+          echo '::error::Automatic source coverage is incomplete or invalid; inspect automatic_line_coverage.json for each scheduled game. A successful source fetch is not full player coverage.'
           exit 1

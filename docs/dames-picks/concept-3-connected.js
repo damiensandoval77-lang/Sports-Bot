@@ -332,7 +332,8 @@ function selectedEvent(item){
  return gameRows().filter(g=>team&&(g.home_code===team||g.away_code===team)&&g.state==="scheduled"&&validDate(g.start)>now).sort((a,b)=>validDate(a.start)-validDate(b.start))[0]||null;
 }
 function matchesEvent(p,g){
- if(!p?.playerId||!g?.id||!Number.isFinite(validDate(p.start))||validDate(p.start)!==validDate(g.start))return false;
+ const identified=!!p?.playerId||(p?.sport==="NFL"&&p.quoteOnly===true&&p.quoteVerified===true&&!!p.quoteId);
+ if(!identified||!g?.id||!Number.isFinite(validDate(p.start))||validDate(p.start)!==validDate(g.start))return false;
  const sides=[String(g.away_code).toUpperCase(),String(g.home_code).toUpperCase()];
  if(sides[0]===sides[1]||!sides.includes(p.team)||!sides.includes(p.opponent)||p.team===p.opponent)return false;
  if(String(p.gameId)===String(g.id))return true;
@@ -651,7 +652,7 @@ async function loadNFL(force=false){
  if(state.league==="NFL"&&!state.nflReady)changeNotice("Loading published NFL standard props and 2026 schedule…");
  try{
   const m=window.DamesPicksModel;
-  const [sched,manifest,arch]=await Promise.allSettled([get("nfl/data/schedule_2026.json"),get("nfl/data/latest_2026.json"),get("nfl/data/active_frozen_2026.json")]);
+  const [sched,manifest,arch,quoteOnly]=await Promise.allSettled([get("nfl/data/schedule_2026.json"),get("nfl/data/latest_2026.json"),get("nfl/data/active_frozen_2026.json"),get("nfl/data/standard_quote_only_2026.json")]);
   if(sched.status==="fulfilled"&&Array.isArray(sched.value?.games)&&sched.value.games.length)state.nflSchedule=sched.value;
   if(!state.nflSchedule){if(state.league==="NFL")changeNotice("NFL schedule unavailable; recheck published lines to retry.");return}
   if(arch.status==="fulfilled"&&arch.value?.scope==="EXACT_ARCHIVED_PREGAME_ROWS"&&Array.isArray(arch.value.records))state.nflArchive=arch.value.records;
@@ -666,7 +667,12 @@ async function loadNFL(force=false){
     state.nflCurrentChunks=sets.map(x=>x.value);state.nflFrozenCapture=candidate.captured_at;state.nflFrozenStatus="complete";
    }
   }
-  state.nflPicks=m.nfl([state.nflArchive||[],...(state.nflCurrentChunks||[])],state.nflSchedule);
+  const quoteCandidate=quoteOnly.status==="fulfilled"?quoteOnly.value:null;
+  const quoteTime=validDate(quoteCandidate?.captured_at),previousQuote=validDate(state.nflQuoteOnly?.captured_at);
+  if(quoteCandidate?.schema==="NFL_STANDARD_QUOTE_ONLY_V1"&&quoteTime<=Date.now()&&
+     (!Number.isFinite(previousQuote)||quoteTime>=previousQuote))state.nflQuoteOnly=quoteCandidate;
+  state.nflPicks=m.mergeNFLQuoteOnly(m.nfl([state.nflArchive||[],...(state.nflCurrentChunks||[])],state.nflSchedule),
+   m.nflQuoteOnly(state.nflQuoteOnly,state.nflSchedule));
   state.nflReady=true;
   if(state.league==="NFL"){
    wireNFLStat();render();refreshDirectScores();changeNotice(nflLoadedNotice());

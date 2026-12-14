@@ -15,6 +15,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime,timezone
 from pathlib import Path
+from nfl_quote_only import build_quote_only, COVERAGE_FILENAME, FILENAME as QUOTE_ONLY_FILENAME
 
 SOURCE_REPO="damiensandoval77-lang/Nfl-Bot"
 YEAR=2026
@@ -52,7 +53,7 @@ def resolve_source_commit(token):
 def request_bytes(relative, token, source_commit):
     if not re.fullmatch(r"[0-9a-f]{40}",source_commit):
         raise ValueError("Invalid pinned source commit")
-    if relative!=f"latest_{YEAR}.json" and not SAFE.fullmatch(relative):
+    if relative not in (f"latest_{YEAR}.json", COVERAGE_FILENAME) and not SAFE.fullmatch(relative):
         raise ValueError("Unsafe private NFL file name")
     url=f"https://api.github.com/repos/{SOURCE_REPO}/contents/docs/data/{relative}?ref={source_commit}"
     data=github_json(url,token)
@@ -118,7 +119,7 @@ def validate_payload(manifest,content):
     if not game_ids:raise ValueError("No games represented by private odds snapshot")
     return total
 
-def sync(fetch, dest=DEST):
+def sync(fetch, dest=DEST, source_commit=None):
     manifest=json.loads(fetch(f"latest_{YEAR}.json").decode("utf-8"))
     filenames=manifest.get("files",[])
     if not isinstance(filenames,list) or not filenames or len(filenames)>40:
@@ -126,6 +127,18 @@ def sync(fetch, dest=DEST):
     if any(not isinstance(x,str) or not SAFE.fullmatch(x) for x in filenames):
         raise ValueError("Unsafe chunk names")
     existing=Path(dest)/f"latest_{YEAR}.json"
+    quote_path=Path(dest)/QUOTE_ONLY_FILENAME
+
+    def quote_export(blobs):
+        # Every fetch is bound to the same immutable private commit by main().
+        # The receipt and modeled chunks must also share the exact capture.
+        coverage=json.loads(fetch(COVERAGE_FILENAME).decode("utf-8"))
+        schedule_path=Path(dest)/f"schedule_{YEAR}.json"
+        schedule=json.loads(schedule_path.read_text(encoding="utf-8")) if schedule_path.exists() else {}
+        previous=json.loads(quote_path.read_text(encoding="utf-8")) if quote_path.exists() else None
+        quotes=build_quote_only(manifest,blobs,coverage,schedule,source_commit,previous)
+        return json.dumps(quotes,sort_keys=True,indent=2)+"\n"
+
     if existing.exists():
         try:
             local=json.loads(existing.read_text(encoding="utf-8"))
@@ -145,12 +158,21 @@ def sync(fetch, dest=DEST):
                     except (OSError,ValueError,UnicodeError):
                         complete=False
                 if complete:
+                    if old_time==new_time:
+                        quotes=quote_export(local_data)
+                        if not quote_path.exists() or quote_path.read_text(encoding="utf-8")!=quotes:
+                            temp=quote_path.with_suffix(".tmp")
+                            temp.write_text(quotes,encoding="utf-8")
+                            os.replace(temp,quote_path)
+                            print("Preserved verified provider quotes without inventing unsupported NFL models")
+                            return {"changed":True,"rows":local.get("rows",0),"reason":"quote_only_refresh"}
                     print("Published NFL odds are already as recent as the private snapshot; no overwrite")
                     return {"changed":False,"rows":local.get("rows",0),"reason":"already_current"}
         except (OSError,ValueError,TypeError):
             pass
     blobs={name:fetch(name) for name in filenames}
     total=validate_payload(manifest,blobs)
+    quotes=quote_export(blobs)
     dest=Path(dest)
     dest.mkdir(parents=True,exist_ok=True)
     # Archive the currently published snapshot before replacing any chunks.
@@ -164,8 +186,10 @@ def sync(fetch, dest=DEST):
             (stage/name).write_bytes(raw)
         (stage/f"latest_{YEAR}.json").write_text(
             json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+        (stage/QUOTE_ONLY_FILENAME).write_text(quotes,encoding="utf-8")
         for name in filenames:
             os.replace(stage/name,dest/name)
+        os.replace(stage/QUOTE_ONLY_FILENAME,quote_path)
         # Write manifest last; the last good manifest remains intact on
         # download/validation failure.
         os.replace(stage/f"latest_{YEAR}.json",existing)
@@ -180,7 +204,7 @@ if __name__=="__main__":
     try:
         source_commit=resolve_source_commit(token)
         print("Pinned private NFL source commit:",source_commit)
-        result=sync(lambda name:request_bytes(name,token,source_commit))
+        result=sync(lambda name:request_bytes(name,token,source_commit),source_commit=source_commit)
         print("NFL relay result:",result["reason"],"rows:",result["rows"])
     except PrivateAccessRejected as exc:
         print(str(exc))

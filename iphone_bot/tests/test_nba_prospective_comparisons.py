@@ -238,7 +238,10 @@ class ProspectiveComparisonsTests(unittest.TestCase):
             with patch.object(collector, "ROOT", root), patch.object(collector, "BOARD", board), \
                     patch.object(collector, "clock", return_value=PRETIP), patch.object(collector, "git", side_effect=git):
                 collector.persist(state)
-            self.assertEqual(calls[0], ("add", "docs/nba_odds_github_board.json", str(pc.ARCHIVE)))
+            self.assertEqual(calls[0], ("add", "docs/nba_odds_github_board.json", str(pc.ARCHIVE),
+                                      "docs/nba/standard-quotes/2026-12-13.json"))
+            source_quotes=json.loads((root/"docs/nba/standard-quotes/2026-12-13.json").read_text())
+            self.assertEqual(source_quotes["records"][0]["quote"],quote())
             self.assertEqual([c[0] for c in calls], ["add", "commit", "push"])
 
 

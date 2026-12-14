@@ -36,7 +36,9 @@
   // same-time contradiction is withheld; never show two conflicting values.
   function insert(row){
    if(!clean(row.player)||!clean(row.market)||!validLine(row.line))return;
-   const key=JSON.stringify([norm(row.player),row.market,row.book]);
+   // NFL can explicitly publish several standard thresholds for one market.
+   // Keep those verified offers; NBA same-time contradictions stay withheld.
+   const key=JSON.stringify([norm(row.player),row.market,row.book,...(request.league==="NFL"?[row.line]:[])]);
    const old=rows.get(key);
    if(!old||row.seen>old.seen)rows.set(key,{...row,ambiguous:false});
    else if(row.seen===old.seen&&(old.ambiguous||old.line!==row.line))rows.set(key,{...old,ambiguous:true});
@@ -53,6 +55,15 @@
       estimateLabel:signal.estimateLabel,estimateNote:signal.estimateNote,forecastCapturedAt:p.captured}:null,
      status:isPast?"Archived pregame lines":"Saved pregame lines"});
    }
+   for(const p of source.picks||[]){
+    const seen=stamp(p?.captured);
+    if(p?.sport!=="NFL"||p.source!==book||p.marketTier!=="standard"||p.quoteOnly!==true||
+     p.quoteVerified!==true||!p.quoteId||gameId(p.gameId)!==gameId(game.id)||
+     !source.matchEvent?.(p,game)||!cutoffValid(seen,seen,tip,now))continue;
+    insert({player:p.player,playerId:null,team:p.team,stat:p.stat,market:labels[p.stat]||p.stat,
+     line:p.line,book,seen,capturedAt:p.captured,comparison:null,
+     status:isPast?"Archived pregame lines":"Saved pregame lines"});
+   }
   }else{
    for(const p of source.picks||[]){
     const modeled=p?.source===book&&p.marketTier==="standard";
@@ -65,19 +76,19 @@
       norm(p.team)===norm(p.opponent)||!sides.includes(norm(p.team))||!sides.includes(norm(p.opponent)))continue;
     }
     const received=stamp(p.captured),seen=archivedOnly?received:stamp(p.quoteObservedAt);
-    if(!cutoffValid(seen,received,tip,now)||(!isPast&&now-seen>=freshFor))continue;
+    if(!cutoffValid(seen,received,tip,now))continue;
     insert({player:p.player,stat:p.stat,market:labels[p.stat],line:p.line,book,seen,capturedAt:p.captured,
-     status:isPast?"Archived pregame lines":"Current standard lines"});
+     status:isPast?"Archived pregame lines":now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
    }
    for(const q of market?.NBA?.quotes||[]){
     const cutoff=stamp(q?.event_start),seen=stamp(q?.observed_at),received=stamp(q?.captured_at);
     if(q?.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
      !marketKeys.has(q.market_key)||gameId(q.canonical_game_id)!==gameId(game.id)||
      !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
-     !cutoffValid(seen,received,cutoff,now)||(!isPast&&now<cutoff&&now-seen>=freshFor))continue;
+     !cutoffValid(seen,received,cutoff,now))continue;
     insert({player:q.player,stat:({player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"})[q.market_key],market:labels[q.market_key],line:q.line,book,seen,capturedAt:q.captured_at,
      comparison:root.DS5ModelCards?.nba(q,now)||null,
-     status:isPast||now>=cutoff?"Archived pregame lines":"Current standard lines"});
+     status:isPast||now>=cutoff?"Archived pregame lines":now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
    }
   }
   const lines=[...rows.values()].filter(row=>!row.ambiguous).sort((a,b)=>

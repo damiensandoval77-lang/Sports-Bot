@@ -1,0 +1,92 @@
+# Sports-Bot automatic workflow audit
+
+## Scope and result
+
+Every one of the **199 workflow files** in Sports-Bot was inventoried, including its triggers, schedule, permissions, concurrency, jobs, steps, local scripts, publication commands, dependencies, secret names (never values), and observed runtime state. The baseline is main commit `1f3b2bb14229eb43b60167091fc001ce77e6ef7f`. Proposed repairs were checked again in the shared audit worktree at **2026-12-14 05:03 UTC**. These are source and local-validation results; a new successful production run after merge is still required.
+
+The baseline contains **217 jobs and 1,333 steps**. The proposed repaired set has the same **199 files and 217 jobs**, with **1,340 steps**. It has **88 scheduled workflows, 18 workflow-run subscribers, 171 dispatchable workflows, 155 push-triggered workflows, and 123 PR-triggered workflows**. Trigger groups overlap. The baseline had 17 workflow-run subscribers and 121 PR-triggered workflows; the additional paths make existing monitors respond to their real sources and make their regressions reviewable.
+
+The GitHub registry contains **209 active registrations**. Of the ten without a current file, nine are deleted historical workflow registrations and one is GitHub's native dynamic Pages deployment. This discrepancy does not mean ten collectors are missing from the checked-in repository.
+
+The latest runtime snapshot supplied by the main audit covers **3,727 retrieved runs** and **112 workflow paths**, captured at **2026-12-14 04:59:53 UTC**. For current files, the most recent observed outcomes are **88 success, 22 failure, two skipped, and 87 without an observed run in the retrieved window**. Path-restricted research and PR workflows can legitimately have no run in that window. A successful workflow may also have intentionally skipped its actual collector outside a capture window. None of these counts establishes complete line coverage.
+
+## Complete machine-readable inventory
+
+`workflow_inventory.json.gz` contains every current file, baseline extracted metadata, the proposed current YAML configuration, registered workflow ID and state, latest observed run, available failure evidence, source-change flag, and review confidence/limitations. `workflow_inventory.csv` is the sortable per-file table. `current_workflow_graph.json` records the proposed workflow-run graph. `workflow_writer_overlaps.json` records the 38 artifacts with multiple declarative writers.
+
+The current structure scan found **no duplicate YAML keys, missing job dependencies, or dangling workflow-run references**. Baseline checks resolved all local script/module references, including commands executed from a step-specific working directory. The latest syntax pass checked **863 shell steps and 114 embedded Python heredocs**, with no syntax failures. These checks do not prove secret validity, provider access, external service availability, or the semantic correctness of every research model.
+
+## Confirmed failures repaired in this audit scope
+
+| Issue | Evidence and effect | Repair and verification |
+|---|---|---|
+| NBA results grader stopped before settlement on retired UI markup | `nba-real-results.yml` required `NBA + NFL` and inline tracker controls in the new simple homepage. Failed run [49208945106](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49208945106), job 151383836786, stopped in this validation block. | Validate the current simple shell and its external scripts; read classic controls and inline JavaScript from `classic.html`. All original 11 validation suites remain; **86 tests and the exact step's JS syntax checks passed**. No grading or provider call was run during local verification. |
+| Public layout checker always required a retired title | `verify-dames-picks-public.yml` asserted `<title>DS5 Sports Media` although the published app is Dame's Picks. It also did not verify all current homepage scripts/styles. | Use the existing manifest/byte-match public release checker. Extend it to all 20 actual local JS/CSS dependencies and 25 release files. **13 public-release tests passed**, including missing/stale assets. |
+| Public matchup preview canary inspected the wrong document | The homepage is now the simple shell; the real NBA state and board are inside the lazy classic frame. | Enter the real live frame, use current navigation, and verify actual displayed hit-estimate uncertainty, source identity, and unchanged frozen values. **Five focused tests passed**. A real local 390px browser loaded 2,911 NBA source rows with no JS errors. The research preview result remains **BLOCKED** because the source contains no eligible previews. |
+| Public dashboard probe checked classic inline markup in the new shell | Failed run [49180447955](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49180447955) mixed three false HTML failures with real missing/stale provider failures. | Fetch and check the current shell and `classic.html` separately. All source freshness, completeness, and comparison checks remain strict. **12 tests passed**, including a regression proving new markup cannot hide stale or incomplete data. |
+| Pages referenced a deleted collector name | `pages-controlled.yml` subscribed to both the retired `Shared NBA standard points collector` and its real replacement `Shared NBA standard prop collector`. | Remove only the retired reference. **15 existing legacy Pages release tests passed**. |
+| The source coverage monitor ignored the actual new NBA board and NFL quote-only lines | `nba-slate-coverage-health.yml` read the old compact sportsbook feed and did not observe the new shared board/archive or NFL raw quote-only relay. Its PR test condition was unreachable because there was no PR trigger. | Extend the existing workflow to publish `docs/automatic_line_coverage.json`, subscribe to completed current NBA/NFL source workflows, retain the old output, and add PR validation. Recompute against latest main on publication retries. Keep absent/invalid due captures visibly failed after publishing evidence. **Ten new focused tests plus six unchanged legacy coverage tests passed**. |
+
+## What the new coverage receipt actually proves
+
+The receipt reads published independent schedules, current shared NBA quotes, future append-only daily NBA archives, the explicit original-Git recovery receipt, validated NFL modeled chunks, the permanent NFL frozen archive, and current/saved NFL quote-only records. It distinguishes:
+
+- Distinct observed source offers and source player labels, with raw market counts for each game.
+- Fresh current pregame observations versus originally saved pretip evidence.
+- Quote-only lines versus quotes with a valid existing NBA model attachment or a numeric published NFL projection.
+- Game capture evidence versus completeness of the provider's offer list.
+- Future or late observations, exact fixture mismatches, unavailable inputs, and missing pretip archives.
+
+No provider requests, new model predictions, hit estimates, grades, player identities, or historical capture times are created. Recovered NBA observations preserve their original commit and source timestamps; recovery time remains a separate fact. NFL V2 raw unsupported stat labels with `target: null` count as source quotes without acquiring a model prediction. The receipt never declares that every possible player or line exists.
+
+The actual checked-in-data receipt generated around **2026-12-14 05:02 UTC** reports **31 games** in the explicitly bounded published schedule window, **18 with capture proof**, and **two already-due games missing capture proof**. No input failed validation. The two gaps are **Toronto Raptors at Oklahoma City Thunder** and **Houston Rockets at Chicago Bulls** on December 13. The restored NBA games contain **13 Boston/Brooklyn, 28 Detroit/Indiana, 39 Clippers/San Antonio, and 27 New Orleans/Sacramento quotes**, totaling **107 original quotes**. All 13 December 13 NFL games have saved standard-line evidence. Future December 14 games without quotes are listed individually and are not treated as late before the documented 30-minute due threshold.
+
+These counts measure source observations, including different line values seen over time. They are not current provider roster denominators. Only **21 of the restored NBA source quotes** have existing model attachments; the other **86 remain quote-only**. The current NFL V1 receipt accounts for **66 standard offers in the supported-stat receipt: 47 modeled and 19 quote-only**, and correctly declares `provider_board_complete: false`. A later genuine V2 source capture is needed before complete raw-provider response evidence can be asserted.
+
+## NBA capture and site visibility repairs
+
+The manual and automatic NBA paths already execute the same GitHub script, transport, secret, and credit safeguards. The observed misses came from timing and retained data, not a separate manual environment. The old collector allowed only 10–40 minutes before tip. Toronto/Oklahoma City was reached about four minutes before tip; Houston/Chicago entered a legitimate 20-minute Worker-handoff observation after a long dispatch gap. Neither omission was caused by exhausted daily credits at that time.
+
+The repaired collector accepts games six hours through two minutes before tip, still rechecks the deadline before the paid request, and reserves first-market capacity across the Eastern slate before adding more categories. A verified empty response billed at zero may receive at most two later retries; positive or uncertain charges are not repurchased. All originally observed standard quotes now enter append-only daily archives, and the shared board retains current and previous Eastern days. The 450/month and 12/day caps and pre-request durable reservations are unchanged. An offline eleven-game simulation captured a points offer for every game while remaining inside both caps. Provider availability and early paid partial captures remain separate limitations.
+
+The recovery restored 80 earlier quotes alongside the 27 already retained, using original pretip Git blobs and separate recovery time. All 107 passed the current Today adapter; 21 original model attachments remain, while 86 stay quote-only. Live also reads all 107 original source quotes. Its game summary now counts saved lines even when a model is absent. No postgame model, price, grade, or historical timestamp was invented.
+
+## NFL source audit and quote-only visibility
+
+All eight private Nfl-Bot workflow files were reviewed in addition to the 199 public workflows: NFL CI, dashboard export, opportunity research, player opportunity research, PrizePicks line logger, real-usage QA, research, and usage CI. Their definitions remain active. Real automatic capture is proven by the Cloudflare-dispatched source run, while several green runs correctly skip collection outside the scheduled window. Authentication and the public relay were already working.
+
+The existing V1 source capture had 66 standard offers in the model-supported stat families. Only 47, covering 14 players, survived model eligibility. The public quote-only relay preserves the remaining 19 offers with exact provider/game/capture evidence and no projection, probability, or inferred model player ID. The combined capture therefore reaches 66 offers across 19 players. Mason Rudolph, Travis Hunter, Cam Little, Chris Boswell, and LeQuint Allen Jr. were entirely missing from the modeled capture; these five now have source quotes. Quote-only records cannot enter model settlement or acquire a prediction through a display-name match. A later modeled record supersedes only the exact same game and provider projection ID.
+
+The paired private [PR 42](https://github.com/damiensandoval77-lang/Nfl-Bot/pull/42) adds bounded, same-host pagination completeness evidence, captures unsupported raw stat types before model filtering, and preserves their explicit provider identity and pregame status. Default model target support remains unchanged. The concurrent-publish receipt restore helper accepts and validates V2. Full private CI passed 203 tests before merge, with independent usage checks. A real V2 capture and matching public relay still require observation after merge; the current V1 receipt must not be relabelled complete.
+
+Remaining source contract boundaries are explicit: the checked-in NFL schedule is the 2026 regular season (272 games), and the modeled snapshot relay retains its minimum-row contract. A future provider board containing only unsupported quotes without a valid modeled capture requires a separate quote-first publication contract. Current unsupported offers are preserved alongside a valid modeled capture. NFL final boxscores covered 206/206 finalized games at audit time; 654 standard settlement rows remained pending, including 473 with unsupported exact fantasy scoring and 181 without verified player boxscore participation. Missing evidence was not converted to a zero or a DNP.
+
+## Local end-user verification
+
+The real checked-in app passed browser checks at 390, 768, and 1448 pixels through Today, Players, Live, Results, history navigation, and synchronized sport controls. An additional 393-pixel check loaded all 19 quote-only NFL offers, opened Mason Rudolph's six actual lines, selected Pass Yards, and showed the original 182.5 line with projection and hit estimate unavailable. No JavaScript exception or horizontal overflow occurred. Original saved NFL lines remain usable across Eastern midnight. Source and game adapters reject future/post-tip, wrong-fixture, promotional, malformed, or contradictory offers. These are local acceptance results, separate from the required deployed-site check.
+
+## Scheduling and dependency findings
+
+Three of the 88 scheduled workflows lacked a native GitHub `schedule` event in the original retrieved run window:
+
+| Workflow | Observed evidence | Interpretation |
+|---|---|---|
+| `nba-odds-github-collector.yml` | 24 dispatch runs, including successful run [49212817453](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49212817453), titled `cloudflare-cron:2026-12-14T04:30:00.000Z`. | The independent automatic clock dispatch is functioning. `workflow_dispatch` alone does not mean a human clicked Run. Native GitHub schedule delivery is separately unverified. |
+| `nba-prospective-comparison-audit.yml` | Six successful workflow-run executions, including [49212929550](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49212929550). | The normal automatic dependency path is observed; scheduled fallback is unverified. |
+| `nba-historical-minutes.yml` | No observed execution; weekly Monday 10:11 UTC cron. | Research refresh, not a current player-line collector. Check its next weekly opportunity rather than inferring it is disabled. |
+
+No other dangling workflow-run or locally dispatched workflow target was confirmed. There are 18 dispatch-only baseline workflows; those include explicit probes, setup/recovery, and research. They should not all be converted to collectors or enabled indiscriminately.
+
+## Cross-workflow writers and success masking
+
+The overlap table identifies **38 shared staged artifacts** for review. Multiple writers alone do not prove corruption. Reviewed NFL publishers protect their shared data: schedule and boxscore jobs share a concurrency group, generic publication uses non-force push plus fail-closed rebase, and the one-line results summary fingerprints its grading/schedule inputs. NFL sync and pick grading recompute after concurrent publication. No confirmed lost-update corruption was found in these paths.
+
+Two half-hour coverage audit workflows plus the app release gate recompute the same NBA forecast coverage output. Their latest-main recomputation protects evidence, but the duplication adds runner load and should be consolidated separately after preserving all trigger responsibilities. The half-hour frozen-baseline join is explicitly tied to the historical November 9 source; it is research/historical maintenance, not current source collection. No such workload was silently disabled.
+
+The scan examined explicit `continue-on-error`, `set +e`, and success exits. Most are used to publish evidence before a later failure gate, preserve a verified fallback, or stop when no data changed. The optional matchup research feed in `nba-new-ai-all-markets.yml` can fail without failing its parent job, so its workflow success must not be used as proof that research previews exist. The separate repaired preview canary retains that missing-source failure.
+
+## Remaining verification and limitations
+
+The proposed changes have local evidence and strict tests but still require merge, controlled Pages publication, and fresh production runs. Existing stale PrizePicks research joins, absent research preview records, overdue grading, source-specific denials, and incomplete provider offer coverage must remain visible until their actual evidence improves. The new coverage receipt and repaired monitors do not turn those conditions green.
+
+The authorized **12 credits/day and 450/month** application caps remain unchanged, and no paid upgrade was made. The collector's bounded budget cannot establish that every provider offers every player or every stat. Current missing or unsupported source markets should be shown honestly while automatic collection and original capture retention continue.

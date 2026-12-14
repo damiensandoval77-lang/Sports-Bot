@@ -64,19 +64,28 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           html=Path('docs/dames-picks/index.html').read_text()
-          assert 'NBA + NFL' in html
-          assert 'data-league="NBA"' in html and 'data-league="NFL"' in html
-          assert 'data-view="tracker"' in html
+          assert 'data-app-shell="simple"' in html
+          for asset in ('simple-app.js','simple-app.css','simple-today.js','player-detail.css'):
+              assert asset in html, 'Current app dependency missing: '+asset
+          # The homepage owns Today / Players / Live / Results. Saved-record
+          # controls and inline JavaScript belong to its lazy Live renderer.
+          classic=Path('docs/dames-picks/classic.html').read_text()
+          assert 'data-league="NBA"' in classic and 'data-league="NFL"' in classic
+          assert 'data-view="tracker"' in classic
           # Root index is intentionally a redirect; do not assert obsolete
           # tabs or extract its redirect JS as the production application.
           assert 'dames-picks/' in Path('docs/index.html').read_text()
-          assert '<script>' in html and '</script>' in html
+          assert '<script>' in classic and '</script>' in classic
           Path('/tmp/sports-bot-live-results.js').write_text(
-              html.split('<script>',1)[1].split('</script>',1)[0])
+              classic.split('<script>',1)[1].split('</script>',1)[0])
           PY
           node --check /tmp/sports-bot-live-results.js
           node --check docs/dames-picks/feeds.js
           node --check docs/dames-picks/dames_take.js
+          node --check docs/dames-picks/simple-app.js
+          node --check docs/dames-picks/simple-today.js
+          node --check docs/dames-picks/concept-3-connected.js
+          node --check docs/dames-picks/unified-shell.js
       - name: Refresh completed real NBA player game logs
         env:
           GITHUB_TOKEN: ${{ github.token }}

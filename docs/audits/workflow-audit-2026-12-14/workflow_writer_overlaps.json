@@ -1,0 +1,795 @@
+[
+  {
+    "artifact": "data/nba/odds/observed_props.csv",
+    "writers": [
+      ".github/workflows/dunkapi-import-one-game.yml",
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-props.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/dunkapi-import-one-game.yml": null,
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-props.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/ai_comparisons.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-fast-injury-reprojection.yml",
+      ".github/workflows/nba-trained-ai-board.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-fast-injury-reprojection.yml": {
+        "group": "nba-injury-refresh",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-trained-ai-board.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/ai_forecast_coverage_audit.json",
+    "writers": [
+      ".github/workflows/audit-ai-forecast-coverage.yml",
+      ".github/workflows/dames-picks-app-release-gate.yml",
+      ".github/workflows/refresh_ai_forecast_coverage_audit.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/audit-ai-forecast-coverage.yml": {
+        "group": "nba-independent-ai-grading-audit",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/dames-picks-app-release-gate.yml": {
+        "group": "dames-picks-unified-release-gate",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/refresh_ai_forecast_coverage_audit.yml": {
+        "group": "immutable-nba-forecast-coverage-audit",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/current_form.json",
+    "writers": [
+      ".github/workflows/nba-ai-record.yml",
+      ".github/workflows/nba-current-form.yml",
+      ".github/workflows/nba-no-line-daily-projections.yml",
+      ".github/workflows/nba-real-results.yml",
+      ".github/workflows/nba-trained-ai-board.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-record.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-current-form.yml": {
+        "group": "nba-current-form",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-no-line-daily-projections.yml": {
+        "group": "nba-no-line-daily-projections",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-real-results.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-trained-ai-board.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/dames-picks/nba-free-backup.json",
+    "writers": [
+      ".github/workflows/nba-free-backup.yml",
+      ".github/workflows/nba-independent-backup-pilot.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-free-backup.yml": {
+        "group": "prizepicks-one-off-free-nba-backup",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-independent-backup-pilot.yml": {
+        "group": "prizepicks-one-off-free-nba-backup",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/dames-picks/published_pick_settlement.json",
+    "writers": [
+      ".github/workflows/authoritative-nba-grading-reconciliation.yml",
+      ".github/workflows/nba-published-pick-settlement.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/authoritative-nba-grading-reconciliation.yml": {
+        "group": "authoritative-nba-grading-reconciliation",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-published-pick-settlement.yml": {
+        "group": "nba-published-pick-settlement",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/dames-picks/unified_readiness.json",
+    "writers": [
+      ".github/workflows/dames-picks-app-release-gate.yml",
+      ".github/workflows/unified-dames-picks-readiness.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/dames-picks-app-release-gate.yml": {
+        "group": "dames-picks-unified-release-gate",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/unified-dames-picks-readiness.yml": {
+        "group": "unified-dames-picks-readiness",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/data.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-market-refresh.yml",
+      ".github/workflows/nba-props.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-market-refresh.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-props.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/final_boxscores_status.json",
+    "writers": [
+      ".github/workflows/nba-ai-record.yml",
+      ".github/workflows/nba-postgame-settlement.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-record.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-postgame-settlement.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/injury_context.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-fast-injury-reprojection.yml",
+      ".github/workflows/nba-free-official-injury-watch.yml",
+      ".github/workflows/nba-real-results.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-fast-injury-reprojection.yml": {
+        "group": "nba-injury-refresh",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-free-official-injury-watch.yml": {
+        "group": "free-official-nba-injury",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-real-results.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/injury_minutes_ledger.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-real-results.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-real-results.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/injury_minutes_results.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-real-results.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-real-results.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/lagged_matchup_all_market_ledger.json",
+    "writers": [
+      ".github/workflows/nba-new-ai-all-markets.yml",
+      ".github/workflows/nba-new-ai-multimarket-grade.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-new-ai-all-markets.yml": {
+        "group": "nba-new-ai-all-markets-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-new-ai-multimarket-grade.yml": {
+        "group": "nba-new-ai-final-settlement",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/lagged_matchup_points_ledger.json",
+    "writers": [
+      ".github/workflows/nba-live-lagged-challenger.yml",
+      ".github/workflows/nba-new-model-points-grading.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-live-lagged-challenger.yml": {
+        "group": "nba-live-lagged-challenger",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-new-model-points-grading.yml": {
+        "group": "nba-live-lagged-challenger",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/matchup_calibration_report.json",
+    "writers": [
+      ".github/workflows/nba-new-ai-all-markets.yml",
+      ".github/workflows/research-matchup-prospective-calibration.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-new-ai-all-markets.yml": {
+        "group": "nba-new-ai-all-markets-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/research-matchup-prospective-calibration.yml": {
+        "group": "matchup-prospective-calibration",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/model_status.json",
+    "writers": [
+      ".github/workflows/nba-model-readiness.yml",
+      ".github/workflows/nba-no-line-daily-projections.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-model-readiness.yml": null,
+      ".github/workflows/nba-no-line-daily-projections.yml": {
+        "group": "nba-no-line-daily-projections",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nba_player_tracking_independent.json",
+    "writers": [
+      ".github/workflows/independent_nba_player_boxscores.yml",
+      ".github/workflows/production_readiness.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/independent_nba_player_boxscores.yml": {
+        "group": "independent-nba-player-boxscores",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/production_readiness.yml": {
+        "group": "nba-production-readiness-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nba_schedule.json",
+    "writers": [
+      ".github/workflows/nba-no-line-daily-projections.yml",
+      ".github/workflows/nba-schedule.yml",
+      ".github/workflows/nba-scores.yml",
+      ".github/workflows/nba-season-horizon-audit.yml",
+      ".github/workflows/official_nba_fixture_reconciliation.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-no-line-daily-projections.yml": {
+        "group": "nba-no-line-daily-projections",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-schedule.yml": {
+        "group": "nba-schedule-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-scores.yml": {
+        "group": "nba-live-score-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-season-horizon-audit.yml": {
+        "group": "nba-full-season-horizon-check",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/official_nba_fixture_reconciliation.yml": {
+        "group": "official-nba-schedule-reconciliation",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nba_schedule_status.json",
+    "writers": [
+      ".github/workflows/nba-no-line-daily-projections.yml",
+      ".github/workflows/nba-schedule.yml",
+      ".github/workflows/nba-scores.yml",
+      ".github/workflows/official_nba_fixture_reconciliation.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-no-line-daily-projections.yml": {
+        "group": "nba-no-line-daily-projections",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-schedule.yml": {
+        "group": "nba-schedule-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-scores.yml": {
+        "group": "nba-live-score-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/official_nba_fixture_reconciliation.yml": {
+        "group": "official-nba-schedule-reconciliation",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nba_scoreboard_independent.json",
+    "writers": [
+      ".github/workflows/independent_scoreboard_refresh.yml",
+      ".github/workflows/production_readiness.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/independent_scoreboard_refresh.yml": {
+        "group": "independent-scoreboard-refresh",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/production_readiness.yml": {
+        "group": "nba-production-readiness-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/active_frozen_2026.json",
+    "writers": [
+      ".github/workflows/nfl-pick-grading.yml",
+      ".github/workflows/nfl-private-sync.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-pick-grading.yml": {
+        "group": "${{ github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-private-sync.yml": {
+        "group": "nfl-private-public-sync",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/frozen_pick_history_2026.csv.gz",
+    "writers": [
+      ".github/workflows/nfl-pick-grading.yml",
+      ".github/workflows/nfl-private-sync.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-pick-grading.yml": {
+        "group": "${{ github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-private-sync.yml": {
+        "group": "nfl-private-public-sync",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/grading_health_2026.json",
+    "writers": [
+      ".github/workflows/nfl-pick-grading.yml",
+      ".github/workflows/nfl-private-sync.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-pick-grading.yml": {
+        "group": "${{ github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-private-sync.yml": {
+        "group": "nfl-private-public-sync",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/pp_graded_2026.csv",
+    "writers": [
+      ".github/workflows/nfl-pick-grading.yml",
+      ".github/workflows/nfl-private-sync.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-pick-grading.yml": {
+        "group": "${{ github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-private-sync.yml": {
+        "group": "nfl-private-public-sync",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/pp_grading_pending_2026.csv",
+    "writers": [
+      ".github/workflows/nfl-pick-grading.yml",
+      ".github/workflows/nfl-private-sync.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-pick-grading.yml": {
+        "group": "${{ github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-private-sync.yml": {
+        "group": "nfl-private-public-sync",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/schedule_2026.json",
+    "writers": [
+      ".github/workflows/nfl-boxscores-publish.yml",
+      ".github/workflows/nfl-schedule-publish.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-boxscores-publish.yml": {
+        "group": "nfl-schedule-and-finals-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-schedule-publish.yml": {
+        "group": "nfl-schedule-and-finals-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/nfl/data/standard_results_breakdown_2026.json",
+    "writers": [
+      ".github/workflows/nfl-boxscores-publish.yml",
+      ".github/workflows/nfl-pick-grading.yml",
+      ".github/workflows/nfl-private-sync.yml",
+      ".github/workflows/nfl-schedule-publish.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nfl-boxscores-publish.yml": {
+        "group": "nfl-schedule-and-finals-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-pick-grading.yml": {
+        "group": "${{ github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading' }}",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-private-sync.yml": {
+        "group": "nfl-private-public-sync",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nfl-schedule-publish.yml": {
+        "group": "nfl-schedule-and-finals-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/odds_fetch_status.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-market-refresh.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-market-refresh.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/paper_pick_ledger.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-ai-record.yml",
+      ".github/workflows/nba-postgame-settlement.yml",
+      ".github/workflows/nba-real-results.yml",
+      ".github/workflows/nba-trained-ai-board.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-ai-record.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-postgame-settlement.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-real-results.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-trained-ai-board.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/paper_results.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-ai-record.yml",
+      ".github/workflows/nba-postgame-settlement.yml",
+      ".github/workflows/nba-real-results.yml",
+      ".github/workflows/nba-trained-ai-board.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-ai-record.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-postgame-settlement.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-real-results.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-trained-ai-board.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/pra_coherence_shadow.json",
+    "writers": [
+      ".github/workflows/nba-cross-market-coherence.yml",
+      ".github/workflows/nba-no-line-daily-projections.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-cross-market-coherence.yml": {
+        "group": "nba-cross-market-coherence",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-no-line-daily-projections.yml": {
+        "group": "nba-no-line-daily-projections",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/prizepicks.json",
+    "writers": [
+      ".github/workflows/nba-ai-comparisons.yml",
+      ".github/workflows/nba-prizepicks-full-slate.yml",
+      ".github/workflows/nba-prizepicks-one-time-recovery.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-ai-comparisons.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-prizepicks-full-slate.yml": {
+        "group": "nba-independent-prizepicks-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-prizepicks-one-time-recovery.yml": {
+        "group": "nba-independent-prizepicks-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/prizepicks_refresh_health.json",
+    "writers": [
+      ".github/workflows/nba-prizepicks-full-slate.yml",
+      ".github/workflows/nba-prizepicks-one-time-recovery.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-prizepicks-full-slate.yml": {
+        "group": "nba-independent-prizepicks-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-prizepicks-one-time-recovery.yml": {
+        "group": "nba-independent-prizepicks-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/prizepicks_topup_probe.json",
+    "writers": [
+      ".github/workflows/nba-prizepicks-full-slate.yml",
+      ".github/workflows/nba-prizepicks-topup-verification.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-prizepicks-full-slate.yml": {
+        "group": "nba-independent-prizepicks-feed",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-prizepicks-topup-verification.yml": {
+        "group": "prizepicks-one-time-topup-verification",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/production_readiness.json",
+    "writers": [
+      ".github/workflows/dames-picks-app-release-gate.yml",
+      ".github/workflows/production_readiness.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/dames-picks-app-release-gate.yml": {
+        "group": "dames-picks-unified-release-gate",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/production_readiness.yml": {
+        "group": "nba-production-readiness-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/projection_upgrade_ledger.json",
+    "writers": [
+      ".github/workflows/nba-projection-upgrade-research.yml",
+      ".github/workflows/nba-trained-ai-board.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-projection-upgrade-research.yml": {
+        "group": "nba-projection-upgrade-audit",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-trained-ai-board.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/projection_upgrade_status.json",
+    "writers": [
+      ".github/workflows/nba-projection-upgrade-research.yml",
+      ".github/workflows/nba-trained-ai-board.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/nba-projection-upgrade-research.yml": {
+        "group": "nba-projection-upgrade-audit",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/nba-trained-ai-board.yml": {
+        "group": "nba-prop-feed",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  },
+  {
+    "artifact": "docs/standard_quote_ai_research_archive.json",
+    "writers": [
+      ".github/workflows/grade-standard-quote-ai-research.yml",
+      ".github/workflows/publish_live_pp_ai_join.yml"
+    ],
+    "concurrency_groups": {
+      ".github/workflows/grade-standard-quote-ai-research.yml": {
+        "group": "standard-quote-ai-research-grade",
+        "cancel-in-progress": "false"
+      },
+      ".github/workflows/publish_live_pp_ai_join.yml": {
+        "group": "lightweight-pp-ai-join",
+        "cancel-in-progress": "false"
+      }
+    },
+    "assessment": "Multiple staged writers; inspect monotonic merge/recompute safeguards before calling this a defect"
+  }
+]

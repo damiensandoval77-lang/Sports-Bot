@@ -312,12 +312,114 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(claim["maximum_reserved"],1)
         self.assertEqual(claim["requested_markets"],["player_points"])
 
-    def test_midnight_tip_reserves_previous_utc_day_credit(self):
+    def test_slate_reservation_includes_later_tips_across_utc_midnight(self):
         now=self.now.replace(hour=23,minute=25)
         self.schedule["games"]=[{**self.fixture,"start":(now+dt.timedelta(minutes=20)).isoformat()},
             {**self.fixture,"id":"401999999","start":(now+dt.timedelta(minutes=35)).isoformat()},
             {**self.fixture,"id":"401999998","start":(now+dt.timedelta(minutes=60)).isoformat()}]
-        self.assertEqual(len(allocate_markets(self.schedule,[],now,4)),2)
+        self.assertEqual(len(allocate_markets(self.schedule,[],now,4)),1)
+
+    def test_six_hour_window_and_late_runner_keep_strict_pretip_cutoff(self):
+        for minutes,expected in ((361,0),(360,1),(120,1),(4,1),(2,1),(1,0),(0,0),(-1,0)):
+            with self.subTest(minutes=minutes):
+                tip=self.now+dt.timedelta(minutes=minutes)
+                event={**self.event,"commence_time":tip.isoformat()}
+                schedule={**self.schedule,"games":[{**self.fixture,"start":tip.isoformat()}]}
+                self.assertEqual(len(match([event],schedule,self.now,[])),expected)
+
+    def test_four_minute_late_wake_can_collect_but_original_timing_is_preserved(self):
+        self.tip=self.now+dt.timedelta(minutes=4)
+        self.fixture["start"]=self.tip.isoformat()
+        self.event["commence_time"]=self.tip.isoformat()
+        self.data["commence_time"]=self.tip.isoformat()
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["quotes"][0]["captured_at"],self.now.isoformat())
+        self.assertLess(self.now,self.tip)
+
+    def test_next_game_collection_preserves_started_game_source_quotes(self):
+        self.assertEqual(self.run_once(),"verified")
+        original=deepcopy(self.state["quotes"][0])
+        self.now+=dt.timedelta(minutes=45)
+        self.tip=self.now+dt.timedelta(minutes=30)
+        self.event.update(id="b"*32,commence_time=self.tip.isoformat())
+        self.fixture.update(id="401910099",start=self.tip.isoformat())
+        self.data.update(id="b"*32,commence_time=self.tip.isoformat())
+        self.data["bookmakers"][0]["markets"][0]["last_update"]=self.now.isoformat()
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(len(self.state["quotes"]),2)
+        self.assertEqual(self.state["quotes"][0],original)
+        self.assertIsNone(original["model_projection"])
+        self.assertIsNone(original["hit_estimate"])
+        self.assertIsNone(original["grade"])
+
+    def test_only_confirmed_zero_charge_empty_responses_get_bounded_late_retries(self):
+        self.tip=self.now+dt.timedelta(hours=3)
+        self.fixture["start"]=self.tip.isoformat()
+        self.event["commence_time"]=self.tip.isoformat()
+        empty={**self.event,"bookmakers":[]}
+        def get(path,params,key):
+            if path=="/events":return self.get(path,params,key)
+            self.calls.append(path)
+            self.assertEqual(self.commits[-1]["attempts"][-1]["outcome"],"claimed")
+            return empty,{"x-requests-last":"0","x-requests-used":"1","x-requests-remaining":"499"}
+        run=lambda:once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now)
+        self.assertEqual(run(),"no_verified_rows")
+        self.assertEqual(run(),"no_eligible_pregame_event")
+        self.assertEqual(len(self.state["attempts"]),1)
+        self.now=self.tip-dt.timedelta(minutes=90)
+        self.state["handoff_observation"]["last_observed_at"]=(self.now-dt.timedelta(minutes=1)).isoformat()
+        self.assertEqual(run(),"no_verified_rows")
+        self.now=self.tip-dt.timedelta(minutes=20)
+        self.state["handoff_observation"]["last_observed_at"]=(self.now-dt.timedelta(minutes=1)).isoformat()
+        self.assertEqual(run(),"no_verified_rows")
+        self.now+=dt.timedelta(minutes=15)
+        self.assertEqual(run(),"no_eligible_pregame_event")
+        self.assertEqual(len(self.state["attempts"]),3)
+        self.assertTrue(all(a["credits"]==0 for a in self.state["attempts"]))
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],1)
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),3)
+
+    def test_paid_empty_response_is_not_rebought_just_because_quotes_are_missing(self):
+        self.data["bookmakers"]=[]
+        self.assertEqual(self.run_once(),"no_verified_rows")
+        self.now+=dt.timedelta(minutes=15)
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
+
+    def test_eleven_game_slate_reserves_one_market_per_game_before_extra_categories(self):
+        self.schedule["games"]=[{**self.fixture,"id":str(401910100+i),
+            "start":(self.now+dt.timedelta(minutes=30+i*30)).isoformat()} for i in range(11)]
+        self.assertEqual(allocate_markets(self.schedule,[],self.now,12),('player_points',))
+        self.assertEqual(allocate_markets(self.schedule,[],self.now,9),('player_points',))
+
+    def test_eleven_games_each_get_a_source_line_without_exceeding_twelve_daily_credits(self):
+        self.used=0
+        self.schedule["games"]=[{**self.fixture,"id":str(401910100+i),
+            "start":(self.now+dt.timedelta(minutes=30+i*30)).isoformat()} for i in range(11)]
+        events=[{**self.event,"id":format(i+1,"032x"),"commence_time":g["start"]}
+                for i,g in enumerate(self.schedule["games"])]
+        def get(path,params,key):
+            if path=="/events":
+                return events,{"x-requests-last":"0","x-requests-used":str(self.used),
+                               "x-requests-remaining":str(500-self.used)}
+            event=next(e for e in events if e["id"]==path.split("/")[2])
+            markets=params["markets"].split(",")
+            self.assertEqual(self.commits[-1]["attempts"][-1]["maximum_reserved"],len(markets))
+            data={**event,"bookmakers":[{"key":"prizepicks","markets":[
+                {"key":market,"last_update":self.now.isoformat(),"outcomes":[
+                    {"name":"Over","description":"Player "+event["id"],"point":15.5},
+                    {"name":"Under","description":"Player "+event["id"],"point":15.5}]} for market in markets]}]}
+            self.used+=len(markets)
+            self.assertLessEqual(self.used,12)
+            return data,{"x-requests-last":str(len(markets)),"x-requests-used":str(self.used),
+                         "x-requests-remaining":str(500-self.used)}
+        for _ in events:
+            self.assertEqual(once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now),"verified")
+        self.assertEqual(len(self.state["attempts"]),11)
+        self.assertEqual(len({q["canonical_game_id"] for q in self.state["quotes"]}),11)
+        self.assertTrue(all("player_points" in a["requested_markets"] for a in self.state["attempts"]))
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],12)
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],109)
 
     def test_stale_market_does_not_discard_other_verified_markets(self):
         original=self.data["bookmakers"][0]["markets"][0]

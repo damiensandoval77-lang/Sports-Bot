@@ -63,7 +63,7 @@
      captureLabel:Number.isFinite(stamp(line.capturedAt))?"Captured":"Observed",
      seen:finite(line.seen)?line.seen:0,status:line.status,book:line.book||"",kind:"quote"};
     if(!clean(r.player)||!clean(r.stat))continue;
-    const key=recordKey(r),old=records.get(key);
+    const key=recordKey(r)+(source.league==="NFL"?"|"+r.line:""),old=records.get(key);
     if(!old||(modeled&&!finite(old.projection))||(modeled===finite(old.projection)&&r.seen>old.seen))records.set(key,r);
    }
   }
