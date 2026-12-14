@@ -62,7 +62,8 @@ jobs:
       - name: Verify sync data-integrity safeguards
         if: github.event_name == 'pull_request'
         run: |
-          node --test tests/test_nfl_pregame_coverage.cjs tests/test_nfl_provider_event.cjs tests/test_nfl_training_support.cjs
+          node --test tests/test_nfl_pregame_coverage.cjs tests/test_nfl_provider_event.cjs tests/test_nfl_training_support.cjs tests/test_nfl_recent_catch_rate_public.cjs
+          python -m unittest discover -s tests -p 'test_nfl_recent_catch_rate_public.py' -v
           python -m unittest discover -s tests -p 'test_nfl_private_sync.py' -v
           python -m unittest discover -s tests -p 'test_nfl_quote_only.py' -v
           python -m unittest discover -s tests -p 'test_nfl_snapshot_publish.py' -v

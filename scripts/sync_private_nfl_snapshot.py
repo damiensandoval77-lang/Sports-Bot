@@ -16,6 +16,7 @@ import urllib.error
 from datetime import datetime,timezone
 from pathlib import Path
 from nfl_quote_only import build_quote_only, COVERAGE_FILENAME, FILENAME as QUOTE_ONLY_FILENAME
+from recent_catch_rate_receipt import valid_point_only, METHOD
 
 SOURCE_REPO="damiensandoval77-lang/Nfl-Bot"
 YEAR=2026
@@ -107,8 +108,11 @@ def validate_payload(manifest,content):
             if row["pick"] not in ("More","Less"):
                 raise ValueError("Invalid frozen betting side")
             try:
-                line=float(row["line"]);model=float(row["model_pct"])
-                if not (-1e9<line<1e9 and 0<=model<=100):
+                line=float(row["line"])
+                try: method=json.loads(row.get("matchup_evidence") or "{}").get("method")
+                except (ValueError,TypeError,AttributeError): method=None
+                valid_model=valid_point_only(row) if method==METHOD else 0<=float(row["model_pct"])<=100
+                if not (-1e9<line<1e9 and valid_model):
                     raise ValueError()
             except (ValueError,TypeError):
                 raise ValueError("Invalid frozen line or confidence")
