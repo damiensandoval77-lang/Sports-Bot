@@ -3,6 +3,7 @@ Only local published snapshots are used; third-party live score/photo calls are 
 Tests functional navigations and valid empty-data handling, not mocked predictions.
 """
 import contextlib
+import json
 import re
 import os
 from pathlib import Path
@@ -11,6 +12,67 @@ import subprocess
 import sys
 import time
 from playwright.sync_api import sync_playwright, expect
+
+def verify_nba_lab_comparison(browser, viewport, url):
+    page = browser.new_page(viewport=viewport)
+    snapshot = json.loads((ROOT / "tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
+    base = url.split("/dames-picks/")[0] + "/"
+    def route(r):
+        if r.request.url.startswith(base):
+            r.continue_()
+        else:
+            r.abort()
+    try:
+        page.route("**/*", route)
+        # Two unchanged rows copied from published odds-board commit
+        # 64dd2d7aa22: the joined Zion AST receipt and quote-only Jalen PTS.
+        page.route("**/nba_odds_github_board.json",lambda r:r.fulfill(json=snapshot))
+        page.route("**/verified_nba_roster_departures.json",lambda r:r.fulfill(
+            json={"status":"OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED","roster_departures":[]}))
+        page.route("**/api/v1/odds/board?*", lambda r:r.fulfill(
+            json={"status":"no_recent_standard_lines","quotes":[]}))
+        page.add_init_script("""window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;
+            window.DAMES_DISABLE_DIRECT_SCORES=true;
+            window.fixtureLabClock=Date.parse('2026-12-14T01:42:00Z');
+            Date.now=()=>window.fixtureLabClock;""")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        page.wait_for_function("""() => window.DS5DashboardSource?.().formPlayers
+            .some(p=>p.player==='Zion Williamson')""",timeout=45000)
+        page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
+        search=page.locator("#ds5-research-landing #mobile-player-search")
+        search.fill("Zion Williamson")
+        search.press("Enter")
+        lab=page.locator("#lab")
+        expect(lab).to_be_visible()
+        lab.locator("#stat").select_option("AST")
+        expect(lab.locator("#prop-line")).to_contain_text("3.5")
+        expect(lab.locator("#model-proj")).to_have_text("4.0")
+        expect(lab.locator(".metricbox").filter(has_text="Hit Estimate").locator("b")).to_have_text("—")
+        compare=page.get_by_role("button",name="Compare lines",exact=True)
+        compare.click()
+        answer=page.locator("#aianswer")
+        expect(answer).to_contain_text("PrizePicks standard AST line 3.5, pregame frozen projection 4.0")
+        expect(answer).to_contain_text("no calibrated hit estimate")
+        search.fill("Jalen Green")
+        search.press("Enter")
+        lab.locator("#stat").select_option("PTS")
+        compare.click()
+        expect(lab.locator("#model-proj")).to_have_text("—")
+        expect(answer).to_contain_text("No exact captured standard line to compare")
+        search.fill("Zion Williamson")
+        search.press("Enter")
+        lab.locator("#stat").select_option("AST")
+        expect(lab.locator("#model-proj")).to_have_text("4.0")
+        page.evaluate("""() => {
+            window.fixtureLabClock=Date.parse('2026-12-14T02:00:00Z');
+            document.dispatchEvent(new Event('ds5:market-cache-updated'));
+        }""")
+        compare.click()
+        expect(lab.locator("#model-proj")).to_have_text("—")
+        expect(answer).to_contain_text("No exact captured standard line to compare")
+        assert page.locator("#ds5-top-cards article").count()==0
+    finally:
+        page.close()
 
 def verify_live_market_cards(browser, viewport, url, production):
     page = browser.new_page(viewport=viewport, device_scale_factor=1)
@@ -300,6 +362,8 @@ try:
         ]:
             production = bool(os.environ.get("DS5_BASE_URL"))
             if not production:
+                verify_nba_lab_comparison(browser, viewport, url)
+                print(f"PASS {name}: Lab joined exact published Zion AST and withheld quote-only/after-tip rows", flush=True)
                 verify_live_first_fixture(browser, viewport, url)
                 print(f"PASS {name}: verified live game priority, past unverified tip, and exact game click", flush=True)
             if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
