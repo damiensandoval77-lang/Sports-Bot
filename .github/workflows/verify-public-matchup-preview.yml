@@ -37,7 +37,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify actual deployed app and eligible research uncertainty labels
         if: github.event_name != 'pull_request'
-        run: python -m iphone_bot.verify_public_matchup_preview
+        run: |
+          python scripts/verify_public_dames_release.py --timeout-seconds 240
+          python -m iphone_bot.verify_public_matchup_preview
       - name: Preserve browser proof
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
