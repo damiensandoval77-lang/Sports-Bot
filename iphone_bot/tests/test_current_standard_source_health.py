@@ -83,6 +83,49 @@ class CurrentStandardSourceTests(unittest.TestCase):
                 if kind == "receipt": report["input_errors"] = ["INVALID_CALENDAR"]
                 self.assertEqual(check(board, schedule, report, NOW)["status"], "BLOCKED")
 
+    def test_dated_owner_extension_is_accepted_only_with_exact_claim_evidence(self):
+        from iphone_bot.current_standard_source_health import approved_credit_bounds
+        now=dt.datetime(2026,12,14,22,tzinfo=dt.timezone.utc)
+        caps={"day_utc":"2026-12-14","month_utc":"2026-12","daily":14,
+              "monthly":120,"daily_cap":14,"monthly_cap":450}
+        attempts=[{"budget_authorization":"owner-approved-2026-12-14-two-game-extension",
+                   "claimed_at":"2026-12-14T21:48:50+00:00","canonical_id":g,
+                   "requested_markets":["player_points"],"maximum_reserved":1,"credits":1}
+                  for g in ("401910113","401910114")]
+        board={"attempts":attempts}
+        self.assertTrue(approved_credit_bounds(board,caps,now))
+        # Historical approved receipt remains readable; the collector's
+        # effective cap has separately reverted after midnight.
+        self.assertTrue(approved_credit_bounds(board,caps,now+dt.timedelta(days=1)))
+        self.assertFalse(approved_credit_bounds(board,caps,now-dt.timedelta(days=1)))
+        for patch in ({"day_utc":"2026-12-15"},{"daily":15},{"monthly":451},
+                      {"monthly_cap":451},{"daily_cap":15},{"daily_cap":12}):
+            with self.subTest(patch=patch):
+                self.assertFalse(approved_credit_bounds(board,{**caps,**patch},now))
+        self.assertFalse(approved_credit_bounds({"attempts":attempts[:1]},caps,now))
+        for patch in ({"canonical_id":"401910115"},{"requested_markets":["player_assists"]},
+                      {"maximum_reserved":2},{"claimed_at":"2026-12-15T01:00:00Z"},
+                      {"credits":2},{"budget_authorization":"unapproved"}):
+            with self.subTest(patch=patch):
+                bad=[{**attempts[0],**patch},attempts[1]]
+                self.assertFalse(approved_credit_bounds({"attempts":bad},caps,now))
+        self.assertFalse(approved_credit_bounds({"attempts":attempts+[attempts[0]]},caps,now))
+
+    def test_readiness_recognizes_the_actual_authorized_receipt(self):
+        board,schedule,receipt=source_fixture()
+        now=dt.datetime(2026,12,14,22,tzinfo=dt.timezone.utc)
+        board["handoff_observation"]["last_observed_at"]=now.isoformat()
+        receipt["generated_at"]=now.isoformat()
+        board["credit_upper_bounds"]={"day_utc":"2026-12-14","month_utc":"2026-12",
+            "daily_cap":14,"monthly_cap":450,"daily":14,"monthly":120}
+        board["attempts"]=[{"budget_authorization":"owner-approved-2026-12-14-two-game-extension",
+             "claimed_at":"2026-12-14T21:48:50Z","canonical_id":g,
+             "requested_markets":["player_points"],"maximum_reserved":1,"credits":1}
+             for g in ("401910113","401910114")]
+        self.assertNotIn("SHARED_COLLECTOR_LIMITS_UNVERIFIED",check(board,schedule,receipt,now)["errors"])
+        board["attempts"]=[]
+        self.assertIn("SHARED_COLLECTOR_LIMITS_UNVERIFIED",check(board,schedule,receipt,now)["errors"])
+
     def test_wrong_game_quote_is_rejected_and_historical_quotes_do_not_cover_today(self):
         board, schedule, report = source_fixture()
         board["quotes"][0]["matchup"] = "Boston Celtics @ Chicago Bulls"
