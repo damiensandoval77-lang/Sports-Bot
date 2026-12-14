@@ -1,11 +1,11 @@
 {
   "schema": "SHARED_NBA_CAPTURE_GRADEABILITY_V1",
-  "checked_at": "2026-12-14T21:48:16.565514+00:00",
-  "generated_at": "2026-12-14T21:48:16.565514+00:00",
+  "checked_at": "2026-12-14T21:49:17.462892+00:00",
+  "generated_at": "2026-12-14T21:49:17.462892+00:00",
   "game_date_eastern": "2026-12-14",
   "target_date_eastern": "2026-12-14",
   "status": "CAPTURE_INCOMPLETE",
-  "current_operational_status": "WAITING_FOR_CAPTURE",
+  "current_operational_status": "CAPTURE_INCOMPLETE",
   "historical_capture_status": "FAILED",
   "historical_capture_gaps": [
     {
@@ -197,15 +197,15 @@
       "game_id": "401910113",
       "game": "Minnesota Timberwolves @ Utah Jazz",
       "start": "2026-12-15T02:00:00+00:00",
-      "status": "WAITING_FOR_CAPTURE",
+      "status": "OBSERVED_SOURCE_CAPTURE",
       "capture_due": false,
       "capture_window_open": true,
       "capture_window_opens_at": "2026-12-14T20:00:00+00:00",
-      "source_quotes": 0,
-      "standard_source_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
+      "source_quotes": 10,
+      "standard_source_quotes": 10,
+      "originally_saved_pretip_quotes": 10,
       "frozen_ai_only": 96,
-      "frozen_research_comparisons": 0,
+      "frozen_research_comparisons": 8,
       "frozen_line_backed": 0,
       "line_backed_graded": 0,
       "ai_only_graded": 0,
@@ -216,15 +216,15 @@
       "game_id": "401910114",
       "game": "New Orleans Pelicans @ Los Angeles Lakers",
       "start": "2026-12-15T03:00:00+00:00",
-      "status": "WAITING_FOR_CAPTURE",
+      "status": "OBSERVED_SOURCE_CAPTURE",
       "capture_due": false,
       "capture_window_open": true,
       "capture_window_opens_at": "2026-12-14T21:00:00+00:00",
-      "source_quotes": 0,
-      "standard_source_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
+      "source_quotes": 16,
+      "standard_source_quotes": 16,
+      "originally_saved_pretip_quotes": 16,
       "frozen_ai_only": 84,
-      "frozen_research_comparisons": 0,
+      "frozen_research_comparisons": 13,
       "frozen_line_backed": 0,
       "line_backed_graded": 0,
       "ai_only_graded": 0,
@@ -234,33 +234,36 @@
   ],
   "summary": {
     "schedule_games": 11,
-    "games_with_saved_source_quotes": 9,
+    "games_with_saved_source_quotes": 11,
     "games_with_frozen_ai": 11,
     "games_with_line_backed_models": 0,
-    "games_with_frozen_research_comparisons": 9,
-    "total_quotes": 109,
-    "total_standard_source_quotes": 109,
+    "games_with_frozen_research_comparisons": 11,
+    "total_quotes": 135,
+    "total_standard_source_quotes": 135,
     "total_ai_only": 1080,
-    "total_frozen_research_comparisons": 104,
+    "total_frozen_research_comparisons": 125,
     "total_line_backed": 0,
     "total_line_backed_graded": 0,
     "total_ai_only_graded": 0,
-    "waiting_games": 2
+    "waiting_games": 0
   },
   "counts": {
     "scheduled": 11,
-    "games_with_saved_quotes": 9,
+    "games_with_saved_quotes": 11,
     "games_with_saved_ai": 11,
-    "saved_line_markets": 109,
+    "saved_line_markets": 135,
     "saved_ai_forecasts": 1080
   },
   "issues": [
+    "SHARED_COLLECTOR_LIMITS_UNVERIFIED",
     "HISTORICAL_PRETIP_CAPTURE_GAPS"
   ],
   "current_upcoming_coverage": {
-    "status": "WAITING_FOR_CAPTURE",
-    "errors": [],
-    "observed_at": "2026-12-14T21:46:23.724300+00:00",
+    "status": "BLOCKED",
+    "errors": [
+      "SHARED_COLLECTOR_LIMITS_UNVERIFIED"
+    ],
+    "observed_at": "2026-12-14T21:49:01.018059+00:00",
     "games": [
       {
         "game_id": "401910104",
@@ -377,10 +380,10 @@
         "capture_window_open": true,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-14T20:00:00+00:00",
-        "source_quotes": 0,
-        "frozen_research_comparisons": 0,
-        "original_pretip_archive_proof": false,
-        "status": "WAITING_FOR_PROVIDER_LINES"
+        "source_quotes": 10,
+        "frozen_research_comparisons": 8,
+        "original_pretip_archive_proof": true,
+        "status": "OBSERVED_STANDARD_QUOTES"
       },
       {
         "game_id": "401910114",
@@ -389,10 +392,10 @@
         "capture_window_open": true,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-14T21:00:00+00:00",
-        "source_quotes": 0,
-        "frozen_research_comparisons": 0,
-        "original_pretip_archive_proof": false,
-        "status": "WAITING_FOR_PROVIDER_LINES"
+        "source_quotes": 16,
+        "frozen_research_comparisons": 13,
+        "original_pretip_archive_proof": true,
+        "status": "OBSERVED_STANDARD_QUOTES"
       },
       {
         "game_id": "401910115",
@@ -420,9 +423,9 @@
       }
     ],
     "missing_due_games": 0,
-    "waiting_games": 4,
-    "source_quotes": 109,
-    "frozen_research_comparisons": 104,
+    "waiting_games": 2,
+    "source_quotes": 135,
+    "frozen_research_comparisons": 125,
     "rejected_quotes": {},
     "provider_board_complete": false,
     "model_estimates_are_calibrated": false,
