@@ -16,6 +16,7 @@ from urllib.request import Request, build_opener
 from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, evaluate
 from iphone_bot.nba_market_projection_join import attach_published_models
+from iphone_bot.nba_prospective_comparisons import freeze_board
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -377,8 +378,9 @@ def git(*args,check=True):
     return result
 
 def persist(state):
+    archive_path=freeze_board(state["quotes"],clock(),root=ROOT)
     BOARD.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
-    git("add",str(BOARD.relative_to(ROOT)))
+    git("add",str(BOARD.relative_to(ROOT)),str(archive_path.relative_to(ROOT)))
     git("commit","-m","Publish guarded NBA standard prop collector receipt")
     for _ in range(3):
         if git("push","origin","HEAD:main",check=False).returncode==0:

@@ -1,0 +1,35 @@
+{
+  "schema": "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1",
+  "research_only": true,
+  "calibrated": false,
+  "archive_sha256": "ba820a8940b3a4035c0bebad1c20e82444956df47420462bbc68b2d8360df03c",
+  "sampling_policy": "One first-durable-pretip comparison per game/player/team/stat/line; repeated captures never replace it",
+  "probability_policy": "Strict unconditional More/Less/Push; selected-side Brier counts push as a nonwin; verified DNP is void",
+  "limitations": [
+    "Descriptive prospective evidence, not proof of calibrated accuracy or a wagering edge",
+    "Different lines and stats from the same game are correlated, not independent samples",
+    "No historical backfill, model refitting, official pick grades, or Top5 promotion"
+  ],
+  "distinct_games": 0,
+  "summary": {
+    "records": 0,
+    "statuses": {},
+    "projection_samples": 0,
+    "mae": null,
+    "mean_error": null,
+    "probability_samples": 0,
+    "brier_more": null,
+    "brier_multiclass": null,
+    "selected_side_samples": 0,
+    "selected_side_brier": null,
+    "mean_selected_probability": null,
+    "selected_win_rate_including_push_as_nonwin": null,
+    "direction_results": {},
+    "directional_sample_excluding_push": 0,
+    "directional_hit_rate_excluding_push": null
+  },
+  "by_stat": {},
+  "by_model_reference": {},
+  "outcomes": [],
+  "generated_at": "2026-12-14T00:31:10.112063+00:00"
+}
