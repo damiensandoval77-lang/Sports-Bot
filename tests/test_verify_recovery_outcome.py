@@ -141,5 +141,40 @@ class RecoveryOutcomeTests(unittest.TestCase):
         self.assertIn('recovery-verification.json', artifact['with']['path'])
         self.assertIn("needs.production-health.result != 'success'", workflow['jobs']['publish-report']['steps'][-1]['if'])
 
-if __name__ == '__main__':
-    unittest.main()
+
+class CurrentSharedContractTests(unittest.TestCase):
+    def fixture(self):
+        from scripts.verify_recovery_outcome import SHARED_FILES,SHARED_SCHEMA
+        docs=healthy()
+        docs[FILES[3]]={"schema":SHARED_SCHEMA,"status":"OBSERVED_SOURCE_CAPTURE","checked_at":NOW.isoformat(),
+            "game_date_eastern":"2026-11-12","current_operational_status":"OBSERVED_SOURCE_CAPTURE",
+            "historical_capture_status":"VERIFIED","historical_capture_gaps":[],
+            "summary":{"schedule_games":1,"games_with_saved_source_quotes":1,"total_standard_source_quotes":2,
+                       "total_frozen_research_comparisons":2,"total_ai_only":4,"total_line_backed":0}}
+        docs.update({f:{"fixture":True} for f in SHARED_FILES})
+        docs[SHARED_FILES[3]]={"status":"READY","overdue_missing_verified_finals":0}
+        docs[SHARED_FILES[7]]={"coverage":{"provider_standard_offers":10,"modeled_standard_offers":7,
+            "verified_quote_only_offers":2,"excluded_unmatched_offers":1}}
+        docs[SHARED_FILES[8]]={"calibrated":False}
+        return docs
+    @patch("iphone_bot.current_standard_source_health.check",return_value={"status":"OBSERVED_STANDARD_QUOTES","errors":[],"missing_due_games":0})
+    @patch("iphone_bot.nfl_grading_heartbeat.evaluate",return_value=[{"stage":"nfl_unresolved_player_grades","status":"OK"}])
+    def test_current_shared_contract_is_not_the_retired_primary_schema(self,nfl,source):
+        docs=self.fixture()
+        result=evaluate(docs,NOW)
+        self.assertTrue(result["healthy"],result["reasons"])
+        self.assertIsNone(result["missing_primary_frozen_models"])
+        self.assertFalse(result["domain_evidence"]["nfl_probability_calibrated"])
+        docs[FILES[3]]["summary"]["total_frozen_research_comparisons"]=1
+        self.assertIn("SHARED_QUOTES_WITHOUT_FROZEN_RESEARCH_COMPARISON",evaluate(docs,NOW)["reasons"])
+        docs[FILES[3]]["historical_capture_gaps"]=[{"game_id":"old"}]
+        self.assertIn("HISTORICAL_PRETIP_CAPTURE_GAPS",evaluate(docs,NOW)["reasons"])
+    @patch("iphone_bot.current_standard_source_health.check",return_value={"status":"OBSERVED_STANDARD_QUOTES","errors":[],"missing_due_games":0})
+    @patch("iphone_bot.nfl_grading_heartbeat.evaluate",return_value=[{"stage":"nfl_unresolved_player_grades","status":"FAIL"}])
+    def test_nfl_overdue_and_missing_source_cannot_pass(self,nfl,source):
+        from scripts.verify_recovery_outcome import SHARED_FILES
+        docs=self.fixture()
+        self.assertIn("NFL:nfl_unresolved_player_grades",evaluate(docs,NOW)["reasons"])
+        del docs[SHARED_FILES[7]]
+        self.assertFalse(evaluate(docs,NOW)["healthy"])
+if __name__=="__main__":unittest.main()

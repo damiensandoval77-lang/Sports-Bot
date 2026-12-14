@@ -19,6 +19,91 @@ BASE = 'https://damiensandoval77-lang.github.io/Sports-Bot/'
 REPO = 'damiensandoval77-lang/Sports-Bot'
 UTC = dt.timezone.utc
 
+# The current shared collector replaced the old primary capture schema. Keep
+# legacy archived reports readable, but audit current NBA and NFL evidence.
+SHARED_SCHEMA = "SHARED_NBA_CAPTURE_GRADEABILITY_V1"
+SHARED_FILES = ("nba_odds_github_board.json", "nba_schedule.json",
+                "automatic_line_coverage.json", "dames-picks/published_pick_settlement.json",
+                "nfl/data/grading_health_2026.json", "nfl/data/schedule_2026.json",
+                "nfl/data/boxscores/health.json", "nfl/data/standard_quote_only_2026.json",
+                "nfl/data/prospective_calibration_2026.json")
+ALL_FILES = FILES + SHARED_FILES
+
+def shared_mode(documents):
+    capture=documents.get(FILES[3])
+    return isinstance(capture,dict) and capture.get("schema")==SHARED_SCHEMA
+
+def nonnegative(value):
+    return type(value) is int and value>=0
+
+def shared_capture_checks(documents,capture,now):
+    from iphone_bot.current_standard_source_health import check as source_health
+    from iphone_bot.nfl_grading_heartbeat import evaluate as nfl_health
+    reasons=[]
+    evidence={}
+    for path in SHARED_FILES:
+        if not isinstance(documents.get(path),dict) or not documents[path]:
+            reasons.append("MISSING_OR_INVALID:"+path)
+    summary=capture.get("summary")
+    fields=("schedule_games","games_with_saved_source_quotes","total_standard_source_quotes",
+            "total_frozen_research_comparisons","total_ai_only","total_line_backed")
+    valid=isinstance(summary,dict) and all(nonnegative(summary.get(k)) for k in fields)
+    if valid:
+        valid=(summary["games_with_saved_source_quotes"]<=summary["schedule_games"]
+               and summary["total_frozen_research_comparisons"]<=summary["total_standard_source_quotes"])
+    missing=None
+    if not valid:
+        reasons.append("SHARED_CAPTURE_COUNTS_INVALID")
+    else:
+        missing=summary["total_standard_source_quotes"]-summary["total_frozen_research_comparisons"]
+        evidence["nba_source_quotes"]=summary["total_standard_source_quotes"]
+        evidence["nba_research_comparisons"]=summary["total_frozen_research_comparisons"]
+        evidence["nba_quote_only"]=missing
+        evidence["nba_certified_primary_picks"]=summary["total_line_backed"]
+        if missing:reasons.append("SHARED_QUOTES_WITHOUT_FROZEN_RESEARCH_COMPARISON")
+    if capture.get("historical_capture_gaps"):
+        reasons.append("HISTORICAL_PRETIP_CAPTURE_GAPS")
+        evidence["historical_capture_gaps"]=capture["historical_capture_gaps"]
+    elif capture.get("historical_capture_status")=="FAILED":
+        reasons.append("HISTORICAL_CAPTURE_EVIDENCE_INCONSISTENT")
+    current=capture.get("current_operational_status")
+    if current not in ("OBSERVED_SOURCE_CAPTURE","WAITING_FOR_CAPTURE","NO_UPCOMING_GAMES"):
+        reasons.append("CURRENT_SHARED_CAPTURE_NOT_VERIFIED")
+    if not reasons or all(isinstance(documents.get(x),dict) and documents[x] for x in SHARED_FILES[:3]):
+        try:
+            actual=source_health(documents[SHARED_FILES[0]],documents[SHARED_FILES[1]],documents[SHARED_FILES[2]],now)
+            evidence["current_source_health"]=actual["status"]
+            evidence["current_missing_due_games"]=actual["missing_due_games"]
+            if actual["errors"] or actual["missing_due_games"]:
+                reasons.append("CURRENT_SHARED_SOURCE_COVERAGE_DEGRADED")
+        except (KeyError,ValueError,TypeError,AttributeError):
+            reasons.append("CURRENT_SHARED_SOURCE_COVERAGE_INVALID")
+    try:
+        nfl=nfl_health(now,documents)
+        evidence["nfl_stages"]=nfl
+        for stage in nfl:
+            if stage["status"]=="FAIL":reasons.append("NFL:"+stage["stage"])
+    except (KeyError,ValueError,TypeError,AttributeError):
+        reasons.append("NFL_GRADE_EVIDENCE_INVALID")
+    settlement=documents.get(SHARED_FILES[3]) or {}
+    if settlement.get("status")!="READY" or settlement.get("overdue_missing_verified_finals")!=0:
+        reasons.append("NBA_PUBLISHED_PICK_SETTLEMENT_NOT_VERIFIED")
+    quote=documents.get(SHARED_FILES[7]) or {}
+    coverage=quote.get("coverage") or {}
+    if coverage:
+        keys=("provider_standard_offers","modeled_standard_offers","verified_quote_only_offers","excluded_unmatched_offers")
+        if not all(nonnegative(coverage.get(k)) for k in keys) or coverage[keys[0]]!=sum(coverage[k] for k in keys[1:]):
+            reasons.append("NFL_PROVIDER_OFFER_ACCOUNTING_INVALID")
+        else:
+            evidence["nfl_source_offer_coverage"]={k:coverage[k] for k in keys}
+    else:reasons.append("NFL_PROVIDER_OFFER_COVERAGE_MISSING")
+    cal=documents.get(SHARED_FILES[8]) or {}
+    evidence["nfl_probability_calibrated"]=cal.get("calibrated") is True
+    evidence["nfl_calibration_summary"]=cal.get("summary")
+    # This is an operational audit; it cannot certify model accuracy.
+    evidence["primary_pick_certification"]=capture.get("primary_pick_certification")
+    return reasons,evidence,missing
+
 
 def moment(value):
     try:
@@ -62,9 +147,14 @@ def evaluate(documents, now=None, not_before=None):
         reasons.append('OVERDUE_GRADE_HEALTH_NOT_VERIFIED')
     summary = capture.get('summary')
     summary = summary if isinstance(summary, dict) else {}
-    missing = summary.get('total_standard_markets_without_frozen_model')
-    if type(missing) is not int or missing != 0 or capture.get('status') != 'CAPTURE_VERIFIED':
-        reasons.append('PRIMARY_FROZEN_MODEL_COVERAGE_INCOMPLETE')
+    evidence={}
+    if shared_mode(documents):
+        extra,evidence,missing=shared_capture_checks(documents,capture,now)
+        reasons.extend(extra)
+    else:
+        missing = summary.get('total_standard_markets_without_frozen_model')
+        if type(missing) is not int or missing != 0 or capture.get('status') != 'CAPTURE_VERIFIED':
+            reasons.append('PRIMARY_FROZEN_MODEL_COVERAGE_INCOMPLETE')
     capture_time = moment(capture.get('checked_at'))
     if (capture.get('game_date_eastern') != now.astimezone(ZoneInfo('America/New_York')).date().isoformat()
             or not capture_time or not 0 <= (now-capture_time).total_seconds() <= 10800):
@@ -73,7 +163,9 @@ def evaluate(documents, now=None, not_before=None):
             'readiness_status': ready.get('status'),
             'readiness_checked_at': ready.get('checked_at'),
             'ungraded_frozen_forecasts': grades.get('ungraded'),
-            'missing_primary_frozen_models': missing}
+            'missing_primary_frozen_models': missing if not shared_mode(documents) else None,
+            'shared_quote_only_models': missing if shared_mode(documents) else None,
+            'domain_evidence': evidence}
 
 
 def fetch_json(url):
@@ -94,11 +186,15 @@ def observe(not_before=None):
     stamp = str(time.time_ns())
     source = {name: fetch_json(f'https://raw.githubusercontent.com/{REPO}/{sha}/docs/{name}')
               for name in FILES}
-    served = {name: fetch_json(BASE + name + '?recovery_audit=' + stamp) for name in FILES}
+    names=ALL_FILES if shared_mode(source) else FILES
+    for name in names:
+        if name not in source:
+            source[name]=fetch_json(f'https://raw.githubusercontent.com/{REPO}/{sha}/docs/{name}')
+    served = {name: fetch_json(BASE + name + '?recovery_audit=' + stamp) for name in names}
     result = evaluate(source, not_before=not_before)
     result['main_sha'] = sha
     result['public_base'] = BASE
-    result['public_data_matches_main'] = all(source[name] == served[name] for name in FILES)
+    result['public_data_matches_main'] = all(source[name] == served[name] for name in names)
     if not result['public_data_matches_main']:
         result['healthy'] = False
         result['reasons'].append('PUBLIC_DATA_NOT_YET_MATCHING_PINNED_MAIN')
@@ -139,7 +235,7 @@ def main():
         parser.error('--wait-seconds must be between 0 and 480')
     if args.local:
         documents = {}
-        for name in FILES:
+        for name in ALL_FILES:
             try:
                 documents[name] = json.loads((Path('docs') / name).read_text())
             except (OSError, ValueError):
