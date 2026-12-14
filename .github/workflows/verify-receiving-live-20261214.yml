@@ -51,7 +51,7 @@ jobs:
                       assert {x["team"],x["opponent"]}=={g["home"],g["away"]}
                       applied.append((x,g))
               return m,relevant,applied
-          deadline=time.monotonic()+270
+          deadline=time.monotonic()+60
           while True:
               try:
                   manifest,relevant,applied=load()
@@ -71,7 +71,7 @@ jobs:
           if not applied:
               result["status"]="NO_ELIGIBLE_NEW_PREGAME_ROW" if instant(manifest["captured_at"])>=lower else "NEW_CAPTURE_NOT_YET_PUBLISHED"
               print(json.dumps(result,indent=2))
-              raise SystemExit(0)
+              raise SystemExit("No newly published eligible pregame row: verification not established")
           row,game=applied[0]
           point,line=float(row["proj"]),float(row["line"])
           day=instant(game["kickoff_utc"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
@@ -93,7 +93,7 @@ jobs:
               expected="Pass" if abs(point-line)<=.25+1e-9 else "Over" if point>line else "Under"
               for item in tile.all():
                   values=item.locator(".ds5-nfl-market-values dd").all_inner_texts()
-                  if len(values)!=2:continue
+                  if len(values)!=2 or any(v in ("—","") for v in values):continue
                   if math.isclose(float(values[0]),line,abs_tol=.001) and math.isclose(float(values[1]),point,abs_tol=.051):
                       lean=item.locator(".ds5-nfl-lean").inner_text()
                       estimate=item.locator(".ds5-nfl-hit-estimate strong").inner_text()
