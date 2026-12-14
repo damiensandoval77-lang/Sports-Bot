@@ -59,6 +59,7 @@ def availability(injuries, prediction, tip, captured):
     issued = when(injuries.get("report_issued_at"))
     if (injuries.get("status") != "OFFICIAL_NBA_REPORT_VERIFIED"
             or injuries.get("injury_data_verified") is not True or not issued
+            or not isinstance(injuries.get("players"), list)
             or not issued <= captured < tip or captured-issued > dt.timedelta(hours=8)
             or not re.fullmatch(r"https://ak-static\.cms\.nba\.com/referee/injury/Injury-Report_[A-Za-z0-9_.-]+\.pdf",
                                 str(injuries.get("source_pdf", "")))):
@@ -117,6 +118,8 @@ def probability(prediction, reference, line, captured):
 def candidates(reports):
     result = []
     for report in reports:
+        if not isinstance(report, dict):
+            continue
         if report.get("status") not in ("PREGAME_PROJECTIONS_NO_LINES", "IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"):
             continue
         refs = report.get("error_references", {})
@@ -129,7 +132,8 @@ def candidates(reports):
             # An archive's publication date must never renew its old predictions.
             stamp = p.get("captured_at") or (report.get("generated_at")
                 if report["status"] == "PREGAME_PROJECTIONS_NO_LINES" else None)
-            result.append((p, when(stamp), refs.get(p.get("error_reference_id")) if isinstance(refs, dict) else None))
+            key = p.get("error_reference_id")
+            result.append((p, when(stamp), refs.get(key) if isinstance(refs, dict) and isinstance(key, str) else None))
     return result
 
 
@@ -143,7 +147,7 @@ def attachment(quote, schedule, reports, injuries, now):
             or not all((tip, seen, captured)) or not seen <= captured <= now or captured >= tip
             or captured-seen > dt.timedelta(minutes=30) or schedule.get("coverage_complete") is not True):
         return None
-    fixtures = [g for g in schedule.get("games", []) if isinstance(g, dict)
+    fixtures = [g for g in (schedule.get("games") if isinstance(schedule.get("games"), list) else []) if isinstance(g, dict)
         and str(g.get("id")) == str(quote.get("canonical_game_id"))
         and (start := when(g.get("start"))) and tip <= start <= tip+dt.timedelta(minutes=15)
         and (team(g.get("away")), team(g.get("home"))) == pair(quote.get("matchup"))]
@@ -211,7 +215,13 @@ def attach_rows(rows, schedule, reports, injuries, now):
         row = dict(quote)
         # A frozen original comparison is never replaced by a newer forecast.
         if not row.get("model_attachment"):
-            evidence = attachment(row, schedule, reports, injuries, now)
+            try:
+                evidence = attachment(row, schedule, reports,
+                    injuries if isinstance(injuries, dict) else {}, now)
+            except (TypeError, ValueError, KeyError, IndexError, AttributeError, OverflowError):
+                # Optional local-model metadata must never discard a valid,
+                # already-paid source quote or affect its receipt/budget state.
+                evidence = None
             if evidence:
                 row["model_attachment"] = evidence
         output.append(row)
