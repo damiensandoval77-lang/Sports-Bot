@@ -997,7 +997,7 @@ function message(c,formatTime){
 }
 root.DamesPicksCoverage={tonight,message};
 })(typeof window!=="undefined"?window:globalThis);
-globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r56";
+globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r57";
 
 /* Snapshot freshness is separate from immutable saved forecast validity. */
 (function(root){
