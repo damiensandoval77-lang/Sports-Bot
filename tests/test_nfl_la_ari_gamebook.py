@@ -1,4 +1,4 @@
-import copy,json,sys,unittest
+import copy,hashlib,json,sys,unittest
 from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'scripts'))
@@ -30,7 +30,7 @@ class RamsCardinalsEvidenceTests(unittest.TestCase):
   specs=copy.deepcopy(b.REVIEWED_GAMES);specs[GAME]['sha']=b.digest(d)
   with patch.object(b,'REVIEWED_GAMES',specs):
    with self.assertRaisesRegex(ValueError,'offensive participation'):b.validate(d,self.schedule[GAME])
- def test_only_sixteen_standard_pending_rows_change_and_frozen_fields_preserved(self):
+ def test_original_sixteen_reviewed_outcomes_and_frozen_fields_are_preserved(self):
   root=ROOT/'docs/nfl/data';history=r.read_csv(root/r.ARCHIVE.name);before=copy.deepcopy(history)
   args=(r.verified_inactives(root),r.verified_zero_snaps(root),r.verified_full_game_scoring(root))
   with patch.object(b,'REVIEWED_GAMES',{k:v for k,v in b.REVIEWED_GAMES.items() if k!=GAME}):
@@ -41,12 +41,26 @@ class RamsCardinalsEvidenceTests(unittest.TestCase):
   identity=lambda x:tuple(x.get(k) for k in r.KEY)
   old={identity(x):x for x in oldg+oldp};new={identity(x):x for x in newg+newp}
   self.assertEqual(n,m);self.assertEqual(set(old),set(new));self.assertEqual(history,before)
+  # The independent final feed now supplies complete fantasy components.
+  # Pin the original reviewed outcomes, not how many a mutable feed still
+  # needs the gamebook to resolve. This fixture retains the old 16-row scope.
+  fixture=json.loads((ROOT/'tests/fixtures/nfl_reviewed_gamebook_settlements.json').read_text())
+  self.assertEqual(fixture['gamebook_transcription_sha256'][GAME],b.REVIEWED_GAMES[GAME]['sha'])
+  reviewed={identity(x):x for x in fixture['records'] if x['game_id']==GAME}
+  self.assertEqual(len(reviewed),16)
+  for key,expected in reviewed.items():
+   self.assertIn(key,new)
+   for field in ('actual','result','won','grade_status'):self.assertEqual(new[key][field],expected[field],(key,field))
+   frozen=hashlib.sha256(json.dumps({f:new[key].get(f,'') for f in r.FIELDS},sort_keys=True,separators=(',',':')).encode()).hexdigest()
+   self.assertEqual(frozen,expected['frozen_fields_sha256'],key)
+  for row in oldg:self.assertEqual(new[identity(row)],row,'Previously graded outcome changed')
   changed=[(old[k],new[k]) for k in old if old[k]!=new[k]]
-  self.assertEqual(len(changed),16)
+  unresolved=set(reviewed)&{identity(row) for row in oldp}
+  self.assertEqual({identity(c) for a,c in changed},unresolved)
   for a,c in changed:
    self.assertEqual(c['game_id'],GAME);self.assertEqual(c['odds_type'],'standard');self.assertEqual(c['grade_status'],'graded')
    for field in r.FIELDS:self.assertEqual(a.get(field),c.get(field),field)
-  self.assertEqual(sum(x['odds_type']=='standard' for x in oldp)-sum(x['odds_type']=='standard' for x in newp),16)
+  self.assertEqual(sum(x['odds_type']=='standard' for x in oldp)-sum(x['odds_type']=='standard' for x in newp),len(unresolved))
   # Wrong-team Brissett lines stay pending even when separate inactive evidence resolves others.
   for x in (row for row in oldp if row['game_id']==GAME and row['player_id']=='00-0033119'):
    self.assertEqual(new[identity(x)],x)

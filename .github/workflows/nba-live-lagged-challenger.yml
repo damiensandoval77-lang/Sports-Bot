@@ -58,20 +58,25 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python -m unittest discover -s iphone_bot/tests -p 'test_lagged_matchup_points_ledger.py' -v
       - name: Build model using older seasons only
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         run: |
           python -u iphone_bot/download_archived_nba.py
           python -u iphone_bot/lagged_matchup_training.py
       - name: Crosscheck current player game logs with separate box source
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python -u iphone_bot/fetch_current_form.py
           python -u iphone_bot/enrich_current_shooting.py
       - name: Join only existing authentic PrizePicks provider lines
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         run: python -m iphone_bot.build_prizepicks_model_input
       - name: Generate independent new-model points forecasts
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         run: python -u iphone_bot/live_lagged_matchup_sidecar.py
       - name: Validate no live board overwrite or fabricated confidence
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         run: |
           python - <<'PY'
           import json
@@ -95,8 +100,10 @@ jobs:
           print('Guarded live points challenger:',r['published_projections'],'cards')
           PY
       - name: Freeze original research predictions and grade verified completed games
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         run: python -u iphone_bot/lagged_matchup_points_ledger.py
       - name: Preserve report as auditable run artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: live-lagged-points-challenger
@@ -105,7 +112,7 @@ jobs:
             docs/lagged_matchup_points_ledger.json
           retention-days: 21
       - name: Publish new research sidecar only from default branch
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.historical_research == true
         run: |
           set -euo pipefail
           cp docs/lagged_matchup_live_points.json "$RUNNER_TEMP/live-challenger.json"

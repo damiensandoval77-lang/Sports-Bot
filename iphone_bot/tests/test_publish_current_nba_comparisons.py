@@ -171,6 +171,33 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertNotIn("ODDS_API_KEY", shared)
         self.assertNotIn("compare_live_models", shared)
 
+    def test_points_challenger_pr_keeps_offline_tests_and_never_runs_live_legacy_pipeline(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root/".github/workflows/nba-live-lagged-challenger.yml").read_text()
+        legacy_steps = (
+            "Build model using older seasons only",
+            "Crosscheck current player game logs with separate box source",
+            "Join only existing authentic PrizePicks provider lines",
+            "Generate independent new-model points forecasts",
+            "Validate no live board overwrite or fabricated confidence",
+            "Freeze original research predictions and grade verified completed games",
+            "Preserve report as auditable run artifact",
+            "Publish new research sidecar only from default branch",
+        )
+        for name in legacy_steps:
+            with self.subTest(step=name):
+                step = workflow.split("- name: "+name, 1)[1].split("\n      - ", 1)[0]
+                condition = next(line for line in step.splitlines() if line.strip().startswith("if:"))
+                self.assertIn("github.event_name == 'workflow_dispatch'", condition)
+                self.assertIn("inputs.historical_research == true", condition)
+                self.assertNotIn("continue-on-error", step)
+        for name in ("Test strict live score and source matching",
+                "Verify 20,000-draw per-line hit chance simulation",
+                "Test pretip immutable forecast ledger"):
+            step = workflow.split("- name: "+name, 1)[1].split("\n      - ", 1)[0]
+            self.assertIn("if: github.event_name == 'pull_request'", step)
+            self.assertIn("python -m unittest", step)
+
 
 if __name__ == "__main__":
     unittest.main()
