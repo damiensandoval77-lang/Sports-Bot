@@ -6,6 +6,10 @@ on:
       - 'docs/dames-picks/index.html'
       - 'docs/dames-picks/ds5-v1.css'
       - 'docs/dames-picks/ds5-v1.js'
+      - 'docs/dames-picks/simple-app.js'
+      - 'docs/dames-picks/simple-app.css'
+      - 'docs/dames-picks/simple-today.js'
+      - 'docs/dames-picks/player-detail.css'
       - 'docs/dames-picks/slate-context.js'
       - 'docs/dames-picks/slate-context.css'
       - 'docs/dames-picks/live-odds-bridge.js'
@@ -21,12 +25,18 @@ on:
       - 'docs/dames-picks/concept-3-connected.js'
       - 'docs/dames-picks/unified-shell.js'
       - 'tests/test_ds5_first_concept_browser.py'
+      - 'tests/test_simple_today_data.js'
+      - 'scripts/simple_app_contract.py'
       - '.github/workflows/ds5-first-concept-ui.yml'
   pull_request:
     paths:
       - 'docs/dames-picks/index.html'
       - 'docs/dames-picks/ds5-v1.css'
       - 'docs/dames-picks/ds5-v1.js'
+      - 'docs/dames-picks/simple-app.js'
+      - 'docs/dames-picks/simple-app.css'
+      - 'docs/dames-picks/simple-today.js'
+      - 'docs/dames-picks/player-detail.css'
       - 'docs/dames-picks/slate-context.js'
       - 'docs/dames-picks/slate-context.css'
       - 'docs/dames-picks/live-odds-bridge.js'
@@ -41,6 +51,8 @@ on:
       - 'tests/test_ds5_slate_context.cjs'
       - 'docs/dames-picks/concept-3-connected.js'
       - 'tests/test_ds5_first_concept_browser.py'
+      - 'tests/test_simple_today_data.js'
+      - 'scripts/simple_app_contract.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -58,6 +70,9 @@ jobs:
           node --check docs/dames-picks/ds5-v1.js
           node --check docs/dames-picks/concept-3-connected.js
           node --check docs/dames-picks/unified-shell.js
+          node --check docs/dames-picks/simple-app.js
+          node --check docs/dames-picks/simple-today.js
+          node tests/test_simple_today_data.js
           node --test tests/test_ds5_slate_context.cjs
           node --test tests/test_dames_forward_pass.cjs
           node --test tests/test_model_card_evidence.cjs tests/test_nfl_training_support.cjs tests/test_nfl_matchup_evidence.cjs tests/test_ds5_game_lines.cjs
@@ -70,29 +85,26 @@ jobs:
       - name: Verify desktop and iPhone DS5 first-concept UI
         run: python tests/test_ds5_first_concept_browser.py
       - name: Verify public Pages serves the new DS5 assets (not just source)
+        if: github.event_name != 'pull_request'
         run: |
           python - <<'PY'
           from urllib.request import urlopen
           from time import sleep
-          import os
+          import os, hashlib
+          from pathlib import Path
           base='https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/'
-          expected={
-            '':'ds5-first-concept-20261117-r1',
-            'ds5-v1.css':'ds5-dashboard',
-            'ds5-v1.js':'ds5-first-concept'
-          }
-          if os.environ.get('GITHUB_EVENT_NAME') in ('push','workflow_dispatch'):
-            expected.update({'':'published-recheck-20261212', 'ds5-v1.css':'ds5-top-mode', 'ds5-v1.js':'One pick per player',
-                             'live-odds-bridge.js':'Recheck published lines', 'nba-free-backup.js':'ds5:backup-snapshot-updated'})
-          for path,marker in expected.items():
+          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','player-detail.css',
+                  'concept-3-connected.js','ds5-v1.js','game-lines.js','slate-context.js','results-watchlist.js']
+          expected={name:hashlib.sha256((Path('docs/dames-picks')/name).read_bytes()).hexdigest() for name in assets}
+          for path,digest in expected.items():
             last=None
             for attempt in range(12):
               try:
-                with urlopen(base+path+'?ui-check='+os.environ.get('GITHUB_SHA','')+str(attempt),timeout=15) as r: raw=r.read().decode('utf-8')
-                if marker in raw:
-                  print('PASS',base+path,'includes',marker)
+                with urlopen(base+path+'?ui-check='+os.environ.get('GITHUB_SHA','')+str(attempt),timeout=15) as r: raw=r.read()
+                if hashlib.sha256(raw).hexdigest()==digest:
+                  print('PASS exact deployed asset',base+path)
                   break
-                last='marker not found'
+                last='asset bytes do not match the checked-out deployment'
               except Exception as e:
                 last=str(e)
               sleep(6)
@@ -100,30 +112,31 @@ jobs:
               raise SystemExit('FAILED public Pages '+path+': '+str(last))
           PY
       - name: Verify actual public DS5 desktop and phone browser experience
+        if: github.event_name != 'pull_request'
         env:
           DS5_BASE_URL: https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/?ui-check=${{ github.sha }}
-          DS5_REQUIRE_TOP_MODE: ${{ github.event_name != 'pull_request' }}
-          DS5_REQUIRE_PUBLISHED_RECHECK: ${{ github.event_name != 'pull_request' }}
           DS5_SCREENSHOT_DIR: /tmp/ds5-first-concept/public
         run: python tests/test_ds5_first_concept_browser.py
       - name: Verify Cloudflare staging is actually showing DS5 branding
+        if: github.event_name != 'pull_request'
         run: |
+          node cloudflare/dames-picks/scripts/build-assets.mjs
           python - <<'PY'
           from urllib.request import Request, urlopen
           from time import sleep
           base='https://dames-picks-staging.damiensandoval77.workers.dev/dames-picks/'
-          for path,marker in [
-            ('','ds5-first-concept-20261117-r1'),
-            ('ds5-v1.css','ds5-dashboard'),
-            ('ds5-v1.js','ds5-first-concept')
-          ]:
+          import hashlib
+          from pathlib import Path
+          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','player-detail.css']
+          for path in assets:
+            expected=hashlib.sha256((Path('cloudflare/dames-picks/dist/dames-picks')/path).read_bytes()).hexdigest()
             last=None
             for attempt in range(8):
               try:
                 request=Request(base+path,headers={'User-Agent':'DamesPicksDeploymentVerifier/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)'})
                 with urlopen(request,timeout=12) as response:
-                  raw=response.read().decode('utf-8')
-                if marker in raw:
+                  raw=response.read()
+                if hashlib.sha256(raw).hexdigest()==expected:
                   print('STAGING VERIFIED',base+path)
                   break
                 last='still serving older design'

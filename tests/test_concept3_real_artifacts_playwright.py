@@ -3,6 +3,7 @@
 Not a production/live-site verification; screenshot artifacts are for PR review.
 """
 import json
+import os
 import time
 import threading
 from pathlib import Path
@@ -21,7 +22,8 @@ def main():
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f"http://127.0.0.1:{server.server_port}/dames-picks/concept-3-connected.html"
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True)
+        browser=pw.chromium.launch(headless=True,
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         for width in (393,1448):
             page=browser.new_page(viewport={"width":width,"height":950},device_scale_factor=1)
             errors=[]

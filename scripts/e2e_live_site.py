@@ -10,6 +10,7 @@ from mobile_board_health import board_rendered
 from mobile_card_scope import BOARD_CARDS, BOARD_GAMES, verify_board_scope
 from stalled_feed_probe import stalled_feed_deadline
 from playwright.sync_api import sync_playwright
+from simple_app_contract import assert_simple_shell, open_live_frame
 
 BASE=(sys.argv[1] if len(sys.argv)>1 else "https://damiensandoval77-lang.github.io/Sports-Bot").rstrip("/")
 OUT=Path(sys.argv[2] if len(sys.argv)>2 else "out")
@@ -61,7 +62,8 @@ def main():
             asset_evidence[name]={"expected":expected_sha,"error":str(error),"exact_match":False}
     check("every_deployed_asset_matches_exact_repository_blob",bool(asset_evidence) and all(v["exact_match"] for v in asset_evidence.values()),asset_evidence)
     with sync_playwright() as browser_tool:
-        browser=getattr(browser_tool,engine).launch(headless=True,**({"args":["--no-sandbox"]} if engine=="chromium" else {}))
+        browser=getattr(browser_tool,engine).launch(headless=True,**({"args":["--no-sandbox"],
+            "executable_path":os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None} if engine=="chromium" else {}))
         check("canary_excludes_retained_hidden_detail_cards",verify_board_scope(browser),
               {"scope":"isolated synthetic selector regression; not live-site evidence"})
         # Verify the user-facing DS5 entry and its real unified workspace.
@@ -72,15 +74,14 @@ def main():
         parent_errors=[]
         host.on("pageerror",lambda error:parent_errors.append(str(error)))
         host.goto(f"{BASE}/dames-picks/?e2e={int(now.timestamp())}",wait_until="domcontentloaded",timeout=60000)
-        host.locator("body.ds5-first-concept .ds5-dashboard").wait_for(timeout=45000)
-        parent_ok=(host.title().startswith("DS5 Sports Media")
-                   and host.locator(".ds5-sidebar").is_visible()
-                   and host.locator(".ds5-feature-grid").is_visible())
-        if parent_ok:
-            host.locator(".ds5-side-nav button").filter(has_text="Dame's Picks").first.click(timeout=10000)
-            host.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(timeout=45000)
-            parent_ok=(host.locator("body.unified-tool-mode #unified-workspace").is_visible()
-                       and not parent_errors)
+        host.locator("#simple-app").wait_for(timeout=45000)
+        try:
+            assert_simple_shell(host)
+            open_live_frame(host)
+            parent_ok="Dame’s Picks" in host.title() and not parent_errors
+        except Exception as error:
+            parent_ok=False
+            parent_errors.append(type(error).__name__+":"+str(error)[:300])
         check("ds5_public_homepage_and_unified_workspace",parent_ok,
               {"title":host.title(),"errors":parent_errors[:6]})
         host.close()

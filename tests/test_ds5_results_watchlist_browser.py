@@ -1,27 +1,38 @@
 """Phone-width browser check using only checked-in files and an isolated game fixture."""
 from functools import partial
+import os
+import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
 from playwright.sync_api import sync_playwright, expect
 
-DOCS = Path(__file__).resolve().parents[1] / "docs"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.simple_app_contract import open_view
+DOCS = ROOT / "docs"
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*_):pass
 
 def main():
-    with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=DOCS)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=DOCS)) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{server.server_port}"
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = pw.chromium.launch(headless=True,
+                executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
             page = browser.new_page(viewport={"width":390,"height":844})
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true")
             page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
             page.goto(base+"/dames-picks/", wait_until="domcontentloaded")
-            results=page.locator("#ds5-official-results")
+            open_view(page,"results")
+            results=page.locator("#app-results #ds5-official-results")
             expect(results).to_be_visible()
-            results.locator("summary").click()
+            if not results.locator("details").first.evaluate("el=>el.open"):
+                results.locator("summary").click()
             expect(results.locator("dl")).to_be_visible(timeout=25000)
             expect(results.get_by_text("Wins", exact=True)).to_be_visible()
             expect(results.get_by_text("Pushes", exact=True)).to_be_visible()
@@ -31,7 +42,7 @@ def main():
             expect(results.locator("dl")).to_be_visible()
             results.get_by_label("From (ET)").fill("2099-01-01")
             expect(results.get_by_text("No decisions for these filters.")).to_be_visible()
-            results.get_by_label("Sport").select_option("NFL")
+            page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
             expect(results.get_by_text("No decisions for these filters.")).to_be_visible(timeout=25000)
             expect(results.get_by_label("Stat").locator('option[value="FPTS"]')).to_have_count(1)
             results.get_by_label("From (ET)").fill("")
@@ -46,15 +57,20 @@ def main():
               });
             }"""
             page.evaluate(fixture)
-            watch.locator("summary").click()
+            page.evaluate("document.dispatchEvent(new Event('ds5:data-updated'))")
+            if not watch.locator("details").first.evaluate("el=>el.open"):
+                watch.locator("summary").click()
             watch.get_by_label("Game", exact=True).select_option("fixture-game")
             expect(watch.get_by_text("Verified final: AAA 101 · BBB 103")).to_be_visible()
             expect(watch.get_by_text("Fixture Player · AST projection 8.2", exact=False)).to_be_visible()
             watch.get_by_role("button",name="Save game",exact=True).click()
             watch.get_by_role("button",name="Save player",exact=True).click()
             page.reload(wait_until="domcontentloaded")
+            open_view(page,"results")
             page.evaluate(fixture)
-            watch.locator("summary").click()
+            page.evaluate("document.dispatchEvent(new Event('ds5:data-updated'))")
+            if not watch.locator("details").first.evaluate("el=>el.open"):
+                watch.locator("summary").click()
             expect(watch.get_by_role("button",name="Remove Fixture Player")).to_be_visible()
             watch.get_by_role("button",name="View AAA @ BBB",exact=False).click()
             expect(watch.get_by_text("Verified final: AAA 101 · BBB 103")).to_be_visible()

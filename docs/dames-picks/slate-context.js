@@ -11,12 +11,13 @@
  function slate(games,now){
   return (games||[]).filter(g=>g.state==="scheduled"&&dateTime(g.start)>now&&etDay(dateTime(g.start))===etDay(now));
  }
- function frozenNFLBoard(source,now,{includeStarted=false}={}){
+ function frozenNFLBoard(source,now,{includeStarted=false,day=null}={}){
   const empty={rows:[],captured:0,covered:0,total:0};
   if(source?.league!=="NFL")return empty;
   const started=g=>g.state==="live"||g.state==="final"||dateTime(g.start)<=now;
-  const games=includeStarted?(source.games||[]).filter(g=>["scheduled","live","final"].includes(g.state)&&
-   Number.isFinite(dateTime(g.start))&&etDay(dateTime(g.start))===etDay(now)):slate(source.games,now);
+  const selectedDay=/^\d{4}-\d{2}-\d{2}$/.test(day||"")?day:etDay(now);
+  const games=(source.games||[]).filter(g=>Number.isFinite(dateTime(g.start))&&etDay(dateTime(g.start))===selectedDay&&
+   (includeStarted?["scheduled","live","final"].includes(g.state):g.state==="scheduled"&&dateTime(g.start)>now));
   const today=etDay(now), captured=dateTime(source.nflFrozenCapture);
   const dateChecks=new Map();
   const validCapture=t=>{
@@ -160,8 +161,9 @@
  primary.id="ds5-line-freshness";primary.className="ds5-slate-context";primary.setAttribute("aria-label","Line freshness and coverage");
  if(new URLSearchParams(location.search).get("diagnostics")!=="1"){primary.hidden=true;primary.style.display="none";}
  news.id="ds5-around-slate";news.className="ds5-slate-context ds5-around-slate";news.setAttribute("aria-label","Around the Slate");
- const scrollPos=()=>{if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
+ const scrollPos=()=>{if(document.body.dataset.appShell==="simple")return;if(matchMedia("(max-width: 720px)").matches)top.after(news);else side.querySelector(".ds5-side-footer")?.before(news);};
  const mq=matchMedia("(max-width: 720px)");mq.addEventListener("change",scrollPos);scrollPos();top.before(primary);
+ if(document.body.dataset.appShell==="simple")top.after(news);
  const state={market:null,backup:null,injuries:null,changes:null,native:null};
  root.DS5CurrentSlate={modelOnlyMatches,frozenNFLBoard};
  root.DS5OfficialAvailability={out:(p,g,now)=>officialOut(state.injuries,p,g,now)};

@@ -48,7 +48,7 @@
     if(gameId(x.game?.id)!==gameId(game.id)||p?.sport!=="NFL"||p.source!==book||p.marketTier!=="standard"||
      !p.playerId||!source.matchEvent?.(p,game)||!cutoffValid(seen,seen,tip,now))continue;
     const signal=root.DS5ModelCards?.nfl(p);
-    insert({player:p.player,market:labels[p.stat]||p.stat,line:p.line,book,seen,
+    insert({player:p.player,playerId:p.playerId,team:p.team,stat:p.stat,market:labels[p.stat]||p.stat,line:p.line,book,seen,capturedAt:p.captured,
      comparison:signal?{projection:p.projection,signal,estimate:signal.estimate,
       estimateLabel:signal.estimateLabel,estimateNote:signal.estimateNote,forecastCapturedAt:p.captured}:null,
      status:isPast?"Archived pregame lines":"Saved pregame lines"});
@@ -66,7 +66,7 @@
     }
     const received=stamp(p.captured),seen=archivedOnly?received:stamp(p.quoteObservedAt);
     if(!cutoffValid(seen,received,tip,now)||(!isPast&&now-seen>=freshFor))continue;
-    insert({player:p.player,market:labels[p.stat],line:p.line,book,seen,
+    insert({player:p.player,stat:p.stat,market:labels[p.stat],line:p.line,book,seen,capturedAt:p.captured,
      status:isPast?"Archived pregame lines":"Current standard lines"});
    }
    for(const q of market?.NBA?.quotes||[]){
@@ -75,7 +75,7 @@
      !marketKeys.has(q.market_key)||gameId(q.canonical_game_id)!==gameId(game.id)||
      !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
      !cutoffValid(seen,received,cutoff,now)||(!isPast&&now<cutoff&&now-seen>=freshFor))continue;
-    insert({player:q.player,market:labels[q.market_key],line:q.line,book,seen,
+    insert({player:q.player,stat:({player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"})[q.market_key],market:labels[q.market_key],line:q.line,book,seen,capturedAt:q.captured_at,
      comparison:root.DS5ModelCards?.nba(q,now)||null,
      status:isPast||now>=cutoff?"Archived pregame lines":"Current standard lines"});
    }
@@ -97,6 +97,7 @@
  }
  if(typeof module==="object"&&module.exports)module.exports={collect,resolve};
  if(!root.document)return;
+ root.DS5GameLines={collect,resolve};
  const doc=root.document,c=(tag,cls,t)=>{const node=doc.createElement(tag);
   if(cls)node.className=cls;if(t!==undefined)node.textContent=t;return node};
  const dialog=c("dialog","ds5-game-lines");

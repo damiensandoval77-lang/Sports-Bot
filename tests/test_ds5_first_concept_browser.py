@@ -1,6 +1,6 @@
-"""Browser smoke test for the FIRST DS5 Sports Media concept.
-Only local published snapshots are used; third-party live score/photo calls are disabled.
-Tests functional navigations and valid empty-data handling, not mocked predictions.
+"""Desktop and phone regression for the simplified DS5 app.
+Authentic saved receipts retain exact line, projection, direction, uncertainty
+and capture identity. Controlled fixtures stay local and never become data.
 """
 import contextlib
 import copy
@@ -16,6 +16,17 @@ import sys
 import time
 from playwright.sync_api import sync_playwright, expect
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.simple_app_contract import assert_simple_shell, assert_destination, open_view, open_live_frame
+
+def refresh_published(page):
+    details=page.locator("#app-today .simple-disclosure").filter(
+        has=page.locator("summary",has_text="Data details"))
+    if not details.evaluate("el=>el.open"):
+        details.locator("summary").click()
+    page.get_by_role("button",name="Refresh published data",exact=True).click()
+
 def verify_nba_lab_comparison(browser, viewport, url):
     page = browser.new_page(viewport=viewport)
     snapshot = json.loads((ROOT / "tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
@@ -30,6 +41,8 @@ def verify_nba_lab_comparison(browser, viewport, url):
         # Two unchanged rows copied from published odds-board commit
         # 64dd2d7aa22: the joined Zion AST receipt and quote-only Jalen PTS.
         page.route("**/nba_odds_github_board.json",lambda r:r.fulfill(json=snapshot))
+        page.route("**/ai_no_line_pregame_archive.json",lambda r:r.fulfill(json={
+            "status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":[]}))
         page.route("**/verified_nba_roster_departures.json",lambda r:r.fulfill(
             json={"status":"OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED","roster_departures":[]}))
         page.route("**/api/v1/odds/board?*", lambda r:r.fulfill(
@@ -41,32 +54,39 @@ def verify_nba_lab_comparison(browser, viewport, url):
         page.goto(url,wait_until="domcontentloaded",timeout=60000)
         page.wait_for_function("""() => window.DS5DashboardSource?.().formPlayers
             .some(p=>p.player==='Zion Williamson')""",timeout=45000)
-        page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
-        search=page.locator("#ds5-research-landing #mobile-player-search")
-        submit=page.locator("#ds5-research-landing").get_by_role("button",name="Search",exact=True)
+        open_view(page,"players")
+        search=page.locator("#app-players #mobile-player-search")
+        submit=page.locator("#app-players").get_by_role("button",name="Search",exact=True)
         search.fill("Zion Williamson")
         submit.click()
         lab=page.locator("#lab")
         expect(lab).to_be_visible()
         lab.locator("#stat").select_option("AST")
-        expect(lab.locator("#prop-line")).to_contain_text("3.5")
+        expect(lab.locator("#detail-line")).to_have_text("3.5")
         expect(lab.locator("#model-proj")).to_have_text("4.0")
-        expect(lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")).to_have_text("57%")
-        expect(lab.locator("#prop-line")).to_contain_text("Over")
-        expect(lab.locator("#prop-line")).to_contain_text("Saved standard line")
-        expect(lab.locator("#prop-line")).to_contain_text("NOP @ SAC")
-        compare=page.get_by_role("button",name="Compare lines",exact=True)
-        compare.click()
-        answer=page.locator("#aianswer")
-        expect(answer).to_contain_text("PrizePicks standard AST line 3.5, pregame frozen projection 4.0")
-        expect(answer).to_contain_text("Over model estimate 57%")
-        expect(answer).to_contain_text("Uncalibrated model estimate")
+        expect(lab.locator("#model-estimate")).to_have_text("57%")
+        expect(lab.locator("#detail-lean")).to_have_text("Leans over")
+        expect(lab.locator("#detail-status")).to_contain_text("Saved")
+        expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
+        proof=page.locator("#player-evidence")
+        proof.locator("summary").focus();proof.locator("summary").press("Enter")
+        expect(proof.locator("#detail-evidence-note")).to_be_visible()
+        expect(proof).to_contain_text("Uncalibrated model estimate")
+        expect(proof).to_contain_text("Current line availability is unverified")
+        # A failed identity lookup must not leave the last player's detail
+        # visible under the newly requested name.
+        page.evaluate("window.DamesSimpleApp.selectPlayer('Zion Williamson','AST','999999','NOP','401910103')")
+        expect(page.locator("#app-player-detail")).to_be_hidden()
+        expect(page.locator("#app-player-search-status")).to_contain_text("Player details are not available")
+        search.fill("No Such NBA Player");submit.click()
+        expect(page.locator("#app-player-detail")).to_be_hidden()
+        expect(page.locator("#app-player-search-status")).to_contain_text("No matching NBA player")
         search.fill("Jalen Green")
         submit.click()
         lab.locator("#stat").select_option("PTS")
-        compare.click()
         expect(lab.locator("#model-proj")).to_have_text("—")
-        expect(answer).to_contain_text("No exact captured standard line to compare")
+        expect(lab.locator("#model-estimate")).to_have_text("—")
+        expect(lab.locator("#detail-status")).to_have_text("Projection pending")
         search.fill("Zion Williamson")
         submit.click()
         lab.locator("#stat").select_option("AST")
@@ -75,12 +95,12 @@ def verify_nba_lab_comparison(browser, viewport, url):
             window.fixtureLabClock=Date.parse('2026-12-14T02:00:00Z');
             document.dispatchEvent(new Event('ds5:market-cache-updated'));
         }""")
-        compare.click()
         expect(lab.locator("#model-proj")).to_have_text("4.0")
-        expect(lab.locator("#prop-line")).to_contain_text("Archived standard line")
-        expect(lab.locator("#prop-line")).to_contain_text("NOP @ SAC")
+        expect(lab.locator("#detail-status")).to_contain_text("Archived")
+        expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
         expect(lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")).to_have_text("57%")
-        expect(answer).to_contain_text("Over model estimate 57%")
+        expect(lab.locator("#detail-lean")).to_have_text("Leans over")
+        expect(proof).to_contain_text("Archived")
         assert page.locator("#ds5-top-cards article").count()==0
     finally:
         page.close()
@@ -90,24 +110,27 @@ def verify_public_prediction_lab(browser, viewport, url, name):
     try:
         page.add_init_script("window.DAMES_DISABLE_DIRECT_SCORES=true;window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;")
         page.goto(url,wait_until="domcontentloaded",timeout=60000)
-        expect(page.locator('script[src*="lab-comparisons=20261214"]')).to_have_count(1)
+        assert_simple_shell(page)
         page.wait_for_function("""() => window.DS5DashboardSource?.().formPlayers
             .some(p=>p.player==='Zion Williamson')""",timeout=45000)
-        page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
-        lookup=page.locator("#ds5-research-landing")
+        open_view(page,"players")
+        lookup=page.locator("#app-players")
         lookup.locator("#mobile-player-search").fill("Zion Williamson")
         lookup.get_by_role("button",name="Search",exact=True).click()
         lab=page.locator("#lab")
         expect(lab).to_be_visible()
         lab.locator("#stat").select_option("AST")
-        page.get_by_role("button",name="Compare lines",exact=True).click()
-        answer=page.locator("#aianswer")
-        result=answer.inner_text()
-        assert result.startswith(("PrizePicks standard AST line","Standard AST line","No exact captured standard line")),result
-        if result.startswith("PrizePicks standard"):
-            assert ("Research comparison only; no calibrated hit estimate" in result
-                    or "Current line availability is unverified" in result),result
-        print(f"PASS public {name}: Prediction Lab / Zion Williamson / Assists: {result}",flush=True)
+        result={key:lab.locator(selector).inner_text() for key,selector in {
+            "line":"#detail-line","projection":"#model-proj","estimate":"#model-estimate",
+            "fixture":"#detail-fixture","status":"#detail-status"}.items()}
+        if result["line"]!="—":
+            proof=page.locator("#player-evidence")
+            proof.locator("summary").click()
+            expect(proof.locator("#detail-evidence-note")).to_be_visible()
+            expect(proof).to_contain_text("Current line availability is unverified")
+        else:
+            assert result["estimate"]=="—",result
+        print(f"PASS public {name}: Players / Zion Williamson / Assists: {result}",flush=True)
     finally:
         page.close()
 
@@ -147,25 +170,36 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
             page.locator("#search").fill(row["player"])
             page.locator("#search").press("Enter")
         else:
-            page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
-            search=page.locator("#ds5-research-landing #mobile-player-search")
-            search.fill(row["player"])
-            page.locator("#ds5-research-landing").get_by_role("button",name="Search",exact=True).click()
+            # The future NFL fixture appears under Tomorrow and opens the same
+            # immutable record from its card, including a separate push mass.
+            page.locator("#app-day").select_option("2026-12-14")
+            card=page.locator('#app-props-list .simple-player-card[data-player="Trevor Lawrence"]')
+            expect(card).to_be_visible()
+            tile=card.locator('[data-stat="Pass Completions"]')
+            expect(tile.locator("dd")).to_have_text(["20", "20.7"])
+            expect(tile.locator(".ds5-nfl-hit-estimate strong")).to_have_text("46%")
+            expect(tile.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title",re.compile("6.6% push"))
+            card.get_by_role("button",name="View Trevor Lawrence player details",exact=True).focus()
+            card.get_by_role("button",name="View Trevor Lawrence player details",exact=True).press("Enter")
+            assert_destination(page,"players")
         page.locator("#stat").select_option("Pass Completions")
         lab=page.locator("#lab")
         expect(lab.locator("#model-proj")).to_have_text("20.7")
-        expect(lab.locator("#prop-line")).to_contain_text("Over 20.0")
-        expect(lab.locator("#prop-line")).to_contain_text("Saved standard line")
-        expect(lab.locator("#prop-line")).to_contain_text("PIT @ JAX")
-        estimate=lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")
+        expect(lab.locator("#detail-line")).to_have_text("20.0")
+        expect(lab.locator("#detail-lean")).to_have_text("Leans over")
+        expect(lab.locator("#detail-status")).to_contain_text("Saved")
+        expect(lab.locator("#detail-fixture")).to_contain_text("PIT @ JAX")
+        estimate=lab.locator("#model-estimate")
         expect(estimate).to_have_text("46%")
         expect(estimate).to_have_attribute("title",re.compile("Uncalibrated.*6.6% push chance is separate"))
-        expect(page.locator('[aria-label="Prop hit estimate"] h2')).to_have_text("Model estimate")
-        expect(page.locator(".bulletnotes")).to_contain_text("9:09 PM ET")
-        expect(page.locator(".bulletnotes")).to_contain_text("Current line availability is unverified")
-        page.get_by_role("button",name="Compare lines",exact=True).click()
-        expect(page.locator("#aianswer")).to_contain_text("Over model estimate 46%")
-        expect(page.locator("#aianswer")).to_contain_text(row["captured_at"])
+        expect(estimate).to_have_attribute("title",re.compile(re.escape(row["captured_at"])))
+        expect(lab.locator("#detail-push")).to_be_visible()
+        expect(lab.locator("#detail-push")).to_have_text("6.6% chance of a tie (push), counted separately.")
+        proof=page.locator("#player-evidence")
+        proof.locator("summary").click()
+        expect(proof.locator("#detail-evidence-note")).to_be_visible()
+        expect(proof).to_contain_text("9:09 PM ET")
+        expect(proof).to_contain_text("Current line availability is unverified")
         assert page.evaluate("window.DS5DashboardSource().selectedPick.direction")=="LESS"
         assert page.evaluate("window.DamesPickPolicy.decision(window.DS5DashboardSource().selectedPick).status")=="pass"
         # The descriptive past-game clears follow the displayed Over side;
@@ -175,6 +209,8 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
             p.logs=[{date:'2026-11-20',actual:25},{date:'2026-11-27',actual:24},{date:'2026-12-04',actual:10}];
             document.querySelector('#stat').dispatchEvent(new Event('change'));
         }""")
+        page.locator("#player-more-stats summary").click()
+        expect(page.locator("#splits tbody")).to_be_visible()
         expect(page.locator("#splits tbody")).to_contain_text("2/3 past games")
         if not standalone:
             assert page.locator("#ds5-top-cards article").count()==0
@@ -186,8 +222,16 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
                 window.DS5DashboardSource().selectPlayer(row.player,row.stat,row.player_id,row.team);
             }""",{"stamp":stamp,"row":row})
             expect(estimate).to_have_text("46%")
-            expect(lab.locator("#prop-line")).to_contain_text(label+" standard line")
-            expect(lab.locator("#prop-line")).to_contain_text("PIT @ JAX")
+            expect(lab.locator("#detail-status")).to_contain_text(label)
+            expect(lab.locator("#detail-fixture")).to_contain_text("PIT @ JAX")
+        # Returning to a recently loaded league restores that league's stat
+        # options instead of leaving NBA PTS selected for an NFL player.
+        page.evaluate("window.fixtureDetailClock=Date.parse('2026-12-14T02:20:00Z')")
+        page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
+        page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
+        expect(page.locator("#stat")).to_have_value("Pass Completions")
+        expect(lab.locator("#model-proj")).to_have_text("20.7")
+        expect(estimate).to_have_text("46%")
         for variant in ("invalid_v3","legacy_v1"):
             changed=copy.deepcopy(row);evidence=json.loads(changed["matchup_evidence"])
             changed["projection_id"]="detail-test-"+variant
@@ -205,7 +249,18 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
                 window.DS5DashboardSource().selectedPick?.matchupPreview===null""",
                 arg=changed["projection_id"],timeout=45000)
             expect(lab.locator("#model-proj")).to_have_text("20.7")
-            expect(lab.locator(".metricbox").filter(has_text="Hit estimate").locator("b")).to_have_text("—")
+            expect(lab.locator("#model-estimate")).to_have_text("—")
+            expect(lab.locator("#detail-push")).to_be_hidden()
+        # This hostile local copy has the same display name and team but a
+        # different stable identity. Its newer receipt must not win selection.
+        page.evaluate("""row => {
+            const source=window.DS5DashboardSource(),original=source.picks[0];
+            source.picks.unshift({...original,playerId:'wrong-player-id',line:999,projection:1000,
+                captured:'2026-12-14T02:19:00Z'});
+            source.selectPlayer(row.player,row.stat,row.player_id,row.team);
+        }""",row)
+        expect(lab.locator("#detail-line")).to_have_text("20.0")
+        assert str(page.evaluate("window.DS5DashboardSource().selectedPick.playerId"))==str(row["player_id"])
     finally:
         page.close()
 
@@ -260,6 +315,12 @@ def verify_live_market_cards(browser, viewport, url, production):
                        model_projection=None, hit_estimate=None, grade=None) for player, market, line in rows]
         page.route("**/nba_odds_github_board.json", lambda route: route.fulfill(
             json={"schema": 1, "source": "the_odds_api", "quotes": quotes}))
+        page.route("**/ai_no_line_pregame_archive.json",lambda r:r.fulfill(json={
+            "status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":[]}))
+        page.route("**/nba_schedule.json",lambda r:r.fulfill(json={"games":[{
+            "id":"401910100","start":"2026-12-13T22:00:00+00:00",
+            "away":"Detroit Pistons","home":"Indiana Pacers","away_abbreviation":"DET",
+            "home_abbreviation":"IND","game":"Detroit Pistons @ Indiana Pacers"}]}))
         page.route("**/api/v1/odds/board?*", lambda route: route.fulfill(
             json={"status": "no_recent_standard_lines", "quotes": []}))
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
@@ -267,23 +328,25 @@ def verify_live_market_cards(browser, viewport, url, production):
             # Push/dispatch runs can start before the controlled Pages rollout.
             # Check the actual branded homepage before exercising the new module;
             # PR jobs verify the candidate from their local server, not production.
-            token = 'script[src*="layout=player-cards-20261213"]'
+            token = 'script[src*="simple-today.js"]'
             for attempt in range(15):
                 if page.locator(token).count():
                     break
                 time.sleep(6)
                 page.reload(wait_until="domcontentloaded", timeout=20000)
             else:
-                raise AssertionError("Public NBA Live Market Lines card assets did not deploy")
-        market = page.locator("#ds5-odds-market")
-        expect(market.get_by_role("heading", name="Detroit Pistons @ Indiana Pacers")).to_be_visible()
-        expect(market.locator(".ds5-nba-live-player")).to_have_count(14)
+                raise AssertionError("Public simplified Today card assets did not deploy")
+        market = page.locator("#app-props-list")
+        cards=market.locator(".simple-player-card")
+        expect(cards).to_have_count(12)
+        page.locator("#app-today .simple-more").click()
+        expect(cards).to_have_count(14)
         expect(market.locator(".ds5-nfl-market-tile")).to_have_count(28)
         expect(market.locator(".ds5-nfl-hit-estimate strong").first).to_have_text("Unavailable")
         expect(market.get_by_text("Projection", exact=True).first).to_be_visible()
         assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
-        assert page.locator("#ds5-top-five .ds5-nba-live-player").count() == 0
-        assert market.locator(".ds5-nba-live-player").first.bounding_box()["width"] <= viewport["width"]
+        assert page.locator("#ds5-top-cards article").count() == 0
+        assert cards.first.bounding_box()["width"] <= viewport["width"]
         if not production:
             # Synthetic frozen model evidence exercises the rendered contract;
             # it never enters repository/provider data or validated pick lists.
@@ -305,8 +368,8 @@ def verify_live_market_cards(browser, viewport, url, production):
                     calibration_from="2026-12-01", calibration_through="2026-12-10", training_cutoff="2026-12-13",
                     support="nonnegative_integer", rounding="nearest_integer_half_up", sample_size=1000,
                     counts={"more":300,"less":600,"push":100},more=.3,less=.6,push=.1))
-            market.get_by_role("button", name="Recheck published lines").click()
-            modeled = market.locator(".ds5-nba-live-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
+            refresh_published(page)
+            modeled = market.locator(".simple-player-card").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
             expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Under")
@@ -351,9 +414,12 @@ def verify_live_market_cards(browser, viewport, url, production):
             detail.get_by_role("button",name="Close",exact=True).click()
             assert page.locator("#ds5-top-five .ds5-nba-live-player").count()==0
         page.evaluate("window.ds5TestNow=Date.parse('2026-12-13T22:00:00Z')")
-        market.get_by_role("button", name="Recheck published lines").click()
-        expect(market.locator(".ds5-nba-live-player")).to_have_count(0)
-        expect(market.get_by_role("status")).to_contain_text("No recent source-verified standard NBA lines")
+        refresh_published(page)
+        expect(market.locator('[data-record-status="Current line"]')).to_have_count(0)
+        expect(market.locator('[data-record-status="Archived pregame line"]')).to_have_count(28)
+        expect(page.locator("#app-props-status")).to_contain_text("28 stats")
+        expect(cards).to_have_count(14 if production else 15)
+        assert page.locator("#ds5-top-cards article").count()==0
     finally:
         page.close()
 
@@ -395,27 +461,21 @@ def verify_live_first_fixture(browser, viewport, url):
             window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.fixtureScoreClock=Date.parse('{now}');
             Date.now=()=>window.fixtureScoreClock;""")
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
-        cards = page.locator("#sports .game[data-ds5-league=NBA]")
+        cards = page.locator("#app-today .simple-game[data-ds5-league=NBA]")
         expect(cards).to_have_count(6)
-        expect(cards.first.locator(".status").first).to_have_text("LIVE · verified")
+        expect(cards.first.locator("span")).to_contain_text("LIVE")
         def order():
             return cards.evaluate_all("(nodes)=>nodes.map(n=>n.dataset.ds5GameId)")
-        assert order()==["103","104","102","106","105","101"]
-        expect(cards.nth(2).locator(".status").first).to_have_text("Awaiting score")
-        expect(cards.nth(3).locator(".status").first).to_have_text("Awaiting score")
-        expect(cards.last.locator(".status").first).to_have_text("Final · verified")
-        assert page.locator("#sports").evaluate("(el)=>el.scrollLeft")==0
+        assert order()==["103","104","105","101","102","106"]
+        expect(cards.nth(4).locator("span")).to_have_text("Awaiting score")
+        expect(cards.nth(5).locator("span")).to_have_text("Awaiting score")
+        expect(cards.nth(3).locator("span")).to_contain_text("Final")
         cards.first.click()
         drawer = page.locator("#ds5-game-lines")
         expect(drawer.locator("h2")).to_have_text("Boston Celtics at Brooklyn Nets")
         drawer.get_by_role("button",name="Close",exact=True).click()
-        rail = page.locator("#sports")
-        if viewport["width"] == 390:
-            before = rail.evaluate("(el)=>{el.scrollLeft=el.scrollWidth;return el.scrollLeft;}")
-            assert before>0
-            page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
-            assert order()==["103","104","102","106","105","101"]
-            assert rail.evaluate("(el)=>el.scrollLeft")==before
+        expect(cards.first).to_be_focused()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         # A newer score for one game cannot restamp another observed earlier.
         seen = page.evaluate("""() => {
             const now=Date.now(), iso=n=>new Date(n).toISOString();
@@ -430,546 +490,327 @@ def verify_live_first_fixture(browser, viewport, url):
         }""")
         assert seen == [True, ["104"]]
         # An old receipt must stop moving its games ahead of the slate.
-        page.evaluate("window.fixtureScoreClock+=21*60000")
-        page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
-        assert order()==["101","102","106","103","104","105"]
-        expect(page.locator("#sports .game .status",has_text="LIVE · verified")).to_have_count(0)
+        page.evaluate("""() => {window.fixtureScoreClock+=21*60000;
+            document.dispatchEvent(new Event('ds5:data-updated'));}""")
+        assert order()==["105","101","102","106","103","104"]
+        expect(page.locator('#app-today .simple-game[data-state="live"]')).to_have_count(0)
     finally:
         page.close()
 
 def verify_public_game_cards(page, league, name):
-    # This check uses the published slate and normal browser ESPN adapter,
-    # never the separate injected quote/clock fixture above.
-    expect(page.locator("#games-btn")).to_have_text(f"All {league} Games")
-    games = page.locator(f'#sports .game[data-ds5-league="{league}"]')
-    expect(games.first).to_be_visible(timeout=45000)
-    assert games.first.locator(".team").count() == 2
-    statuses = games.evaluate_all("(cards)=>cards.map(n=>n.querySelector('.status')?.textContent)")
-    ranks = [0 if x=="LIVE · verified" else 2 if x=="Final · verified" else 1 for x in statuses]
-    assert ranks==sorted(ranks), statuses
-    scoped = games.filter(has=page.locator(".status", has_text=re.compile(r"\bET$"))).first
-    upcoming = scoped.count() > 0
-    chosen = scoped if upcoming else games.first
-    teams = chosen.locator(".teamtxt").all_text_contents()
-    preliminary = chosen.locator("small.status")
-    if upcoming:
-        expect(preliminary).to_be_visible()
-        market = preliminary.inner_text()
-        if market != "Pregame odds unavailable":
-            expect(preliminary).to_have_attribute("title", "DraftKings via ESPN")
-            assert re.search(r"\bML\b|Spread [-+]|Total \d", market), market
+    open_view(page,"today")
+    games = page.locator(f'#app-today .simple-game[data-ds5-league="{league}"]')
+    page.wait_for_function("""league => {
+        const source=window.DS5DashboardSource?.();
+        return source?.league===league && source.status==='complete';
+    }""",arg=league,timeout=45000)
+    if not games.count():
+        expect(page.locator("#app-today .simple-games")).to_contain_text("No "+league+" games are published")
+        print(f"PASS public {name}: {league} has no published games for the selected day; no fixtures inferred",flush=True)
+        return
+    chosen=games.first
     chosen.click()
-    detail = page.locator("#ds5-game-lines")
+    detail=page.locator("#ds5-game-lines")
     expect(detail).to_be_visible()
-    headline = detail.locator("h2").inner_text()
-    assert " at " in headline, (headline, teams)
-    if upcoming and not detail.get_by_role("heading", name=re.compile(r"Team moneyline|Pregame team markets")).count():
-        expect(detail).to_contain_text("No current verified team odds")
-    detail.get_by_role("button", name="Close", exact=True).click()
-    print(f"PASS public {name}: {league} score cards and game drawer on the real slate ({headline}; pregame={upcoming})", flush=True)
+    headline=detail.locator("h2").inner_text()
+    assert " at " in headline,headline
+    detail.get_by_role("button",name="Close",exact=True).click()
+    expect(chosen).to_be_focused()
+    print(f"PASS public {name}: {league} exact game drawer ({headline})",flush=True)
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = Path(os.environ.get("DS5_SCREENSHOT_DIR", "/tmp/ds5-first-concept"))
-OUT.mkdir(parents=True, exist_ok=True)
-port = 18765
-server = subprocess.Popen(
-    [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", str(ROOT / "docs")],
-    stdout=subprocess.DEVNULL,
-    stderr=subprocess.DEVNULL
-)
-try:
-    url = os.environ.get("DS5_BASE_URL", f"http://127.0.0.1:{port}/dames-picks/")
-    for _ in range(70):
-        try:
-            with socket.create_connection(("127.0.0.1", port), timeout=1):
-                break
-        except OSError:
-            time.sleep(.2)
-    else:
-        raise AssertionError("Local Pages test server failed to start")
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--no-sandbox"],
-            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
-        for name, viewport in [
-            ("desktop", {"width": 1560, "height": 1000}),
-            ("phone", {"width": 390, "height": 844})
-        ]:
-            production = bool(os.environ.get("DS5_BASE_URL"))
-            if not production:
-                verify_nba_lab_comparison(browser, viewport, url)
-                print(f"PASS {name}: Lab preserves exact saved/archived Zion AST estimate and withholds quote-only rows", flush=True)
-                verify_saved_nfl_detail(browser,viewport,url)
-                print(f"PASS {name}: saved NFL V3 detail, exact displayed side/push, legacy rejection and unchanged pick gate",flush=True)
-                if name=="desktop":
-                    verify_saved_nfl_detail(browser,viewport,url.split('?',1)[0].rstrip('/')+'/concept-3-connected.html',standalone=True)
-                    print("PASS standalone: shared saved NFL model evidence dependency",flush=True)
-                verify_live_first_fixture(browser, viewport, url)
-                print(f"PASS {name}: verified live game priority, past unverified tip, and exact game click", flush=True)
-            if production:
-                verify_public_prediction_lab(browser, viewport, url, name)
-            if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
-                verify_live_market_cards(browser, viewport, url, production)
-                print(f"PASS {name}: 28 verified NBA quote tiles in Live Market Lines; expire at tip", flush=True)
-            if not production:
-                journey = browser.new_page(viewport=viewport, device_scale_factor=1)
-                journey.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
-                local_root = f"http://127.0.0.1:{port}/"
-                journey.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
-                journey.goto(url, wait_until="domcontentloaded", timeout=60000)
-                sections = journey.get_by_role("navigation", name="Sections", exact=True)
-                landing = journey.locator("#ds5-research-landing")
-                expect(landing).to_be_hidden()
-                sections.get_by_role("button", name="Prediction Lab", exact=True).click()
-                expect(landing.get_by_role("heading", name="Prediction Lab")).to_be_visible()
-                sections.get_by_role("button", name="Player Intelligence", exact=True).click()
-                expect(landing.get_by_role("heading", name="Player Intelligence")).to_be_visible()
-                expect(journey.locator("#intelligence")).to_be_hidden()
-                player = landing.get_by_role("combobox", name="Find player")
-                expect(journey.locator('#concept3-players option[value="Zion Williamson"]')).to_have_count(1, timeout=20000)
-                player.fill("Zion Williamson")
-                landing.get_by_role("button", name="Search", exact=True).click()
-                expect(journey.locator("#intelligence h1")).to_contain_text("Zion Williamson")
-                sections.get_by_role("button", name="Prediction Lab", exact=True).click()
-                expect(landing.get_by_role("heading", name="Prediction Lab")).to_be_visible()
-                expect(journey.locator("#lab #stat")).to_be_visible()
-                sections.get_by_role("button", name="Dame's Picks", exact=True).click()
-                expect(landing).to_be_hidden()
-                expect(journey.locator("#unified-workspace")).to_be_hidden()
-                expect(journey.locator(".ds5-titlebar")).to_be_visible()
-                journey.wait_for_function("() => window.scrollY <= 2")
-                journey.close()
-                print(f"PASS {name}: native home, Player Intelligence search and Prediction Lab", flush=True)
-            page = browser.new_page(viewport=viewport, device_scale_factor=1)
-            errors = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.add_init_script(
-                "window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;"
-                + ("" if production else "window.DAMES_DISABLE_DIRECT_SCORES=true;")
-            )
-            if not os.environ.get("DS5_BASE_URL"):
-                local_root = f"http://127.0.0.1:{port}/"
-                page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
-            page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            try:
-                page.wait_for_selector("body.ds5-first-concept .ds5-dashboard", timeout=15000)
-            except Exception:
-                print("DEBUG title:", page.title(), flush=True)
-                print("DEBUG body class:", page.locator("body").get_attribute("class"), flush=True)
-                print("DEBUG dashboard count:", page.locator(".ds5-dashboard").count(), flush=True)
-                print("DEBUG scripts:", [x.get_attribute("src") for x in page.locator("script[src]").all()], flush=True)
-                print("DEBUG page errors:", errors[:10], flush=True)
-                page.screenshot(path=str(OUT / f"ds5-{name}-failed.png"), full_page=True)
-                raise
-            assert page.locator(".ds5-sidebar").count()==1, "missing DS5 sidebar"
-            assert page.locator(".ds5-main .ds5-titlebar").is_visible(), "missing first-concept heading"
-            assert page.locator(".ds5-player-feature .hero").count()==1, "missing connected player profile"
-            assert page.locator(".ds5-matchup-feature #matchup").count()==1, "missing matching research panel"
-            assert page.locator("#ds5-props-rows").count()==1, "missing actual line summary"
-            assert page.locator("#ds5-live-info").count()==1, "missing real score summary"
-            assert page.locator("#ds5-grade-rate").count()==1, "missing graded records summary"
-            assert page.locator(".topbar .brandbolt").inner_text().replace("\n","").strip()=="DS5"
-            assert page.locator("link[href*='ds5-v1.css']").count()==1
-            assert page.locator(".ds5-sidebar").is_visible()
-            if name=="phone":
-                assert page.locator(".ds5-sidebar").bounding_box()["width"]<=viewport["width"], "sidebar overflows phone"
-            if not os.environ.get("DS5_BASE_URL"):
-                freshness = page.locator("#ds5-line-freshness")
-                news = page.locator("#ds5-around-slate")
-                assert not freshness.is_visible(), "line freshness diagnostics appeared in the default dashboard"
-                for selector in (".connected-banner", ".connected-tools", ".topbar .searchbox", "#sports > .slate-label"):
-                    expect(page.locator(selector)).to_be_hidden()
-                expect(page.locator("#sports")).to_be_visible()
-                expect(page.locator(".topbar .sport-nav button", has_text="NBA")).to_be_visible()
-                expect(page.locator(".topbar .sport-nav button", has_text="NFL")).to_be_visible()
-                print(f"PASS {name}: marked slate clutter hidden; scoreboard and sport switch remain", flush=True)
-                expect(page.locator("#ds5-odds-market").get_by_role("link", name="Line History")).to_be_visible()
-                assert news.is_visible() and news.get_by_text("Around the Slate", exact=True).count()==1
-                assert news.evaluate("(el) => !!el.closest('.ds5-sidebar')")== (name=="desktop")
-                if name=="phone":
-                    assert news.evaluate("(el) => el.previousElementSibling.id")=="ds5-top-five"
-                    assert news.bounding_box()["width"]<=viewport["width"], "news rail overflows phone"
-            if not os.environ.get("DS5_BASE_URL"):
-                button = page.get_by_role("button", name="One pick per player", exact=True)
-                expect(button).to_have_attribute("aria-pressed", "false")
-                assert button.bounding_box()["width"] <= viewport["width"]
-                assert button.bounding_box()["height"] >= 44
-                page.evaluate("""() => {
-                  const start='2026-12-12T22:00:00Z';
-                  const make=(playerId,player,stat,rate,overrides={})=>({
-                    playerId,player,stat,rate,sport:'NBA',source:'PrizePicks',marketTier:'standard',line:5.5,
-                    projection:7,direction:'MORE',start,captured:'2026-12-12T14:55:00Z',
-                    quoteObservedAt:'2026-12-12T14:51:00Z',team:'BOS',opponent:'NYK',...overrides});
-                  Date.now=()=>Date.parse('2026-12-12T15:00:00Z');
-                  window.DS5OfficialAvailability={out:()=>false};
-                  const data={
-                    league:'NBA',status:'complete',matchEvent:()=>true,formPlayers:[],
-                    games:[{id:'fixture',start,state:'scheduled',away:'NYK',home:'BOS',away_code:'NYK',home_code:'BOS'}],
-                    picks:[make('1','Same Name','AST',.80),make('1','Same Name','PTS',.79),
-                     make('2','Same Name','REB',.78),make('3','Third','PTS',.77),
-                     make('1','Same Name','PRA',.95,{pass:true}),
-                     make('1','Same Name','FG3',.99,{quoteObservedAt:'2026-12-12T12:00:00Z'})]
-                  };
-                  window.DS5DashboardSource=()=>data;
-                  window.DamesPicksModel.hitEstimate=p=>({calibrated:true,opponentAwareVerified:true,rate:p.rate});
-                  window.DamesPickPolicy.decision=p=>p.pass?{status:'pass',reason:'Fixture pass'}:{status:'lean'};
-                  window.DS5ConceptOne.refresh();
-                }""")
-                cards = page.locator("#ds5-top-cards article")
-                expect(cards).to_have_count(4)
-                expect(cards.nth(1).get_by_role("heading", name="Same Name")).to_be_visible()
-                expect(cards.nth(1).locator("h5")).to_have_text("Points")
-                button.click()
-                expect(button).to_have_attribute("aria-pressed", "true")
-                expect(cards).to_have_count(3)
-                expect(cards.nth(0).locator("h5")).to_have_text("Assists")
-                expect(cards.nth(1).locator("h5")).to_have_text("Rebounds")
-                expect(page.locator("#ds5-props-rows tr")).to_have_count(4)
-                expect(page.get_by_text("Why the bot passed (1)", exact=True)).to_be_visible()
-                button.click()
-                expect(button).to_have_attribute("aria-pressed", "false")
-                expect(cards).to_have_count(4)
-                page.evaluate("""() => {
-                  const s=window.DS5DashboardSource();
-                  s.picks=s.picks.filter(p=>p.pass||p.stat==='FG3');
-                  window.DS5ConceptOne.refresh();
-                }""")
-                button.click()
-                expect(page.locator("#ds5-top-cards")).to_contain_text("No picks qualified.")
-                page.reload(wait_until="domcontentloaded")
-                expect(page.get_by_role("button", name="One pick per player", exact=True)).to_have_attribute("aria-pressed","false")
-                print(f"PASS {name}: opt-in Top 5 uses unique player IDs after eligibility and remains reversible")
-                # One tab first sees an expired Pages sample, then rechecks a
-                # newer publication. Keep mock artifacts entirely offline.
-                clock = "2026-12-12T15:25:00Z"
-                fixture_game = {"id":"B1","away_code":"MIL","home_code":"MEM","state":"scheduled","start":"2026-12-12T22:00:00Z"}
-                page.evaluate("""([clock,game]) => {
-                  Date.now=()=>Date.parse(clock);
-                  window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[game],picks:[],formPlayers:[]});
-                }""", [clock,fixture_game])
-                versions = [{"publishedAt":"2026-12-12T14:00:00Z","observed":"2026-12-12T13:54:00Z"},
-                            {"publishedAt":"2026-12-12T15:20:00Z","observed":"2026-12-12T15:19:00Z"}]
-                serve = {"i":0}
-                def backup_response(route):
-                    latest = versions[serve["i"]]
-                    route.fulfill(json={"status":"VERIFIED_BACKUP_COMPARISONS","date":"2026-12-12","calibrated":False,
-                      "publishedAt":latest["publishedAt"],"rows":[{"gameId":"B1","away":"MIL","home":"MEM",
-                        "start":fixture_game["start"],"observed":latest["observed"],"line":12.5,
-                        "projection":14.2,"player":"Fixture backup player","stat":"AST"}]})
-                page.route("**/nba-free-backup.json",backup_response)
-                recheck=page.get_by_role("button",name="Recheck published lines",exact=True)
-                # Let the initial context reads settle before exercising manual recheck.
-                with page.expect_response(lambda r: "prizepicks_refresh_health.json" in r.url):
-                    page.reload(wait_until="domcontentloaded")
-                page.evaluate("""([clock,game]) => {
-                  Date.now=()=>Date.parse(clock);
-                  window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[game],picks:[],formPlayers:[]});
-                  document.dispatchEvent(new Event("ds5:data-updated"));
-                }""", [clock,fixture_game])
-                expect(page.get_by_text("Backup NBA lines expired or unavailable",exact=True)).to_be_visible()
-                expect(page.locator("#ds5-line-freshness")).to_contain_text("Stale quotes only")
-                serve["i"]=1
-                recheck.click()
-                expect(page.get_by_text("Backup NBA line comparisons (1)",exact=True)).to_be_visible()
-                expect(page.locator("#ds5-line-freshness")).to_contain_text("Fresh quotes in 1 of 1 remaining games")
-                page.get_by_text("Backup NBA line comparisons (1)",exact=True).click()
-                expect(page.get_by_text("Fixture backup player",exact=False)).to_be_visible()
-                expect(page.locator("#ds5-top-cards")).to_contain_text("No verified picks yet")
-                print(f"PASS {name}: recheck adopts newer Pages backup in both views without ranking it")
-                # Explicitly separate a real saved-standard NFL board from all
-                # live-quote and calibrated ranking surfaces.
-                page.evaluate("""() => {
-                  const start='2026-12-13T18:00:00Z', captured='2026-12-13T14:40:00Z';
-                  Date.now=()=>Date.parse('2026-12-13T14:55:00Z');
-                  const game={id:'nfl-fixture',start,state:'scheduled',away_code:'BUF',home_code:'MIA'};
-                  const past={id:'nfl-started',start:'2026-12-13T14:50:00Z',state:'live',away_code:'NYG',home_code:'PHI'};
-                  const source={league:'NFL',status:'complete',games:[game,past],nflFrozenCapture:captured,
-                   matchEvent:(p,g)=>p.gameId===g.id && p.start===g.start && p.team===g.away_code && p.opponent===g.home_code,
-                   picks:Array.from({length:16},(_,i)=>({sport:'NFL',source:'PrizePicks',marketTier:'standard',
-                    chanceMethod:'NFL_FROZEN_MODEL',gameId:game.id,player:'NFL Fixture '+i,playerId:'n'+i,
-                    team:'BUF',opponent:'MIA',start,captured,stat:'Passing Yards',line:25+i,projection:28+i,direction:'MORE'}))};
-                  source.picks.push({...source.picks[0],stat:'Passing Touchdowns',line:1.5,projection:1.1});
-                  source.picks.push({...source.picks[0],stat:'Pass Attempts',line:25,projection:25.1});
-                  source.picks.push({...source.picks[0],player:'Not a standard line',playerId:'invalid',marketTier:'goblin'});
-                  source.picks.push({...source.picks[0],player:'Archived Fixture',playerId:'archive',
-                   gameId:past.id,team:past.away_code,opponent:past.home_code,start:past.start});
-                  window.DS5DashboardSource=()=>source;
-                  document.dispatchEvent(new Event('ds5:data-updated'));
-                }""")
-                expect(page.locator("#ds5-frozen-props-note")).to_contain_text("19 saved PrizePicks standard lines across 2 of 2")
-                expect(page.locator("#ds5-line-freshness")).to_contain_text("18 saved NFL standard lines in 1 of 1")
-                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(8)
-                grouped_card = page.locator("#ds5-props-rows .ds5-nfl-player").filter(has_text="NFL Fixture 0")
-                expect(grouped_card.locator(".ds5-stat-box")).to_have_count(3)
-                expect(grouped_card.locator(".ds5-nfl-lean-over")).to_have_text("Over")
-                expect(grouped_card.locator(".ds5-nfl-lean-under")).to_have_text("Under")
-                expect(grouped_card.locator(".ds5-nfl-lean-neutral")).to_have_text("Pass")
-                for stat in ["Passing Yards","Passing Touchdowns","Pass Attempts"]:
-                    tile=grouped_card.locator(".ds5-nfl-market-tile").filter(
-                        has=page.get_by_role("heading",name=stat,exact=True))
-                    expect(tile.locator(".ds5-nfl-hit-estimate strong")).to_have_text(
-                        "No lean" if stat=="Pass Attempts" else "Not calibrated")
-                page.evaluate("""() => {
-                  const p=window.DS5DashboardSource().picks[0];p.direction='LESS';
-                  p.matchupPreview={sport:'NFL',method:'NFL_MATCHUP_RESIDUAL_V2',calibrated:false,opponentAwareVerified:true,
-                    asOf:p.captured,rate:.55,moreRate:.35,lessRate:.55,pushRate:.1};
-                  document.dispatchEvent(new Event('ds5:data-updated'));
-                }""")
-                modeled_nfl=grouped_card.locator(".ds5-nfl-market-tile").filter(
-                    has=page.get_by_role("heading",name="Passing Yards",exact=True))
-                expect(modeled_nfl.locator(".ds5-nfl-hit-estimate strong")).to_have_text("35%")
-                expect(modeled_nfl.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
-                expect(modeled_nfl.locator(".ds5-nfl-lean-over")).to_have_text("Over")
-                for stat in ["Passing Touchdowns","Pass Attempts"]:
-                    unsupported=grouped_card.locator(".ds5-nfl-market-tile").filter(
-                        has=page.get_by_role("heading",name=stat,exact=True))
-                    expect(unsupported.locator(".ds5-nfl-hit-estimate strong")).to_have_text(
-                        "No lean" if stat=="Pass Attempts" else "Not calibrated")
-                expect(page.locator("#ds5-props-rows .ds5-projection-game-head h3")).to_have_text(["BUF @ MIA"])
-                expect(page.locator("#ds5-top-cards article")).to_have_count(0)
-                expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
-                inline_open = page.get_by_role("button", name="Open Today's Player Props", exact=True)
-                inline_open.click()
-                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(17)
-                expect(page.locator("#unified-workspace")).to_be_hidden()
-                page.get_by_role("button", name="Collapse Today's Player Props", exact=True).click()
-                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(8)
-                page.get_by_role("button", name="Show more", exact=True).click()
-                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(17)
-                page.get_by_role("searchbox", name="Filter NFL props by player or market").fill("NFL Fixture 15")
-                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(1)
-                expect(page.locator("#ds5-props-rows")).to_contain_text("Not calibrated")
-                expect(page.locator("#ds5-props-rows")).to_contain_text("NFL Fixture 15")
-                page.get_by_role("searchbox", name="Filter NFL props by player or market").fill("")
-                games = page.get_by_role("combobox", name="Filter NFL props by game")
-                expect(games.locator("option", has_text="NYG @ PHI")).to_contain_text("Archived")
-                games.select_option("nfl-started")
-                expect(page.locator("#ds5-props-rows .ds5-nfl-player")).to_have_count(1)
-                expect(page.locator("#ds5-props-rows")).to_contain_text("Archived Fixture")
-                expect(page.locator("#ds5-props-rows")).to_contain_text("Archived pregame")
-                expect(page.locator("#ds5-frozen-props-note")).to_contain_text("not live odds or calibrated picks")
-                bb = page.locator("#ds5-frozen-props-note").bounding_box()
-                assert bb["x"] >= -1 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
-                print(f"PASS {name}: upcoming and archived NFL lines are findable without qualifying uncalibrated picks")
+def verify_today_forecasts(browser,viewport,url):
+    """All eligible no-line forecasts are browsable without inventing a quote."""
+    page=browser.new_page(viewport=viewport)
+    origin=url.split("/dames-picks/")[0]+"/"
+    bos=dict(id="nba-fixture-a",start="2026-12-13T21:00:00Z",state="scheduled",
+        away_name="Boston Celtics",home_name="Brooklyn Nets",away_code="BOS",home_code="BKN")
+    tor=dict(id="nba-fixture-b",start="2026-12-13T22:00:00Z",state="scheduled",
+        away_name="Toronto Raptors",home_name="Oklahoma City Thunder",away_code="TOR",home_code="OKC")
+    tomorrow=dict(id="nba-fixture-tomorrow",start="2026-12-14T23:00:00Z",state="scheduled",
+        away_name="Boston Celtics",home_name="Brooklyn Nets",away_code="BOS",home_code="BKN")
+    def forecast(g,i,**changes):
+        return dict(dict(is_pregame_prediction=True,line=None,direction=None,projection=17.5,
+            captured_at="2026-12-13T18:00:00Z",start=g["start"],game=f'{g["away_name"]} @ {g["home_name"]}',
+            team=g["away_code"],player=f"Player {i:02}",player_id=str(i),stat="PTS"),**changes)
+    predictions=[forecast(bos,i) for i in range(25)]+[
+        forecast(tor,25,stat="AST"),forecast(bos,26,player="Officially Out"),
+        forecast(tor,27,player="Mismatched Game",game="Other @ Teams"),
+        forecast(tor,28,player="Line-backed Not Forecast",line=17.5),
+        forecast(bos,0,projection=20,captured_at="2026-12-13T18:05:00Z"),
+        forecast(bos,0,stat="REB",projection=7),forecast(bos,29,player="Departed Team Fixture"),
+        forecast(tomorrow,30,player="Tomorrow Fixture")]
+    departure=dict(status="OFFICIAL_TRADE_VERIFIED",player_id="29",player="Departed Team Fixture",
+        departed_team="BOS",destination_team="NOP",effective_at="2026-12-11T18:30:00Z",
+        observed_at="2026-12-12T00:00:00Z",sources=["https://www.nba.com/celtics/news/fixture-transfer",
+        "https://www.nba.com/pelicans/news/fixture-transfer","https://www.nba.com/player/29/fixture-player"])
+    try:
+        page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin) else r.abort())
+        page.route("**/ai_no_line_pregame_archive.json",lambda r:r.fulfill(json={
+            "status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":predictions,
+            "roster_departures":[departure]}))
+        page.route("**/verified_nba_roster_departures.json",lambda r:r.fulfill(json={
+            "status":"OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED","roster_departures":[departure]}))
+        page.add_init_script("""window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;
+            window.todayFixtureClock=Date.parse('2026-12-13T20:00:00Z');Date.now=()=>window.todayFixtureClock;""")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        page.wait_for_function("""() => window.DS5ModelOnlySnapshot?.()?.predictions?.some(p=>p.player==='Player 00') &&
+            window.DS5ModelCards?.rosterStatus?.()==='ready' && window.DS5DashboardSource?.()?.status==='complete'""",timeout=45000)
+        page.evaluate("""games => {
+            window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games,picks:[]});
+            window.DS5OfficialAvailability={out:p=>p.player_id==='26'};
+            document.dispatchEvent(new Event('ds5:data-updated'));
+        }""",[bos,tor,tomorrow])
+        cards=page.locator("#app-props-list .simple-player-card")
+        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 players · 27 stats")
+        expect(cards).to_have_count(12)
+        first=cards.filter(has=page.get_by_role("heading",name="Player 00",exact=True))
+        expect(first.locator("h5")).to_have_text(["Points","Rebounds"])
+        expect(first.locator("dt")).to_have_text(["Projection","Projection"])
+        expect(first.locator("dd")).to_have_text(["20.0","7.0"])
+        expect(first.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
+        expect(page.locator("#app-props-list")).not_to_contain_text("Officially Out")
+        expect(page.locator("#app-props-list")).not_to_contain_text("Departed Team Fixture")
+        expect(page.locator("#app-props-list")).not_to_contain_text("Line-backed Not Forecast")
+        page.locator("#app-today .simple-more").click();expect(cards).to_have_count(24)
+        page.locator("#app-today .simple-more").click();expect(cards).to_have_count(26)
+        search=page.locator("#app-prop-search")
+        search.fill("Player 24");expect(cards).to_have_count(1)
+        expect(cards).to_contain_text("Player 24")
+        page.evaluate("document.dispatchEvent(new Event('ds5:data-updated'))")
+        expect(search).to_be_focused()
+        search.clear()
+        page.locator("#app-game-filter").select_option("nba-fixture-b")
+        page.locator("#app-stat-filter").select_option("AST")
+        expect(cards).to_have_count(1);expect(cards).to_contain_text("Player 25")
+        page.locator("#app-today").get_by_role("button",name="Clear filters",exact=True).click()
+        page.locator("#app-day").select_option("2026-12-14")
+        expect(cards).to_have_count(1);expect(cards).to_contain_text("Tomorrow Fixture")
+        expect(cards.locator('[data-record-status="Projection only"]')).to_have_count(1)
+        page.locator("#app-day").select_option("2026-12-13")
+        page.evaluate("""() => {window.todayFixtureClock=Date.parse('2026-12-13T21:05:00Z');
+            document.dispatchEvent(new Event('ds5:data-updated'));}""")
+        page.locator("#app-game-filter").select_option("nba-fixture-a")
+        expect(page.locator("#app-props-status")).to_contain_text("26 players")
+        expect(cards.first.locator('[data-record-status="Archived projection only"]')).to_have_count(1)
+        expect(cards.first.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    finally:
+        page.close()
 
 
-            if not os.environ.get("DS5_BASE_URL"):
-                # Exercise the real desktop/phone entry point, exact game matching,
-                # exclusion, searching beyond the first page, and tipoff removal.
-                bos = dict(id="nba-fixture-a", start="2026-12-13T21:00:00Z", state="scheduled",
-                           away_name="Boston Celtics", home_name="Brooklyn Nets", away_code="BOS", home_code="BKN")
-                tor = dict(id="nba-fixture-b", start="2026-12-13T22:00:00Z", state="scheduled",
-                           away_name="Toronto Raptors", home_name="Oklahoma City Thunder", away_code="TOR", home_code="OKC")
-                def forecast(g, i, **changes):
-                    return dict(dict(is_pregame_prediction=True, line=None, direction=None, projection=17.5,
-                                     captured_at="2026-12-13T18:00:00Z", start=g["start"],
-                                     game=f'{g["away_name"]} @ {g["home_name"]}', team=g["away_code"],
-                                     player=f"Player {i:02}", player_id=str(i), stat="PTS"), **changes)
-                predictions = [forecast(bos, i) for i in range(25)]
-                predictions += [forecast(tor, 25, stat="AST"), forecast(bos, 26, player="Officially Out"),
-                                forecast(tor, 27, player="Mismatched Game", game="Other @ Teams"),
-                                forecast(tor, 28, player="Line-backed Not Forecast", line=17.5),
-                                forecast(bos, 0, projection=20, captured_at="2026-12-13T18:05:00Z"),
-                                forecast(bos, 0, stat="REB", projection=7),
-                                forecast(bos, 29, player="Departed Team Fixture")]
-                departure=dict(status="OFFICIAL_TRADE_VERIFIED",player_id="29",player="Departed Team Fixture",
-                    departed_team="BOS",destination_team="NOP",effective_at="2026-12-11T18:30:00Z",
-                    observed_at="2026-12-12T00:00:00Z",sources=["https://www.nba.com/celtics/news/fixture-transfer",
-                    "https://www.nba.com/pelicans/news/fixture-transfer","https://www.nba.com/player/29/fixture-player"])
-                page.route("**/ai_no_line_pregame_archive.json", lambda route: route.fulfill(
-                    json={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":predictions,"roster_departures":[departure]}))
-                page.reload(wait_until="domcontentloaded")
-                page.wait_for_selector("#ds5-model-only", state="attached")
-                page.evaluate("""(games) => {
-                    Date.now=()=>Date.parse('2026-12-13T20:00:00Z');
-                    window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games,picks:[]});
-                    window.DS5OfficialAvailability={out:p=>p.player_id==='26'};
-                    window.DS5ConceptOne.refresh();
-                }""", [bos,tor])
-                panel = page.locator("#ds5-model-only")
-                expect(panel).to_be_visible()
-                expect(panel).to_contain_text("27 published forecasts across 2 upcoming games")
-                expect(panel.locator(".ds5-projection-player")).to_have_count(8)
-                first = panel.locator(".ds5-projection-player").first
-                expect(first.get_by_role("heading", name="Player 00")).to_be_visible()
-                expect(first.locator("h5")).to_have_text(["Points", "Rebounds"])
-                expect(first.locator("dt")).to_have_text(["Line", "Projection", "Line", "Projection"])
-                expect(first.locator("dd")).to_have_text(["—", "20.0", "—", "7.0"])
-                expect(first.locator(".ds5-nfl-hit-estimate strong")).to_have_text(["Unavailable", "Unavailable"])
-                expect(panel.locator(".ds5-projection-game").first.get_by_role("heading", name="BOS @ BKN")).to_be_visible()
-                assert first.bounding_box()["x"] + first.bounding_box()["width"] <= viewport["width"] + 1
-                expect(panel).not_to_contain_text("Officially Out")
-                expect(panel).not_to_contain_text("Departed Team Fixture")
-                expect(panel).not_to_contain_text("Line-backed Not Forecast")
-                assert panel.bounding_box()["width"] <= viewport["width"] + 1
-                panel.get_by_role("button", name="Show more NBA projections").click()
-                expect(panel.locator(".ds5-projection-player")).to_have_count(20)
-                panel.get_by_role("button", name="Show more NBA projections").click()
-                expect(panel.locator(".ds5-projection-player")).to_have_count(26)
-                search = panel.get_by_role("searchbox", name="Filter NBA projections by player")
-                search.fill("Player 24")
-                expect(panel.locator(".ds5-projection-player")).to_have_count(1)
-                expect(panel.locator(".ds5-projection-player")).to_contain_text("Player 24")
-                page.evaluate("window.DS5ConceptOne.refresh()")
-                expect(search).to_be_focused()
-                search.clear()
-                panel.get_by_role("combobox", name="Filter NBA projections by game").select_option("nba-fixture-b")
-                panel.get_by_role("combobox", name="Filter NBA projections by stat").select_option("AST")
-                expect(panel.locator(".ds5-projection-player")).to_have_count(1)
-                expect(panel.locator(".ds5-projection-player").get_by_role("heading", name="Player 25")).to_be_visible()
-                expect(panel.locator(".ds5-projection-player h5")).to_have_text("Assists")
-                page.evaluate("""() => {
-                    Date.now=()=>Date.parse('2026-12-13T21:05:00Z');
-                    window.DS5ConceptOne.refresh();
-                }""")
-                expect(panel).to_contain_text("1 published forecast across 1 upcoming game")
-                assert panel.get_by_role("option", name="BOS @ BKN").count()==0
-                archive_toggle = panel.get_by_role("button", name="Show archived pregame projections")
-                archive_toggle.click()
-                expect(archive_toggle).to_have_attribute("aria-pressed", "true")
-                expect(panel).to_contain_text("27 published forecasts across 1 started game")
-                expect(panel).to_contain_text("Departed Team Fixture")
-                expect(panel).to_contain_text("Saved before tip; not live projections")
-                expect(panel).not_to_contain_text("Player 25")
-                archive_toggle.click()
-                expect(panel).to_contain_text("1 published forecast across 1 upcoming game")
-                print(f"PASS {name}: every eligible forecast browsable, filters retained, tipped projections separately archived")
+def verify_published_recheck(browser,viewport,url):
+    """Refresh adopts a newer publication without renewing an old quote."""
+    page=browser.new_page(viewport=viewport)
+    origin=url.split("/dames-picks/")[0]+"/"
+    fixture_game={"id":"B1","away_code":"MIL","home_code":"MEM","state":"scheduled","start":"2026-12-12T22:00:00Z"}
+    versions=[{"publishedAt":"2026-12-12T14:00:00Z","observed":"2026-12-12T13:54:00Z"},
+              {"publishedAt":"2026-12-12T15:20:00Z","observed":"2026-12-12T15:19:00Z"}]
+    serve={"i":0}
+    def backup_response(route):
+        latest=versions[serve["i"]]
+        route.fulfill(json={"status":"VERIFIED_BACKUP_COMPARISONS","date":"2026-12-12","calibrated":False,
+            "publishedAt":latest["publishedAt"],"rows":[{"gameId":"B1","away":"MIL","home":"MEM",
+            "start":fixture_game["start"],"observed":latest["observed"],"line":12.5,
+            "projection":14.2,"player":"Fixture backup player","stat":"AST"}]})
+    try:
+        page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin) else r.abort())
+        page.route("**/nba-free-backup.json",backup_response)
+        page.add_init_script("""window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;
+            Date.now=()=>Date.parse('2026-12-12T15:25:00Z');""")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        page.wait_for_function("() => window.DS5DashboardSource?.()?.status==='complete'",timeout=45000)
+        page.evaluate("""game => {window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[game],picks:[],formPlayers:[]});
+            document.dispatchEvent(new Event('ds5:data-updated'));}""",fixture_game)
+        details=page.locator("#app-today .simple-disclosure").filter(has=page.locator("summary",has_text="Data details"))
+        details.locator("summary").click()
+        expect(page.locator("#ds5-line-freshness")).to_contain_text("Stale quotes only")
+        serve["i"]=1
+        with page.expect_response(lambda r:"nba-free-backup.json" in r.url and r.ok):
+            refresh_published(page)
+        expect(page.locator("#ds5-line-freshness")).to_contain_text("Fresh quotes in 1 of 1 remaining games")
+        expect(page.locator("#ds5-top-cards article")).to_have_count(0)
+    finally:
+        page.close()
 
-            if os.environ.get("DS5_REQUIRE_TOP_MODE") == "true":
-                button = page.get_by_role("button", name="One pick per player", exact=True)
-                expect(button).to_have_attribute("aria-pressed", "false")
-                box = button.bounding_box()
-                assert box["x"] >= 0 and box["x"] + box["width"] <= viewport["width"] + 1
-                assert box["height"] >= 44
-                button.click()
-                expect(button).to_have_attribute("aria-pressed", "true")
-                assert page.locator("#ds5-pass-summary").is_visible()
-                assert page.locator("#ds5-grade-rate").is_visible()
-                shown = page.locator("#ds5-top-cards").inner_text()
-                button.click()
-                expect(button).to_have_attribute("aria-pressed", "false")
-                print(f"PASS public {name}: default off, switched on/off; live Top 5: {shown[:180]!r}")
-                verify_public_game_cards(page, "NBA", name)
-                page.locator(".sport-nav").get_by_role("button", name="NFL", exact=True).click()
-                verify_public_game_cards(page, "NFL", name)
-                report = page.locator("#ds5-frozen-props-note")
-                expect(report).to_be_visible()
-                expect(report).not_to_contain_text("Loading the saved NFL board…", timeout=45000)
-                summary = report.inner_text()
-                if "saved PrizePicks standard lines across" in summary:
-                    expect(page.get_by_role("searchbox", name="Filter NFL props by player or market")).to_be_visible()
-                    tiles = page.locator("#ds5-props-rows .ds5-nfl-market-tile")
-                    expect(tiles.first).to_be_visible()
-                    for tile in tiles.all():
-                        badge = tile.locator(".ds5-nfl-lean").inner_text()
-                        footer = tile.locator(".ds5-nfl-hit-estimate")
-                        label = footer.locator("span").inner_text()
-                        value = footer.locator("strong").inner_text()
-                        if badge == "Pass":
-                            assert (label, value) == ("Hit estimate", "No lean")
-                        elif re.fullmatch(r"\d{1,3}%", value):
-                            assert label == "Model estimate" and 0 <= int(value[:-1]) <= 100
-                            expect(footer).to_have_attribute("title", re.compile("Uncalibrated", re.I))
-                        else:
-                            assert (label, value) == ("Hit estimate", "Not calibrated")
-                    rank = page.locator("#ds5-top-cards")
-                    expect(rank).not_to_contain_text("Not calibrated")
-                    expect(rank).not_to_contain_text("Model estimate")
-                    bb = report.bounding_box()
-                    assert bb["x"] >= -1 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
-                print(f"PASS public {name}: deployed NFL frozen-standard board: {summary}")
-                page.locator(".sport-nav").get_by_role("button", name="NBA", exact=True).click()
 
-            if os.environ.get("DS5_REQUIRE_PUBLISHED_RECHECK") == "true":
-                refresh = page.get_by_role("button", name="Recheck published lines", exact=True)
-                expect(refresh).to_be_visible()
-                box = refresh.bounding_box()
-                assert box["x"] >= 0 and box["x"] + box["width"] <= viewport["width"] + 1
-                with page.expect_response(lambda r: "nba-free-backup.json" in r.url and r.ok):
-                    refresh.click()
-                rail = page.locator("#ds5-line-freshness")
-                expect(rail).to_contain_text("Fresh lines are not picks")
-                print(f"PASS public {name}: Recheck published lines reads Pages; rendered status: {rail.inner_text()!r}")
-                print(f"PASS public {name}: real ranked state: {page.locator('#ds5-top-cards').inner_text()[:180]!r}")
-            page.screenshot(path=str(OUT / f"ds5-{name}.png"), full_page=True)
-            page.locator(".ds5-side-nav button").filter(has_text="Live Tracker").first.click()
-            page.wait_for_selector("body.unified-tool-mode", timeout=5000)
-            assert page.locator("#unified-workspace").is_visible(), "live tracker navigation failed"
-            page.locator(".unified-navigation button[data-workspace=player]").click()
-            page.wait_for_selector("body:not(.unified-tool-mode) .ds5-main", timeout=5000)
-            assert page.locator(".ds5-main").is_visible(), "could not return to dashboard"
-            if not os.environ.get("DS5_BASE_URL") or os.environ.get("DS5_REQUIRE_WORKSPACE_CARDS") == "true":
-                # Real same-origin tool entry points with their native data/filters:
-                # Full view expands natively; deeper advanced tools still share the matte layout.
-                tools = page.locator("#unified-workspace")
-                heading = tools.get_by_role("heading", level=1)
-                frame = tools.frame_locator("#unified-frame")
-                props_open = page.get_by_role("button", name="Open Today's Player Props", exact=True)
-                url_before = page.url
-                props_open.click()
-                expanded = page.get_by_role("button", name="Collapse Today's Player Props", exact=True)
-                expect(expanded).to_have_attribute("aria-expanded", "true")
-                expect(page.locator("#unified-workspace")).to_be_hidden()
-                expect(page.locator(".ds5-main")).to_be_visible()
-                assert page.url == url_before
-                advanced = page.locator(".ds5-inline-expanded").get_by_role("button", name="Advanced prop tools", exact=True)
-                advanced.click()
-                expect(heading).to_have_text("Prop Board")
-                expect(heading).to_be_focused()
-                expect(frame.locator("body")).to_have_class(re.compile(r"ds5-workspace-embed"))
-                expect(frame.locator(".nav")).to_be_hidden()
-                expect(frame.locator(".head .brand")).to_be_hidden()
-                expect(frame.locator('[data-league="NFL"]')).to_be_visible()
-                frame.locator('[data-league="NFL"]').click()
-                expect(page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True)).to_have_class("selected")
-                frame.locator('[data-league="NBA"]').click()
-                expect(page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True)).to_have_class("selected")
-                expect(frame.locator("#section-title")).to_contain_text("Pregame board")
-                assert frame.locator(".metric").first.evaluate("(n) => getComputedStyle(n).backgroundColor")=="rgb(38, 35, 51)"
-                assert frame.locator(".metric").first.evaluate("(n) => getComputedStyle(n).borderTopWidth")=="1px"
-                bb = tools.bounding_box()
-                assert bb["x"] >= 0 and bb["x"] + bb["width"] <= viewport["width"] + 1, bb
-                search = frame.locator("#query")
-                search.fill("workspace functional lookup")
-                page.locator(".unified-navigation button[data-workspace=live]").click()
-                expect(heading).to_have_text("Live Scores")
-                expect(frame.locator("#section-title")).to_have_text("Today’s games")
-                expect(search).to_have_value("workspace functional lookup")
-                page.locator(".unified-navigation button[data-workspace=saved]").click()
-                expect(heading).to_have_text("Saved Picks")
-                expect(frame.locator("#section-title")).to_have_text("Saved props")
-                page.go_back()
-                expect(heading).to_have_text("Live Scores")
-                expect(frame.locator("#section-title")).to_have_text("Today’s games")
-                page.locator(".unified-navigation button[data-workspace=tracker]").click()
-                expect(heading).to_have_text("Live Tracker")
-                expect(frame.locator("#section-title")).to_have_text("Frozen pick tracker")
-                expect(tools.get_by_role("link", name=re.compile("Open Live Tracker in new tab"))).to_have_attribute(
-                    "href", re.compile(r"classic\.html\?league=NBA&view=tracker&layout=workspace-player-tiles-20261213$"))
-                tools.get_by_role("button", name="Back to dashboard").click()
-                expect(page.locator(".ds5-main")).to_be_visible()
-                expect(advanced).to_be_focused()
-                expanded.click()
-                expect(props_open).to_have_attribute("aria-expanded", "false")
-                # The standalone deep link still works, with a standalone matte nav.
-                direct_context = browser.new_context(viewport=viewport, device_scale_factor=1)
-                direct_tab = direct_context.new_page()
-                direct_tab.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
-                if not os.environ.get("DS5_BASE_URL"):
-                    direct_tab.route("**/*", lambda route: route.continue_() if route.request.url.startswith(local_root) else route.abort())
-                deep = url.rstrip("/") + "/classic.html?league=NFL&view=saved&layout=workspace-player-tiles-20261213"
-                direct_tab.goto(deep, wait_until="domcontentloaded", timeout=60000)
-                expect(direct_tab.locator("#section-title")).to_have_text("Saved props")
-                expect(direct_tab.locator("[data-league=\"NFL\"]")).to_have_class("active")
-                expect(direct_tab.locator(".nav")).to_be_visible()
-                assert direct_tab.locator(".metrics .metric").first.evaluate("(n) => getComputedStyle(n).backgroundColor")=="rgb(38, 35, 51)"
-                direct_context.close()
-                print(f"PASS {name}: boxed full-view routes, native controls, history, embedded nav and direct link")
-            assert not errors, f"{name} JavaScript errors: {errors[:5]}"
-            print(f"PASS {name}: first-concept layout, nav, live adapter, labels, and no runtime exception")
-            page.close()
-        browser.close()
-finally:
-    server.terminate()
-    with contextlib.suppress(Exception):
-        server.wait(timeout=8)
+def verify_projection_only_detail(browser,viewport,url):
+    """A Today forecast opens its exact player/game; absent lines stay absent."""
+    fixture=json.loads((ROOT/"tests/fixtures/ds5_detail_nba_forecasts_20261214.json").read_text())
+    saved=json.loads((ROOT/"tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
+    archive=fixture["archive"]
+    latest=max(archive["prediction_versions"],key=lambda p:p["captured_at"])
+    quotes={"value":{"quotes":[]}}
+    origin=url.split("/dames-picks/")[0]+"/"
+    page=browser.new_page(viewport=viewport)
+    try:
+        page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin) else r.abort())
+        page.route("**/current_form.json",lambda r:r.fulfill(json=fixture["form"]))
+        page.route("**/nba_schedule.json",lambda r:r.fulfill(json={"games":fixture["games"]}))
+        page.route("**/ai_no_line_pregame_archive.json",lambda r:r.fulfill(json=archive))
+        page.route("**/nba_odds_github_board.json",lambda r:r.fulfill(json=quotes["value"]))
+        page.route("**/api/v1/odds/board?*",lambda r:r.fulfill(json={"status":"no_recent_standard_lines","quotes":[]}))
+        page.route("**/lagged_matchup_all_market_ledger.json",lambda r:r.fulfill(json={"records":[]}))
+        page.route("**/prizepicks_pregame_line_archive.json",lambda r:r.fulfill(json={"records":[]}))
+        page.route("**/verified_nba_roster_departures.json",lambda r:r.fulfill(json={
+            "status":"OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED","roster_departures":[]}))
+        page.add_init_script("""window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;
+            window.projectionFixtureClock=Date.parse('2026-12-14T02:20:00Z');Date.now=()=>window.projectionFixtureClock;""")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        page.wait_for_function("""() => window.DS5DashboardSource?.()?.status==='complete' &&
+            window.DS5ModelOnlySnapshot?.()?.prediction_versions?.length>0 && window.DS5ModelCards.rosterStatus()==='ready'""",timeout=45000)
+        page.evaluate("""() => {
+            window.actualRosterStatus=window.DS5ModelCards.rosterStatus;
+            window.actualDeparted=window.DS5ModelCards.departedBefore;
+            window.DS5OfficialAvailability={out:()=>false};
+            window.implicitPlayerScrolls=0;
+            const original=Element.prototype.scrollIntoView;
+            Element.prototype.scrollIntoView=function(...args){
+                if(this.id==='intelligence'||this.id==='lab')window.implicitPlayerScrolls++;
+                return original.apply(this,args);
+            };
+        }""")
+        page.locator("#app-day").select_option("2026-12-14")
+        card=page.locator('#app-props-list .simple-player-card[data-player="Zion Williamson"]')
+        expect(card).to_have_count(1)
+        expect(card.locator("dd")).to_have_text("4.0")
+        expect(card.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
+        card.get_by_role("button",name="View Zion Williamson player details",exact=True).click()
+        assert_destination(page,"players")
+        lab=page.locator("#lab")
+        expect(lab).to_have_class(re.compile("detail-projection-only"))
+        expect(lab.locator("#model-proj")).to_be_visible()
+        expect(lab.locator("#model-proj")).to_have_text("4.0")
+        expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ LAL")
+        expect(lab.locator("#detail-status")).to_contain_text("9:03 PM ET")
+        expect(lab.locator("#detail-status")).to_contain_text("Projection only")
+        for selector in ("#detail-line","#model-estimate"):
+            expect(lab.locator(selector)).to_have_text("—")
+            expect(lab.locator(selector)).to_be_hidden()
+        expect(lab.locator("#detail-lean")).to_be_hidden()
+        expect(lab.locator("#detail-push")).to_be_hidden()
+        assert page.evaluate("window.implicitPlayerScrolls")==0
+        assert page.evaluate("window.DS5DashboardSource().selectedPick") is None
+        proof=page.locator("#player-evidence")
+        proof.locator("summary").click()
+        expect(proof.locator("#detail-evidence-note")).to_be_visible()
+        expect(proof).to_contain_text("No line or hit estimate")
+        # Mutations are isolated in this test page. They must never acquire a
+        # displayed projection by the player's name or a nearby game date.
+        invalids={
+            "player identity":{"player_id":"999999"},"team":{"team":"LAL"},
+            "stat":{"stat":"REB"},"fixture":{"game":"Other @ Teams"},
+            "start":{"start":"2026-12-15T03:01:00+00:00"},
+            "future capture":{"captured_at":"2026-12-14T02:30:00+00:00"},
+            "post-tip capture":{"captured_at":"2026-12-15T03:01:00+00:00"},
+        }
+        for label,change in invalids.items():
+            changed={**latest,**change}
+            clock="2026-12-15T04:00:00Z" if label=="post-tip capture" else "2026-12-14T02:20:00Z"
+            page.evaluate("""({row,clock}) => {
+                window.projectionFixtureClock=Date.parse(clock);
+                window.DS5ModelOnlySnapshot=()=>({status:'IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE',predictions:[row]});
+                document.dispatchEvent(new Event('ds5:model-archive-updated'));
+            }""",{"row":changed,"clock":clock})
+            expect(lab.locator("#model-proj"),label).to_have_text("—")
+            expect(lab.locator("#model-estimate"),label).to_have_text("—")
+        page.evaluate("""row => {
+            window.projectionFixtureClock=Date.parse('2026-12-14T02:20:00Z');
+            window.DS5ModelOnlySnapshot=()=>({status:'IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE',
+                predictions:[row],prediction_versions:[{...row,projection:row.projection+1}]});
+            document.dispatchEvent(new Event('ds5:model-archive-updated'));
+        }""",latest)
+        expect(lab.locator("#model-proj")).to_have_text("—")
+        for gate in ("roster","departure","out"):
+            page.evaluate("""({row,gate}) => {
+                window.DS5ModelOnlySnapshot=()=>({status:'IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE',predictions:[row]});
+                window.DS5ModelCards.rosterStatus=gate==='roster'?()=> 'loading':window.actualRosterStatus;
+                window.DS5ModelCards.departedBefore=gate==='departure'?()=>true:window.actualDeparted;
+                window.DS5OfficialAvailability={out:()=>gate==='out'};
+                document.dispatchEvent(new Event('ds5:model-archive-updated'));
+            }""",{"row":latest,"gate":gate})
+            expect(lab.locator("#model-proj"),gate).to_have_text("—")
+        # Restoring the exact archived receipt also restores its true value.
+        page.evaluate("""archive => {
+            window.DS5ModelOnlySnapshot=()=>archive;
+            window.DS5ModelCards.rosterStatus=window.actualRosterStatus;
+            window.DS5ModelCards.departedBefore=window.actualDeparted;
+            window.DS5OfficialAvailability={out:()=>false};
+            window.DS5DashboardSource().selectPlayer('Zion Williamson','AST','1629627','NOP','401910103');
+        }""",archive)
+        expect(lab.locator("#detail-status")).to_contain_text("Archived projection only")
+        expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
+        expect(lab.locator("#model-proj")).to_have_text("4.0")
+        # A valid saved line comparison takes precedence for that exact game.
+        quotes["value"]=saved
+        open_view(page,"today")
+        with page.expect_response(lambda r:"nba_odds_github_board.json" in r.url and r.ok):
+            refresh_published(page)
+        page.evaluate("window.DamesSimpleApp.selectPlayer('Zion Williamson','AST','1629627','NOP','401910103')")
+        expect(lab.locator("#detail-line")).to_have_text("3.5",timeout=45000)
+        expect(lab.locator("#model-estimate")).to_have_text("57%")
+        expect(lab).not_to_have_class(re.compile("detail-projection-only"))
+        expect(lab.locator("#detail-line")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    finally:
+        page.close()
+
+
+def main():
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+    import threading
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self,*_):pass
+    out=Path(os.environ.get("DS5_SCREENSHOT_DIR","/tmp/ds5-first-concept"));out.mkdir(parents=True,exist_ok=True)
+    with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT/"docs"))) as server:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        local_root=f"http://127.0.0.1:{server.server_port}/"
+        url=os.environ.get("DS5_BASE_URL",local_root+"dames-picks/")
+        production=bool(os.environ.get("DS5_BASE_URL"))
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,args=["--no-sandbox"],
+                executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
+            for name,viewport in [("desktop",{"width":1560,"height":1000}),("phone",{"width":390,"height":844})]:
+                if not production:
+                    verify_nba_lab_comparison(browser,viewport,url)
+                    print(f"PASS {name}: authentic Zion line/projection/estimate/capture, archived state and quote-only rejection",flush=True)
+                    verify_saved_nfl_detail(browser,viewport,url)
+                    print(f"PASS {name}: authentic NFL Tomorrow→player, exact side/push, malformed V3 rejection and unchanged gate",flush=True)
+                    if name=="desktop":
+                        verify_saved_nfl_detail(browser,viewport,url.rstrip('/')+'/concept-3-connected.html',standalone=True)
+                        print("PASS standalone: shared saved NFL evidence dependency",flush=True)
+                    verify_live_first_fixture(browser,viewport,url)
+                    print(f"PASS {name}: live-first exact games, honest missing scores, old observations never restamped",flush=True)
+                    verify_today_forecasts(browser,viewport,url)
+                    print(f"PASS {name}: grouped forecasts, every-page search, game/stat/day, out/departure exclusion, honest archive",flush=True)
+                    verify_projection_only_detail(browser,viewport,url)
+                    print(f"PASS {name}: exact no-line Today→Players, latest saved version, identity/fixture/capture/conflict/out gates",flush=True)
+                    verify_published_recheck(browser,viewport,url)
+                    print(f"PASS {name}: one refresh adopts newer published quote without ranking it",flush=True)
+                else:
+                    verify_public_prediction_lab(browser,viewport,url,name)
+                verify_live_market_cards(browser,viewport,url,production)
+                print(f"PASS {name}: 28 authentic standard quote tiles, no fabricated predictions, separate push and archive at tip",flush=True)
+                page=browser.new_page(viewport=viewport)
+                errors=[];page.on("pageerror",lambda error:errors.append(str(error)))
+                page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;")
+                if not production:
+                    page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(local_root) else r.abort())
+                page.goto(url,wait_until="domcontentloaded",timeout=60000)
+                assert_simple_shell(page)
+                expect(page.locator("#app-legacy")).to_be_hidden()
+                page.screenshot(path=str(out/f"ds5-{name}-today.png"),full_page=True)
+                if production:
+                    verify_public_game_cards(page,"NBA",name)
+                    page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
+                    verify_public_game_cards(page,"NFL",name)
+                for view in ("players","results","today"):
+                    open_view(page,view)
+                open_live_frame(page)
+                open_view(page,"today")
+                assert not errors,errors
+                page.close()
+                print(f"PASS {name}: four destinations, one visible page, no duplicate old panels or runtime errors",flush=True)
+            browser.close()
+
+if __name__=="__main__":main()

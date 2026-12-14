@@ -4,6 +4,7 @@ import base64
 import csv
 import io
 import json
+import os
 import time
 import threading
 from datetime import datetime, timedelta, timezone
@@ -69,7 +70,8 @@ def main():
     task.start()
     base=f"http://127.0.0.1:{server.server_port}/dames-picks/concept-3-connected.html"
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True)
+        browser=pw.chromium.launch(headless=True,
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         for width in (393,768,1448):
             page=browser.new_page(viewport={"width":width,"height":900},device_scale_factor=1)
             errors=[]

@@ -1,0 +1,256 @@
+/* One Today view over the published adapters. This module never fetches data. */
+((root)=>{
+ "use strict";
+ const zone="America/New_York", leagues=new Set(["NBA","NFL"]);
+ const names={PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"Points + rebounds + assists",
+  PASS_CMP:"Completions",PASS_ATT:"Pass attempts",PASS_YDS:"Passing yards",PASS_TD:"Passing touchdowns",PASS_INT:"Interceptions",
+  PASS_RUSH_YDS:"Pass + rush yards",RUSH_ATT:"Rush attempts",RUSH_YDS:"Rushing yards",RUSH_TD:"Rushing touchdowns",
+  REC:"Receptions",REC_YDS:"Receiving yards",REC_TD:"Receiving touchdowns",RUSH_REC_YDS:"Rush + receiving yards",
+  ANY_TD:"Touchdowns",FPTS:"Fantasy points",TGT:"Targets"};
+ const statKeys=new Map(["PTS","REB","AST","PRA"].map(key=>[names[key],key]));
+ const displayMarket=(stat,fallback=stat)=>names[stat]||fallback;
+ const order=["PTS","REB","AST","PRA"];
+ const finite=x=>typeof x==="number"&&Number.isFinite(x);
+ const stamp=x=>Date.parse(x||"");
+ const clean=x=>typeof x==="string"?x.trim():"";
+ const norm=x=>clean(x).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const etDay=x=>{
+  if(!Number.isFinite(Number(x)))return "";
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Number(x)));
+  const value=type=>parts.find(p=>p.type===type)?.value;
+  return value("year")+"-"+value("month")+"-"+value("day");
+ };
+ function nextDay(day){
+  const date=new Date(day+"T12:00:00Z");
+  if(!Number.isFinite(date.getTime()))return "";
+  date.setUTCDate(date.getUTCDate()+1);return date.toISOString().slice(0,10);
+ }
+ const started=(g,now)=>["live","final"].includes(g.state)||stamp(g.start)<=now;
+ const statKey=x=>statKeys.get(x)||x;
+ const statRank=x=>order.includes(x)?order.indexOf(x):order.length;
+ const matchup=g=>(g.away_code||g.away||g.away_name||"Away")+" @ "+(g.home_code||g.home||g.home_name||"Home");
+ function selectGames(games,day,now){
+  const ids=new Map();
+  for(const g of games||[]){
+   if(!g||!String(g.id||"")||!Number.isFinite(stamp(g.start))||etDay(stamp(g.start))!==day)continue;
+   const id=String(g.id);ids.set(id,ids.has(id)?null:g);
+  }
+  const rank=g=>day===etDay(now)?g.state==="live"?0:started(g,now)?2:1:0;
+  return [...ids.values()].filter(Boolean).sort((a,b)=>rank(a)-rank(b)||stamp(a.start)-stamp(b.start)||String(a.id).localeCompare(String(b.id)));
+ }
+ const identity=r=>r.playerId?"id:"+String(r.playerId):"quote:"+norm(r.player);
+ const recordKey=r=>JSON.stringify([String(r.game.id),identity(r),r.stat]);
+ function buildSlate(source,now,{day=etDay(now),market={},frozen=null,archive,collect,
+  modelOnlyMatches,modelCards={},officialOut=()=>false}={}){
+  const games=selectGames(source?.games,day,now), records=new Map(), forecastRows=new Map(), conflicts=new Set(), excluded=new Set();
+  const forecastState=source?.league!=="NBA"?"unused":archive===undefined?"loading":archive===null?"unavailable":
+   archive?.status==="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"&&Array.isArray(archive.predictions)?"ready":"unavailable";
+  let rosterWaiting=false;
+  if(!leagues.has(source?.league))return {games:[],groups:[],records:[],forecastState,rosterWaiting,excluded:0};
+  // The game adapter owns quote, fixture, freshness and model validation.
+  for(const game of games){
+   const data=typeof collect==="function"?collect(source,{league:source.league,gameId:String(game.id)},now,{market,frozen}):null;
+   for(const line of data?.lines||[]){
+    const comparison=line.comparison, modeled=finite(comparison?.projection);
+    const r={game,player:line.player,playerId:comparison?.playerId||line.playerId||null,team:comparison?.team||line.team||"",
+     stat:statKey(line.stat||line.market),market:line.market,line:line.line,
+     projection:modeled?comparison.projection:null,
+     signal:modeled&&comparison.signal?comparison.signal:{text:"Quote only",color:"neutral",side:null},
+     estimate:modeled&&finite(comparison.estimate)?comparison.estimate:null,
+     estimateLabel:comparison?.estimateLabel||"Model estimate",estimateNote:comparison?.estimateNote||"",
+     unknown:comparison?.unknown||"Unavailable",forecastCapturedAt:comparison?.forecastCapturedAt||null,
+     capturedAt:Number.isFinite(stamp(line.capturedAt))?line.capturedAt:finite(line.seen)?new Date(line.seen).toISOString():null,
+     captureLabel:Number.isFinite(stamp(line.capturedAt))?"Captured":"Observed",
+     seen:finite(line.seen)?line.seen:0,status:line.status,book:line.book||"",kind:"quote"};
+    if(!clean(r.player)||!clean(r.stat))continue;
+    const key=recordKey(r),old=records.get(key);
+    if(!old||(modeled&&!finite(old.projection))||(modeled===finite(old.projection)&&r.seen>old.seen))records.set(key,r);
+   }
+  }
+  if(source.league==="NBA"&&forecastState==="ready"&&typeof modelOnlyMatches==="function"){
+   const forecasts=[...archive.predictions,...(Array.isArray(archive.prediction_versions)?archive.prediction_versions:[])];
+   for(const p of forecasts){
+    if(p?.is_pregame_prediction!==true||p.line!==null||p.direction!==null||!finite(p.projection)||!p.player_id||
+     !clean(p.player)||typeof p.stat!=="string"||!/^[A-Z][A-Z0-9_ +.-]{1,23}$/i.test(p.stat)||
+     !(stamp(p.captured_at)<=now&&stamp(p.captured_at)<stamp(p.start)))continue;
+    const matches=games.filter(g=>modelOnlyMatches(p,g));if(matches.length!==1)continue;
+    const game=matches[0],upcoming=!started(game,now);
+    if(upcoming&&modelCards.rosterStatus?.()!=="ready"){rosterWaiting=true;continue;}
+    if(upcoming&&modelCards.departedBefore?.(p.player_id,p.team,p.start,modelCards.rosterReports?.()||[],now))continue;
+    const r={game,player:p.player,playerId:p.player_id,team:p.team||"",stat:statKey(p.stat),market:names[p.stat]||p.stat,
+     line:null,projection:p.projection,signal:{text:"No line",color:"neutral",side:null},estimate:null,
+     estimateLabel:"Model estimate",estimateNote:"",unknown:"Needs a line",forecastCapturedAt:p.captured_at,
+     capturedAt:p.captured_at,captureLabel:"Captured",seen:stamp(p.captured_at),status:upcoming?"Projection only":"Archived projection only",book:"",kind:"forecast"};
+    const key=recordKey(r);
+    if(officialOut(p,game,now)){excluded.add(key);continue;}
+    const previous=forecastRows.get(key);
+    if(!previous||r.seen>previous.seen){forecastRows.set(key,r);conflicts.delete(key);}
+    else if(r.seen===previous.seen&&(r.projection!==previous.projection||r.player!==previous.player||r.team!==previous.team))conflicts.add(key);
+   }
+   for(const [key,r] of forecastRows){
+    // Stable player identity and the exact game are required. Never attach a
+    // forecast to an identity-less quote by the player's display name.
+    if(!excluded.has(key)&&!conflicts.has(key)&&!records.has(key))records.set(key,r);
+   }
+  }
+  const gameOrder=new Map(games.map((g,i)=>[String(g.id),i]));
+  const rows=[...records.values()].sort((a,b)=>gameOrder.get(String(a.game.id))-gameOrder.get(String(b.game.id))||
+   a.player.localeCompare(b.player)||identity(a).localeCompare(identity(b))||statRank(a.stat)-statRank(b.stat)||a.stat.localeCompare(b.stat));
+  const grouped=new Map();
+  for(const r of rows){
+   const key=JSON.stringify([String(r.game.id),identity(r)]);
+   if(!grouped.has(key))grouped.set(key,{key,game:r.game,player:r.player,playerId:r.playerId,team:r.team,records:[]});
+   grouped.get(key).records.push(r);
+  }
+  return {games,groups:[...grouped.values()],records:rows,forecastState,rosterWaiting,excluded:excluded.size};
+ }
+ function filterGroups(groups,{search="",stat="",game=""}={}){
+  const query=norm(search);
+  return groups.filter(g=>(!game||String(g.game.id)===game)&&(!query||norm(g.player).includes(query)))
+   .map(g=>({...g,records:g.records.filter(r=>!stat||r.stat===stat)})).filter(g=>g.records.length);
+ }
+ function sharedMetadata(records){
+  const first=records[0];
+  return first&&records.every(r=>r.status===first.status&&r.capturedAt===first.capturedAt&&r.captureLabel===first.captureLabel)?
+   {status:first.status,capturedAt:first.capturedAt,captureLabel:first.captureLabel}:null;
+ }
+ const api={etDay,nextDay,selectGames,buildSlate,filterGroups,displayMarket,sharedMetadata};
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ if(!root.document)return;
+ const doc=root.document,installed=new WeakMap();let active=null;
+ const node=(tag,className,text)=>{const el=doc.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
+ const time=(value,full=false)=>{
+  const t=stamp(value);if(!Number.isFinite(t))return "Time unavailable";
+  return new Intl.DateTimeFormat("en-US",{timeZone:zone,...(full?{month:"short",day:"numeric"}:{}),hour:"numeric",minute:"2-digit"}).format(t)+" ET";
+ };
+ const shortStatus=r=>r.status==="Current standard lines"?"Current line":r.status==="Saved pregame lines"?"Saved before game":
+  r.status==="Archived pregame lines"?"Archived pregame line":r.status;
+ function install(host){
+  if(!host||!doc.contains(host))return null;
+  if(installed.has(host))return installed.get(host);
+  const heading=node("div","simple-today-heading"),title=node("h1","","Today’s games"),dayLabel=node("label","","Day");
+  title.id="app-today-title";title.tabIndex=-1;
+  const daySelect=node("select");daySelect.id="app-day";daySelect.setAttribute("aria-label","Choose slate day");dayLabel.append(daySelect);heading.append(title,dayLabel);
+  const games=node("div","simple-games");games.setAttribute("aria-label","Games for selected day");
+  const filters=node("div","simple-filters");
+  const search=node("input");search.id="app-prop-search";search.type="search";search.placeholder="Find a player";search.autocomplete="off";
+  const stat=node("select");stat.id="app-stat-filter";
+  const game=node("select");game.id="app-game-filter";
+  for(const [el,label] of [[search,"Player"],[stat,"Stat"],[game,"Game"]]){
+   const wrap=node("label","",label);el.setAttribute("aria-label",label==="Player"?"Search player props":label==="Stat"?"Filter props by stat":"Filter props by game");wrap.append(el);filters.append(wrap);
+  }
+  const reset=node("button","","Clear filters");reset.type="button";reset.hidden=true;filters.append(reset);
+  const status=node("p","simple-card-meta");status.id="app-props-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+  const list=node("div","simple-prop-grid");list.id="app-props-list";
+  const more=node("button","simple-more","Show more players");more.type="button";more.hidden=true;
+  const legend=node("p","simple-card-meta","Saved and archived lines were captured before the game. Model estimates are uncalibrated unless labeled otherwise.");
+  host.append(heading,games,filters,status,list,more,legend);
+  let limit=12,lastLeague="",lastCards="",lastGames="",queued=false;
+  function options(select,items){
+   const signature=JSON.stringify(items);if(select.dataset.options===signature)return;
+   const value=select.value;
+   select.replaceChildren(...items.map(([value,label])=>{const option=node("option","",label);option.value=value;return option;}));
+   if(items.some(([key])=>key===value))select.value=value;select.dataset.options=signature;
+  }
+  function card(group){
+   const markets=group.records.map(r=>({market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
+    estimateLabel:r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown}));
+   const el=root.DS5PlayerMarketCard({player:group.player,context:matchup(group.game)+" · "+time(group.game.start),markets,className:"simple-player-card"});
+   el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
+   const shared=sharedMetadata(group.records);
+   const metadataText=r=>shortStatus(r)+(r.capturedAt?" · "+r.captureLabel+" "+time(r.capturedAt,true):"");
+   if(shared)el.querySelector(".ds5-projection-player-head")?.after(node("p","simple-card-meta simple-shared-meta",metadataText(shared)));
+   const tiles=el.querySelectorAll(".ds5-nfl-market-tile");
+   group.records.forEach((r,i)=>{
+    const tile=tiles[i];if(!tile)return;
+    tile.dataset.stat=r.stat;tile.dataset.recordKind=r.kind;tile.dataset.recordStatus=shortStatus(r);
+    if(r.kind==="forecast"){
+     tile.classList.add("simple-forecast-tile");
+     const badge=tile.querySelector(".ds5-nfl-lean");
+     if(badge){badge.textContent="Projection only";badge.setAttribute("aria-label","Projection without a verified line");}
+     for(const value of tile.querySelectorAll(".ds5-nfl-market-values > div"))if(value.querySelector("dt")?.textContent==="Line")value.remove();
+     tile.querySelector(".ds5-nfl-hit-estimate")?.remove();
+    }
+    if(!shared){
+     const label=r.kind==="forecast"?(r.status.startsWith("Archived")?"Archived":""):shortStatus(r);
+     if(label)tile.append(node("p","simple-card-meta",label));
+    }
+   });
+   const actions=node("div","simple-card-actions"),research=node("button","","View player");research.type="button";
+   research.setAttribute("aria-label","View "+group.player+" player details");
+   research.addEventListener("click",()=>root.DamesSimpleApp?.selectPlayer(group.player,group.records[0]?.stat,group.playerId,group.team,String(group.game.id)));
+   actions.append(research);
+   const details=node("details","simple-card-details"),summary=node("summary","","Source details"),evidence=node("ul");details.append(summary);
+   if(shared)details.append(node("p","",metadataText(shared)));
+   const allForecasts=group.records.every(r=>r.kind==="forecast");
+   for(const r of group.records){
+    if(allForecasts&&shared)continue;
+    const parts=[displayMarket(r.stat,r.market)+": "+shortStatus(r)];
+    if(r.book)parts.push(r.book);
+    if(r.capturedAt&&!shared)parts.push(r.captureLabel+" "+time(r.capturedAt,true));
+    if(r.forecastCapturedAt&&r.forecastCapturedAt!==r.capturedAt)parts.push("Model saved "+time(r.forecastCapturedAt,true));
+    if(r.estimateNote)parts.push(r.estimateNote);
+    else if(r.kind!=="forecast"&&!finite(r.projection))parts.push("Quote only. No verified model comparison is attached.");
+    evidence.append(node("li","",parts.join(" · ")));
+   }
+   if(evidence.children.length)details.append(evidence);
+   if(group.records.some(r=>r.kind==="forecast"))details.append(node("p","","Published pregame projections. Projection-only forecasts have no verified line or hit estimate attached."));
+   actions.append(details);el.append(actions);return el;
+  }
+  function render(){
+   queued=false;
+   const now=Date.now(),today=etDay(now),tomorrow=nextDay(today),source=root.DS5DashboardSource?.();
+   options(daySelect,[[today,"Today"],[tomorrow,"Tomorrow"]]);
+   if(!leagues.has(source?.league)){status.textContent="Loading the published slate…";return;}
+   if(lastLeague!==source.league){lastLeague=source.league;limit=12;search.value="";stat.value="";game.value="";lastCards="";}
+   const day=daySelect.value||today;
+   title.textContent=day===today?"Today’s games":"Tomorrow’s games";
+   const frozen=source.league==="NFL"?root.DS5CurrentSlate?.frozenNFLBoard(source,now,{includeStarted:true,day}):null;
+   const slate=buildSlate(source,now,{day,frozen,market:root.DS5MarketCacheSnapshot?.()||{},archive:root.DS5ModelOnlySnapshot?.(),
+    collect:root.DS5GameLines?.collect,modelOnlyMatches:root.DS5CurrentSlate?.modelOnlyMatches,modelCards:root.DS5ModelCards,
+    officialOut:(p,g,t)=>root.DS5OfficialAvailability?.out(p,g,t)===true});
+   options(game,[["","All games"],...slate.games.map(g=>[String(g.id),matchup(g)])]);
+   options(stat,[["","All stats"],...[...new Set(slate.records.map(r=>r.stat))].sort((a,b)=>statRank(a)-statRank(b)||a.localeCompare(b)).map(s=>[s,displayMarket(s)])]);
+   const gamesSignature=JSON.stringify([source.league,day,source.status,slate.games.map(g=>[g.id,g.start,g.state,started(g,now),g.awayScore,g.homeScore,g.away_code,g.home_code,g.away,g.home])]);
+   if(lastGames!==gamesSignature){
+    lastGames=gamesSignature;
+    games.replaceChildren(...slate.games.map(g=>{
+     const button=node("button","simple-game");button.type="button";button.dataset.ds5GameId=String(g.id);button.dataset.ds5League=source.league;button.dataset.state=g.state;
+     const score=["live","final"].includes(g.state)&&finite(g.awayScore)&&finite(g.homeScore)?" · "+g.awayScore+"–"+g.homeScore:"";
+     const state=g.state==="live"?"LIVE":g.state==="final"?"Final":started(g,now)?"Awaiting score":time(g.start);
+     button.append(node("strong","",matchup(g)),node("span","",state+score),node("small","","View game lines"));
+     button.setAttribute("aria-label",matchup(g)+", "+state+score+". View game lines");
+     button.addEventListener("click",()=>doc.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league:source.league,gameId:String(g.id)}})));return button;
+    }));
+    if(!slate.games.length)games.append(node("p","simple-empty",source.status==="loading"?"Loading games…":"No "+source.league+" games are published for "+(day===today?"today":"tomorrow")+"."));
+   }
+   const filtered=filterGroups(slate.groups,{search:search.value,stat:stat.value,game:game.value}),visible=filtered.slice(0,limit);
+   reset.hidden=!search.value&&!stat.value&&!game.value;
+   const count=filtered.reduce((total,g)=>total+g.records.length,0),notes=[];
+   if(slate.forecastState==="loading")notes.push("Checking saved projections…");
+   if(slate.rosterWaiting)notes.push("Checking roster evidence for upcoming projections…");
+   status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" players · "+count+" stat"+(count===1?"":"s"):
+    source.status==="loading"?"Loading published props…":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(notes.length?" · "+notes.join(" "):"");
+   const signature=JSON.stringify([source.league,day,visible,source.status,reset.hidden,typeof root.DS5PlayerMarketCard]);
+   if(signature!==lastCards){
+    lastCards=signature;
+    if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
+    else if(!visible.length)list.replaceChildren(node("p","simple-empty",reset.hidden?
+     "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
+    else list.replaceChildren(...visible.map(card));
+   }
+   more.hidden=visible.length>=filtered.length;more.textContent="Show more players ("+Math.min(12,filtered.length-visible.length)+")";
+   legend.hidden=!slate.records.length;
+  }
+  function schedule(){if(!queued){queued=true;queueMicrotask(render);}}
+  for(const [control,event] of [[daySelect,"change"],[search,"input"],[stat,"change"],[game,"change"]])control.addEventListener(event,()=>{
+   limit=12;if(control===daySelect){game.value="";stat.value="";}render();
+  });
+  reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
+  more.addEventListener("click",()=>{const previous=limit;limit+=12;render();const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
+  for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
+  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)schedule();});
+  const result={render};installed.set(host,result);active=result;render();return result;
+ }
+ root.DamesToday={...api,install,refresh:()=>active?.render()};
+})(typeof window!=="undefined"?window:globalThis);

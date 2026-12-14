@@ -1,0 +1,173 @@
+/* Four destinations, one sport, one history owner. Data adapters remain read-only. */
+(() => {
+ "use strict";
+ if(document.body.dataset.appShell!=="simple")return;
+ const $=s=>document.querySelector(s);
+ const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+ const names={today:"Today",players:"Players",live:"Live",results:"Results"};
+ const aliases={home:"today",board:"today",player:"players",tracker:"live",saved:"results"};
+ const normalize=v=>Object.hasOwn(names,v)?v:aliases[v]||"today";
+ const sport=()=>$(".sport-nav .selected")?.textContent.trim()==="NFL"?"NFL":"NBA";
+ function install(){
+  const wrap=$("main.wrap"),bar=$(".topbar");if(!wrap||!bar)return;
+  const legacy=make("div");legacy.id="app-legacy";legacy.hidden=true;
+  // Keep data renderers connected; their original presentation has no route.
+  legacy.append(...wrap.children);wrap.append(legacy);
+  const app=make("div","simple-app");app.id="simple-app";wrap.append(app);
+  const panels={};
+  for(const [id,name] of Object.entries(names)){
+   const panel=make("section","simple-view");panel.id="app-"+id;panel.hidden=true;
+   panel.setAttribute("aria-labelledby","app-"+id+"-title");panels[id]=panel;app.append(panel);
+  }
+  const headerRow=make("div","simple-header-row"),brand=make("a","simple-brand","Dame’s Picks");
+  brand.href="?view=today";brand.setAttribute("aria-label","Dame's Picks home");
+  const leagueNav=$(".sport-nav");
+  // Retain the hidden search input used by the connected player adapter.
+  const originalSearch=$(".topbar .searchbox");if(originalSearch)legacy.append(originalSearch);
+  headerRow.append(brand);if(leagueNav)headerRow.append(leagueNav);
+  const nav=make("nav","simple-nav");nav.setAttribute("aria-label","Main navigation");
+  const navButtons={};
+  for(const [id,label] of Object.entries(names)){
+   const button=make("button","",label);button.type="button";button.dataset.appView=id;
+   button.setAttribute("aria-controls","app-"+id);button.addEventListener("click",()=>open(id));
+   navButtons[id]=button;nav.append(button);
+  }
+  bar.replaceChildren(headerRow,nav);bar.classList.add("simple-header");
+  const skip=make("a","simple-skip","Skip to content");skip.href="#simple-app";bar.before(skip);app.tabIndex=-1;
+  function heading(view,copy){
+   const head=make("header","simple-view-heading"),title=make("h1","",names[view]);
+   title.id="app-"+view+"-title";title.tabIndex=-1;head.append(title);
+   if(copy)head.append(make("p","",copy));panels[view].append(head);return head;
+  }
+  heading("players","Find a player. Choose a stat. See the forecast.");
+  const search=$(".mobile-search");if(search){search.classList.add("simple-player-search");panels.players.append(search);}
+  const searchInput=$("#mobile-player-search");
+  if(searchInput){searchInput.type="search";searchInput.setAttribute("autocomplete","off");searchInput.placeholder="Search a player";}
+  const searchStatus=make("p","simple-search-status");searchStatus.id="app-player-search-status";searchStatus.setAttribute("role","status");
+  panels.players.append(searchStatus);
+  const playerDetail=make("div","simple-player-detail");playerDetail.id="app-player-detail";
+  const recent=$('[aria-label="Recent game performance"]');
+  for(const node of [$("#intelligence"),$("#lab"),recent,$("#splits")])if(node)playerDetail.append(node);
+  panels.players.append(playerDetail);
+  const playerEmpty=make("div","simple-empty");playerEmpty.id="app-player-empty";
+  playerEmpty.append(make("h2","","Who are you looking at?"),make("p","","Search above or open a player from Today."));panels.players.append(playerEmpty);
+  let playerMissing=false;
+  function updatePlayer(){
+   const selected=window.DS5DashboardSource?.()?.selectedPlayer;
+   playerDetail.hidden=!selected||playerMissing;playerEmpty.hidden=!!selected&&!playerMissing;
+   if(selected&&!playerMissing)searchStatus.textContent="";
+  }
+  function searchFeedback(){
+   const s=window.DS5DashboardSource?.(),query=searchInput?.value.trim();
+   if(!query)return;
+   const clean=x=>String(x||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+   playerMissing=clean(s?.selectedPlayer)!==clean(query);
+   updatePlayer();
+   if(playerMissing)searchStatus.textContent=s?.status==="loading"?"Player data is loading. Try again in a moment.":"No matching "+sport()+" player. Choose a name from the suggestions.";
+  }
+  search?.querySelector("button")?.addEventListener("click",searchFeedback);
+  searchInput?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFeedback();});
+  heading("live","Scores and player totals update automatically. Select a game to follow it.");
+  const stage=make("section","simple-live-stage");stage.id="unified-workspace";
+  const liveNotice=make("p","simple-live-status","Loading live games…");liveNotice.setAttribute("role","status");
+  const frame=make("iframe");frame.id="unified-frame";frame.title="Live games and player tracking";frame.setAttribute("referrerpolicy","same-origin");
+  stage.append(liveNotice,frame);panels.live.append(stage);
+  let frameLoaded=false,frameReady=false,lastFrameSport="",frameResize;
+  function syncFrame(){
+   if(!frameLoaded)return;
+   if(frameReady&&lastFrameSport!==sport()){
+    frame.contentWindow?.postMessage({type:"dames:select-view",view:"live",league:sport()},location.origin);lastFrameSport=sport();
+   }
+  }
+  function sizeFrame(){
+   try{const target=frame.contentDocument?.querySelector("main.app");if(!target)return;
+    const height=Math.max(300,Math.min(30000,Math.ceil(target.getBoundingClientRect().height)+24));
+    if(Math.abs(parseInt(frame.style.height||"0",10)-height)>2)frame.style.height=height+"px";
+   }catch{}
+  }
+  frame.addEventListener("load",()=>{
+   if(!frameLoaded)return;frameReady=true;liveNotice.hidden=true;
+   try{
+    const doc=frame.contentDocument,style=doc.createElement("style");style.id="simple-live-embed";
+    style.textContent="html,body{min-height:0!important;height:auto!important;background:transparent!important}body .app{padding:4px 0 20px!important;min-height:0!important;max-width:none!important}body .selector,body .metrics,body .section .flag{display:none!important}body .head{margin-bottom:12px}body .card,body .classic-player-card{box-shadow:none}body #query{min-height:46px;font-size:16px}body .smallbtn,body button{min-height:44px}body .coverage{font-size:13px;line-height:1.5}";
+    doc.head.append(style);frameResize?.disconnect();frameResize=new ResizeObserver(sizeFrame);const target=doc.querySelector("main.app");if(target)frameResize.observe(target);
+   }catch{liveNotice.hidden=false;liveNotice.textContent="Live tracking could not load. Reopen Live to retry.";}
+   syncFrame();sizeFrame();
+  });
+  function loadLive(){
+   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");frameLoaded=true;frame.src=u.href;}
+   syncFrame();requestAnimationFrame(sizeFrame);
+  }
+  window.addEventListener("message",event=>{
+   if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+   if(event.data?.type==="dames:workspace-detail"&&current==="live")panels.live.querySelector("h1")?.scrollIntoView({block:"start"});
+  });
+  heading("results","See how saved predictions finished. Pushes and inactive players are kept separate.");
+  const results=$("#ds5-official-results"),watch=$("#ds5-watchlist");
+  if(results){results.querySelector("h2").textContent="Prediction results";panels.results.append(results);
+   const disclosure=results.querySelector("details");disclosure.classList.add("simple-results-detail");
+   const explanation=disclosure.querySelector("p");if(explanation)explanation.textContent="Standard lines saved before the game. Hit rate = wins ÷ (wins + losses).";
+  }
+  if(watch){watch.querySelector("h2").textContent="Your watchlist";watch.querySelector("summary").textContent="Saved players and games";panels.results.append(watch);}
+  // Optional context stays subordinate to the single Today list.
+  const more=make("div","simple-today-details");
+  function disclosure(title,node){const d=make("details","simple-disclosure");d.append(make("summary","",title));if(node)d.append(node);more.append(d);return d;}
+  const news=$("#ds5-around-slate");if(news)disclosure("Injury updates",news);
+  const data=disclosure("Data details"),freshness=$("#ds5-line-freshness");
+  data.append(make("p","","Lines marked saved or archived are the original pregame observations. Projections without a verified line do not have a hit estimate."));
+  if(freshness){freshness.hidden=false;freshness.style.removeProperty("display");data.append(freshness);}
+  const refresh=make("button","simple-secondary","Refresh published data");refresh.type="button";
+  refresh.addEventListener("click",()=>$("#ds5-odds-market button")?.click());data.append(refresh);
+  const topCards=$("#ds5-top-cards"),topDisclosure=disclosure("Qualified picks",null);topDisclosure.id="app-qualified-picks";topDisclosure.hidden=true;
+  if(topCards){topDisclosure.append(topCards);const mode=$(".ds5-top-mode");if(mode)topDisclosure.append(mode);}
+  let current="today",restoringHistory=false;
+  const route=()=>{const q=new URLSearchParams(location.search);return normalize(q.get("view")||q.get("workspace"));};
+  function urlFor(view){const u=new URL(location.href);u.searchParams.delete("workspace");u.searchParams.set("view",view);u.searchParams.set("league",sport());u.hash="";return u;}
+  function rememberScroll(){history.replaceState({...history.state,appView:current,appScroll:window.scrollY},"",location.href);}
+  function open(value,{history:push=true,focus=true,restore=null}={}){
+   const view=normalize(value),changed=view!==current;
+   if(push&&changed){rememberScroll();history.pushState({appView:view,appScroll:0},"",urlFor(view));}
+   current=view;
+   document.body.classList.remove("unified-tool-mode");document.body.dataset.appView=view;
+   for(const key of Object.keys(names)){panels[key].hidden=key!==view;navButtons[key].classList.toggle("selected",key===view);
+    if(key===view)navButtons[key].setAttribute("aria-current","page");else navButtons[key].removeAttribute("aria-current");}
+   if(view==="live")loadLive();
+   if(view==="results")window.DS5ResultsView?.open();
+   if(view==="today")window.DamesToday?.refresh?.();
+   if(view==="players")updatePlayer();
+   requestAnimationFrame(()=>{if(focus)$("#app-"+view+"-title")?.focus({preventScroll:true});if(restore!==null)window.scrollTo(0,restore);else if(changed)window.scrollTo(0,0);});
+   document.title=names[view]+" · Dame’s Picks";
+   document.dispatchEvent(new CustomEvent("ds5:view-changed",{detail:{view,league:sport()}}));
+  }
+  function selectPlayer(name,stat,playerId,team,gameId){
+   playerMissing=window.DS5DashboardSource?.()?.selectPlayer?.(name,stat,playerId,team,gameId)!==true;
+   if(searchInput)searchInput.value=name;open("players");
+   if(playerMissing)searchStatus.textContent="Player details are not available in the loaded "+sport()+" data. The quote remains on Today.";
+  }
+  window.DamesSimpleApp={open,current:()=>current,selectPlayer,version:"simple-20261214"};
+  window.DamesUnifiedUI={open:(view)=>open(normalize(view)),current:()=>current==="players"?"player":current==="live"?"live":current==="results"?"saved":"board",version:"simple-20261214"};
+  brand.addEventListener("click",e=>{e.preventDefault();open("today");});
+  function sync(){
+   updatePlayer();syncFrame();
+   for(const button of leagueNav?.querySelectorAll("button")||[])button.setAttribute("aria-pressed",String(button.textContent.trim()===sport()));
+   topDisclosure.hidden=!topCards?.querySelector(".ds5-top-card");
+  }
+  leagueNav?.addEventListener("click",()=>{playerMissing=false;searchStatus.textContent="";if(searchInput)searchInput.value=window.DS5DashboardSource?.()?.selectedPlayer||"";sync();if(!restoringHistory)history.replaceState({...history.state},"",urlFor(current));});
+  document.addEventListener("ds5:data-updated",sync);
+  window.addEventListener("popstate",()=>{
+   const view=route(),restore=history.state?.appScroll??0;
+   const requested=new URLSearchParams(location.search).get("league");
+   restoringHistory=true;
+   if(["NBA","NFL"].includes(requested)&&requested!==sport())[...leagueNav.querySelectorAll("button")].find(b=>b.textContent===requested)?.click();
+   restoringHistory=false;open(view,{history:false,restore});
+  });
+  const initial=route();restoringHistory=true;
+  const requested=new URLSearchParams(location.search).get("league");
+  if(requested==="NFL"&&sport()!=="NFL")[...leagueNav.querySelectorAll("button")].find(b=>b.textContent==="NFL")?.click();
+  restoringHistory=false;
+  window.DamesToday?.install(panels.today);panels.today.append(more);
+  document.body.classList.add("simple-ready");sync();
+  history.replaceState({...history.state,appView:initial},"",urlFor(initial));open(initial,{history:false,focus:false});
+ }
+ if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});
+})();

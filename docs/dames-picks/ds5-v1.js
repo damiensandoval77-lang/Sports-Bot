@@ -432,10 +432,12 @@
    const display=[["projected_minutes","Projected minutes"],["usage_opportunities","Usage / opportunities"],["opponent_position_defense","Opponent vs position"],["pace_possessions","Projected possessions"]]
      .filter(([k])=>num(factors?.[k]?.matchup)!==null).map(([k,name])=>name+": "+fmt(factors[k].matchup));
    card.append(el("small","",display.length?"Model inputs: "+display.slice(0,3).join(" · "):"Verified advanced matchup inputs unavailable"));
-   const detail=el("button","","Player details");detail.type="button";detail.addEventListener("click",()=>s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
+   const detail=el("button","","Player details");detail.type="button";detail.addEventListener("click",()=>window.DamesSimpleApp?
+    window.DamesSimpleApp.selectPlayer(p.player,p.stat,p.playerId,p.team,game.id):s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
   }
  }
- let modelOnlyPromise,modelOnly,modelGameSignature="",modelStatSignature="",modelLimit=8,modelArchived=false;
+ let modelOnlyPromise,modelOnly,modelArchive,modelGameSignature="",modelStatSignature="",modelLimit=8,modelArchived=false;
+ window.DS5ModelOnlySnapshot=()=>modelArchive;
  const modelHost=$("#ds5-model-only");
  const modelPanel=el("details","");
  modelPanel.open=true;
@@ -477,8 +479,8 @@
   if(modelHost.hidden)return;
   if(!modelOnlyPromise){
    modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
-    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");window.DS5ModelCards?.setRosterDepartures(x);modelOnly=new Map();for(const p of [...x.predictions,...(Array.isArray(x.prediction_versions)?x.prediction_versions:[])]){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
-    .catch(()=>{modelOnly=null;}).finally(()=>refresh());
+    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");window.DS5ModelCards?.setRosterDepartures(x);modelArchive=x;modelOnly=new Map();for(const p of [...x.predictions,...(Array.isArray(x.prediction_versions)?x.prediction_versions:[])]){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
+    .catch(()=>{modelOnly=null;modelArchive=null;}).finally(()=>{refresh();document.dispatchEvent(new Event("ds5:model-archive-updated"));});
   }
   modelList.replaceChildren();
   modelMore.hidden=true;

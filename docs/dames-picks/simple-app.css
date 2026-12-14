@@ -1,0 +1,125 @@
+/* A quiet phone-first presentation; legacy renderers are connected but hidden. */
+body[data-app-shell="simple"]{--bg:#111017;--card:#1c1b27;--muted:#bbb5ca;background:#111017;font-size:14px;line-height:1.5}
+body[data-app-shell="simple"] [hidden]{display:none!important}
+body[data-app-shell="simple"]:not(.simple-ready) main.wrap{visibility:hidden}
+body[data-app-shell="simple"] #app-legacy,
+body[data-app-shell="simple"] .connected-banner,
+body[data-app-shell="simple"] .connected-tools{display:none!important}
+body[data-app-shell="simple"] main.wrap{max-width:1180px;padding:24px 24px 56px}
+body[data-app-shell="simple"] .simple-header{display:block;height:auto;position:sticky;top:0;padding:0 max(24px,calc((100vw - 1132px)/2));background:#15131df7;border-bottom:1px solid #363140;backdrop-filter:blur(16px)}
+.simple-header-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:66px}
+.simple-brand{font-size:23px;font-weight:800;letter-spacing:-.8px;white-space:nowrap;padding:9px 0;color:#faf7ff}
+body[data-app-shell="simple"] .sport-nav{display:flex!important;gap:4px;padding:3px;background:#24212e;border:1px solid #3d374b;border-radius:12px;flex:none}
+body[data-app-shell="simple"] .sport-nav button{font-size:13px;min-height:44px;min-width:53px;padding:5px 12px;border:0;border-radius:8px;color:#c9c1d9;box-shadow:none;background:transparent}
+body[data-app-shell="simple"] .sport-nav button.selected{background:#b99ce9;color:#1a1028;font-weight:800}
+.simple-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 0 10px;max-width:560px}
+.simple-nav button{min-height:44px;padding:9px 12px;border-radius:10px;font-size:14px;font-weight:650;color:#bcb4ca;border:1px solid transparent}
+.simple-nav button:hover{background:#272230;color:#fff}
+.simple-nav button.selected{background:#32283f;border-color:#675177;color:#eddfff}
+.simple-app,.simple-view{min-width:0}
+.simple-view-heading,.simple-today-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px}
+.simple-view-heading{display:block}
+.simple-view-heading h1,.simple-today-heading h1{font-size:28px;font-weight:760;line-height:1.2;letter-spacing:-.7px;margin:0 0 6px}
+.simple-view-heading p,.simple-today-heading p{color:#bcb5ca;font-size:14px;max-width:650px;margin-top:6px}
+.simple-view h1,.simple-view h2{scroll-margin-top:140px}
+.simple-view h2{font-size:18px}
+.simple-skip{position:fixed;left:14px;top:-80px;z-index:1000;padding:12px;background:#ddc8ff;color:#21152f;border-radius:8px}
+.simple-skip:focus{top:10px}
+.simple-app button,.simple-app select,.simple-app input{font:inherit;min-height:44px}
+.simple-app button,.simple-app select,.simple-app input{border:1px solid #494055;background:#25212f;border-radius:10px;padding:9px 12px;color:#f4effa;max-width:100%}
+.simple-app button:hover{border-color:#b99ce9;background:#332a40}
+.simple-app select,.simple-app input{font-size:16px}
+.simple-app select,.simple-app input{width:100%;min-width:0}
+.simple-app label{display:grid;gap:6px;min-width:0;color:#bfb5cd;font-size:12px}
+.simple-games{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 1px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#665677 transparent;margin-bottom:16px}
+.simple-game{display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:left;flex:0 0 168px;min-height:100px!important;scroll-snap-align:start;border-radius:12px!important;position:relative}
+.simple-game strong{font-size:14px}
+.simple-game small{color:#bdb3ce;font-size:12px}
+.simple-game .simple-game-live,.simple-game[data-state=live] small{color:#f6a1ba}
+.simple-filters{display:grid;grid-template-columns:minmax(180px,1.5fr) minmax(120px,.8fr) minmax(150px,1fr);gap:12px;margin:14px 0}
+.simple-prop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px;align-items:start}
+.simple-prop-grid .ds5-projection-player{margin:0;min-width:0;background:#1c1a26;border:1px solid #393240;border-radius:14px;padding:15px;box-shadow:none}
+.simple-prop-grid .ds5-projection-player-head{align-items:start;gap:6px;flex-wrap:wrap;border:0;padding:0 0 11px}
+.simple-prop-grid .ds5-projection-player-head h4{font-size:17px;letter-spacing:-.2px;line-height:1.3;margin:0}
+.simple-prop-grid .ds5-projection-player-head>span{font-size:12px;font-weight:450;line-height:1.4;color:#bcb2c9;white-space:normal}
+.simple-prop-grid .ds5-nfl-market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.simple-prop-grid .ds5-nfl-market-tile{padding:10px;background:#25212f;border-color:#413747;border-radius:10px;min-width:0}
+.simple-prop-grid .ds5-nfl-market-heading{gap:5px;flex-wrap:wrap;align-items:center}
+.simple-prop-grid .ds5-nfl-market-heading h5{font-size:12px;margin:0;line-height:1.3}
+.simple-prop-grid .ds5-nfl-lean{font-size:10px;padding:3px 6px}
+.simple-prop-grid .ds5-nfl-market-values{margin:8px 0;gap:8px}
+.simple-prop-grid .ds5-nfl-market-values dt{font-size:11px;color:#bbb1c8}
+.simple-prop-grid .ds5-nfl-market-values dd{font-size:22px;line-height:1.25}
+.simple-prop-grid .simple-forecast-tile .ds5-nfl-market-values{grid-template-columns:1fr}
+.simple-prop-grid .ds5-nfl-hit-estimate{font-size:11px;gap:4px;line-height:1.4;align-items:baseline;flex-wrap:wrap}
+.simple-prop-grid .ds5-nfl-hit-estimate strong{font-size:14px}
+.simple-card-meta{font-size:12px;color:#bdb4cd;line-height:1.55;margin:10px 0 0}
+.simple-card-actions{margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.simple-card-actions>button{background:#32273f;border-color:#5b416d;color:#ead6ff;font-weight:650;flex:1}
+.simple-card-details{flex:1 1 130px;min-width:0;font-size:12px}
+.simple-card-details summary{min-height:44px;cursor:pointer;padding:12px 0;color:#c9badc;text-align:center}
+.simple-card-details[open]{flex-basis:100%}
+.simple-card-details ul{padding-left:17px;color:#bdb4cd;font-size:12px;line-height:1.6}
+.simple-card-details li{padding:5px 0;overflow-wrap:anywhere}
+.simple-prop-grid article>button{margin-top:12px;width:100%;background:#32273f;color:#ead6ff;border-color:#5b416d;font-weight:650}
+#app-props-status{font-size:13px;color:#bfb6cc;line-height:1.55;margin:10px 0}
+.simple-empty{border:1px dashed #4a3e57;border-radius:14px;padding:28px 20px;text-align:center;color:#bfb5cd;background:#19161f;grid-column:1/-1}
+.simple-empty h2{font-size:19px;color:#eee6fa;margin:0 0 8px}
+.simple-empty p{max-width:520px;margin:4px auto}
+.simple-more{display:block;margin:18px auto;min-width:180px}
+.simple-today-details{display:grid;gap:10px;margin-top:28px}
+.simple-disclosure{border:1px solid #38303f;border-radius:12px;background:#19161f;padding:0 16px}
+.simple-disclosure>summary{min-height:50px;cursor:pointer;padding:13px 0;font-weight:600;color:#cbc0dc}
+.simple-disclosure>p{color:#b9afc7;margin:4px 0 12px}
+.simple-disclosure>.simple-secondary{margin:8px 0 16px}
+.simple-disclosure .ds5-slate-context{margin:0 0 14px;padding:8px 0;border:0;background:transparent;box-shadow:none}
+.simple-disclosure .ds5-slate-context h2{font-size:16px}
+.simple-disclosure .ds5-slate-context :is(p,small){font-size:13px;line-height:1.6}
+.simple-disclosure a{color:#d9bbfc;text-decoration:underline;text-underline-offset:3px}
+.simple-player-search{display:flex;gap:10px;max-width:620px;margin:0 0 12px}
+.simple-player-search input{flex:1;min-width:0;width:100%;min-height:48px}
+.simple-player-search button{background:#b99ce9;color:#1a1028;border-color:#b99ce9;font-weight:750;min-width:80px}
+.simple-search-status{color:#e3b9d0;font-size:13px;margin:8px 0}
+.simple-player-detail{max-width:820px;display:grid;gap:16px;margin:18px 0}
+body[data-app-shell="simple"] .simple-player-detail .hero{margin:0}
+body[data-app-shell="simple"] .simple-player-detail .panel{margin:0}
+body[data-app-shell="simple"] .simple-player-detail #lab{scroll-margin-top:140px}
+#app-players #stat{font-size:16px!important}
+.simple-live-stage{border:0;min-width:0}
+.simple-live-stage iframe{width:100%;height:450px;border:0;display:block;background:transparent}
+.simple-live-status{color:#bfb5cd;padding:16px 0}
+#app-results{max-width:900px}
+#app-results .ds5-extra-panel{background:#1c1a26;border:1px solid #3d3347;border-radius:14px;margin:0 0 18px;padding:18px;box-shadow:none}
+#app-results .ds5-extra-panel h2{font-size:18px;text-transform:none;letter-spacing:-.2px}
+#app-results .simple-results-detail>summary{display:none}
+#app-results .ds5-extra-panel p{font-size:13px;color:#bcb2cb}
+#app-results .ds5-extra-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+#app-results .ds5-extra-panel dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+#app-results .ds5-extra-panel dl>div{background:#27222f;border-radius:10px;padding:12px 10px}
+#app-results .ds5-extra-panel dd{font-size:25px;color:#f2eafa}
+#app-results .ds5-extra-panel dt{font-size:12px;color:#bdb3cd}
+#app-results .ds5-extra-panel ul{list-style:none;padding:0}
+#app-results .ds5-extra-panel li{border-bottom:1px solid #3a3143;padding:8px 0;font-size:13px}
+.simple-app :focus-visible,.simple-header :focus-visible{outline:2px solid #e3c5ff;outline-offset:3px}
+@media(max-width:720px){
+ body[data-app-shell="simple"] main.wrap{padding:20px 14px 40px}
+ body[data-app-shell="simple"] .simple-header{padding:0 14px}
+ .simple-header-row{min-height:61px}
+ .simple-brand{font-size:21px}
+ .simple-nav{max-width:none;gap:4px}
+ .simple-nav button{font-size:13px;padding:9px 5px}
+ .simple-view-heading h1,.simple-today-heading h1{font-size:26px}
+ .simple-view-heading p,.simple-today-heading p{font-size:13px}
+ .simple-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .simple-filters>label:first-child{grid-column:1/-1}
+ .simple-prop-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .simple-prop-grid .ds5-projection-player{padding:14px}
+ .simple-prop-grid .ds5-nfl-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .simple-game{flex-basis:150px}
+ #app-results .ds5-extra-panel{padding:15px}
+ #app-results .ds5-extra-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app-results .ds5-extra-filters>label:nth-child(2){grid-column:1/-1}
+ #app-results .ds5-extra-panel dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app-results .ds5-extra-panel input{width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){body[data-app-shell="simple"] *{scroll-behavior:auto!important;transition:none!important}}

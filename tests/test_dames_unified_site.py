@@ -1,28 +1,38 @@
 #!/usr/bin/env python3
-"""Release gate: Concept #3 is the homepage; original operational tools survive.
-Local-only server, local repository fixtures, NO paid API or external network.
+"""Local release gate for four useful destinations and one Live renderer.
+
+Checked-in data only. Synthetic card examples below verify presentation
+invariants; they do not become provider records or model results.
 """
+import os
+import sys
 import threading
-import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-DOCS=Path(__file__).resolve().parents[1]/"docs"
-OUT=Path(__file__).resolve().parents[1]/"test-artifacts"
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.simple_app_contract import assert_simple_shell, assert_destination, open_view, open_live_frame, assert_route_url
+
+DOCS=ROOT/"docs"
+OUT=ROOT/"test-artifacts"
 OUT.mkdir(exist_ok=True)
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
+
 
 def main():
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(DOCS)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     host=f"http://127.0.0.1:{server.server_port}"
     url=host+"/dames-picks/"
-    with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True)
+    try:
+      with sync_playwright() as pw:
+        browser=pw.chromium.launch(headless=True,
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         for w in (390,768,1448):
             page=browser.new_page(viewport={"width":w,"height":950},device_scale_factor=1)
             errors=[]
@@ -30,35 +40,49 @@ def main():
             page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true")
             page.route("**/*",lambda route:route.continue_() if route.request.url.startswith(host) else route.abort())
             page.goto(url,wait_until="domcontentloaded")
-            page.locator(".unified-navigation .unified-tab").first.wait_for(state="attached",timeout=30000)
-            assert page.locator(".unified-tab").count()==5
-            assert page.locator('[data-workspace="tennis"]').count()==0
-            assert page.locator(".panel").count()==10, "Concept3 panel layout must remain unchanged"
-            assert page.locator("#unified-workspace").is_hidden()
-            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "Landing page overflow"
+            assert_simple_shell(page)
+            assert not any("/classic.html" in frame.url for frame in page.frames), "Live should load on demand"
+            expect(page.locator("#app-players #lab")).to_be_hidden()
             page.screenshot(path=str(OUT/f"dames-unified-home-{w}.png"),full_page=True)
-            page.locator(".ds5-side-nav button").filter(has_text="Dame\'s Picks").first.click()
-            expect(page.locator("#unified-workspace")).to_be_hidden()
-            page.get_by_role("button", name="Open Today's Player Props", exact=True).click()
-            page.locator("#ds5-panel-today-s-player-props").locator("..").get_by_role("button", name="Advanced prop tools", exact=True).click()
-            expect(page.locator("#unified-workspace")).to_be_visible()
-            old=page.frame_locator("#unified-frame")
-            # The visible parent toolbar replaces the redundant embedded bottom bar;
-            # wait for the rendered data view instead of the hidden legacy node.
-            expect(old.locator('#section-title')).to_contain_text('Pregame board',timeout=35000)
-            expect(page.locator('[data-workspace="board"]')).to_have_attribute('aria-pressed','true')
+            # Keyboard activation uses the same route as a phone tap. Browser
+            # history restores the destination instead of exposing old panels.
+            players=page.get_by_role("navigation",name="Main navigation").get_by_role("button",name="Players",exact=True)
+            players.focus();players.press("Enter")
+            assert_destination(page,"players");assert_route_url(page,"players")
+            expect(page.locator("#mobile-player-search")).to_be_visible()
+            open_view(page,"results");assert_route_url(page,"results")
+            expect(page.locator("#app-results #ds5-official-results")).to_be_visible()
+            expect(page.locator("#app-results #ds5-watchlist")).to_be_visible()
+            page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
+            page.go_back();assert_destination(page,"players")
+            expect(page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True)).to_have_class("selected")
+            assert_route_url(page,"players")
+            page.go_forward();assert_destination(page,"results")
+            expect(page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True)).to_have_class("selected")
+            assert_route_url(page,"results")
+            old=open_live_frame(page)
+            old.wait_for_function("() => typeof state!=='undefined' && state.mode==='live'",timeout=35000)
             expect(old.locator('.nav')).to_be_hidden()
-            expect(old.locator('[data-view="board"]')).to_have_class("active",timeout=10000)
-            expect(old.locator('[data-league="NBA"]')).to_have_class("active",timeout=10000)
-            page.locator('[data-workspace="saved"]').click()
-            for i in range(70):
-                if "active" in (old.locator('[data-view="saved"]').get_attribute("class") or ""):break
-                time.sleep(.1)
-            else:raise AssertionError("Saved not switched within same website")
-            page.locator('[data-workspace="live"]').click()
-            expect(old.locator('[data-view="live"]')).to_have_class("active",timeout=10000)
-            page.locator('[data-workspace="tracker"]').click()
-            expect(old.locator('[data-view="tracker"]')).to_have_class("active",timeout=10000)
+            for league in ("NFL","NBA"):
+                page.locator(".sport-nav").get_by_role("button",name=league,exact=True).click()
+                old.wait_for_function("league => state.league===league",arg=league,timeout=15000)
+                expect(page.locator(".sport-nav").get_by_role("button",name=league,exact=True)).to_have_class("selected")
+            old.wait_for_function("() => !!state.updated && !state.loading",timeout=45000)
+            published=old.evaluate("() => m.currentSlateGames(state.liveGames,'NBA').map(g=>({id:g.sport+'|'+g.gameId,game:g.game}))")
+            game_cards=old.locator('#cards button[data-game]')
+            expect(game_cards).to_have_count(len(published))
+            if published:
+                selected=game_cards.first.get_attribute("data-game")
+                expected=next(g["game"] for g in published if g["id"]==selected)
+                game_cards.first.click()
+                expect(old.locator("#detail")).to_be_visible()
+                expect(old.locator("#player")).to_have_text(expected)
+                expect(old.locator("#player")).to_be_focused()
+                old.get_by_role("button",name="Back",exact=True).click()
+                expect(old.locator("#detail")).to_be_hidden()
+                expect(game_cards).to_have_count(len(published))
+            else:
+                expect(old.locator("#cards")).to_contain_text("No NBA game snapshots published")
             # Synthetic DOM-only examples; no quotes, predictions, or grades are published.
             # An uncalibrated preview never becomes a percentage in either sport.
             tile_report=old.locator("#cards").evaluate("""host => {
@@ -87,13 +111,26 @@ def main():
                 estimateText="Hit estimateNot calibrated",cardColor="rgb(28, 27, 39)",
                 tileColor="rgb(38, 35, 51)",forecasts=True,fakePercent=False,overflow=False), tile_report
             assert old.locator('[data-league="TENNIS"]').count()==0
-            page.screenshot(path=str(OUT/f"dames-unified-tools-{w}.png"),full_page=True)
-            page.locator('[data-workspace="player"]').click()
-            assert page.locator(".wrap").is_visible()
+            page.screenshot(path=str(OUT/f"dames-unified-live-{w}.png"),full_page=True)
+            open_view(page,"today")
             assert page.locator("#unified-workspace").is_hidden()
+            # Returning to Live reuses the loaded renderer and league selection.
+            again=open_live_frame(page)
+            assert again==old
+            open_view(page,"results")
+            page.reload(wait_until="domcontentloaded")
+            assert_simple_shell(page,"results")
+            assert_route_url(page,"results")
+            page.goto(url+"?view=players&league=NFL",wait_until="domcontentloaded")
+            assert_simple_shell(page,"players")
+            assert_route_url(page,"players")
+            expect(page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True)).to_have_class("selected")
+            page.wait_for_function("() => window.DS5DashboardSource?.()?.league==='NFL' && window.DS5DashboardSource().status==='complete'",timeout=45000)
             assert not errors, errors
-            print(f"PASS {w}px: Concept3 homepage; Board, Saved, Live, Tracker; no JS exceptions")
+            print(f"PASS {w}px: Today / Players / Live / Results, history, one Live frame, league sync, no fake estimates")
             page.close()
         browser.close()
-    server.shutdown()
+    finally:
+        server.shutdown()
+
 if __name__=="__main__":main()

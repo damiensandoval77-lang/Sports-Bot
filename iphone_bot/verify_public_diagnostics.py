@@ -5,21 +5,26 @@ capture/grade/source/build/debug text. An explicit ?diagnostics=1 query reveals
 a collapsed developer disclosure. This opt-in is UI-only, not access control.
 """
 import json
+import os
 import time
 from datetime import datetime,timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
+BASE=os.environ.get("DAMES_PICKS_UNIFIED_URL","https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/").rstrip("/")+"/classic.html"
 EXPECTED=json.loads((Path(__file__).resolve().parents[1]/"docs/dames-picks/release.json").read_text())["release_id"]
 def audit():
     with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+        browser=p.chromium.launch(headless=True,args=["--no-sandbox"],
+                                  executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         try:
             page=browser.new_page(viewport={"width":390,"height":844},
                       device_scale_factor=3,is_mobile=True,has_touch=True)
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)[:300]))
+            # This disclosure belongs to the classic analysis renderer. Its
+            # release.json intentionally differs from the modern app shell;
+            # verify the route that actually owns #diagnostics and state.
             # GitHub Pages may serve an older release briefly after the
             # push-triggered canary starts. Poll for the checked-out release HTML
             # instead of misclassifying deployment latency as UI regression.
@@ -59,7 +64,7 @@ def audit():
             page.wait_for_function("() => document.querySelector('#verify-result').textContent.includes('HTML and executing JS match') || document.querySelector('#verify-result').textContent.includes('OUTDATED APP') || document.querySelector('#verify-result').textContent.includes('Cannot verify')",timeout=30000)
             debug["releaseVerified"]=page.locator("#verify-result").inner_text().find("HTML and executing JS match")>=0
             checked_at=datetime.now(timezone.utc).isoformat()
-            result={"checked_at":checked_at,"public":public,"diagnostics":debug,"errors":errors}
+            result={"checked_at":checked_at,"site_url":BASE,"public":public,"diagnostics":debug,"errors":errors}
             result["status"]="READY" if (
                 public["release"]==EXPECTED and
                 public["diagnosticDisplay"]=="none" and
