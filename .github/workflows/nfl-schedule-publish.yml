@@ -33,12 +33,14 @@ jobs:
           python-version: '3.11'
       - name: Export and verify all 272 NFL games
         run: python scripts/export_nfl_schedule.py
+      - name: Refresh the results summary for the same schedule
+        run: node scripts/export_nfl_standard_results.cjs
       - name: Commit validated schedule when changed
         shell: bash
         run: |
           git config user.name nfl-schedule-publisher
           git config user.email actions@users.noreply.github.com
-          git add docs/nfl/data/schedule_2026.json
+          git add docs/nfl/data/schedule_2026.json docs/nfl/data/standard_results_breakdown_2026.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh independent 2026 NFL season schedule"
             python scripts/push_with_retry.py

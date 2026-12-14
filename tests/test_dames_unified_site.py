@@ -101,15 +101,15 @@ def main():
                         firstPlayerMarkets:host.querySelector('.classic-player-card').querySelectorAll('button[data-id]').length,
                         lineText:t.querySelector('[data-metric=line] strong').textContent,
                         estimateText:t.querySelector('.classic-hit-estimate').textContent,
-                        cardColor:w.getComputedStyle(host.querySelector('.classic-player-card')).backgroundColor,
-                        tileColor:w.getComputedStyle(t).backgroundColor,
+                        cardGradient:w.getComputedStyle(host.querySelector('.classic-player-card')).backgroundImage.includes('linear-gradient('),
+                        tileGradient:w.getComputedStyle(t).backgroundImage.includes('linear-gradient('),
                         forecasts:host.innerText.includes('18.3')&&host.innerText.includes('210.3'),
                         fakePercent:host.innerText.includes('97%'),
                         overflow:host.ownerDocument.documentElement.scrollWidth>w.innerWidth+1};
             }""")
             assert tile_report==dict(players=3,markets=4,firstPlayerMarkets=2,lineText="—",
-                estimateText="Hit estimateNot calibrated",cardColor="rgb(28, 27, 39)",
-                tileColor="rgb(38, 35, 51)",forecasts=True,fakePercent=False,overflow=False), tile_report
+                estimateText="Hit estimateNot calibrated",cardGradient=True,
+                tileGradient=True,forecasts=True,fakePercent=False,overflow=False), tile_report
             assert old.locator('[data-league="TENNIS"]').count()==0
             page.screenshot(path=str(OUT/f"dames-unified-live-{w}.png"),full_page=True)
             open_view(page,"today")
