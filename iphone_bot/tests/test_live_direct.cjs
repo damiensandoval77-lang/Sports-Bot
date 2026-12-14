@@ -175,7 +175,11 @@ test("scoreboard game controls open the exact matchup and omit the check-time la
  assert.match(out,/CustomEvent\("ds5:open-game-lines",\{detail:\{gameId,league\}\}\)/);
  assert.doesNotMatch(out,/Checked|checked\+|observed_at/);
  const index=fs.readFileSync("docs/dames-picks/index.html","utf8");
- assert.match(index,/src="game-lines\.js\?v=/);
+ const gameScripts=[...index.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)]
+  .map(match=>new URL(match[1].replaceAll("&amp;","&"),"https://ds5.test/dames-picks/"))
+  .filter(url=>url.pathname.endsWith("/game-lines.js"));
+ assert.equal(gameScripts.length,1,"The exact-game renderer must be loaded once");
+ assert.ok(gameScripts[0].searchParams.get("v"),"The exact-game renderer must have an asset version");
 });
 
 require("../../tests/test_ds5_game_lines.cjs");

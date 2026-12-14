@@ -1,7 +1,7 @@
 """Check actual public iPhone-width board diagnostics visibility.
 
-Public users should see cards immediately after Search, with no internal
-capture/grade/source/build/debug text. An explicit ?diagnostics=1 query reveals
+Public users should see every eligible published market, or an honest empty
+state, with no internal capture/grade/source/build/debug text. An explicit ?diagnostics=1 query reveals
 a collapsed developer disclosure. This opt-in is UI-only, not access control.
 """
 import json
@@ -9,11 +9,29 @@ import os
 import time
 from datetime import datetime,timezone
 from pathlib import Path
-from playwright.sync_api import sync_playwright
 
 BASE=os.environ.get("DAMES_PICKS_UNIFIED_URL","https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/").rstrip("/")+"/classic.html"
 EXPECTED=json.loads((Path(__file__).resolve().parents[1]/"docs/dames-picks/release.json").read_text())["release_id"]
+def rendered_eligibility_matches(public):
+    """UI completeness is assessed against eligible records, not all captures."""
+    fields=("cardsCount","eligibleMarketCount","playerCardCount","eligiblePlayerCount",
+            "missingMarkets","unexpectedMarkets","duplicateMarkets")
+    if any(type(public.get(key)) is not int or public[key]<0 for key in fields):
+        return False
+    if public.get("mode")!="board" or public.get("loaded") is not True:
+        return False
+    if public["cardsCount"]!=public["eligibleMarketCount"] or public["playerCardCount"]!=public["eligiblePlayerCount"]:
+        return False
+    if public["missingMarkets"] or public["unexpectedMarkets"] or public["duplicateMarkets"]:
+        return False
+    if public["eligibleMarketCount"]:
+        return public.get("emptyVisible") is False
+    return (public.get("emptyVisible") is True and
+            "current published feed" in public.get("emptyText","") and
+            "No sample data is substituted" in public.get("emptyText",""))
+
 def audit():
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"],
                                   executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
@@ -46,7 +64,19 @@ def audit():
               statusVisible:!!document.querySelector('#status').getClientRects().length,
               verifyVisible:!!document.querySelector('#verify-app').getClientRects().length,
               cardsVisible:!!document.querySelector('#cards').getClientRects().length,
-              cardsCount:document.querySelectorAll('#cards button[data-id]').length,
+              ...(() => {
+                const expected=shown(),cards=[...document.querySelectorAll('#cards .classic-market-tile[data-id]')];
+                const keys=expected.map(p=>m.key(p)),rendered=cards.map(c=>c.dataset.id),keySet=new Set(keys),renderedSet=new Set(rendered);
+                const groups=new Set(expected.map(p=>JSON.stringify([p.sport,p.gameId||p.game||p.opponent,p.start,p.playerId||p.player,p.team])));
+                const empty=document.querySelector('#cards .empty');
+                return {mode:state.mode,loaded:!!state.updated&&!state.loading,
+                  cardsCount:cards.length,eligibleMarketCount:expected.length,
+                  playerCardCount:document.querySelectorAll('#cards .classic-player-card').length,eligiblePlayerCount:groups.size,
+                  missingMarkets:keys.filter(k=>!renderedSet.has(k)).length,
+                  unexpectedMarkets:rendered.filter(k=>!keySet.has(k)).length,
+                  duplicateMarkets:rendered.length-renderedSet.size,
+                  emptyVisible:!!empty&&!!empty.getClientRects().length,emptyText:empty?.textContent||''};
+              })(),
               healthTextVisible:(document.querySelector('#board')?.innerText||'').includes('provider standard markets withheld')
             })""")
             page.goto(BASE+"?diagnostics=1",wait_until="domcontentloaded",timeout=45000)
@@ -64,7 +94,10 @@ def audit():
             page.wait_for_function("() => document.querySelector('#verify-result').textContent.includes('HTML and executing JS match') || document.querySelector('#verify-result').textContent.includes('OUTDATED APP') || document.querySelector('#verify-result').textContent.includes('Cannot verify')",timeout=30000)
             debug["releaseVerified"]=page.locator("#verify-result").inner_text().find("HTML and executing JS match")>=0
             checked_at=datetime.now(timezone.utc).isoformat()
-            result={"checked_at":checked_at,"site_url":BASE,"public":public,"diagnostics":debug,"errors":errors}
+            result={"checked_at":checked_at,"site_url":BASE,"public":public,"diagnostics":debug,"errors":errors,
+                    "scope":"Public layout, eligible-market rendering and opt-in release verification. Capture coverage is assessed independently.",
+                    "render_scope":"ELIGIBLE_MARKETS" if public["eligibleMarketCount"] else "NO_ELIGIBLE_MARKETS"}
+            result["eligible_render_verified"]=rendered_eligibility_matches(public)
             result["status"]="READY" if (
                 public["release"]==EXPECTED and
                 public["diagnosticDisplay"]=="none" and
@@ -72,7 +105,7 @@ def audit():
                 not public["statusVisible"] and
                 not public["verifyVisible"] and
                 public["cardsVisible"] and
-                public["cardsCount"]>0 and
+                result["eligible_render_verified"] and
                 not public["healthTextVisible"] and
                 debug["diagnosticDisplay"]!="none" and
                 debug["summaryVisible"] and not debug["open"] and
