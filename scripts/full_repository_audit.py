@@ -140,7 +140,14 @@ data_evidence={}
 for f in ("docs/nightly_grade_health.json","docs/tonight_capture_gradeability.json",
           "docs/production_readiness.json","docs/pregame_lifecycle_readiness.json",
           "docs/lagged_matchup_live_all_markets.json","docs/dames-picks/release.json",
-          "docs/dames-picks/unified_readiness.json"):
+          "docs/dames-picks/unified_readiness.json","docs/automatic_line_coverage.json",
+          "docs/nba_schedule_horizon_audit.json","docs/dames-picks/published_pick_settlement.json",
+          "docs/ai_forecast_coverage_audit.json","docs/grading_overdue_health.json",
+          "docs/nba_odds_github_board.json","docs/nba_scoreboard_independent.json",
+          "docs/nba_player_tracking_independent.json","docs/nfl/data/latest_2026.json",
+          "docs/nfl/data/standard_quote_only_2026.json","docs/nfl/data/boxscores/health.json",
+          "docs/nfl/data/grading_health_2026.json","docs/nfl/data/player_recovery_health_2026.json",
+          "docs/nfl/data/prospective_calibration_2026.json"):
     p=ROOT/f
     if not p.exists():
         data_evidence[f]={"present":False}
@@ -151,6 +158,15 @@ for f in ("docs/nightly_grade_health.json","docs/tonight_capture_gradeability.js
           "status":d.get("status"),"generated_at":d.get("generated_at"),
           "checked_at":d.get("checked_at"),"release_id":d.get("release_id"),
           "failures":d.get("failures") or d.get("issues")}
+        # Distinguish a source capture, statistical estimate, actual result,
+        # and probability certification. Do not expose raw player/offer lists.
+        for key in ("summary","coverage","counts","credit_upper_bounds","standard_expected_final_picks",
+                    "standard_graded_picks_including_pushes","standard_void_picks","standard_pending_picks",
+                    "standard_overdue_pending_picks","standard_settlement_status","verified_games","final_games",
+                    "pending_games","overdue_games","calibrated","historical_capture_status","current_operational_status",
+                    "degraded_components","blocking_components","ready_for_trustworthy_picks","primary_pick_certification",
+                    "totals","by_status","captured_at"):
+            if key in d:data_evidence[f][key]=d[key]
         if f.endswith("nightly_grade_health.json"):
             data_evidence[f].update({k:d.get(k) for k in (
                 "ai_forecasts_recorded","ai_forecasts_ungraded","ai_forecasts_graded")})
@@ -178,5 +194,8 @@ for f in findings[:300]:
 (OUT/"audit.md").write_text("\n".join(md)+"\n")
 print(json.dumps({k:report[k] for k in ("audited_ref","counts","errors","warnings")},indent=2))
 for f in findings[:35]:print(f["severity"],f["code"],f["path"],f["detail"][:120])
+# Keep compact current health evidence in CI logs as well as the ZIP artifact.
+# This permits review even where authenticated artifact downloads are blocked.
+print("DOMAIN_EVIDENCE",json.dumps(data_evidence,sort_keys=True))
 print("Reports: out/repo-audit/audit.json and audit.md")
 sys.exit(1 if report["errors"] else 0)
