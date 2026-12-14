@@ -38,7 +38,7 @@ def fetch(url,timeout=15):
             raise ValueError("Public response exceeds 9 MB safety limit")
         return payload.decode("utf-8")
 
-def evaluate(site,html,health,now=None):
+def evaluate(site,html,health,now=None,*,classic_html=""):
     now=now or dt.datetime.now(UTC)
     failed=[]
     if not isinstance(health,dict):
@@ -46,11 +46,16 @@ def evaluate(site,html,health,now=None):
         health={}
     def check(ok,reason):
         if not ok:failed.append(reason)
-    check('feeds.js?bundle=' in html,
+    check('data-app-shell="simple"' in html and
+          'simple-app.js?' in html and 'simple-today.js?' in html,
+          "DEPLOYED_HTML_MISSING_CURRENT_APP_SHELL")
+    # Cards are rendered by the lazy classic frame; the public shell has its
+    # own assets and must not be mistaken for the retired inline dashboard.
+    check('feeds.js?bundle=' in classic_html,
           "DEPLOYED_HTML_MISSING_NEW_PRIZEPICKS_HANDOFF")
-    check("m.nba(" in html,
+    check("m.nba(" in classic_html,
           "DEPLOYED_HTML_MISSING_VERIFIED_CARD_CONVERTER")
-    check('id="cards"' in html,"DEPLOYED_HTML_MISSING_AI_BOARD")
+    check('id="cards"' in classic_html,"DEPLOYED_HTML_MISSING_AI_BOARD")
     check(isinstance(health,dict) and
           health.get("status")=="FRESH_RESEARCH_ONLY_PRIZEPICKS_AI_COMPARISONS",
           "PUBLIC_AI_JOIN_UNAVAILABLE")
@@ -69,7 +74,8 @@ def evaluate(site,html,health,now=None):
             "reasons":failed,"matched_offers":health.get("offers_matched"),
             "matched_by_game":health.get("matched_by_game"),
             "provider_partial":health.get("partial_provider_board"),
-            "html_handoff_present":'feeds.js?bundle=' in html,
+            "html_handoff_present":'feeds.js?bundle=' in classic_html,
+            "scope":"Current public shell, classic card renderer and PrizePicks research comparison feed; not all-sport line coverage.",
             "note":"Public HTML and JSON readiness, not a browser screenshot, wager or calibrated betting accuracy."}
 
 def run(site,now=None,request=fetch):
@@ -84,11 +90,16 @@ def run(site,now=None,request=fetch):
         html=""
         errors.append("PUBLIC_DASHBOARD_HTTP_FAILED:"+type(exc).__name__)
     try:
+        classic_html=request(urljoin(base,"dames-picks/classic.html"))
+    except (OSError,ValueError,UnicodeError) as exc:
+        classic_html=""
+        errors.append("PUBLIC_CLASSIC_RENDERER_HTTP_FAILED:"+type(exc).__name__)
+    try:
         health=json.loads(request(urljoin(base,"ai_prizepicks_quick_join_health.json")))
     except (OSError,ValueError,UnicodeError) as exc:
         health={}
         errors.append("PUBLIC_AI_RESEARCH_JSON_HTTP_FAILED:"+type(exc).__name__)
-    report=evaluate(site,html,health,now)
+    report=evaluate(site,html,health,now,classic_html=classic_html)
     report["checked_at"]=now.isoformat()
     report["site_url"]=base
     report["reasons"]=sorted(set(errors+report["reasons"]))

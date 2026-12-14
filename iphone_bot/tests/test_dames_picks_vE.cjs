@@ -591,7 +591,7 @@ test("Current tracker excludes previous slate without deleting historical grade 
  assert.equal(raw[1].grade,"GRADED");
  const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
  assert.ok(html.includes('m.displayCurrentPicks(data,now,state.mode==="tracker")'));
- assert.ok(html.includes('m.displayCurrentPicks(rows().filter(p=>(p.gameId===g.gameId||p.game===g.game)&&!p.quoteOnly))'));
+ assert.ok(html.includes('m.displayCurrentPicks(rows().filter(p=>(p.gameId===g.gameId||p.game===g.game)))'));
 });
 test("NFL tracker on a Tuesday shows only the most recent NFL slate, never mixed dates",()=>{
  const now=Date.parse("2026-11-11T02:08:00Z");
@@ -779,9 +779,9 @@ test("Live game detail includes real archived standard quotes even when no AI pi
  const html=fs.readFileSync("docs/dames-picks/classic.html","utf8");
  assert.match(html,/gameId===g\.gameId\|\|p\.game===g\.game\)\)\)/);
  assert.ok(html.includes("const related=m.sortByTeamPosition(m.displayCurrentPicks(rows().filter(p=>(p.gameId===g.gameId||p.game===g.game))));"));
- assert.ok(html.includes('SAVED STANDARD LINE · NO AI'));
+ assert.ok(html.includes('SAVED STANDARD LINE · MODEL NOT ATTACHED'));
  assert.ok(html.includes('SAVED PRETIP LINE'));
- assert.ok(html.includes('NO AI FORECAST'));
+ assert.ok(html.includes('MODEL NOT ATTACHED'));
  assert.ok(html.includes('Quote-only lines are never graded as model picks.'));
  const archive=JSON.parse(fs.readFileSync("docs/prizepicks_pregame_line_archive.json","utf8"));
  for(const game of ["Brooklyn Nets @ New Orleans Pelicans","Los Angeles Lakers @ Milwaukee Bucks","San Antonio Spurs @ Chicago Bulls"]){

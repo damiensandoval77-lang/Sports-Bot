@@ -15,9 +15,16 @@ from pathlib import Path
 
 BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
 PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js")
-# The branded homepage is checked byte-for-byte independently from the pinned
-# classic runtime. Retired sports are not required assets of the NBA/NFL app.
-FILES=("index.html","live-odds-bridge.js",*PINNED_FILES,"release.json")
+# The current four-destination app is a separate shell around the pinned Live
+# runtime. Check every local script/style it loads, so a current index cannot
+# conceal an older Today renderer, player detail, navigation, or stylesheet.
+SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js",
+             "player-detail.css","concept-3-connected.js","unified-shell.js",
+             "ds5-v1.js","ds5-v1.css","model-card-evidence.js","game-lines.js",
+             "game-lines.css","results-watchlist.js","results-watchlist.css",
+             "slate-context.js","slate-context.css","nba-free-backup.js",
+             "live-odds-bridge.js")
+FILES=(*SHELL_FILES,*PINNED_FILES,"release.json")
 
 
 def digest(data):

@@ -80,7 +80,9 @@ assert(archived.records.filter(r=>r.kind==="quote").every(r=>r.status==="Archive
 assert.equal(archived.records.find(r=>r.kind==="forecast").status,"Archived projection only");
 const oldQuotes=structuredClone(quotes);
 for(const q of oldQuotes.quotes){q.observed_at="2026-12-14T00:50:00Z";q.captured_at="2026-12-14T00:50:05Z";delete q.model_attachment;}
-assert.equal(read({market:{NBA:oldQuotes}}).records.length,0,"expired pregame quotes stay hidden through collect");
+const saved=read({market:{NBA:oldQuotes}}).records;
+assert.equal(saved.length,oldQuotes.quotes.length,"original pregame quotes remain available after freshness expires");
+assert(saved.every(r=>r.status==="Saved pregame lines"&&r.projection===null&&r.estimate===null));
 
 const tomorrowGame={...game,id:"tomorrow",start:"2026-12-15T02:00:00Z"};
 const tomorrowArchive=archive([forecast({start:tomorrowGame.start})]);

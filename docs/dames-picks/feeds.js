@@ -254,6 +254,88 @@ function nfl(chunks,schedule,now=Date.now()){
  }
  return [...found.values()];
 }
+/* A verified provider offer remains useful when the model has no supported
+   player/stat sample. These records never receive a projection, lean or grade. */
+function nflQuoteOnly(snapshot,schedule,now=Date.now()){
+ const sha=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x);
+ const aware=x=>typeof x==="string"&&/(Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(stamp(x));
+ const text=x=>typeof x==="string"&&x.trim().length>0&&x.length<=160&&!/[\x00-\x1f]/.test(x);
+ const targets={"Pass Yards":"PASS_YDS","Pass Attempts":"PASS_ATT","Pass Completions":"PASS_CMP","Pass TDs":"PASS_TD",
+  INT:"PASS_INT","Pass+Rush Yds":"PASS_RUSH_YDS","Rush Yards":"RUSH_YDS","Rush Attempts":"RUSH_ATT",
+  "Receiving Yards":"REC_YDS",Receptions:"REC","Rec Targets":"TGT","Rush+Rec Yds":"RUSH_REC_YDS","Anytime TDs":"ANY_TD","Fantasy Score":"FPTS"};
+ const reasons=new Set(["outside_trained_target_support","no_trained_target_model","provider_stat_not_modeled","no_verified_model_match"]);
+ if(snapshot?.schema!=="NFL_STANDARD_QUOTE_ONLY_V1"||snapshot.season!==2026||snapshot.source!=="PrizePicks"||
+  !sha(snapshot.source_commit)||!aware(snapshot.captured_at)||stamp(snapshot.captured_at)>now||
+  !Array.isArray(snapshot.records)||!Array.isArray(snapshot.frozen_records)||
+  snapshot.records.length+snapshot.frozen_records.length>100000||schedule?.season!==2026||!Array.isArray(schedule.games))return [];
+ const games=new Map(),found=new Map(),conflicts=new Set();
+ for(const g of schedule.games){if(g?.game_id)games.set(g.game_id,games.has(g.game_id)?null:g);}
+ for(const q of [...snapshot.records,...snapshot.frozen_records]){
+  const game=games.get(q?.game_id),tip=stamp(game?.kickoff_utc),captured=stamp(q?.captured_at);
+  if(!game||q.quote_only!==true||q.odds_type!=="standard"||q.source!=="PrizePicks"||
+   q.verification!=="PINNED_PROVIDER_RECEIPT_AND_EXACT_SCHEDULE"||!reasons.has(q.reason)||
+   q.projection!==null||q.model_estimate!==null||!sha(q.source_commit)||
+   ![q.provider_projection_id,q.provider_game_id,q.player,q.team,q.opponent,q.stat].every(text)||
+   (["provider_stat_not_modeled","no_verified_model_match"].includes(q.reason)&&
+    (q.provider_is_pregame!==true||!text(q.provider_player_id)))||
+   !aware(q.captured_at)||!aware(q.provider_start_time)||stamp(q.provider_start_time)!==tip||!(captured<=now&&captured<tip)||
+   q.team===q.opponent||![game.away,game.home].includes(q.team)||![game.away,game.home].includes(q.opponent)||
+   typeof q.line!=="number"||!Number.isFinite(q.line)||Math.abs(q.line)>=1e9||
+   (Object.hasOwn(targets,q.stat)?q.target!==targets[q.stat]:q.target!==null||q.reason!=="provider_stat_not_modeled"))continue;
+  const id=q.game_id+"|"+q.provider_projection_id,old=found.get(id);
+  if(old&&captured===stamp(old.captured_at)&&["player","team","opponent","stat","line","provider_game_id"].some(k=>q[k]!==old[k])){
+   conflicts.add(id);continue;
+  }
+  if(!old||captured>stamp(old.captured_at)){found.set(id,q);conflicts.delete(id);}
+ }
+ return [...found].filter(([id])=>!conflicts.has(id)).map(([,q])=>({
+  sport:"NFL",playerId:null,player:q.player,team:q.team,opponent:q.opponent,position:"",
+  game:q.team+" vs "+q.opponent,gameId:q.game_id,start:q.provider_start_time,stat:q.stat,target:q.target,
+  source:"PrizePicks",marketTier:"standard",line:q.line,projection:null,direction:null,chance:null,
+  quoteOnly:true,quoteVerified:true,quoteId:q.provider_projection_id,providerGameId:q.provider_game_id,
+  quoteObservedAt:q.captured_at,captured:q.captured_at,quoteSourceCommit:q.source_commit,
+  chanceMethod:null,chanceSource:"Provider line only; no supported model estimate",chanceCalibrated:false,
+  grade:"PENDING",actual:null,hit:null,gradeSource:null,form:{season:null,l5:null,l10:null,games:null},logs:[],modelId:null,component:null
+ }));
+}
+function mergeNFLQuoteOnly(modeled,quotes){
+ const modeledOffers=new Set(modeled.filter(p=>p.sport==="NFL"&&!p.quoteOnly&&p.modelId&&
+  typeof p.projection==="number"&&Number.isFinite(p.projection)).map(p=>p.gameId+"|"+p.modelId));
+ return [...modeled,...quotes.filter(p=>!modeledOffers.has(p.gameId+"|"+p.quoteId))];
+}
+/* The shared collector supplies real quotes independently of model eligibility.
+   Keep them available in Live without inferring player IDs or model results. */
+function nbaStandardQuotes(board,schedule,now=Date.now()){
+ if(board?.schema!==1||board.source!=="the_odds_api"||!Array.isArray(board.quotes)||
+    !Array.isArray(schedule?.games)||board.quotes.length>100000)return [];
+ const markets={player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"};
+ const games=new Map(),found=new Map(),conflicts=new Set();
+ const name=x=>norm(x)==="laclippers"?"losangelesclippers":norm(x);
+ for(const g of schedule.games){const id=String(g?.id||"");if(id)games.set(id,games.has(id)?null:g);}
+ for(const q of board.quotes){
+  const g=games.get(String(q?.canonical_game_id||"")),tip=stamp(g?.start),cutoff=stamp(q?.event_start);
+  const seen=stamp(q?.observed_at),captured=stamp(q?.captured_at),sides=String(q?.matchup||"").split(" @ ").map(name);
+  if(!g||q.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
+     q.player_identity_verified!==false||q.model_projection!==null||q.hit_estimate!==null||q.grade!==null||
+     !Object.hasOwn(markets,q.market_key)||typeof q.player!=="string"||!q.player.trim()||q.player.length>160||
+     typeof q.event_id!=="string"||!q.event_id||typeof q.line!=="number"||!Number.isFinite(q.line)||q.line<0||
+     !Number.isFinite(tip)||!Number.isFinite(cutoff)||cutoff>tip||tip-cutoff>15*60000||
+     !(seen<=captured&&captured<=now&&captured<cutoff)||sides.length!==2||sides[0]===sides[1]||
+     ![g.away,g.away_abbreviation].map(name).includes(sides[0])||
+     ![g.home,g.home_abbreviation].map(name).includes(sides[1]))continue;
+  const id=[g.id,q.event_id,norm(q.player),q.market_key].join("|"),old=found.get(id);
+  if(old&&seen===stamp(old.q.observed_at)&&q.line!==old.q.line){conflicts.add(id);continue;}
+  if(!old||seen>stamp(old.q.observed_at)){found.set(id,{q,g});conflicts.delete(id);}
+ }
+ return [...found].filter(([id])=>!conflicts.has(id)).map(([id,{q,g}])=>({
+  sport:"NBA",playerId:null,player:q.player,team:"",opponent:"",position:"",game:g.game,gameId:String(g.id),
+  start:g.start,stat:markets[q.market_key],source:"PrizePicks archived standard",marketTier:"standard",
+  line:q.line,projection:null,direction:null,chance:null,chanceMethod:null,chanceCalibrated:false,
+  chanceSource:"Provider line only; no model attached in this view",quoteOnly:true,quoteVerified:true,quoteId:id,
+  quoteObservedAt:q.observed_at,captured:q.captured_at,grade:"UNMODELED",actual:null,hit:null,gradeSource:null,
+  form:{season:null,l5:null,l10:null,games:null},logs:[],modelId:null,component:null
+ }));
+}
 function summarize(rows,nflHealth,now=Date.now(),league=null){
  const pre=rows.filter(r=>stamp(r.start)>now),gameCount=new Set(pre.map(r=>r.gameId)).size;
  // Only the NBA market ledger has individually verified directional grading here.
@@ -868,7 +950,7 @@ function gradingAuditSummary(payload,now=Date.now()){
   pending:d.pending,voided:d.void_dnp+d.excluded_nonparticipant,
   stale:now-checked>4*3600000||now-checked< -120000,checkedAt:payload.checked_at};
 }
-root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
+root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
@@ -895,7 +977,7 @@ function message(c,formatTime){
 }
 root.DamesPicksCoverage={tonight,message};
 })(typeof window!=="undefined"?window:globalThis);
-globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261117-r54";
+globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r55";
 
 /* Snapshot freshness is separate from immutable saved forecast validity. */
 (function(root){

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {build} from "esbuild";
-import {Miniflare,Log,LogLevel} from "miniflare";
+import {Miniflare,Log,LogLevel,convertV4MiniflareOptions} from "miniflare";
 
 const root=resolve(import.meta.dirname,"..");
 const TOKEN="github_pat_runtime_test_only_123456789";
@@ -44,7 +44,7 @@ export async function verifyGithubClockRuntime(){
     game_id:`2026_${String(Math.floor(i/16)+1).padStart(2,"0")}_${String.fromCharCode(65+i%26)}${String.fromCharCode(65+Math.floor(i/26))}_ZZ`,
     kickoff_utc:iso(now-24*HOUR)
    }))};
-  const mf=new Miniflare({name:"clock-runtime-test",modules:true,script:bundled.outputFiles[0].text,
+  const mf=new Miniflare(convertV4MiniflareOptions({name:"clock-runtime-test",modules:true,script:bundled.outputFiles[0].text,
    compatibilityDate:config.compatibility_date,compatibilityFlags:config.compatibility_flags||[],
    cf:false,log:new Log(LogLevel.ERROR),
    bindings:{...config.vars,GITHUB_ACTIONS_WAKE_TOKEN:TOKEN},serviceBindings:{CLOCK_RUNTIME:"clock-runtime-test"},
@@ -71,7 +71,7 @@ export async function verifyGithubClockRuntime(){
      created_at:iso(now-40*MINUTE),run_started_at:iso(now-39*MINUTE),updated_at:iso(now-30*MINUTE)
     }]:[];
     return Response.json({workflow_runs:active});
-   }});
+   }}));
   try{
    const response=await mf.dispatchFetch("http://runtime.test/receipt?time="+scheduled);
    assert.equal(response.status,200);

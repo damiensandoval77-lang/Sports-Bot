@@ -62,11 +62,36 @@ class PublicReleaseGateTest(unittest.TestCase):
 
     def test_css_and_js_file_changes_are_hard_failures(self):
         local=self.files()
-        for name in (*PINNED_FILES,"live-odds-bridge.js"):
+        for name in FILES:
+            if not name.endswith((".js",".css")):
+                continue
             remote=dict(local)
             remote[name]=b"old cached JavaScript"
             self.assertIn(name+": PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",
                           inspect(local,remote))
+
+    def test_every_current_homepage_script_and_stylesheet_is_verified(self):
+        from pathlib import Path
+        class Resources(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.paths=set()
+            def handle_starttag(self,tag,attrs):
+                attrs=dict(attrs)
+                value=(attrs.get("src") if tag=="script" else
+                       attrs.get("href") if tag=="link" and
+                       attrs.get("rel")=="stylesheet" else None)
+                if value:
+                    url=urlsplit(value)
+                    if not url.scheme and not url.netloc:
+                        self.paths.add(url.path)
+        parser=Resources()
+        root=Path(__file__).resolve().parents[2]/"docs/dames-picks"
+        parser.feed((root/"index.html").read_text())
+        self.assertTrue({"simple-app.js","simple-app.css","simple-today.js",
+                         "player-detail.css"}.issubset(parser.paths))
+        self.assertEqual(parser.paths-set(FILES),set(),
+                         "A homepage dependency is missing from public byte verification")
 
     def test_mismatched_release_manifest_fails(self):
         local=self.files()

@@ -63,7 +63,7 @@
      captureLabel:Number.isFinite(stamp(line.capturedAt))?"Captured":"Observed",
      seen:finite(line.seen)?line.seen:0,status:line.status,book:line.book||"",kind:"quote"};
     if(!clean(r.player)||!clean(r.stat))continue;
-    const key=recordKey(r),old=records.get(key);
+    const key=recordKey(r)+(source.league==="NFL"?"|"+r.line:""),old=records.get(key);
     if(!old||(modeled&&!finite(old.projection))||(modeled===finite(old.projection)&&r.seen>old.seen))records.set(key,r);
    }
   }
@@ -142,7 +142,7 @@
   const reset=node("button","","Clear filters");reset.type="button";reset.hidden=true;filters.append(reset);
   const status=node("p","simple-card-meta");status.id="app-props-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
   const list=node("div","simple-prop-grid");list.id="app-props-list";
-  const more=node("button","simple-more","Show more players");more.type="button";more.hidden=true;
+  const more=node("button","simple-more","Show more cards");more.type="button";more.hidden=true;
   const legend=node("p","simple-card-meta","Saved and archived lines were captured before the game. Model estimates are uncalibrated unless labeled otherwise.");
   host.append(heading,games,filters,status,list,more,legend);
   let limit=12,lastLeague="",lastCards="",lastGames="",queued=false;
@@ -236,7 +236,7 @@
    const count=filtered.reduce((total,g)=>total+g.records.length,0),notes=[];
    if(slate.forecastState==="loading")notes.push("Checking saved projections…");
    if(slate.rosterWaiting)notes.push("Checking roster evidence for upcoming projections…");
-   status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" players · "+count+" stat"+(count===1?"":"s"):
+   status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" player cards · "+count+" stat"+(count===1?"":"s"):
     source.status==="loading"?"Loading published props…":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(notes.length?" · "+notes.join(" "):"");
    const signature=JSON.stringify([source.league,day,visible,source.status,reset.hidden,typeof root.DS5PlayerMarketCard]);
    if(signature!==lastCards){
@@ -246,7 +246,7 @@
      "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
     else list.replaceChildren(...visible.map(card));
    }
-   more.hidden=visible.length>=filtered.length;more.textContent="Show more players ("+Math.min(12,filtered.length-visible.length)+")";
+   more.hidden=visible.length>=filtered.length;more.textContent="Show more cards ("+Math.min(12,filtered.length-visible.length)+")";
    legend.hidden=!slate.records.length;
   }
   function schedule(){if(!queued){queued=true;queueMicrotask(render);}}

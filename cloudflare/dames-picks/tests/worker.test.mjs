@@ -160,6 +160,51 @@ test("all other assets use the provided public site asset binding",async()=>{
  const r=await worker.fetch(request("/dames-picks/index.html"),{ASSETS:assets});
  assert.equal(await r.text(),"existing sports homepage");
 });
+test("preview configuration has no data bindings, secrets or automatic spending/wakes",()=>{
+ const config=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
+ const p=config.previews;
+ assert.equal(p.vars.APP_STAGE,"preview");
+ for(const key of ["PAID_PROVIDER_REQUESTS","ODDS_API_COLLECTION","ODDS_API_NBA_PRIZEPICKS_STARTER_ONLY",
+  "ODDS_API_GITHUB_HANDOFF","GITHUB_ACTIONS_WAKE"])assert.equal(p.vars[key],"disabled");
+ assert.equal(p.vars.ODDS_API_MONTHLY_CREDIT_CAP,"0");
+ assert.equal(p.vars.ODDS_API_DAILY_CREDIT_CAP,"0");
+ assert.deepEqual(p.d1_databases,[]);
+ assert.deepEqual(p.secrets_store_secrets,[]);
+ for(const key of ["services","kv_namespaces","r2_buckets","triggers","routes"])assert.equal(p[key],undefined);
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.equal(pkg.devDependencies.wrangler,"4.173.1");
+ assert.equal(pkg.scripts.preview,"wrangler preview --ignore-base-config");
+});
+test("read-only preview serves snapshots without reading an accidentally injected D1 or secrets",async(t)=>{
+ let external=0,assets=0;
+ t.mock.method(globalThis,"fetch",async()=>{external++;throw Error("No external requests in preview")});
+ const env={APP_STAGE:"preview",PAID_PROVIDER_REQUESTS:"enabled",ODDS_API_COLLECTION:"enabled",
+  GITHUB_ACTIONS_WAKE:"enabled",ASSETS:{fetch:async req=>{
+   assets++;return new Response(req.method==="HEAD"?null:"published snapshot");
+  }}};
+ for(const key of ["DB","ODDS_API_KEY","GITHUB_ACTIONS_WAKE_TOKEN"])
+  Object.defineProperty(env,key,{get(){throw Error("Preview must not access "+key)}});
+ for(const path of ["/healthz","/api/v1/health"]){
+  const r=await worker.fetch(request(path),env),body=await r.json();
+  assert.equal(r.status,200);assert.equal(body.stage,"preview");
+  assert.equal(body.status,"static_snapshot_only");assert.equal(body.provider_collection_active,false);
+  assert.equal(body.github_actions_wake.enabled,false);assert.equal(body.database_access,"disabled");
+ }
+ for(const path of ["/api/v1/status","/api/v1/odds/catalog","/api/v1/odds/connection",
+  "/api/v1/odds/diagnostics","/api/v1/odds/budget","/api/v1/odds/board","/api/internal/ingest"]){
+  const r=await worker.fetch(request(path),env);
+  assert.equal(r.status,503);assert.equal((await r.json()).status,"preview_api_disabled");
+  assert.equal((await worker.fetch(request(path,"POST"),env)).status,405);
+ }
+ assert.equal((await worker.fetch(request("/"),env)).status,302);
+ assert.equal(await(await worker.fetch(request("/dames-picks/index.html"),env)).text(),"published snapshot");
+ assert.equal((await worker.fetch(request("/nba_odds_github_board.json","HEAD"),env)).status,200);
+ assert.equal((await worker.fetch(request("/dames-picks/index.html","POST"),env)).status,405);
+ assert.equal(assets,2);assert.equal(external,0);
+ await cronHeartbeat({scheduledTime:Date.now()},env);
+ worker.scheduled({scheduledTime:Date.now()},env,{waitUntil(){throw Error("Preview must not schedule work")}});
+ assert.equal(external,0);
+});
 test("only owner staging D1 is bound and GitHub handoff disables Worker collection without resetting caps",()=>{
  const config=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
  assert.equal(config.name,"dames-picks-staging");

@@ -6,6 +6,7 @@ from unittest.mock import Mock
 
 NOW=dt.datetime(2026,11,9,18,0,tzinfo=dt.timezone.utc)
 HTML='<div id="cards"></div><script src="feeds.js?bundle=r17"></script> m.nba('
+SHELL='<body data-app-shell="simple"><script src="simple-app.js?v=current"></script><script src="simple-today.js?v=current"></script>'
 HEALTH={"status":"FRESH_RESEARCH_ONLY_PRIZEPICKS_AI_COMPARISONS",
         "generated_at":"2026-11-09T17:50:00+00:00",
         "provider_generated_at":"2026-11-09T17:45:00+00:00",
@@ -46,7 +47,8 @@ class PublicDeploymentCanaryTests(unittest.TestCase):
                 run_with_retry("https://example.github.io/",**options)
 
     def test_valid_public_page_and_fresh_complete_data(self):
-        responses={"https://example.github.io/Sports-Bot/dames-picks/":HTML,
+        responses={"https://example.github.io/Sports-Bot/dames-picks/":SHELL,
+                   "https://example.github.io/Sports-Bot/dames-picks/classic.html":HTML,
                    "https://example.github.io/Sports-Bot/ai_prizepicks_quick_join_health.json":json.dumps(HEALTH)}
         result=run("https://example.github.io/Sports-Bot/",NOW,request=responses.__getitem__)
         self.assertEqual(result["status"],"READY")
@@ -58,6 +60,16 @@ class PublicDeploymentCanaryTests(unittest.TestCase):
         self.assertIn("DEPLOYED_HTML_MISSING_NEW_PRIZEPICKS_HANDOFF",r["reasons"])
         self.assertEqual(r["status"],"DEGRADED")
 
+    def test_current_shell_and_classic_renderer_are_independently_required(self):
+        for shell,classic,reason in [
+            (HTML,HTML,"DEPLOYED_HTML_MISSING_CURRENT_APP_SHELL"),
+            (SHELL,SHELL,"DEPLOYED_HTML_MISSING_AI_BOARD"),
+        ]:
+            with self.subTest(reason=reason):
+                r=evaluate("https://example.github.io/Sports-Bot/",shell,HEALTH,NOW,classic_html=classic)
+                self.assertEqual(r["status"],"DEGRADED")
+                self.assertIn(reason,r["reasons"])
+
     def test_public_url_unreachable_reported_not_falsely_ready(self):
         def unavailable(url):
             raise OSError("Could not reach website")
@@ -67,14 +79,14 @@ class PublicDeploymentCanaryTests(unittest.TestCase):
 
     def test_partial_provider_must_not_claim_full_reliability(self):
         h={**HEALTH,"partial_provider_board":True,"source_coverage_complete":False}
-        r=evaluate("https://example.github.io/Sports-Bot/",HTML,h,NOW)
+        r=evaluate("https://example.github.io/Sports-Bot/",SHELL,h,NOW,classic_html=HTML)
         self.assertIn("PUBLIC_PROVIDER_BOARD_INCOMPLETE",r["reasons"])
 
     def test_non_object_json_retains_failure_receipt_instead_of_crashing(self):
         for payload in [None, [], "invalid", 42, True]:
             with self.subTest(payload=payload):
                 def request(url):
-                    return json.dumps(payload) if url.endswith('.json') else HTML
+                    return json.dumps(payload) if url.endswith('.json') else HTML if url.endswith('classic.html') else SHELL
                 r=run("https://example.github.io/Sports-Bot/",NOW,request=request)
                 self.assertEqual(r["status"],"DEGRADED")
                 self.assertIn("PUBLIC_AI_RESEARCH_JSON_INVALID_SHAPE",r["reasons"])
@@ -86,8 +98,20 @@ class PublicDeploymentCanaryTests(unittest.TestCase):
 
     def test_old_public_json_rejected(self):
         h={**HEALTH,"generated_at":"2026-11-08T10:00:00+00:00"}
-        r=evaluate("https://example.github.io/Sports-Bot/",HTML,h,NOW)
+        r=evaluate("https://example.github.io/Sports-Bot/",SHELL,h,NOW,classic_html=HTML)
         self.assertIn("PUBLIC_COMPARISON_REPORT_STALE",r["reasons"])
+
+    def test_current_html_does_not_hide_stale_or_incomplete_provider_data(self):
+        h={**HEALTH,"generated_at":"2026-11-08T10:00:00+00:00",
+           "provider_generated_at":"2026-11-08T10:00:00+00:00",
+           "partial_provider_board":True,"source_coverage_complete":False,
+           "offers_matched":0}
+        r=evaluate("https://example.github.io/Sports-Bot/",SHELL,h,NOW,classic_html=HTML)
+        self.assertEqual(r["status"],"DEGRADED")
+        for reason in ["PUBLIC_COMPARISON_REPORT_STALE","PUBLIC_PROVIDER_SNAPSHOT_STALE",
+                       "PUBLIC_PROVIDER_BOARD_INCOMPLETE","PUBLIC_COMPARISONS_MISSING"]:
+            self.assertIn(reason,r["reasons"])
+        self.assertFalse(any(reason.startswith("DEPLOYED_HTML_") for reason in r["reasons"]))
 
 if __name__=="__main__":
     unittest.main()

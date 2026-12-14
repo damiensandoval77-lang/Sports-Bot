@@ -18,12 +18,10 @@
   const selectedDay=/^\d{4}-\d{2}-\d{2}$/.test(day||"")?day:etDay(now);
   const games=(source.games||[]).filter(g=>Number.isFinite(dateTime(g.start))&&etDay(dateTime(g.start))===selectedDay&&
    (includeStarted?["scheduled","live","final"].includes(g.state):g.state==="scheduled"&&dateTime(g.start)>now));
-  const today=etDay(now), captured=dateTime(source.nflFrozenCapture);
-  const dateChecks=new Map();
-  const validCapture=t=>{
-   if(!dateChecks.has(t))dateChecks.set(t,t<=now&&etDay(t)===today);
-   return dateChecks.get(t);
-  };
+  const captured=dateTime(source.nflFrozenCapture);
+  // The original pregame receipt remains saved across Eastern midnight.
+  // Its fixture and pre-kickoff time are checked separately below.
+  const validCapture=t=>Number.isFinite(t)&&t<=now;
   if(!includeStarted&&!validCapture(captured))return {...empty,total:games.length};
   const ids=new Map();
   for(const g of games){const id=String(g.id||"");if(id)ids.set(id,ids.has(id)?null:g);}

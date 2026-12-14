@@ -7,6 +7,9 @@ on:
       - 'tests/test_nfl_pregame_coverage.cjs'
       - 'scripts/sync_private_nfl_snapshot.py'
       - 'tests/test_nfl_private_sync.py'
+      - 'scripts/nfl_quote_only.py'
+      - 'tests/test_nfl_quote_only.py'
+      - 'tests/fixtures/nfl_quote_only_receipt_20261214.json'
       - 'scripts/publish_nfl_snapshot.py'
       - 'tests/test_nfl_snapshot_publish.py'
       - 'scripts/audit_nfl_reliability.py'
@@ -22,6 +25,9 @@ on:
       - 'tests/test_nfl_pregame_coverage.cjs'
       - 'scripts/sync_private_nfl_snapshot.py'
       - 'tests/test_nfl_private_sync.py'
+      - 'scripts/nfl_quote_only.py'
+      - 'tests/test_nfl_quote_only.py'
+      - 'tests/fixtures/nfl_quote_only_receipt_20261214.json'
       - 'scripts/publish_nfl_snapshot.py'
       - 'tests/test_nfl_snapshot_publish.py'
       - 'scripts/audit_nfl_reliability.py'
@@ -58,6 +64,7 @@ jobs:
         run: |
           node --test tests/test_nfl_pregame_coverage.cjs tests/test_nfl_provider_event.cjs tests/test_nfl_training_support.cjs
           python -m unittest discover -s tests -p 'test_nfl_private_sync.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_quote_only.py' -v
           python -m unittest discover -s tests -p 'test_nfl_snapshot_publish.py' -v
           python -m unittest discover -s tests -p 'test_nfl_reliability.py' -v
           python -m unittest discover -s tests -p 'test_nfl_public_grading.py' -v
@@ -103,6 +110,7 @@ jobs:
           for attempt in 1 2 3; do
             node scripts/export_nfl_standard_results.cjs
             git add docs/nfl/data/latest_2026.json docs/nfl/data/latest_2026_*.csv \
+                    docs/nfl/data/standard_quote_only_2026.json \
                     'docs/nfl/data/frozen_pick_history_2026.csv*' \
                     docs/nfl/data/pp_graded_2026.csv \
                     docs/nfl/data/pp_grading_pending_2026.csv \

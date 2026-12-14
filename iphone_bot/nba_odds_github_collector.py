@@ -1,4 +1,4 @@
-"""Shared manual/scheduled NBA points collector; uses the exact proven Python transport.
+"""Shared manual/scheduled NBA prop collector; uses the exact proven Python transport.
 GitHub stores cutover observations and credit reservations independently of D1.
 Only standard two-sided lines. Existing model comparisons remain separate from
 provider provenance; no grades, native source relabeling or extra purchases.
@@ -17,6 +17,7 @@ from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, evaluate
 from iphone_bot.nba_market_projection_join import attach_published_models
 from iphone_bot.nba_prospective_comparisons import freeze_board
+from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -31,6 +32,10 @@ HANDOFF_MODE="github-shared-nba-v1"
 WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"
 TEAM_ALIASES={"LA Clippers":"Los Angeles Clippers"}
 HANDOFF_GRACE=20*MIN
+COLLECTION_LOOKAHEAD=6*60*MIN
+MIN_REQUEST_LEAD=2*MIN
+EMPTY_RETRY_COOLDOWN=15*MIN
+MAX_EMPTY_ATTEMPTS=3
 EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time"}
 
 def clock():
@@ -95,6 +100,26 @@ def observe_handoff(state,persist,worker=read_worker,now_fn=clock):
     persist(state)
     return state["status"]
 
+def previous_claims(attempts,event_id,canonical_id):
+    return [a for a in attempts if (event_id is not None and a.get("event_id")==event_id)
+            or a.get("canonical_id")==canonical_id]
+
+def retryable_empty_claims(previous):
+    # A positive or uncertain charge is never repurchased automatically.
+    return (0<len(previous)<MAX_EMPTY_ATTEMPTS and all(
+        a.get("outcome")=="no_verified_rows" and a.get("credits")==0 for a in previous))
+
+def claim_blocks(previous,now,cutoff):
+    if not previous:
+        return False
+    if not retryable_empty_claims(previous):
+        return True
+    latest=max(when(a["claimed_at"]) for a in previous)
+    # Early empty responses get a later chance at 90m and then 20m before tip.
+    # These are new, separately reserved calls, only after a verified zero bill.
+    next_window=90*MIN if len(previous)==1 else 20*MIN
+    return now<max(latest+EMPTY_RETRY_COOLDOWN,cutoff-next_window)
+
 def match(events,schedule,now,attempts):
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
@@ -102,14 +127,12 @@ def match(events,schedule,now,attempts):
     if not isinstance(events,list) or not isinstance(schedule.get("games"),list):
         return []
     result=[]
-    claimed={a.get("event_id") for a in attempts}
-    canonical_claimed={a.get("canonical_id") for a in attempts}
     for e in events:
         if not isinstance(e,dict) or e.get("sport_key")!="basketball_nba":
             continue
         eid=e.get("id")
         start=when(e.get("commence_time"))
-        if not isinstance(eid,str) or not re.fullmatch(r"[a-f0-9]{32}",eid) or not start or eid in claimed:
+        if not isinstance(eid,str) or not re.fullmatch(r"[a-f0-9]{32}",eid) or not start:
             continue
         if sum(isinstance(x,dict) and x.get("id")==eid for x in events)!=1:
             continue
@@ -123,10 +146,11 @@ def match(events,schedule,now,attempts):
             continue
         g=matches[0]
         gid=str(g.get("id",""))
-        if g.get("game_state")!="pre" or not re.fullmatch(r"(?:401\d{6}|002\d{7})",gid) or gid in canonical_claimed:
+        if g.get("game_state")!="pre" or not re.fullmatch(r"(?:401\d{6}|002\d{7})",gid):
             continue
         cutoff=min(start,when(g["start"]))
-        if 10*MIN<=cutoff-now<=40*MIN:
+        if (MIN_REQUEST_LEAD<=cutoff-now<=COLLECTION_LOOKAHEAD
+                and not claim_blocks(previous_claims(attempts,eid,gid),now,cutoff)):
             result.append((e,gid,cutoff))
     return sorted(result,key=lambda x:(x[2],x[0]["id"]))
 
@@ -239,15 +263,18 @@ def credit_upper_bounds(state,used,now):
     return (legacy[0]+max(used+pending,claimed_month+prior_pending_month),
             legacy[1]+max(used-baseline+pending,claimed_day+prior_pending_day))
 
-def allocate_markets(schedule,attempts,now,available):
-    # Give later games a share of today's UTC credit bucket before filling extra
-    # categories on the first game. Anything outside today's bucket is separate.
-    claimed={a.get("canonical_id") for a in attempts}
+def allocate_markets(schedule,attempts,now,available,target_start=None):
+    # A longer collection window crosses UTC midnight. Reserve a first market
+    # for every still-unserved game on the selected Eastern slate, including
+    # later tips, before using spare credits for additional categories.
+    target_day=(target_start or now).astimezone(ET).date()
+    claimed={a.get("canonical_id") for a in attempts
+             if not retryable_empty_claims(previous_claims(attempts,None,a.get("canonical_id")))}
     upcoming={str(g["id"]) for g in schedule["games"] if isinstance(g,dict)
         and re.fullmatch(r"(?:401\d{6}|002\d{7})",str(g.get("id","")))
         and str(g["id"]) not in claimed and g.get("game_state")=="pre"
-        and (tip:=when(g.get("start"))) and tip-now>=10*MIN
-        and (tip-10*MIN).date()==now.date()}
+        and (tip:=when(g.get("start"))) and tip-now>=MIN_REQUEST_LEAD
+        and tip.astimezone(ET).date()==target_day}
     share=max(1,available//max(1,len(upcoming)))
     return STANDARD_MARKETS[:min(available,share)]
 
@@ -282,9 +309,12 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return save_status(state,"trusted_schedule_stale_or_invalid",persist)
-    # Skip without provider contact if no nearby verified fixture.
+    # A delayed runner has hours to cover the slate, rather than a 30m window.
+    # Exclude claims already bought or awaiting their bounded empty retry.
     if not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
-        10*MIN<=t-now<=55*MIN for g in schedule.get("games",[]) if isinstance(g,dict)):
+        MIN_REQUEST_LEAD<=t-now<=COLLECTION_LOOKAHEAD+15*MIN
+        and not claim_blocks(previous_claims(state["attempts"],None,str(g.get("id",""))),now,t)
+        for g in schedule.get("games",[]) if isinstance(g,dict)):
         return save_status(state,"no_eligible_pregame_event",persist)
     attempts=state["attempts"]
     events,headers=get("/events",{},key)
@@ -311,7 +341,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         persist(state)
         return "no_eligible_pregame_event"
     event,gid,cutoff=candidates[0]
-    markets=allocate_markets(schedule,attempts,now,available)
+    markets=allocate_markets(schedule,attempts,now,available,cutoff)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),
@@ -356,12 +386,14 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
                 claim["model_comparisons"]=sum(bool(row.get("model_attachment")) for row in rows)
                 counts=Counter(row["market_key"] for row in rows)
                 claim["verified_rows_by_market"]={market:counts[market] for market in STANDARD_MARKETS}
+                claim["market_outcomes"]={market:evaluate(data,event,captured,market)["status"] for market in markets}
+                claim["unrequested_markets"]=[market for market in STANDARD_MARKETS if market not in markets]
                 claim["outcome"]="verified" if rows else "no_verified_rows"
                 claim["rows"]=len(rows)
-                # Never change historic grading files. Keep only current, fresh rows here.
-                state["quotes"]=[q for q in state["quotes"] if q.get("event_id")!=event["id"]
-                    and (tip:=when(q.get("event_start"))) and tip>captured
-                    and (obs:=when(q.get("observed_at"))) and captured-30*MIN<=obs<=captured]+rows
+                # Preserve original earlier-game quotes on Today and Live. The
+                # UI labels aged observations saved/archived, never current.
+                state["quotes"]=[q for q in retain_for_public_board(state["quotes"],captured)
+                    if q.get("event_id")!=event["id"]]+rows
     except HTTPError as e:
         claim["outcome"]="provider_http_"+str(e.code)
     except Exception as e:
@@ -378,9 +410,12 @@ def git(*args,check=True):
     return result
 
 def persist(state):
-    archive_path=freeze_board(state["quotes"],clock(),root=ROOT)
+    now=clock()
+    archive_path=freeze_board(state["quotes"],now,root=ROOT)
+    quote_paths=archive_quotes(state["quotes"],now,root=ROOT)
     BOARD.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
-    git("add",str(BOARD.relative_to(ROOT)),str(archive_path.relative_to(ROOT)))
+    git("add",str(BOARD.relative_to(ROOT)),str(archive_path.relative_to(ROOT)),
+        *(str(path.relative_to(ROOT)) for path in quote_paths))
     git("commit","-m","Publish guarded NBA standard prop collector receipt")
     for _ in range(3):
         if git("push","origin","HEAD:main",check=False).returncode==0:

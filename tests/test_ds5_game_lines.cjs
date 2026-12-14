@@ -28,7 +28,7 @@ test("reject same-time contradiction, use later quote only and separate stale/ar
  assert.equal(preview([quote(),quote({line:5.5})]).lines.length,0);
  const newest=quote({observed_at:iso(now),line:5.5});
  assert.equal(preview([quote(),newest]).lines[0].line,5.5);
- assert.equal(preview([quote({observed_at:iso(now-31*60000)})]).lines.length,0);
+ assert.equal(preview([quote({observed_at:iso(now-31*60000)})]).lines[0].status,"Saved pregame lines");
  assert.equal(preview([quote()],tip).lines[0].status,"Archived pregame lines");
 });
 test("NFL frozen rows stay exactly tied to captured pregame and enter archive at kickoff",()=>{

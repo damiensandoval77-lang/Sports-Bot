@@ -154,6 +154,12 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
             route.fulfill(body=output.getvalue(),content_type="text/csv")
         elif path.endswith("/nfl/data/active_frozen_2026.json"):
             route.fulfill(json={"scope":"EXACT_ARCHIVED_PREGAME_ROWS","records":[]})
+        elif path.endswith("/nfl/data/standard_quote_only_2026.json"):
+            # This case isolates one saved model; unrelated provider-only
+            # offers are exercised separately by the quote adapter fixtures.
+            route.fulfill(json={"schema":"NFL_STANDARD_QUOTE_ONLY_V1","season":2026,
+                "source":"PrizePicks","source_commit":fixture["source_private_commit"],
+                "captured_at":row["captured_at"],"records":[],"frozen_records":[]})
         elif route.request.url.startswith(origin):route.continue_()
         else:route.abort()
     try:
@@ -561,7 +567,7 @@ def verify_today_forecasts(browser,viewport,url):
             document.dispatchEvent(new Event('ds5:data-updated'));
         }""",[bos,tor,tomorrow])
         cards=page.locator("#app-props-list .simple-player-card")
-        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 players · 27 stats")
+        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 player cards · 27 stats")
         expect(cards).to_have_count(12)
         first=cards.filter(has=page.get_by_role("heading",name="Player 00",exact=True))
         expect(first.locator("h5")).to_have_text(["Points","Rebounds"])
@@ -590,7 +596,7 @@ def verify_today_forecasts(browser,viewport,url):
         page.evaluate("""() => {window.todayFixtureClock=Date.parse('2026-12-13T21:05:00Z');
             document.dispatchEvent(new Event('ds5:data-updated'));}""")
         page.locator("#app-game-filter").select_option("nba-fixture-a")
-        expect(page.locator("#app-props-status")).to_contain_text("26 players")
+        expect(page.locator("#app-props-status")).to_contain_text("26 player cards")
         expect(cards.first.locator('[data-record-status="Archived projection only"]')).to_have_count(1)
         expect(cards.first.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
