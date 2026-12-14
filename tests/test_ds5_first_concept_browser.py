@@ -109,7 +109,8 @@ def verify_live_market_cards(browser, viewport, url, production):
                     support="nonnegative_integer", rounding="nearest_integer_half_up", sample_size=1000,
                     counts={"more":300,"less":600,"push":100},more=.3,less=.6,push=.1))
             market.get_by_role("button", name="Recheck published lines").click()
-            modeled = market.locator(".ds5-nba-live-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").first
+            modeled = market.locator(".ds5-nba-live-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
+                has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
             expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Under")
             expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
@@ -123,7 +124,8 @@ def verify_live_market_cards(browser, viewport, url, production):
             }""")
             detail=page.locator("#ds5-game-lines")
             expect(detail).to_be_visible()
-            same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").first
+            same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
+                has=page.get_by_role("heading",name="Points",exact=True))
             expect(same.locator("dd")).to_have_text(["21","19.0"])
             expect(same.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(detail).to_contain_text("Model saved Dec 13")
