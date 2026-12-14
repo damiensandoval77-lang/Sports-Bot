@@ -51,6 +51,30 @@ class RecoveryTests(unittest.TestCase):
         doc,report=self.build(pbp=self.plays+[event],teams=[team])
         self.assertEqual(a.validate_document(doc,{self.gid:self.g})[scope_key(self.scope)],5.)
         self.assertFalse(self.build(pbp=self.plays+[event])[0]["records"])
+    def test_existing_partial_player_row_recovers_only_missing_component(self):
+        scope={**self.scope,"target":"TGT","line":"1.5"}
+        candidate={"team":"JAX","player_id":self.pid,"receptions":0,"receiving_yards":0,"receiving_tds":0}
+        box={self.gid:{self.peer:self.peer_row,self.pid:candidate}}
+        doc,report=self.build(pending=[scope],boxes=box)
+        actual=a.validate_document(doc,{self.gid:self.g})
+        self.assertEqual(actual,{scope_key(scope):0.})
+        grades,pending,_=grade_finals([scope],{self.gid:self.g},box,set(),pbp_actuals=actual)
+        self.assertEqual(grades[0]["actual"],"0")
+        self.assertFalse(pending)
+        conflict={self.gid:{self.peer:self.peer_row,self.pid:{**candidate,"receptions":1}}}
+        self.assertFalse(self.build(pending=[scope],boxes=conflict)[0]["records"])
+    def test_reviewed_unverified_target_placeholder_can_be_recovered(self):
+        scope={**self.scope,"target":"TGT","line":"1.5"}
+        candidate={"team":"JAX","player_id":self.pid,"targets":0,"receptions":0,"receiving_yards":0,"receiving_tds":0,
+                   "standard_recovery_only":True,"excluded_recovery_targets":["TGT"]}
+        event={**self.plays[-1],"play_id":"82","receiver_player_id":self.pid,"receiving_yards":"0","passing_yards":"0","complete_pass":"0"}
+        box={self.gid:{self.peer:self.peer_row,self.pid:candidate}}
+        doc,_=self.build(pending=[scope],boxes=box,pbp=self.plays+[event],teams=[{**self.team,"targets":"2"}])
+        actual=a.validate_document(doc,{self.gid:self.g})
+        self.assertEqual(actual,{scope_key(scope):1.})
+        grades,pending,_=grade_finals([scope],{self.gid:self.g},box,set(),pbp_actuals=actual)
+        self.assertEqual(grades[0]["actual"],"1")
+        self.assertFalse(pending)
     def test_no_absence_inference_missing_flags_laterals_or_wrong_final(self):
         cases=[{"participation":{}},{"invalid":{self.gid}},{"pbp":self.plays[:5]},
                {"teams":[{**self.team,"targets":"2"}]},
