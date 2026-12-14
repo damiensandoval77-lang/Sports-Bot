@@ -84,9 +84,15 @@
    a.status.localeCompare(b.status)||a.player.localeCompare(b.player)||a.market.localeCompare(b.market)||a.line-b.line);
   const ml=game.moneyline, money=(s)=>typeof s==="string"&&/^[+-][1-9][0-9]{2,4}$/.test(s);
   const mlSeen=stamp(ml?.observed_at);
-  const moneyline=!isPast&&ml?.book==="DraftKings"&&money(ml.away)&&money(ml.home)&&
+  const hasMoney=money(ml?.away)&&money(ml?.home);
+  const spread=ml?.spread, validSpread=Number.isFinite(spread?.away)&&spread.away!==0&&Math.abs(spread.away)<100&&spread.away===-spread.home;
+  const validTotal=Number.isFinite(ml?.total)&&ml.total>0&&ml.total<=400;
+  const moneyline=!isPast&&ml?.book==="DraftKings"&&(hasMoney||validSpread||validTotal)&&
    gameId(ml.id)===gameId(game.id)&&orderedPair(ml.game,game)&&Math.abs(stamp(ml.start)-tip)<=60000&&
-   stamp(ml.start)>now&&hasTime(mlSeen)&&mlSeen<=now&&now-mlSeen<120000?ml:null;
+   stamp(ml.start)>now&&hasTime(mlSeen)&&mlSeen<=now&&now-mlSeen<120000?
+   {id:ml.id,game:ml.game,start:ml.start,book:ml.book,observed_at:ml.observed_at,
+    away:hasMoney?ml.away:null,home:hasMoney?ml.home:null,
+    ...(validSpread?{spread}:{}),...(validTotal?{total:ml.total}:{})}:null;
   return {game,lines,moneyline};
  }
  if(typeof module==="object"&&module.exports)module.exports={collect,resolve};
@@ -120,8 +126,18 @@
    title.textContent=away+" at "+home;
    if(moneyline){
     const group=c("section","ds5-game-lines-section"), list=c("ul","ds5-game-lines-list");
-    group.append(c("h3","","Team moneyline"),list);
-    list.append(line(away,moneyline.book,moneyline.away),line(home,moneyline.book,moneyline.home));parts.push(group);
+    group.append(c("h3","",moneyline.spread||moneyline.total!=null?"Pregame team markets":"Team moneyline"),list);
+    if(moneyline.away&&moneyline.home)list.append(line(away,moneyline.book+" · Moneyline",moneyline.away),
+     line(home,moneyline.book+" · Moneyline",moneyline.home));
+    if(moneyline.spread){
+     const signed=x=>x>0?"+"+x:String(x);
+     list.append(line(away,moneyline.book+" · Spread",signed(moneyline.spread.away)),
+      line(home,moneyline.book+" · Spread",signed(moneyline.spread.home)));
+    }
+    if(moneyline.total!=null)list.append(line("Game total",moneyline.book+" · Over/Under",moneyline.total));
+    parts.push(group);
+   }else if(!started(game,now)){
+    parts.push(c("p","ds5-game-lines-empty","No current verified team odds for this matchup."));
    }
    for(const heading of ["Current standard lines","Saved pregame lines","Archived pregame lines"]){
     const groupLines=lines.filter(x=>x.status===heading);

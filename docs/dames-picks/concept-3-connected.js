@@ -137,9 +137,13 @@ function renderGames(){
    const pts=document.createElement("span");pts.textContent=odds??(score===null||score===undefined?"—":String(score));
    if(odds)pts.setAttribute("aria-label","Moneyline "+odds);side.append(team,pts);box.append(side);
   }
-  if(g.moneyline){
+  if(tip>Date.now()&&g.state==="scheduled"){
    const source=document.createElement("small");source.className="status";
-   source.textContent=g.moneyline.book+" · ML";source.title=g.moneyline.book+" via ESPN";
+   const q=g.moneyline, signed=x=>x>0?"+"+x:String(x);
+   const pieces=q?[q.away&&q.home?"ML":null,q.spread?"Spread "+signed(q.spread.away)+" / "+signed(q.spread.home):null,
+    q.total!=null?"Total "+q.total:null].filter(Boolean):[];
+   source.textContent=pieces.length?pieces.join(" · "):"Pregame odds unavailable";
+   if(pieces.length){source.title=q.book+" via ESPN";source.setAttribute("aria-description",q.book+" via ESPN");}
    box.append(source);
   }
   slate.insertBefore(box,$("games-btn"));
