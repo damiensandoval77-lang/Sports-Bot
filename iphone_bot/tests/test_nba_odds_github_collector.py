@@ -2,11 +2,14 @@ import datetime as dt
 import io
 import json
 import unittest
+import tempfile
 from contextlib import redirect_stdout
 from copy import deepcopy
 from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import patch
 from iphone_bot import nba_odds_github_collector as collector
+from iphone_bot.nba_market_projection_join import attach_published_models
 from iphone_bot.nba_odds_github_collector import once,match,eligible_rows,handoff,quota,read_worker,WORKER_USER_AGENT,NoRedirect,observe_handoff,observe_quota,credit_upper_bounds,allocate_markets
 
 class SharedCollectorTests(unittest.TestCase):
@@ -66,6 +69,20 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertIsNone(q["grade"])
         self.assertEqual(q["source"],"the_odds_api")
         self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
+    def test_malformed_local_model_files_never_discard_paid_valid_quotes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/"docs").mkdir()
+            for filename,payload in (("ai_projection_fallback.json",'{"status":"PREGAME_PROJECTIONS_NO_LINES","predictions":null}'),
+                    ("ai_no_line_pregame_archive.json",'{invalid json'),("injury_context.json",'{"players":null}')):
+                (root/"docs"/filename).write_text(payload)
+            with patch.object(collector,"attach_published_models",side_effect=lambda rows,schedule,now:attach_published_models(rows,schedule,now,root)):
+                self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(len(self.state["quotes"]),1)
+        self.assertNotIn("model_attachment",self.state["quotes"][0])
+        self.assertEqual(self.state["attempts"][-1]["credits"],1)
+        self.assertEqual(self.state["attempts"][-1]["model_comparisons"],0)
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],99)
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
     def test_handoff_fails_closed_without_real_elapsed_observations(self):
         self.state.pop("handoff_observation")

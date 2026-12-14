@@ -1,0 +1,74 @@
+const {test}=require('node:test'),a=require('node:assert/strict');
+const cards=require('../docs/dames-picks/model-card-evidence.js');
+const {collect}=require('../docs/dames-picks/game-lines.js');
+const now=Date.parse('2026-12-14T01:42:00Z');
+function quote(){
+ const q={league:'NBA',source:'the_odds_api',bookmaker:'prizepicks',is_standard:true,
+  canonical_game_id:'401910103',event_id:'a'.repeat(32),event_start:'2026-12-14T02:00:00Z',
+  matchup:'New Orleans Pelicans @ Sacramento Kings',player:'Zion Williamson',market_key:'player_points',line:10,
+  observed_at:'2026-12-14T01:30:00Z',captured_at:'2026-12-14T01:31:00Z'};
+ const p={method:'CHRONOLOGICAL_VALIDATION_EMPIRICAL_RESIDUALS_UNCALIBRATED',calibrated:false,
+  reference_id:'b'.repeat(64),model_reference:'c'.repeat(64),reference_sha256:'d'.repeat(64),
+  reference_generated_at:'2026-12-14T00:45:00Z',calibration_train_before:'2026-12-01',calibration_from:'2026-12-01',
+  calibration_through:'2026-12-10',training_cutoff:'2026-12-13',sample_size:1000,
+  support:'nonnegative_integer',rounding:'nearest_integer_half_up',counts:{more:350,less:550,push:100},more:.35,less:.55,push:.1};
+ q.model_attachment={schema:'NBA_EXACT_LINE_MODEL_COMPARISON_V1',calibrated:false,research_only:true,
+  eligible_for_top_picks:false,kind:'FROZEN_PRETIP_COMPARISON',attached_at:q.captured_at,
+  forecast_captured_at:'2026-12-14T00:45:00Z',quote_observed_at:q.observed_at,quote_captured_at:q.captured_at,
+  event_id:q.event_id,canonical_game_id:q.canonical_game_id,event_start:q.event_start,forecast_start:q.event_start,
+  matchup:q.matchup,forecast_game:q.matchup,player:q.player,forecast_player:q.player,player_id:'1629627',team:'NOP',
+  away_team:'NOP',home_team:'SAC',market_key:q.market_key,stat:'PTS',line:q.line,projection:12,
+  model_reference:p.model_reference,error_reference_id:p.reference_id,identity_method:'UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT',
+  availability:{status:'not_listed',observed_at:'2026-12-13T23:45:00Z'},probability:p};
+ return q;
+}
+test('NBA shows exact displayed side, even below 50%; push is not reassigned',()=>{
+ const q=quote(),x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.signal.text,'Over');a.equal(x.estimate,.35);
+ a.equal(x.estimateLabel,'Model estimate');a.match(x.estimateNote,/10.0% push/);
+ q.model_attachment.projection=8;const under=cards.nba(q,now);a.equal(under.signal.text,'Under');a.equal(under.estimate,.55);
+ q.model_attachment.projection=10.1;a.equal(cards.nba(q,now).signal.text,'Pass');a.equal(cards.nba(q,now).estimate,null);
+});
+test('NBA requires exact original player, stat, game, line and pretip sources',()=>{
+ for(const [key,value] of Object.entries({player:'Other Player',canonical_game_id:'different',event_id:'b'.repeat(32),market_key:'player_assists',line:11,captured_at:'2026-12-14T02:01:00Z'})){
+  const q=quote();q[key]=value;a.equal(cards.nba(q,now),null,key);
+ }
+ for(const [key,value] of Object.entries({forecast_player:'Zion',forecast_game:'Sacramento Kings @ New Orleans Pelicans',team:'LAC',forecast_captured_at:'2026-12-14T01:32:00Z',projection:NaN})){
+  const q=quote();q.model_attachment[key]=value;a.equal(cards.nba(q,now),null,key);
+ }
+});
+test('invalid probability proof hides only percentage, preserving genuine point forecast',()=>{
+ for(const [key,value] of Object.entries({reference_id:'other',model_reference:'f'.repeat(64),reference_generated_at:'2026-12-14T00:46:00Z',calibration_train_before:'2026-12-11',sample_size:10,more:.9,calibrated:true})){
+  const q=quote();q.model_attachment.probability[key]=value;const x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.estimate,null,key);
+ }
+});
+test('archive keeps genuine frozen estimates and source times, never creates retrospective probability',()=>{
+ const q=quote();const x=cards.nba(q,Date.parse(q.event_start));a.equal(x.archived,true);a.equal(x.estimate,.35);
+ q.model_attachment.kind='ARCHIVED_PRETIP_COMPARISON';q.model_attachment.attached_at='2026-12-14T02:01:00Z';
+ const old=cards.nba(q,Date.parse('2026-12-14T02:02:00Z'));a.equal(old.projection,12);a.equal(old.estimate,null);
+});
+test('latest official OUT suppresses upcoming attachment but never rewrites archived evidence',()=>{
+ globalThis.DS5OfficialAvailability={out:()=>true};
+ try{a.equal(cards.nba(quote(),now),null);a.equal(cards.nba(quote(),Date.parse('2026-12-14T02:00:00Z')).projection,12);}
+ finally{delete globalThis.DS5OfficialAvailability;}
+});
+test('game details reuse exactly the validated NBA card comparison',()=>{
+ const q=quote(),game={id:q.canonical_game_id,start:q.event_start,state:'scheduled',away_name:'New Orleans Pelicans',home_name:'Sacramento Kings',away_code:'NOP',home_code:'SAC'};
+ const result=collect({league:'NBA',games:[game],picks:[]},{league:'NBA',gameId:game.id},now,{market:{NBA:{quotes:[q]}}});
+ a.equal(result.lines.length,1);a.deepEqual(result.lines[0].comparison,cards.nba(q,now));
+});
+function nfl(){return {line:10,projection:12,direction:'LESS',captured:'2026-12-14T01:31:00Z',
+ matchupPreview:{sport:'NFL',method:'NFL_MATCHUP_RESIDUAL_V2',calibrated:false,opponentAwareVerified:true,
+  asOf:'2026-12-14T01:31:00Z',rate:.55,moreRate:.35,lessRate:.55,pushRate:.1}};}
+test('NFL mean/selected-side disagreement displays exact lower chance without altering saved direction',()=>{
+ const p=nfl(),x=cards.nfl(p,{});a.equal(x.text,'Over');a.equal(x.estimate,.35);a.equal(p.direction,'LESS');
+ a.equal(x.estimateLabel,'Model estimate');p.projection=8;a.equal(cards.nfl(p,{}).estimate,.55);
+});
+test('NFL legacy V1, missing sides, normalized errors, unverified or mismatched capture stay unavailable',()=>{
+ for(const [key,value] of Object.entries({method:'NFL_MATCHUP_RESIDUAL_V1',moreRate:undefined,lessRate:.6,opponentAwareVerified:false,asOf:'2026-12-14T01:32:00Z'})){
+  const p=nfl();p.matchupPreview[key]=value;a.equal(cards.nfl(p,{}).estimate,null,key);
+ }
+});
+test('calibrated estimate requires exact displayed direction; uncalibrated fallback cannot promote itself',()=>{
+ const p=nfl();p.direction='MORE';const x=cards.nfl(p,{hitEstimate:()=>({calibrated:true,rate:.61})});a.equal(x.estimate,.61);a.equal(x.estimateLabel,'Hit estimate');
+ delete p.matchupPreview;a.equal(cards.nfl(p,{hitEstimate:()=>({calibrated:false,rate:.9})}).estimate,null);
+});

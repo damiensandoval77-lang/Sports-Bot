@@ -47,7 +47,10 @@
     const p=x.p,seen=stamp(p?.captured);
     if(gameId(x.game?.id)!==gameId(game.id)||p?.sport!=="NFL"||p.source!==book||p.marketTier!=="standard"||
      !p.playerId||!source.matchEvent?.(p,game)||!cutoffValid(seen,seen,tip,now))continue;
+    const signal=root.DS5ModelCards?.nfl(p);
     insert({player:p.player,market:labels[p.stat]||p.stat,line:p.line,book,seen,
+     comparison:signal?{projection:p.projection,signal,estimate:signal.estimate,
+      estimateLabel:signal.estimateLabel,estimateNote:signal.estimateNote,forecastCapturedAt:p.captured}:null,
      status:isPast?"Archived pregame lines":"Saved pregame lines"});
    }
   }else{
@@ -73,6 +76,7 @@
      !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
      !cutoffValid(seen,received,cutoff,now)||(!isPast&&now<cutoff&&now-seen>=freshFor))continue;
     insert({player:q.player,market:labels[q.market_key],line:q.line,book,seen,
+     comparison:root.DS5ModelCards?.nba(q,now)||null,
      status:isPast||now>=cutoff?"Archived pregame lines":"Current standard lines"});
    }
   }
@@ -126,8 +130,24 @@
     section.append(c("h3","",heading+" ("+groupLines.length+")"));
     if(heading==="Archived pregame lines")section.append(c("p","ds5-game-lines-note","Pregame captures, not current prices."));
     if(heading==="Saved pregame lines")section.append(c("p","ds5-game-lines-note","Saved snapshot, not live prices."));
-    for(const r of groupLines)list.append(line(r.player,r.market+" · "+r.book,r.line));
-    section.append(list);parts.push(section);
+    if(typeof root.DS5PlayerMarketCard==="function"){
+     const players=new Map(),deck=c("div","ds5-projection-deck");
+     for(const r of groupLines){
+      if(!players.has(r.player))players.set(r.player,[]);
+      players.get(r.player).push({market:r.market,line:r.line,...(r.comparison||{
+       projection:null,signal:{text:"Quote only",color:"neutral"},estimate:null,unknown:"Unavailable"})});
+     }
+     for(const [player,markets] of players){
+      const captures=[...new Set(markets.map(m=>m.forecastCapturedAt).filter(Boolean))];
+      const saved=captures.length?" · Model saved "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(Math.max(...captures.map(stamp))))+" ET":"";
+      deck.append(root.DS5PlayerMarketCard({player,context:"PrizePicks"+saved,markets}));
+     }
+     section.append(deck);
+    }else{
+     for(const r of groupLines)list.append(line(r.player,r.market+" · "+r.book,r.line));
+     section.append(list);
+    }
+    parts.push(section);
    }
    if(!lines.length)parts.push(c("p","ds5-game-lines-empty",source?.status==="loading"?
     "Loading published player lines…":"No verified standard player lines are available for this matchup."));

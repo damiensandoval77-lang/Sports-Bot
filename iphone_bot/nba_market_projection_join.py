@@ -1,0 +1,252 @@
+"""Attach existing pregame model evidence to exact, already purchased NBA lines.
+
+This module makes no network requests. Quote provenance stays unchanged; model
+comparisons are separate, uncalibrated evidence and never a grading/pick record.
+"""
+import argparse
+import datetime as dt
+import hashlib
+import json
+import math
+import re
+import unicodedata
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+UTC = dt.timezone.utc
+ROOT = Path(__file__).resolve().parents[1]
+MARKETS = {"player_points": "PTS", "player_rebounds": "REB", "player_assists": "AST",
+           "player_points_rebounds_assists": "PRA"}
+METHOD = "CHRONOLOGICAL_VALIDATION_EMPIRICAL_RESIDUALS_UNCALIBRATED"
+# Audited explicit provider label, not a global Jr/suffix-removal rule. The
+# official NBA player and Clippers roster pages resolve the same numeric ID.
+PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jones Jr.",
+    "team": "LAC", "observed_at": "2026-12-14T00:16:31+00:00", "sources": [
+        "https://www.nba.com/player/1627884/derrick-jones-jr",
+        "https://www.nba.com/clippers/player/1627884/derrick-jones-jr"]}}
+
+
+def when(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        stamp = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return stamp.replace(tzinfo=UTC) if stamp.tzinfo is None and len(value) == 10 else (
+            stamp.astimezone(UTC) if stamp.tzinfo else None)
+    except ValueError:
+        return None
+
+
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def name(value):
+    # Punctuation/case/accents only: never remove Jr/Sr, infer nicknames or fuzzy-match.
+    return "".join(c for c in unicodedata.normalize("NFKD", str(value or "")).casefold() if c.isalnum())
+
+
+def team(value):
+    return "losangelesclippers" if name(value) == "laclippers" else name(value)
+
+
+def pair(value):
+    parts = str(value or "").split(" @ ")
+    return tuple(map(team, parts)) if len(parts) == 2 else None
+
+
+def availability(injuries, prediction, tip, captured):
+    issued = when(injuries.get("report_issued_at"))
+    if (injuries.get("status") != "OFFICIAL_NBA_REPORT_VERIFIED"
+            or injuries.get("injury_data_verified") is not True or not issued
+            or not isinstance(injuries.get("players"), list)
+            or not issued <= captured < tip or captured-issued > dt.timedelta(hours=8)
+            or not re.fullmatch(r"https://ak-static\.cms\.nba\.com/referee/injury/Injury-Report_[A-Za-z0-9_.-]+\.pdf",
+                                str(injuries.get("source_pdf", "")))):
+        return {"status": "unavailable", "observed_at": None}
+    day = tip.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    states = {str(p.get("status", "")).upper() for p in injuries.get("players", [])
+              if isinstance(p, dict) and str(p.get("player_id")) == str(prediction["player_id"])
+              and p.get("team") == prediction["team"] and p.get("game_date") == day}
+    status = "OUT" if "OUT" in states else next(iter(states)) if len(states) == 1 else (
+        "conflicting" if states else "not_listed")
+    return {"status": status, "observed_at": issued.isoformat(), "source": injuries["source_pdf"]}
+
+
+def probability(prediction, reference, line, captured):
+    """Strict sides and explicit push mass on nonnegative integer stat outcomes."""
+    # The model producer owns the canonical content/hash validator. Until that
+    # producer is installed, projections remain available and chance fails closed.
+    try:
+        from iphone_bot.projection_uncertainty import valid_reference
+    except ImportError:
+        return None
+    if not valid_reference(reference, captured.isoformat()):
+        return None
+    n = reference.get("sample_size")
+    residuals = reference.get("sorted_residuals")
+    dates = [when(reference.get(k)) for k in (
+        "calibration_train_before", "calibration_from", "calibration_through", "training_cutoff")]
+    if (reference.get("reference_id") != prediction.get("error_reference_id")
+            or not prediction.get("error_reference_id")
+            or not re.fullmatch(r"[a-f0-9]{64}", str(prediction.get("model_reference", "")))
+            or reference.get("model_reference") != prediction["model_reference"]
+            or reference.get("stat") != prediction["stat"] or reference.get("method") != METHOD
+            or reference.get("calibrated") is not False
+            or reference.get("support") != "nonnegative_integer"
+            or reference.get("rounding") != "nearest_integer_half_up"
+            or type(n) is not int or n < 1000 or not isinstance(residuals, list) or len(residuals) != n
+            or not all(finite(v) for v in residuals) or residuals != sorted(residuals)
+            or not all(dates) or not dates[0] <= dates[1] <= dates[2] <= dates[3] <= captured):
+        return None
+    outcomes = [max(0, math.floor(prediction["projection"]+r+0.5)) for r in residuals]
+    counts = {"more": sum(v > line for v in outcomes), "less": sum(v < line for v in outcomes),
+              "push": sum(v == line for v in outcomes)}
+    return {"method": METHOD, "calibrated": False, "reference_id": reference["reference_id"],
+            "model_reference": reference["model_reference"], "sample_size": n,
+            "support": reference["support"], "rounding": reference["rounding"],
+            "reference_sha256": hashlib.sha256(json.dumps(reference, sort_keys=True,
+                separators=(",", ":"), allow_nan=False).encode()).hexdigest(),
+            "reference_generated_at": reference["generated_at"],
+            "training_cutoff": reference["training_cutoff"],
+            "calibration_train_before": reference["calibration_train_before"],
+            "calibration_from": reference["calibration_from"],
+            "calibration_through": reference["calibration_through"],
+            "counts": counts, **{k: v/n for k, v in counts.items()}}
+
+
+def candidates(reports):
+    result = []
+    for report in reports:
+        if not isinstance(report, dict):
+            continue
+        if report.get("status") not in ("PREGAME_PROJECTIONS_NO_LINES", "IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"):
+            continue
+        refs = report.get("error_references", {})
+        rows = [p for key in ("predictions", "prediction_versions")
+                for p in (report.get(key) if isinstance(report.get(key), list) else [])]
+        for p in rows:
+            if not isinstance(p, dict):
+                continue
+            # Only the current report's generated_at is an original prediction capture.
+            # An archive's publication date must never renew its old predictions.
+            stamp = p.get("captured_at") or (report.get("generated_at")
+                if report["status"] == "PREGAME_PROJECTIONS_NO_LINES" else None)
+            key = p.get("error_reference_id")
+            result.append((p, when(stamp), refs.get(key) if isinstance(refs, dict) and isinstance(key, str) else None))
+    return result
+
+
+def attachment(quote, schedule, reports, injuries, now):
+    tip, seen, captured = (when(quote.get(k)) for k in ("event_start", "observed_at", "captured_at"))
+    if (quote.get("league") != "NBA" or quote.get("source") != "the_odds_api"
+            or quote.get("bookmaker") != "prizepicks" or quote.get("is_standard") is not True
+            or quote.get("market_key") not in MARKETS or not finite(quote.get("line"))
+            or not 0 <= quote["line"] < 200 or not name(quote.get("player"))
+            or not re.fullmatch(r"[a-f0-9]{32}", str(quote.get("event_id", "")))
+            or not all((tip, seen, captured)) or not seen <= captured <= now or captured >= tip
+            or captured-seen > dt.timedelta(minutes=30) or schedule.get("coverage_complete") is not True):
+        return None
+    fixtures = [g for g in (schedule.get("games") if isinstance(schedule.get("games"), list) else []) if isinstance(g, dict)
+        and str(g.get("id")) == str(quote.get("canonical_game_id"))
+        and (start := when(g.get("start"))) and tip <= start <= tip+dt.timedelta(minutes=15)
+        and (team(g.get("away")), team(g.get("home"))) == pair(quote.get("matchup"))]
+    if len(fixtures) != 1:
+        return None
+    game = fixtures[0]
+    teams = [game.get("away_abbreviation"), game.get("home_abbreviation")]
+    if not all(isinstance(t, str) and re.fullmatch(r"[A-Z]{2,3}", t) for t in teams) or len(set(teams)) != 2:
+        return None
+    valid = []
+    alias = PLAYER_ALIASES.get(name(quote.get("player")))
+    for p, stamp, ref in candidates(reports):
+        prior = when(p.get("latest_prior_game"))
+        exact_name = name(p.get("player")) == name(quote["player"])
+        alias_name = (alias and str(p.get("player_id")) == alias["player_id"]
+            and p.get("team") == alias["team"] and name(p.get("player")) == name(alias["player"])
+            and when(alias["observed_at"]) <= now)
+        if (p.get("is_pregame_prediction") is not True or not stamp or not stamp <= captured < tip
+                or any(p.get(key) is not None for key in ("line", "direction", "calibrated_probability"))
+                or captured-stamp > dt.timedelta(hours=12) or when(p.get("start")) != when(game["start"])
+                or pair(p.get("game")) != pair(quote["matchup"]) or p.get("team") not in teams
+                or not (exact_name or alias_name) or p.get("stat") != MARKETS[quote["market_key"]]
+                or not re.fullmatch(r"\d+", str(p.get("player_id", "")))
+                or not finite(p.get("projection")) or not 0 <= p["projection"] < 200
+                or type(p.get("source_recent_games")) is not int or p["source_recent_games"] < 5
+                or not prior or prior.date() >= stamp.date()):
+            continue
+        valid.append((p, stamp, ref))
+    if not valid or len({(str(p["player_id"]), p["team"]) for p, _, _ in valid}) != 1:
+        return None
+    latest = max(stamp for _, stamp, _ in valid)
+    latest_rows = [(p, stamp, ref) for p, stamp, ref in valid if stamp == latest]
+    if len({(p["projection"], p.get("model_reference"), p.get("error_reference_id")) for p, _, _ in latest_rows}) != 1:
+        return None
+    p, stamp, ref = latest_rows[0]
+    injury = availability(injuries, p, tip, captured)
+    if injury["status"] == "OUT":
+        return None
+    # Existing source rows can gain an honest archived comparison. Probability
+    # evidence is frozen only while pregame; never create retrospective picks.
+    uses_alias = name(p["player"]) != name(quote["player"])
+    chance = probability(p, ref, quote["line"], stamp) if (now < tip
+        and (not uses_alias or when(alias["observed_at"]) <= captured)
+        and injury["status"] in ("not_listed", "PROBABLE", "AVAILABLE")) else None
+    return {"schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1", "calibrated": False,
+        "research_only": True, "eligible_for_top_picks": False,
+        "kind": "FROZEN_PRETIP_COMPARISON" if now < tip else "ARCHIVED_PRETIP_COMPARISON",
+        "attached_at": now.isoformat(), "forecast_captured_at": stamp.isoformat(),
+        "quote_captured_at": quote["captured_at"], "quote_observed_at": quote["observed_at"],
+        "event_id": quote["event_id"], "canonical_game_id": str(quote["canonical_game_id"]),
+        "event_start": quote["event_start"], "forecast_start": p["start"],
+        "matchup": quote["matchup"], "forecast_game": p["game"], "player": quote["player"],
+        "forecast_player": p["player"], "player_id": str(p["player_id"]), "team": p["team"],
+        "away_team": teams[0], "home_team": teams[1], "market_key": quote["market_key"],
+        "stat": p["stat"], "line": quote["line"], "projection": p["projection"],
+        "model_reference": p.get("model_reference"), "error_reference_id": p.get("error_reference_id"),
+        "identity_method": "EXPLICIT_OFFICIAL_PLAYER_ALIAS" if uses_alias else "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": alias if uses_alias else None, "availability": injury,
+        "probability": chance}
+
+
+def attach_rows(rows, schedule, reports, injuries, now):
+    output = []
+    for quote in rows:
+        row = dict(quote)
+        # A frozen original comparison is never replaced by a newer forecast.
+        if not row.get("model_attachment"):
+            try:
+                evidence = attachment(row, schedule, reports,
+                    injuries if isinstance(injuries, dict) else {}, now)
+            except (TypeError, ValueError, KeyError, IndexError, AttributeError, OverflowError):
+                # Optional local-model metadata must never discard a valid,
+                # already-paid source quote or affect its receipt/budget state.
+                evidence = None
+            if evidence:
+                row["model_attachment"] = evidence
+        output.append(row)
+    return output
+
+
+def attach_published_models(rows, schedule, now, root=ROOT):
+    def read(filename):
+        try:
+            value = json.loads((root/"docs"/filename).read_text())
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    return attach_rows(rows, schedule, [read("ai_projection_fallback.json"),
+        read("ai_no_line_pregame_archive.json")], read("injury_context.json"), now)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--attach-existing", action="store_true", required=True,
+                        help="Only enrich existing source rows; do not collect or change source times")
+    args = parser.parse_args()
+    path = ROOT/"docs/nba_odds_github_board.json"
+    board = json.loads(path.read_text())
+    schedule = json.loads((ROOT/"docs/nba_schedule.json").read_text())
+    board["quotes"] = attach_published_models(board["quotes"], schedule, dt.datetime.now(UTC))
+    path.write_text(json.dumps(board, indent=2, ensure_ascii=False)+"\n")
+    print(json.dumps({"quotes": len(board["quotes"]), "model_comparisons": sum(bool(q.get("model_attachment")) for q in board["quotes"])}))

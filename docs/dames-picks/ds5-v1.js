@@ -204,6 +204,7 @@
    return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(stamp(game.start)))+" ET";
  }
  function nflProjectionLean(p){
+  if(window.DS5ModelCards)return window.DS5ModelCards.nfl(p);
   const line=num(p?.line),projection=num(p?.projection);
   if(line===null||projection===null)return {text:"No projection",color:"neutral",estimate:null};
   const gap=projection-line;
@@ -213,7 +214,7 @@
   const allowed=p.direction===(more?"MORE":"LESS")&&h?.calibrated===true&&Number.isFinite(h.rate)&&h.rate>=0&&h.rate<=1;
   return {text:more?"Over":"Under",color:more?"over":"under",estimate:allowed?h.rate:null};
  }
- function playerMarketTile({market,line,projection,signal,estimate=null,unknown="Not calibrated"}){
+ function playerMarketTile({market,line,projection,signal,estimate=null,unknown="Not calibrated",estimateLabel="Hit estimate",estimateNote=""}){
   const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
   const heading=el("header","ds5-nfl-market-heading");
   const badge=el("span","ds5-nfl-lean ds5-nfl-lean-"+signal.color,signal.text);
@@ -224,7 +225,8 @@
    const cell=el("div","");cell.append(el("dt","",caption),el("dd","",value));values.append(cell);
   }
   const confidence=el("div","ds5-nfl-hit-estimate");
-  confidence.append(el("span","","Hit estimate"),el("strong","",Number.isFinite(estimate)?Math.round(estimate*100)+"%":unknown));
+  confidence.append(el("span","",estimateLabel),el("strong","",Number.isFinite(estimate)?Math.round(estimate*100)+"%":unknown));
+  if(estimateNote)confidence.title=estimateNote;
   tile.append(heading,values,confidence);return tile;
  }
  function playerMarketCard({player,context,markets,className=""}){
@@ -283,7 +285,8 @@
    const player=playerMarketCard({player:p.player,context:p.team,className:"ds5-nfl-player",
     markets:lines.map(market=>{
      const signal=nflProjectionLean(market);
-     return {market:market.stat,line:market.line,projection:market.projection,signal,estimate:signal.estimate};
+     return {market:market.stat,line:market.line,projection:market.projection,signal,estimate:signal.estimate,
+      estimateLabel:signal.estimateLabel,estimateNote:signal.estimateNote};
     })});
    appendRow(player,"ds5-nfl-player-row");
   }
@@ -411,7 +414,7 @@
   if(modelHost.hidden)return;
   if(!modelOnlyPromise){
    modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
-    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");modelOnly=new Map();for(const p of x.predictions){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
+    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");modelOnly=new Map();for(const p of [...x.predictions,...(Array.isArray(x.prediction_versions)?x.prediction_versions:[])]){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
     .catch(()=>{modelOnly=null;}).finally(()=>refresh());
   }
   modelList.replaceChildren();
