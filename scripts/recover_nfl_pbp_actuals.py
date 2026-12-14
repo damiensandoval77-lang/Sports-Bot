@@ -18,6 +18,8 @@ from pathlib import Path
 from nfl_verified_participation import (REGISTRY_SOURCE, SNAP_SOURCE, download, integer,
                                         build_receipts, verified_offensive_snaps)
 from nfl_reviewed_dnp import scope_key, timestamp
+from nfl_pbp_fantasy_extras import (PLAYER_SOURCE,FANTASY_EXTRA_FIELDS,PLAYER_COLUMNS,
+                                    prove_zero_extras,verified_zero_extra_score)
 
 ROOT=Path("docs/nfl/data")
 FILE="verified_pbp_standard_actuals_2026.json"
@@ -49,13 +51,14 @@ def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
 
-def rows(blob,columns,compressed=False,game_ids=None):
+def rows(blob,columns,compressed=False,game_ids=None,optional=()):
     stream=gzip.GzipFile(fileobj=io.BytesIO(blob)) if compressed else io.BytesIO(blob)
     with io.TextIOWrapper(stream,encoding="utf-8-sig",newline="") as f:
         reader=csv.DictReader(f)
         if not columns.issubset(reader.fieldnames or ()):
             raise ValueError("Incomplete PBP recovery source schema: "+",".join(sorted(columns-set(reader.fieldnames or ()))))
-        return [{k:row[k] for k in columns} for row in reader
+        selected=set(columns)|set(optional).intersection(reader.fieldnames or ())
+        return [{k:row[k] for k in selected} for row in reader
                 if game_ids is None or row.get("game_id") in game_ids]
 
 
@@ -207,14 +210,20 @@ def verify_record(record,game):
         v=verify_group(p,group,record["player_id"])
         if v is None:raise ValueError("PBP player/team reconciliation failed")
         values.update(v)
+    fantasy_score=None
+    if "fantasy_zero_extras" in record:
+        fantasy_score=verified_zero_extra_score(record["fantasy_zero_extras"],values,record["player_id"])
+        if fantasy_score is None:raise ValueError("Unreconciled fantasy extras")
     result={}
     for m in record.get("standard_markets",[]):
         fields=TARGET_FIELDS.get(m.get("target"))
+        expected=(fantasy_score if m.get("target")=="FPTS" else
+                  sum(values[k] for k in fields) if fields and all(k in values for k in fields) else None)
         row={**m,**{k:record[k] for k in ("game_id","player_id","team")}}
         scope=scope_key(row); captured=timestamp(m.get("captured_at"))
-        if (not fields or not scope or scope in result or not captured or captured>=tip
-                or m.get("pick") not in ("More","Less") or any(k not in values for k in fields)
-                or type(m.get("actual")) is not int or m["actual"]!=sum(values[k] for k in fields)):
+        if (expected is None or not scope or scope in result or not captured or captured>=tip
+                or m.get("pick") not in ("More","Less")
+                or type(m.get("actual")) not in (int,float) or m["actual"]!=expected):
             raise ValueError("Invalid exact standard PBP recovery scope")
         result[scope]=float(m["actual"])
     if not result:raise ValueError("Empty PBP recovery receipt")
@@ -237,13 +246,17 @@ def load(root,schedule):
     return validate_document(json.loads(path.read_text()),schedule) if path.exists() else {}
 
 
-def build(pending,schedule,boxes,invalid,pbp,teams,participation,hashes,previous,now):
+def build(pending,schedule,boxes,invalid,pbp,teams,participation,hashes,previous,now,
+          weekly_players=(),weekly_player_sha256=None):
     original=validate_document(previous,schedule)
     records=list(previous["records"])
     by_game=defaultdict(list)
     by_team=defaultdict(list)
     for p in pbp:by_game[p["game_id"]].append(p)
     for t in teams:by_team[t["game_id"],t["team"]].append(t)
+    player_rows=defaultdict(list)
+    for row in weekly_players:
+        player_rows[row.get("game_id"),row.get("team")].append(row)
     grouped=defaultdict(list)
     for row in pending:
         if row.get("odds_type")=="standard" and row.get("grade_status") in ("player_not_in_verified_boxscore","missing_required_player_stat","unsupported_exact_fantasy_scoring"):
@@ -281,6 +294,13 @@ def build(pending,schedule,boxes,invalid,pbp,teams,participation,hashes,previous
             if proof is not None:
                 groups[group]=proof
                 values.update(verify_group(proof,group,pid))
+        # The ordinary counting groups prove base fantasy components. Extras
+        # require the complete independent team and all-player weekly tables
+        # to allocate every nonnegative count to other identified players.
+        fantasy_proof=None
+        if any(row.get("target")=="FPTS" for row in markets) and weekly_player_sha256:
+            fantasy_proof=prove_zero_extras(player_rows[gid,team],ts[0],game,team,pid,values,weekly_player_sha256)
+        fantasy_score=(verified_zero_extra_score(fantasy_proof,values,pid) if fantasy_proof else None)
         scopes=[]
         unresolved=[]
         for row in markets:
@@ -288,27 +308,33 @@ def build(pending,schedule,boxes,invalid,pbp,teams,participation,hashes,previous
             scope=scope_key(row)
             if scope in original:continue
             cap=timestamp(row.get("captured_at"))
-            if not fields or any(k not in values for k in fields) or not scope or not cap or cap>=timestamp(game["kickoff_utc"]) or row.get("pick") not in ("More","Less"):
+            actual=(fantasy_score if row.get("target")=="FPTS" else
+                    sum(values[k] for k in fields) if fields and all(k in values for k in fields) else None)
+            if actual is None or not scope or not cap or cap>=timestamp(game["kickoff_utc"]) or row.get("pick") not in ("More","Less"):
                 unresolved.append(row.get("target"))
                 continue
-            scopes.append({**{k:row[k] for k in ("target","line","pick","captured_at")},"actual":sum(values[k] for k in fields)})
+            scopes.append({**{k:row[k] for k in ("target","line","pick","captured_at")},"actual":actual})
         if scopes:
             record={**player,"game_id":gid,"player":first["player"],"position":first["position"],
                     "home_score":game["home_score"],"away_score":game["away_score"],"observed_at":now.isoformat(),
                     "source_sha256":hashes,"groups":groups,"standard_markets":scopes}
+            if fantasy_proof and any(m["target"]=="FPTS" for m in scopes):
+                record["fantasy_zero_extras"]=fantasy_proof
             record["receipt_sha256"]=digest(record)
             verify_record(record,game)
             records.append(record)
         diagnostics.append({"game_id":gid,"player_id":pid,"player":first["player"],
             "status":"RECOVERED_EXACT_PLAY_STATS" if scopes else "UNRECONCILED_OR_PROVIDER_COMPONENTS_PENDING",
-            "verified_groups":sorted(groups),"recovered_markets":[m["target"] for m in scopes],"pending_markets":unresolved})
+            "verified_groups":sorted(groups),"recovered_markets":[m["target"] for m in scopes],"pending_markets":unresolved,
+            "fantasy_extra_components":"VERIFIED_ZERO_RESIDUAL" if fantasy_proof else
+                "INCOMPLETE_OR_NONZERO_RESIDUAL" if "FPTS" in unresolved else "NOT_REQUIRED"})
     document={"schema":SCHEMA,"season":2026,"records":records}
     validated=validate_document(document,schedule)
     report={"schema":"NFL_PLAYER_RECOVERY_DIAGNOSTICS_V1","season":2026,"observed_at":now.isoformat(),
             "source_sha256":hashes,"candidate_player_games":len(grouped),
             "new_scoped_actuals":len(validated)-len(original),"total_scoped_actuals":len(validated),
             "by_status":dict(sorted(Counter(d["status"] for d in diagnostics).items())),
-            "records":diagnostics,"note":"Only reconciled plays and verified positive snaps can supply missing counting/yardage actuals; unresolved fantasy/participation requires separate evidence."}
+            "records":diagnostics,"note":"Only reconciled plays and verified positive snaps can supply missing counting/yardage actuals. Fantasy also requires all extra scoring components to reconcile. No inferred DNP or injury/Reboot settlement."}
     return document,report
 
 
@@ -329,9 +355,23 @@ def run(root=ROOT):
     ids={r["game_id"] for r in pending}
     raw={url:download(url) for url in SOURCES}
     hashes={url:hashlib.sha256(raw[url]).hexdigest() for url in SOURCES}
+    player_rows=[]; player_hash=None; fantasy_source_error=None
+    if any(r.get("target")=="FPTS" for r in pending):
+        try:
+            blob=download(PLAYER_SOURCE)
+            player_rows=rows(blob,PLAYER_COLUMNS,False,ids)
+            player_hash=hashlib.sha256(blob).hexdigest()
+        except (OSError,ValueError,UnicodeError,csv.Error) as exc:
+            # A supplemental source failure must not erase valid counting
+            # grades. Publish the successful subset and surface the failure.
+            fantasy_source_error=type(exc).__name__
     now=datetime.now(timezone.utc)
     doc,report=build(pending,schedule,boxes,invalid,rows(raw[PBP],PBP_COLUMNS,True,ids),
-        rows(raw[TEAM],TEAM_COLUMNS,False,ids),build_receipts(raw[REGISTRY_SOURCE],raw[SNAP_SOURCE]),hashes,previous,now)
+        rows(raw[TEAM],TEAM_COLUMNS,False,ids,optional=FANTASY_EXTRA_FIELDS),
+        build_receipts(raw[REGISTRY_SOURCE],raw[SNAP_SOURCE]),hashes,previous,now,player_rows,player_hash)
+    report["fantasy_player_stats_source"]=PLAYER_SOURCE if player_hash else None
+    report["fantasy_player_stats_sha256"]=player_hash
+    report["fantasy_source_error"]=fantasy_source_error
     if doc!=previous:write_json_if_changed(prior,doc)
     # Avoid timestamp-only churn, but record every meaningful reason or source change.
     health=root/HEALTH
@@ -341,5 +381,6 @@ def run(root=ROOT):
             report=old
     write_json_if_changed(health,report)
     print("NFL PBP recovery:",json.dumps({k:v for k,v in report.items() if k not in ("records","source_sha256")},sort_keys=True),flush=True)
+    if fantasy_source_error:raise RuntimeError("Fantasy extra component source unavailable: "+fantasy_source_error)
 
 if __name__=="__main__":run()

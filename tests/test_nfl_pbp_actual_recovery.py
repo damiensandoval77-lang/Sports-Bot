@@ -71,4 +71,35 @@ class RecoveryTests(unittest.TestCase):
         changed={**self.scope,"line":"2.5"}
         self.assertFalse(grade_finals([changed],{self.gid:self.g},{self.gid:{self.peer:self.peer_row}},set(),pbp_actuals=recovered)[0])
 
+
+class FantasyExtraRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        import nfl_pbp_fantasy_extras as f
+        self.f=f
+        self.game={"game_id":"2026_10_JAX_TEN","week":10}
+        self.base={k:0 for k in f.BASE_FIELDS}
+        self.base.update(receptions=2,receiving_yards=17)
+        self.rows=[{"game_id":self.game["game_id"],"team":"JAX","season":"2026","season_type":"REG","week":"10",
+                    "player_id":f"00-{i:07d}",**{k:"0" for k in f.FANTASY_EXTRA_FIELDS}} for i in range(20)]
+        self.rows[0]["fumbles_lost_total"]="1"
+        self.team={k:"0" for k in f.FANTASY_EXTRA_FIELDS}
+        self.team["fumbles_lost_total"]="1"
+    def prove(self,rows=None,team=None):
+        return self.f.prove_zero_extras(self.rows if rows is None else rows,self.team if team is None else team,
+                                        self.game,"JAX","00-9999999",self.base,"a"*64)
+    def test_nonnegative_team_totals_exhausted_by_other_players(self):
+        proof=self.prove()
+        self.assertIsNotNone(proof)
+        self.assertEqual(self.f.verified_zero_extra_score(proof,self.base,"00-9999999"),3.7)
+    def test_unallocated_extra_duplicate_unknown_identity_and_partial_source_are_not_zero(self):
+        self.assertIsNone(self.prove(team={**self.team,"special_teams_tds":"1"}))
+        self.assertIsNone(self.prove(rows=self.rows+[self.rows[0]]))
+        self.assertIsNone(self.prove(rows=self.rows[1:]))
+        bad=[{**self.rows[0],"player_id":""}]+self.rows[1:]
+        self.assertIsNone(self.prove(rows=bad))
+        self.assertIsNone(self.prove(team={k:v for k,v in self.team.items() if k!="fumbles_lost_total"}))
+    def test_candidate_nonzero_extras_and_missing_base_not_admitted(self):
+        self.assertIsNone(self.f.verified_zero_extra_score(self.prove(),self.base,"00-0000000"))
+        self.assertIsNone(self.f.verified_zero_extra_score(self.prove(),{}, "00-9999999"))
+
 if __name__=="__main__":unittest.main()
