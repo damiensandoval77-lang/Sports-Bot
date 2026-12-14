@@ -5,6 +5,7 @@ Checks real GitHub Pages JavaScript, both league tabs and rendered saved cards.
 """
 import datetime as dt
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ def assess(nba,nfl,errors, *, app_title, url=URL, now=None):
         if not obs.get("loaded"):reasons.append(sport+"_DATA_NOT_LOADED")
         if obs.get("rows",0)<1:reasons.append(sport+"_NO_SAVED_RECORDS")
         if obs.get("rows",0)>0 and obs.get("rendered",0)<1:reasons.append(sport+"_NO_RENDERED_PICK_CARDS")
+        reasons.extend(sport+"_"+reason for reason in assess_market_render(obs.get("market_render",{})))
         # A historical-card-only browser success is not a working LIVE app.
         # The current schedule determines whether a game should have scores
         # and players. A 15-minute tipoff grace permits provider delay.
@@ -76,6 +78,37 @@ def assess_live_order(observation):
     return list(dict.fromkeys(reasons))
 
 
+def assess_market_render(obs):
+    """Grouped cards must retain every eligible source market exactly once."""
+    fields=("expected","rendered","expected_groups","rendered_groups","hidden","missing","unexpected","duplicates")
+    if any(type(obs.get(k)) is not int or obs[k]<0 for k in fields):
+        return ["MARKET_COVERAGE_NOT_TESTED"]
+    if (obs["expected"]!=obs["rendered"] or obs["expected_groups"]!=obs["rendered_groups"] or
+            any(obs[k] for k in ("hidden","missing","unexpected","duplicates")) or obs.get("group_order_matches") is not True):
+        return ["MARKET_RENDER_MISMATCH"]
+    if obs["expected"]==0 and not obs.get("honest_empty"):
+        return ["MARKET_EMPTY_STATE_MISSING"]
+    return []
+
+
+def observe_market_render(page):
+    return page.evaluate("""() => {
+      const source=shown(), cards=[...document.querySelectorAll('#cards .classic-market-tile[data-id]')];
+      const expected=source.map(p=>m.key(p)),actual=cards.map(e=>e.dataset.id),want=new Set(expected),got=new Set(actual);
+      const groups=new Map();
+      for(const p of source){const key=JSON.stringify([p.sport,p.gameId||p.game||p.opponent,p.start,p.playerId||p.player,p.team]);
+        if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m.key(p));}
+      const renderedGroups=[...document.querySelectorAll('#cards .classic-player-card')];
+      const empty=document.querySelector('#cards .empty');
+      return {expected:source.length,rendered:cards.length,expected_groups:groups.size,rendered_groups:renderedGroups.length,
+        hidden:cards.filter(e=>!e.getClientRects().length||getComputedStyle(e).visibility==='hidden').length,
+        missing:expected.filter(id=>!got.has(id)).length,unexpected:actual.filter(id=>!want.has(id)).length,
+        duplicates:actual.length-got.size+expected.length-want.size,
+        group_order_matches:JSON.stringify([...groups.values()])===JSON.stringify(renderedGroups.map(e=>[...e.querySelectorAll('[data-id]')].map(t=>t.dataset.id))),
+        honest_empty:!!empty&&!!empty.getClientRects().length&&empty.textContent.includes('current published feed')&&empty.textContent.includes('No sample data is substituted')};
+    }""")
+
+
 def select_embedded_view(frame, view):
     """Exercise embedded handlers after verifying the real DS5 controls.
 
@@ -122,80 +155,155 @@ def observe_live_order(page, sport):
     observed["reasons"]=assess_live_order(observed)
     return observed
 
+def finite_display(value, *, unavailable=True):
+    if unavailable and value=="—":return True
+    if not isinstance(value,str) or not value.strip():return False
+    try:return math.isfinite(float(value))
+    except ValueError:return False
+
+
+def valid_market_fields(value):
+    estimate=value.get("estimate")
+    valid_estimate=estimate=="Not calibrated" or (isinstance(estimate,str) and estimate.endswith("%") and
+        finite_display(estimate[:-1],unavailable=False) and 0<=float(estimate[:-1])<=100)
+    return (finite_display(value.get("line")) and finite_display(value.get("projection")) and
+            value.get("direction") in ("Over","Under","Pass") and valid_estimate)
+
+
 def assess_confidence(obs):
-    reasons=[]
-    estimates=obs.get("estimates",[])
-    if any(a<b for a,b in zip(estimates,estimates[1:])):
-        reasons.append("NBA_BOARD_CONFIDENCE_ORDER")
+    reasons=assess_market_render(obs.get("market_render",{}))
     if not isinstance(obs.get("viewport_width"),int) or not 320<=obs["viewport_width"]<=390 or obs.get("overflow",0)>1:
         reasons.append("NBA_CONFIDENCE_PHONE_LAYOUT")
-    if not obs.get("eligible_count"):
-        # Honest no-applicable-card result, not evidence of successful correction.
-        return reasons
-    card=obs.get("card",{}); detail=obs.get("detail",{})
-    if card.get("estimate")!=obs.get("expected_estimate") or detail.get("estimate")!=obs.get("expected_estimate"):
-        reasons.append("NBA_CORRECTION_DISPLAY_MISMATCH")
-    if detail.get("line")!=card.get("line") or detail.get("projection")!=card.get("projection") or detail.get("direction")!=card.get("direction"):
-        reasons.append("NBA_CORRECTION_CHANGED_PICK")
-    note=detail.get("note","")
-    for text in (obs.get("validation_notice") or "MISSING_VALIDATION_NOTICE",
-                 "Raw saved confidence "+obs.get("expected_raw", "MISSING"),
-                 "Applied "+obs.get("expected_applied", "MISSING")):
-        if text not in note:reasons.append("NBA_CORRECTION_PROVENANCE_MISSING")
-    if obs.get("grade_before")!=obs.get("grade_after"):
-        reasons.append("NBA_CORRECTION_CHANGED_GRADE")
+    records=obs.get("records")
+    if not isinstance(records,list) or len(records)!=obs.get("market_render",{}).get("expected"):
+        return reasons+["NBA_CONFIDENCE_COVERAGE_NOT_TESTED"]
+    for record in records:
+        card=record.get("card",{})
+        expected={field:record.get("expected_"+field) for field in ("line","projection","direction","estimate")}
+        if not valid_market_fields(expected):reasons.append("NBA_CONFIDENCE_COVERAGE_NOT_TESTED")
+        if not card.get("complete") or not card.get("visible") or not valid_market_fields(card):
+            reasons.append("NBA_CONFIDENCE_VISIBLE_METRICS_MISSING")
+        for field in ("line","projection","direction"):
+            if card.get(field)!=record.get("expected_"+field):
+                reasons.append("NBA_CORRECTION_CHANGED_PICK")
+        if card.get("estimate")!=record.get("expected_estimate"):
+            reasons.append("NBA_CORRECTION_DISPLAY_MISMATCH")
+        if "%" in str(card.get("estimate","")) and not record.get("certified_provenance"):
+            reasons.append("NBA_UNVERIFIED_PERCENTAGE_DISPLAYED")
+    if records:
+        chosen=next((r for r in records if r.get("id")==obs.get("id")),None)
+        detail=obs.get("detail",{})
+        if not chosen or not detail.get("complete") or not detail.get("visible") or not valid_market_fields(detail):
+            reasons.append("NBA_CONFIDENCE_VISIBLE_METRICS_MISSING")
+        elif any(detail.get(k)!=chosen["card"].get(k) for k in ("line","projection","direction","estimate")):
+            reasons.append("NBA_CORRECTION_DISPLAY_MISMATCH")
+        try:source=json.loads(obs.get("source_before") or "null")
+        except (ValueError,TypeError):source=None
+        if (not isinstance(source,dict) or not {"id","line","projection","direction","grade","captured","start"}.issubset(source) or
+                source.get("id")!=obs.get("id") or obs.get("source_before")!=obs.get("source_after")):
+            reasons.append("NBA_CORRECTION_CHANGED_PICK_OR_GRADE")
     return list(dict.fromkeys(reasons))
+
 
 def observe_confidence(page):
     select_embedded_league(page,"NBA")
     select_embedded_view(page,"board")
+    audit=observe_market_render(page)
+    # An empty pregame board is honest after tip. Inspect saved cards as well
+    # so absent upcoming corrections cannot bypass the visible-value gate.
+    scope="PREGAME_MARKETS"
+    if audit["expected"]==0:
+        pregame_audit=audit
+        select_embedded_view(page,"tracker")
+        audit=observe_market_render(page)
+        scope="SAVED_MARKETS"
+    else:
+        pregame_audit=None
     obs=page.evaluate("""() => {
-      const rows=shown(), candidates=rows.filter(p=>m.hitEstimate(p)?.confidenceCorrected);
-      const p=candidates.find(p=>p.player==='Jamal Murray'&&p.stat==='AST')||candidates[0];
-      const els=[...document.querySelectorAll('#cards .pick')];
-      const base={eligible_count:candidates.length, viewport_width:innerWidth,
-        overflow:document.documentElement.scrollWidth-innerWidth,
-        estimates:els.map(e=>Number(e.querySelectorAll('.stat-grid strong')[2]?.textContent.replace(/[~%]/g,''))).filter(Number.isFinite)};
-      if(!p)return {...base,scope:'NO_VISIBLE_ELIGIBLE_CORRECTION'};
-      const h=m.hitEstimate(p),el=els.find(e=>e.dataset.id===m.key(p)),strong=el?.querySelectorAll('.stat-grid strong');
-      return {...base,id:m.key(p),player:p.player,stat:p.stat,source_captured:h.sourceCaptured||p.confidenceCorrection.sourceCaptured,
-        applied_at:h.asOf,expected_estimate:'~'+Math.round(h.rate*100)+'%',expected_raw:Math.round(h.rawRate*100)+'%',
-        expected_applied:when(h.asOf),validation_notice:h.validationNotice,grade_before:p.grade,
-        card:{line:strong?.[0]?.textContent,projection:strong?.[1]?.textContent,estimate:strong?.[2]?.textContent,
-          direction:el?.querySelector('.chip')?.textContent.replace(/[↑↓]/g,'').trim()}};
+      const finite=n=>typeof n==='number'&&Number.isFinite(n), formatted=n=>finite(n)?n.toFixed(1):'—';
+      const visible=e=>!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+      const read=el=>{
+        const selectors=['[data-metric="line"] strong','[data-metric="projection"] strong','.classic-market-badge','.classic-hit-estimate strong'];
+        const fields=selectors.map(s=>el?.querySelectorAll(s));
+        return {complete:fields.every(a=>a?.length===1),visible:visible(el)&&fields.every(a=>a?.length===1&&visible(a[0])),
+          line:fields[0]?.[0]?.textContent.trim(),projection:fields[1]?.[0]?.textContent.trim(),
+          direction:fields[2]?.[0]?.textContent.trim(),estimate:fields[3]?.[0]?.textContent.trim()};
+      };
+      const els=[...document.querySelectorAll('#cards .classic-market-tile[data-id]')];
+      const records=shown().map(p=>{
+        const h=m.hitEstimate(p),x=p.matchupEstimate,cap=Date.parse(p.captured),tip=Date.parse(p.start);
+        const proof=h?.calibrated===true&&h.opponentAwareVerified===true&&finite(h.rate)&&h.rate>=0&&h.rate<=1&&
+          x?.method==='PREGAME_MATCHUP_CONDITIONED_V1'&&x.research_only===false&&x.opponent_aware_verified===true&&x.calibrated===true&&
+          typeof x.model_id==='string'&&!!x.model_id.trim()&&finite(x.original_line)&&x.original_line===p.line&&x.direction===p.direction&&
+          finite(x.modeled_selected_probability)&&x.modeled_selected_probability===h.rate&&Number.isFinite(cap)&&Number.isFinite(tip)&&cap<tip&&Date.parse(x.captured_at)===cap&&
+          ['opponent_position_defense','projected_minutes','usage_opportunities','teammate_availability','depth_role','pace_possessions'].every(k=>{
+            const f=x.factors?.[k],at=Date.parse(f?.observed_at);
+            return typeof f?.source==='string'&&!!f.source.trim()&&Number.isFinite(at)&&at<=cap&&finite(f.baseline)&&f.baseline>0&&finite(f.matchup)&&f.matchup>0;
+          });
+        const passed=window.DamesPickPolicy?.decision(p,{hit:h})?.status==='pass';
+        const show=!!proof&&!p.quoteOnly&&finite(p.line)&&['MORE','LESS'].includes(p.direction)&&!passed;
+        const id=m.key(p),el=els.find(e=>e.dataset.id===id);
+        return {id,corrected:h?.confidenceCorrected===true,certified_provenance:!!proof,
+          expected_line:formatted(p.line),expected_projection:formatted(p.projection),
+          expected_direction:p.quoteOnly||!finite(p.line)||passed||!['MORE','LESS'].includes(p.direction)?'Pass':p.direction==='MORE'?'Over':'Under',
+          expected_estimate:show?Math.round(h.rate*100)+'%':'Not calibrated',card:read(el)};
+      });
+      const chosen=records.find(r=>r.corrected)||records.find(r=>r.certified_provenance)||records[0];
+      const p=chosen?shown().find(p=>m.key(p)===chosen.id):null;
+      const snapshot=p=>p?JSON.stringify({id:m.key(p),line:p.line,projection:p.projection,direction:p.direction,grade:p.grade,hit:p.hit,actual:p.actual,captured:p.captured,start:p.start}):null;
+      return {records,id:chosen?.id,source_before:snapshot(p),viewport_width:innerWidth,
+        overflow:document.documentElement.scrollWidth-innerWidth};
     }""")
-    if obs.get("eligible_count"):
-        # CSS.escape avoids interpreting punctuation in a source-derived ID.
-        selector=page.evaluate("""id => '#cards .pick[data-id="'+CSS.escape(id)+'"]'""",obs['id'])
+    obs.update(market_render=audit,scope=scope)
+    if obs.get("records"):
+        selector=page.evaluate("""id => '#cards .classic-market-tile[data-id="'+CSS.escape(id)+'"]'""",obs["id"])
         page.locator(selector).click(timeout=10000)
-        detail=page.evaluate("""() => {
-          const el=document.querySelector('#detail-content .hero'),a=el.querySelectorAll('.triple strong');
-          return {line:a[0].textContent,projection:a[1].textContent,estimate:a[2].textContent,
-            direction:el.querySelector('.lean').textContent.trim().split(' ')[0],note:el.querySelector('.note').textContent};
+        obs["detail"]=page.evaluate("""() => {
+          const el=document.querySelector('#detail-content .hero .classic-market-detail');
+          const selectors=['[data-metric="line"] strong','[data-metric="projection"] strong','.classic-market-badge','.classic-hit-estimate strong'];
+          const a=selectors.map(s=>el?.querySelectorAll(s));
+          const visible=e=>!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+          return {complete:a.every(x=>x?.length===1),visible:visible(el)&&a.every(x=>x?.length===1&&visible(x[0])),
+            line:a[0]?.[0]?.textContent.trim(),projection:a[1]?.[0]?.textContent.trim(),direction:a[2]?.[0]?.textContent.trim(),estimate:a[3]?.[0]?.textContent.trim()};
         }""")
-        obs['detail']=detail
-        obs['grade_after']=page.evaluate("() => state.picked.grade")
-        obs['overflow']=max(obs['overflow'],page.evaluate("() => document.documentElement.scrollWidth-innerWidth"))
+        obs["source_after"]=page.evaluate("""() => {const p=state.picked;return p?JSON.stringify({id:m.key(p),line:p.line,projection:p.projection,direction:p.direction,grade:p.grade,hit:p.hit,actual:p.actual,captured:p.captured,start:p.start}):null;}""")
+        obs["overflow"]=max(obs["overflow"],page.evaluate("document.documentElement.scrollWidth-innerWidth"))
         page.locator('#back').click(timeout=10000)
-    obs['reasons']=assess_confidence(obs)
+    obs["reasons"]=assess_confidence(obs)
+    if pregame_audit is not None:
+        obs["pregame_market_render"]=pregame_audit
+        obs["reasons"].extend(assess_market_render(pregame_audit))
+    # Keep the public report useful without embedding thousands of saved rows.
+    obs["checked_markets"]=len(obs.pop("records"))
     return obs
 
+
 def assess_pace(obs):
-    """Separate absent saved quotes from missing rendered pace labels."""
     reasons=[]
     if not isinstance(obs.get('viewport_width'),int) or not 320<=obs['viewport_width']<=390 or obs.get('overflow',0)>1:
         reasons.append('LIVE_PACE_PHONE_OVERFLOW')
-    rows=obs.get('rows',[])
-    expected=obs.get('expected_rows')
-    if not isinstance(expected,int) or expected<0:
+    rows=obs.get('rows',[]); expected=obs.get('expected_ids')
+    actual=[r.get('id') for r in rows]
+    if not isinstance(expected,list) or obs.get('expected_rows')!=len(expected):
         reasons.append('LIVE_PACE_COVERAGE_NOT_TESTED')
-    elif len(rows)!=expected:
+    elif len(actual)!=len(set(actual)) or len(expected)!=len(set(expected)) or set(actual)!=set(expected):
         reasons.append('LIVE_PACE_PROP_RENDER_MISMATCH')
-    elif expected==0 and not obs.get('empty_notice'):
+    elif not expected and not obs.get('empty_notice'):
         reasons.append('LIVE_PACE_EMPTY_STATE_MISSING')
-    if any('Game-clock pace (estimate)' not in r.get('text','') and 'Pace unavailable:' not in r.get('text','') for r in rows):
-        reasons.append('LIVE_PACE_LABEL_MISSING')
-    return reasons
+    for row in rows:
+        if (not row.get('visible') or row.get('actual_count')!=1 or not row.get('actual_visible') or
+                not finite_display(row.get('actual')) or not finite_display(row.get('expected_actual')) or row.get('actual')!=row.get('expected_actual')):
+            reasons.append('LIVE_PACE_ACTUAL_MISMATCH')
+        wanted=row.get('expected_pace')
+        if 'expected_pace' not in row or (wanted is not None and (not finite_display(wanted,unavailable=False) or float(wanted)<0)):
+            reasons.append('LIVE_PACE_COVERAGE_NOT_TESTED')
+        if wanted is None:
+            if row.get('pace_count')!=0:reasons.append('LIVE_PACE_UNVERIFIED_VALUE')
+        elif (row.get('pace_count')!=1 or not row.get('pace_visible') or row.get('pace')!=wanted or
+              row.get('pace_label')!='Pace' or row.get('pace_title')!='Game-clock pace; not an AI forecast'):
+            reasons.append('LIVE_PACE_VALUE_OR_LABEL_MISMATCH')
+    return list(dict.fromkeys(reasons))
+
 
 def observe_pace(page):
     select_embedded_league(page,"NBA")
@@ -208,11 +316,36 @@ def observe_pace(page):
         return {"scope":"NO_FRESH_LIVE_GAME", "reasons":[]}
     selector=page.evaluate("""id => '#cards [data-game="'+CSS.escape(id)+'"]'""",target)
     page.locator(selector).click(timeout=10000)
-    obs=page.evaluate("""() => ({game:state.gamePicked.game,viewport_width:innerWidth,
-      overflow:document.documentElement.scrollWidth-innerWidth,
-      expected_rows:m.displayCurrentPicks(rows().filter(p=>p.gameId===state.gamePicked.gameId||p.game===state.gamePicked.game)).length,
-      empty_notice:document.querySelector('#detail-content').textContent.includes('No verified pregame standard quotes were archived for this game.'),
-      rows:[...document.querySelectorAll('#detail-content [data-prop]')].map(e=>({id:e.dataset.prop,text:e.textContent}))})""")
+    obs=page.evaluate("""() => {
+      const g=state.gamePicked,source=m.displayCurrentPicks(rows().filter(p=>p.gameId===g.gameId||p.game===g.game));
+      const finite=n=>typeof n==='number'&&Number.isFinite(n),formatted=n=>finite(n)?n.toFixed(1):'—';
+      const normalize=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+      const visible=e=>!!e&&!!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+      const expected=new Map(source.map(p=>{
+        let actual=null;
+        if(p.grade!=='EXCLUDED_VERIFIED_DNP'){
+          if(p.grade==='GRADED'&&p.gradeSource&&finite(p.actual))actual=p.actual;
+          else {const matches=g.players.filter(x=>x.team===p.team&&normalize(x.player)===normalize(p.player));
+            const value=matches.length===1?matches[0].stats?.[g.sport==='NFL'?p.target:p.stat]:null;
+            if(finite(value))actual=value;}
+        }
+        const pace=p.live?.pace,regulation=g.sport==='NBA'?48:60;
+        const valid=g.state==='in'&&g.fresh&&finite(actual)&&actual>=0&&p.live?.actual===actual&&finite(pace?.value)&&pace.value>=0&&
+          finite(pace?.elapsedMinutes)&&pace.elapsedMinutes>=5&&pace.elapsedMinutes<regulation&&pace.regulationMinutes===regulation&&
+          Math.abs(pace.value-actual*regulation/pace.elapsedMinutes)<1e-8;
+        return [m.key(p),{expected_actual:formatted(actual),expected_pace:valid?formatted(pace.value):null}];
+      }));
+      return {game:g.game,viewport_width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,
+        expected_rows:source.length,expected_ids:source.map(p=>m.key(p)),
+        empty_notice:document.querySelector('#detail-content').innerText.includes('No verified pregame standard quotes were archived for this game.'),
+        rows:[...document.querySelectorAll('#detail-content .classic-market-tile[data-prop]')].map(e=>{
+          const a=e.querySelectorAll('[data-metric="actual"] strong'),pace=[...e.querySelectorAll('.classic-market-actual')].filter(x=>!x.hasAttribute('data-metric'));
+          return {id:e.dataset.prop,...expected.get(e.dataset.prop),visible:visible(e),
+            actual_count:a.length,actual_visible:a.length===1&&visible(a[0]),actual:a[0]?.textContent.trim(),
+            pace_count:pace.length,pace_visible:pace.length===1&&visible(pace[0])&&visible(pace[0].querySelector('strong')),
+            pace:pace[0]?.querySelector('strong')?.textContent.trim(),pace_label:pace[0]?.querySelector('span')?.textContent.trim(),pace_title:pace[0]?.title};
+        })};
+    }""")
     obs['scope']='NO_SAVED_PROPS' if obs['expected_rows']==0 else 'SAVED_PROP_PACE'
     obs['reasons']=assess_pace(obs)
     page.locator('#back').click(timeout=10000)
@@ -244,12 +377,14 @@ def probe():
             for destination in ("players","results","today"):
                 open_view(host,destination)
             page=open_live_frame(host)
+            # The lazy iframe's controls can arrive before its script and
+            # feeds. Wait for the renderer before invoking its handlers.
+            page.wait_for_function("() => typeof state !== 'undefined' && !!state.updated && !state.loading",timeout=60000)
             # Saved-record and independent live feed gates still inspect the
             # production renderer. The public app has four routes; its Live
             # route owns this one frame instead of five duplicate workspaces.
             for renderer_view in ("tracker","live","saved","board"):
                 select_embedded_view(page,renderer_view)
-            page.wait_for_function("() => typeof state !== 'undefined' && !!state.updated && !state.loading",timeout=60000)
             # Initial page load may complete before the app's asynchronous
             # browser-direct scoreboard/boxscore refresh. Test live state
             # AFTER one completed forced refresh, not a transient race.
@@ -277,7 +412,7 @@ def probe():
                   selected:state.league,
                   loaded:!!state.updated && !state.loading,
                   rows:sport==="NBA"?state.nba.length:state.nfl.length,
-                  rendered:document.querySelectorAll('#cards .pick').length,
+                  rendered:document.querySelectorAll('#cards .classic-market-tile[data-id]').length,
                   ...(() => {
                     // Catch live feed failures the archived tracker used to
                     // hide. Only require data for this league's matchups
@@ -302,6 +437,7 @@ def probe():
                   errors:state.errors.slice(0,12),
                   status:document.querySelector('#status')?.textContent?.slice(0,250)
                 })""",sport)
+                observation["market_render"]=observe_market_render(page)
                 observation["live_order"]=observe_live_order(page,sport)
                 result[sport]=observation
             report=assess(result["NBA"],result["NFL"],errors,app_title=title)
@@ -316,7 +452,7 @@ def probe():
             # user does. This tests a warm reload, not an invented historical cache.
             host.reload(wait_until="domcontentloaded",timeout=45000)
             host.locator("#simple-app").wait_for(state="attached",timeout=45000)
-            host.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(timeout=45000)
+            host.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(state="attached",timeout=45000)
             frames=[f for f in host.frames if "/dames-picks/classic.html" in f.url]
             if len(frames)!=1: raise RuntimeError("DS5 workspace iframe not restored on warm reload")
             page=frames[0]
