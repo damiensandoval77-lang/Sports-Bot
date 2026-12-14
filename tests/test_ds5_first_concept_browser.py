@@ -40,8 +40,9 @@ def verify_nba_lab_comparison(browser, viewport, url):
             .some(p=>p.player==='Zion Williamson')""",timeout=45000)
         page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
         search=page.locator("#ds5-research-landing #mobile-player-search")
+        submit=page.locator("#ds5-research-landing").get_by_role("button",name="Search",exact=True)
         search.fill("Zion Williamson")
-        search.press("Enter")
+        submit.click()
         lab=page.locator("#lab")
         expect(lab).to_be_visible()
         lab.locator("#stat").select_option("AST")
@@ -54,13 +55,13 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(answer).to_contain_text("PrizePicks standard AST line 3.5, pregame frozen projection 4.0")
         expect(answer).to_contain_text("no calibrated hit estimate")
         search.fill("Jalen Green")
-        search.press("Enter")
+        submit.click()
         lab.locator("#stat").select_option("PTS")
         compare.click()
         expect(lab.locator("#model-proj")).to_have_text("—")
         expect(answer).to_contain_text("No exact captured standard line to compare")
         search.fill("Zion Williamson")
-        search.press("Enter")
+        submit.click()
         lab.locator("#stat").select_option("AST")
         expect(lab.locator("#model-proj")).to_have_text("4.0")
         page.evaluate("""() => {
@@ -71,6 +72,33 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(lab.locator("#model-proj")).to_have_text("—")
         expect(answer).to_contain_text("No exact captured standard line to compare")
         assert page.locator("#ds5-top-cards article").count()==0
+    finally:
+        page.close()
+
+def verify_public_prediction_lab(browser, viewport, url, name):
+    page = browser.new_page(viewport=viewport)
+    try:
+        page.add_init_script("window.DAMES_DISABLE_DIRECT_SCORES=true;window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        expect(page.locator('script[src*="lab-comparisons=20261214"]')).to_have_count(1)
+        page.wait_for_function("""() => window.DS5DashboardSource?.().formPlayers
+            .some(p=>p.player==='Zion Williamson')""",timeout=45000)
+        page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
+        lookup=page.locator("#ds5-research-landing")
+        lookup.locator("#mobile-player-search").fill("Zion Williamson")
+        lookup.get_by_role("button",name="Search",exact=True).click()
+        lab=page.locator("#lab")
+        expect(lab).to_be_visible()
+        lab.locator("#stat").select_option("AST")
+        page.get_by_role("button",name="Compare lines",exact=True).click()
+        answer=page.locator("#aianswer")
+        result=answer.inner_text()
+        assert result.startswith(("PrizePicks standard AST line","Standard AST line","No exact captured standard line")),result
+        if result.startswith("PrizePicks standard"):
+            assert "Research comparison only; no calibrated hit estimate" in result,result
+        if page.evaluate("Date.now() >= Date.parse('2026-12-14T02:00:00Z')"):
+            assert "2026-12-14T01:31:17.114064+00:00" not in result,result
+        print(f"PASS public {name}: Prediction Lab / Zion Williamson / Assists: {result}",flush=True)
     finally:
         page.close()
 
@@ -366,6 +394,8 @@ try:
                 print(f"PASS {name}: Lab joined exact published Zion AST and withheld quote-only/after-tip rows", flush=True)
                 verify_live_first_fixture(browser, viewport, url)
                 print(f"PASS {name}: verified live game priority, past unverified tip, and exact game click", flush=True)
+            if production:
+                verify_public_prediction_lab(browser, viewport, url, name)
             if not production or os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
                 verify_live_market_cards(browser, viewport, url, production)
                 print(f"PASS {name}: 28 verified NBA quote tiles in Live Market Lines; expire at tip", flush=True)
