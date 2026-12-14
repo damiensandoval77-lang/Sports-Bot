@@ -25,6 +25,7 @@ on:
       - "Publish verified NFL final boxscores"
       - "NFL frozen-pick grading and accuracy ledger"
     types: [completed]
+    branches: [main]
   schedule:
     # Publish all NBA/NFL static data at a predictable cadence even while
     # ingestion jobs continue pushing snapshots to main.
@@ -35,6 +36,10 @@ on:
       - 'docs/nfl/index.html'
       - 'docs/index.html'
       - 'docs/dames-picks/index.html'
+      - 'docs/dames-picks/*.html'
+      - 'docs/dames-picks/*.js'
+      - 'docs/dames-picks/*.css'
+      - 'docs/dames-picks/release.json'
       - 'docs/dames-picks/*line-history*'
       - 'docs/dames-picks/dames_take.js'
       - 'docs/dames-picks/feeds.js'
@@ -50,13 +55,14 @@ permissions:
   actions: read
   pages: write
   id-token: write
-concurrency:
-  # PR validation must not queue behind or replace a pending production publish.
-  group: ${{ github.event_name == 'pull_request' && format('sports-bot-pages-pr-{0}', github.event.pull_request.number) || 'sports-bot-pages-stable' }}
-  cancel-in-progress: false
+# Only an eligible job enters a production lock. A skipped completion must
+# not replace GitHub Actions' one pending run in that concurrency group.
 jobs:
   validate:
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: sports-bot-pages-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -71,6 +77,9 @@ jobs:
     env:
       PAGES_ARTIFACT_NAME: github-pages-attempt-${{ github.run_attempt }}
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
+    concurrency:
+      group: sports-bot-pages-stable
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     # Two bounded 15-minute attempts, one 30-second backoff, and packaging overhead.
     timeout-minutes: 35

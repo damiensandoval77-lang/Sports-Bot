@@ -29,15 +29,17 @@ on:
   workflow_run:
     workflows: ["pages build and deployment","Controlled Sports-Bot GitHub Pages deployment"]
     types: [completed]
+    branches: [main]
 permissions:
   contents: read
-concurrency:
-  group: live-site-e2e-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
-  # Complete the current browser run even when frequent publishes arrive.
-  cancel-in-progress: false
+# Untrusted or unsuccessful deploy completions cannot take a production
+# browser lock. Each browser keeps its own lock so siblings never cancel.
 jobs:
   verifier-syntax:
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: live-site-e2e-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -58,7 +60,10 @@ jobs:
       - name: Verify synthetic timeout settles its route before teardown
         run: python -m unittest discover -s tests -p 'test_stalled_feed_probe.py' -v
   deployed-iphone:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
+    concurrency:
+      group: live-site-e2e-production-${{ matrix.browser }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

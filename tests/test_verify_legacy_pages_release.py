@@ -227,3 +227,32 @@ class PagesArtifactInventoryTests(unittest.TestCase):
         self.assertLess(workflow.index("name: Package existing NBA and NFL site"),workflow.index("python scripts/wait_for_pages_artifact.py"))
         self.assertLess(workflow.index("python scripts/wait_for_pages_artifact.py"),workflow.index("name: Publish snapshot to Pages"))
         self.assertIn("actions: read",workflow)
+
+
+class DeploymentConcurrencyTests(unittest.TestCase):
+    def test_only_eligible_deploy_jobs_hold_production_lock(self):
+        workflow=(ROOT/".github/workflows/pages-controlled.yml").read_text()
+        self.assertNotIn("\nconcurrency:",workflow)
+        deploy=workflow.split("\n  deploy:\n",1)[1]
+        self.assertLess(deploy.index("    if:"),deploy.index("    concurrency:"))
+        self.assertIn("group: sports-bot-pages-stable",deploy)
+        self.assertIn("cancel-in-progress: false",deploy)
+        self.assertIn("group: sports-bot-pages-pr-",workflow.split("\n  deploy:\n",1)[0])
+        self.assertIn("types: [completed]\n    branches: [main]",workflow)
+        for path in ("docs/dames-picks/*.html","docs/dames-picks/*.js","docs/dames-picks/*.css","docs/dames-picks/release.json"):
+            self.assertIn(path,workflow)
+
+    def test_browser_handoff_requires_successful_trusted_main_and_independent_locks(self):
+        workflow=(ROOT/".github/workflows/live-site-e2e.yml").read_text()
+        self.assertNotIn("\nconcurrency:",workflow)
+        self.assertIn("types: [completed]\n    branches: [main]",workflow)
+        deployed=workflow.split("\n  deployed-iphone:\n",1)[1]
+        for guard in ("github.event.workflow_run.conclusion == 'success'",
+                      "github.event.workflow_run.head_branch == 'main'",
+                      "github.event.workflow_run.head_repository.full_name == github.repository",
+                      "github.event.workflow_run.event != 'pull_request'",
+                      "github.event.workflow_run.event != 'pull_request_target'"):
+            self.assertIn(guard,deployed.split("    concurrency:",1)[0])
+        self.assertIn("group: live-site-e2e-production-${{ matrix.browser }}",deployed)
+        self.assertIn("cancel-in-progress: false",deployed)
+        self.assertIn("browser: [chromium, webkit]",deployed)
