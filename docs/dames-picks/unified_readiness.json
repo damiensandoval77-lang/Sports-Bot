@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T08:45:53.633512+00:00",
+  "checked_at": "2026-12-14T09:53:46.598090+00:00",
   "status": "DEGRADED",
   "app": {
     "state": "READY",
@@ -9,8 +9,12 @@
     "NBA": {
       "state": "DEGRADED",
       "issues": [
+        "CURRENT_CAPTURE_AUDIT_MISSING_OR_STALE",
         "PRETIP_CAPTURE_NOT_VERIFIED"
-      ]
+      ],
+      "current_operational_status": "WAITING_FOR_CAPTURE",
+      "ready_for_trustworthy_picks": false,
+      "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH"
     },
     "NFL": {
       "state": "READY",
@@ -20,5 +24,6 @@
   "scope": "UNIFIED_ARTIFACT_INTEGRITY_ONLY",
   "live_browser_verified": false,
   "provider_refresh_verified": false,
+  "ready_for_trustworthy_picks": false,
   "note": "Artifact integrity is not proof of live browser rendering, current provider line availability, calibrated pick accuracy, or successful final grading."
 }
