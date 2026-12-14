@@ -1,6 +1,8 @@
 """Source freshness recovery must not consume credits or misstate readiness."""
 import datetime as dt
+import ast
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -153,5 +155,118 @@ class FreeRecoveryTests(unittest.TestCase):
             schedule["games"]=[]
             put(root,"nba_schedule.json",schedule)
             self.assertEqual(plan(root,NOW)["dispatch_candidates"],[])
+
+    def test_midnight_rollover_recovers_both_original_grade_dates(self):
+        now=dt.datetime(2026,12,14,9,53,tzinfo=dt.timezone.utc)
+        with tempfile.TemporaryDirectory() as root:
+            put(root,"ai_forecast_grade_status.json",{
+                "game_date_eastern":"2026-12-12","ungraded":4,
+                "generated_at":"2026-12-14T03:46:38Z"})
+            put(root,"ai_forecast_today_grade_status.json",{
+                "game_date_eastern":"2026-12-13","ungraded":92,
+                "generated_at":"2026-12-14T03:46:38Z"})
+            report=plan(root,now)
+            graders=[r for r in report["dispatch_candidates"]
+                     if r["workflow"]=="grade_frozen_ai_forecasts.yml"]
+            self.assertEqual(graders,[{"workflow":"grade_frozen_ai_forecasts.yml",
+                "reason":"PREVIOUS_DAY_GRADES_UNRESOLVED"}])
+            self.assertEqual(report["grades_unresolved"],96)
+            self.assertEqual(report["grades_unresolved_by_date"],
+                {"2026-12-12":4,"2026-12-13":92})
+            self.assertFalse(report["credit_spending_allowed"])
+
+    def test_newer_same_day_settlement_supersedes_old_unresolved_report(self):
+        with tempfile.TemporaryDirectory() as root:
+            put(root,"ai_forecast_today_grade_status.json",{
+                "game_date_eastern":"2026-11-09","ungraded":92,
+                "generated_at":"2026-11-10T03:46:00Z"})
+            put(root,"ai_forecast_grade_status.json",{
+                "game_date_eastern":"2026-11-09","ungraded":0,
+                "generated_at":"2026-11-10T12:00:00Z"})
+            report=plan(root,NOW)
+            self.assertNotIn("grade_frozen_ai_forecasts.yml",
+                [r["workflow"] for r in report["dispatch_candidates"]])
+            self.assertEqual(report["grades_unresolved"],0)
+
+    def test_tied_conflicting_day_reports_keep_unresolved_count(self):
+        for previous,today in ((0,4),(4,0)):
+            with self.subTest(previous=previous),tempfile.TemporaryDirectory() as root:
+                for name,remaining in (("ai_forecast_grade_status.json",previous),
+                                       ("ai_forecast_today_grade_status.json",today)):
+                    put(root,name,{"game_date_eastern":"2026-11-09","ungraded":remaining,
+                                   "generated_at":"2026-11-10T12:00:00Z"})
+                result=plan(root,NOW)
+                self.assertEqual(result["grades_unresolved"],4)
+                self.assertIn("grade_frozen_ai_forecasts.yml",
+                    [r["workflow"] for r in result["dispatch_candidates"]])
+
+    def test_recent_older_unresolved_day_still_recovers(self):
+        with tempfile.TemporaryDirectory() as root:
+            put(root,"ai_forecast_grade_status.json",{
+                "game_date_eastern":"2026-11-08","ungraded":4,
+                "generated_at":"2026-11-10T12:00:00Z"})
+            graders=[r for r in plan(root,NOW)["dispatch_candidates"]
+                     if r["workflow"]=="grade_frozen_ai_forecasts.yml"]
+            self.assertEqual(graders,[{"workflow":"grade_frozen_ai_forecasts.yml",
+                "reason":"RECENT_ARCHIVED_GRADES_UNRESOLVED"}])
+
+    def test_grade_recovery_respects_recency_and_supported_date_scope(self):
+        for date,observed in (("2026-11-09","2026-11-10T18:30:00Z"),
+                              ("2026-11-10","2026-11-10T12:00:00Z"),
+                              ("2026-11-11","2026-11-10T12:00:00Z"),
+                              ("2026-11-06","2026-11-10T12:00:00Z")):
+            with self.subTest(date=date,observed=observed),tempfile.TemporaryDirectory() as root:
+                put(root,"ai_forecast_today_grade_status.json",{
+                    "game_date_eastern":date,"ungraded":4,"generated_at":observed})
+                self.assertNotIn("grade_frozen_ai_forecasts.yml",
+                    [r["workflow"] for r in plan(root,NOW)["dispatch_candidates"]])
+
+    def test_invalid_grade_receipt_does_not_crash_or_claim_recovered(self):
+        for report in ([],{"game_date_eastern":"invalid","ungraded":4},
+                       {"game_date_eastern":"2026-11-09","ungraded":"bad",
+                        "generated_at":"2026-11-10T12:00:00Z"},
+                       {"game_date_eastern":"2026-11-09","ungraded":4,
+                        "generated_at":"2026-11-10T12:00:00"}):
+            with self.subTest(report=report),tempfile.TemporaryDirectory() as root:
+                put(root,"ai_forecast_today_grade_status.json",report)
+                result=plan(root,NOW)
+                self.assertNotIn("grade_frozen_ai_forecasts.yml",
+                    [r["workflow"] for r in result["dispatch_candidates"]])
+                self.assertIsNone(result["grades_unresolved"])
+
+    def test_collector_clock_only_wakes_trusted_main_free_recovery(self):
+        workflow=(Path(__file__).resolve().parents[2]/
+            ".github/workflows/phase1-free-recovery.yml").read_text()
+        trigger=workflow.split("  workflow_run:\n",1)[1].split("  push:\n",1)[0]
+        self.assertIn('workflows: ["Shared NBA standard prop collector"]',trigger)
+        self.assertIn("types: [completed]",trigger)
+        self.assertIn("branches: [main]",trigger)
+        condition=re.search(r"^    if: (.*)$",workflow,re.M).group(1)
+        for branch,repo,event,allowed in (
+            ("main","owner/repo","workflow_dispatch",True),
+            ("main","owner/repo","schedule",True),
+            ("feature","owner/repo","push",False),
+            ("main","fork/repo","push",False),
+            ("main","owner/repo","pull_request",False),
+            ("main","owner/repo","pull_request_target",False)):
+            with self.subTest(branch=branch,repo=repo,event=event):
+                values={"github.event_name":"workflow_run",
+                    "github.event.workflow_run.head_branch":branch,
+                    "github.event.workflow_run.head_repository.full_name":repo,
+                    "github.event.workflow_run.event":event,
+                    "github.repository":"owner/repo"}
+                expression=condition
+                for field in sorted(values,key=len,reverse=True):
+                    expression=expression.replace(field,repr(values[field]))
+                self.assertEqual(eval(expression.replace("&&"," and ").replace("||"," or "),
+                    {"__builtins__":{}},{}),allowed)
+        # Collector failure still permits independent read-only final recovery.
+        self.assertNotIn("conclusion",condition)
+        # No coordinator/collector cycle and no paid-provider workflow dispatch.
+        allowed=ast.literal_eval(re.search(r"allow=(\{.*?\})",workflow,re.S).group(1))
+        self.assertNotIn("phase1-free-recovery.yml",allowed)
+        self.assertNotIn("nba-odds-github-collector.yml",allowed)
+        self.assertIn("grade_frozen_ai_forecasts.yml",allowed)
+        self.assertIn("if: github.event_name != 'pull_request'",workflow)
 
 if __name__=="__main__":unittest.main()
