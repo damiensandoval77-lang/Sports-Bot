@@ -55,4 +55,42 @@ class FinalTests(unittest.TestCase):
             (p/'espn_verified_finals.json').write_text(json.dumps({'season':2026,'games':[game]}))
             boxes,bad=r.verified_boxscores({self.g['game_id']:self.g},p)
             self.assertFalse(boxes);self.assertIn(self.g['game_id'],bad)
+    def test_missing_player_supplement_recovers_only_explicit_stats(self):
+        game=self.build()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);(p/'manifest.json').write_text('{"season":2026}')
+            official=copy.deepcopy(game)
+            official['players']=official['players'][:1]
+            official['players'][0]['passing_yards']=251
+            (p/'week_10.json').write_text(json.dumps({'season':2026,'week':10,'games':[official]}))
+            (p/'espn_verified_finals.json').write_text(json.dumps({'season':2026,'games':[game]}))
+            boxes,bad=r.verified_boxscores({self.g['game_id']:self.g},p)
+            self.assertFalse(bad)
+            self.assertEqual(boxes[self.g['game_id']]['00-0001']['passing_yards'],251)
+            recovered=boxes[self.g['game_id']]['00-0002']
+            self.assertTrue(recovered['explicit_final_supplement'])
+            self.assertEqual(r.actual_for('PASS_YDS',recovered),250)
+            self.assertIsNone(r.actual_for('REC_YDS',recovered))
+            # Zero-only ESPN record without participation cannot create a grade.
+            game['players'][1]['attempts']=0;game['players'][1]['completions']=0
+            game['players'][1]['passing_yards']=0
+            game['players'][1]['passing_tds']=0
+            game.pop('integrity_sha256');game['integrity_sha256']=e.digest(game)
+            (p/'espn_verified_finals.json').write_text(json.dumps({'season':2026,'games':[game]}))
+            boxes,bad=r.verified_boxscores({self.g['game_id']:self.g},p)
+            self.assertFalse(bad)
+            self.assertNotIn('00-0002',boxes[self.g['game_id']])
+    def test_backlog_recovers_older_verified_finals_but_not_fantasy_or_alts(self):
+        from datetime import datetime, timezone
+        gid=self.g['game_id']
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            p=root/'pp_grading_pending_2026.csv'
+            p.write_text("game_id,team,target,odds_type,grade_status\n"+gid+",WAS,PASS_YDS,standard,player_not_in_verified_boxscore\n")
+            now=datetime(2026,12,14,tzinfo=timezone.utc)
+            self.assertEqual(e.pending_final_recovery_games(root,{gid:self.g},set(),now),{gid})
+            self.assertEqual(e.pending_final_recovery_games(root,{gid:self.g},{gid},now),set())
+            for team,target,tier in [('WAS','FPTS','standard'),('WAS','PASS_YDS','demon'),('DAL','PASS_YDS','standard')]:
+                p.write_text("game_id,team,target,odds_type,grade_status\n"+f"{gid},{team},{target},{tier},player_not_in_verified_boxscore\n")
+                self.assertEqual(e.pending_final_recovery_games(root,{gid:self.g},set(),now),set())
 if __name__=='__main__':unittest.main()

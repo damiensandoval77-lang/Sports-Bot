@@ -101,9 +101,12 @@ jobs:
     needs: due
     if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          fetch-depth: 0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
@@ -112,6 +115,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_nfl_public_grading.py' -v
           python -m unittest discover -s tests -p 'test_nfl_archive_storage.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_espn_finals.py' -v
       - name: Verify prospective real-line calibration safeguards
         run: python -m unittest discover -s tests -p 'test_nfl_prospective_calibration.py' -v
       - name: Verify complete official gamebook safeguards
@@ -167,7 +171,7 @@ jobs:
           git config user.email actions@users.noreply.github.com
           nfl_inactive_evidence_copy=$(mktemp)
           cp docs/nfl/data/verified_inactives_2026.json "$nfl_inactive_evidence_copy"
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             node scripts/export_nfl_standard_results.cjs
             git add docs/nfl/data/verified_zero_snap_stats_2026.json 2>/dev/null || true
             git add docs/nfl/data/verified_inactives_2026.json
@@ -185,8 +189,9 @@ jobs:
               exit 0
             fi
             git commit -m "Reconcile and grade archived NFL pregame predictions"
-            if git push origin HEAD:main; then exit 0; fi
-            echo "Concurrent Sports-Bot commit detected; refresh and recompute on new main"
+            if python scripts/publish_nfl_snapshot.py; then exit 0; fi
+            echo "Concurrent Sports-Bot NFL data or dependency change; refresh and recompute on new main"
+            sleep "$attempt"
             git fetch origin main
             git reset --hard origin/main
             python scripts/export_nfl_verified_inactives.py --merge-evidence "$nfl_inactive_evidence_copy"
@@ -194,7 +199,7 @@ jobs:
             python scripts/audit_nfl_prospective_calibration.py
             python scripts/audit_nfl_recent_catch_rate.py
           done
-          echo "::error::Could not publish NFL grading after three safe retries"
+          echo "::error::Could not publish NFL grading after five safe retries"
           exit 1
       - name: Keep failed inactive source refresh visible after preserving grades
         if: steps.inactive_evidence.outcome == 'failure'
