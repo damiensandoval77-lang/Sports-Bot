@@ -2,6 +2,8 @@ import datetime as dt
 import hashlib
 import json
 import unittest
+import tempfile
+from pathlib import Path
 from copy import deepcopy
 from unittest.mock import patch
 
@@ -102,6 +104,35 @@ class ProjectionJoinTests(unittest.TestCase):
                 self.assertIsNone(rows[0].get("model_attachment",{}).get("probability"))
         with patch.object(join,"attachment",side_effect=TypeError("invalid local metadata")):
             self.assertEqual(join.attach_rows([self.quote],self.schedule,[self.report],self.injuries,self.now),[self.quote])
+
+    def departure(self, **changes):
+        # Synthetic test receipt; never written to a production evidence file.
+        return dict(dict(status="OFFICIAL_TRADE_VERIFIED",player_id=self.prediction["player_id"],
+            player=self.prediction["player"],departed_team="NOP",destination_team="BKN",
+            effective_at="2026-12-11T18:30:00Z",observed_at="2026-12-14T01:00:00Z",
+            sources=["https://www.nba.com/pelicans/news/fixture-transfer",
+                "https://www.nba.com/nets/news/fixture-transfer",
+                "https://www.nba.com/player/1629627/zion-williamson"]),**changes)
+
+    def test_departed_team_cannot_return_from_old_report_or_archive_versions(self):
+        archive={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
+            "predictions":[deepcopy(self.prediction)],
+            "prediction_versions":[{**self.prediction,"captured_at":"2026-12-14T01:15:00Z"}]}
+        reports=[self.report,archive,{"roster_departures":[self.departure()]}]
+        before=deepcopy(reports)
+        self.assertIsNone(join.attachment(self.quote,self.schedule,reports,self.injuries,self.now))
+        self.assertEqual(reports,before,"The gate must not edit archived predictions")
+        reports[-1]["roster_departures"].append(self.departure(departed_team="BKN",destination_team="NOP",
+            effective_at="2026-12-12T18:30:00Z"))
+        self.assertIsNotNone(join.attachment(self.quote,self.schedule,reports,self.injuries,self.now))
+
+    def test_committed_receipts_apply_before_forecast_report_is_rebuilt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/"docs").mkdir()
+            for filename,data in (("ai_projection_fallback.json",self.report),("injury_context.json",self.injuries),
+                    ("verified_nba_roster_departures.json",{"roster_departures":[self.departure()]})):
+                (root/"docs"/filename).write_text(json.dumps(data))
+            self.assertEqual(join.attach_published_models([self.quote],self.schedule,self.now,root),[self.quote])
 
     @unittest.skipUnless(valid_reference,"Model producer validator lands in the companion model PR")
     def test_actual_reference_validator_and_discrete_push_mass(self):

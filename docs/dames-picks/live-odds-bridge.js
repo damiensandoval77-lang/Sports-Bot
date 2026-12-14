@@ -96,6 +96,7 @@
     "Showing 4 of "+fresh.length+" verified lines · open Market Explorer for all"));
  }
  async function get(sport){
+   if(sport==="NBA")await window.DS5ModelCards?.loadRoster();
    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),10000);
    try{
     const url=sport==="NBA"?"../nba_odds_github_board.json":API+"/api/v1/odds/board?league="+sport+"&limit=100";
@@ -133,6 +134,7 @@
   document.dispatchEvent(new CustomEvent("ds5:market-cache-updated",{detail:publicSnapshot()}));
  }
  league.addEventListener("change",render);
+ document.addEventListener("ds5:roster-context-updated",render);
  refresh.addEventListener("click",()=>{update();document.dispatchEvent(new Event("ds5:recheck-published-lines"));});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&
   (!state.lastFetch||Date.now()-Date.parse(state.lastFetch)>60000))update()});

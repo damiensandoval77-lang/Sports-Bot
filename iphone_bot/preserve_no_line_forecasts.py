@@ -10,8 +10,10 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 try:
     from .projection_uncertainty import merge_references,valid_reference
+    from .verified_roster_departures import merge_departures
 except ImportError:
     from projection_uncertainty import merge_references,valid_reference
+    from verified_roster_departures import merge_departures
 
 ROOT=Path(__file__).resolve().parents[1]
 DEST=ROOT/"docs/ai_no_line_pregame_archive.json"
@@ -66,6 +68,7 @@ def merge(existing,feed,now=None):
     return {"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
       "generated_at":now.isoformat(),"source":"TRAINED_NBA_PLAYER_REGRESSORS_WITHOUT_MARKET_LINES",
       "predictions":rows,"games_covered":len({p["game"] for p in rows}),
+      "roster_departures":merge_departures(existing,feed,now=now),
       "prediction_versions":sorted(versions.values(),key=lambda p:(p["start"],p["player"],p["stat"],p["captured_at"])),
       "error_references":{key:reference for key,reference in references.items()
           if any(row.get("error_reference_id")==key for row in [*rows,*versions.values()])},
@@ -80,6 +83,7 @@ def main():
             current={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
                      "predictions":current.get("predictions",[])+extra.get("predictions",[]),
                      "prediction_versions":current.get("prediction_versions",[])+extra.get("prediction_versions",[]),
+                     "roster_departures":merge_departures(current,extra),
                      "error_references":merge_references(current,extra)}
     fresh=json.loads(SOURCE.read_text()) if SOURCE.exists() else {}
     output=merge(current,fresh)

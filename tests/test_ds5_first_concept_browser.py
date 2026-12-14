@@ -399,9 +399,14 @@ try:
                                 forecast(tor, 27, player="Mismatched Game", game="Other @ Teams"),
                                 forecast(tor, 28, player="Line-backed Not Forecast", line=17.5),
                                 forecast(bos, 0, projection=20, captured_at="2026-12-13T18:05:00Z"),
-                                forecast(bos, 0, stat="REB", projection=7)]
+                                forecast(bos, 0, stat="REB", projection=7),
+                                forecast(bos, 29, player="Departed Team Fixture")]
+                departure=dict(status="OFFICIAL_TRADE_VERIFIED",player_id="29",player="Departed Team Fixture",
+                    departed_team="BOS",destination_team="NOP",effective_at="2026-12-11T18:30:00Z",
+                    observed_at="2026-12-12T00:00:00Z",sources=["https://www.nba.com/celtics/news/fixture-transfer",
+                    "https://www.nba.com/pelicans/news/fixture-transfer","https://www.nba.com/player/29/fixture-player"])
                 page.route("**/ai_no_line_pregame_archive.json", lambda route: route.fulfill(
-                    json={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":predictions}))
+                    json={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE","predictions":predictions,"roster_departures":[departure]}))
                 page.reload(wait_until="domcontentloaded")
                 page.wait_for_selector("#ds5-model-only", state="attached")
                 page.evaluate("""(games) => {
@@ -423,6 +428,7 @@ try:
                 expect(panel.locator(".ds5-projection-game").first.get_by_role("heading", name="BOS @ BKN")).to_be_visible()
                 assert first.bounding_box()["x"] + first.bounding_box()["width"] <= viewport["width"] + 1
                 expect(panel).not_to_contain_text("Officially Out")
+                expect(panel).not_to_contain_text("Departed Team Fixture")
                 expect(panel).not_to_contain_text("Line-backed Not Forecast")
                 assert panel.bounding_box()["width"] <= viewport["width"] + 1
                 panel.get_by_role("button", name="Show more NBA projections").click()
@@ -450,7 +456,8 @@ try:
                 archive_toggle = panel.get_by_role("button", name="Show archived pregame projections")
                 archive_toggle.click()
                 expect(archive_toggle).to_have_attribute("aria-pressed", "true")
-                expect(panel).to_contain_text("26 published forecasts across 1 started game")
+                expect(panel).to_contain_text("27 published forecasts across 1 started game")
+                expect(panel).to_contain_text("Departed Team Fixture")
                 expect(panel).to_contain_text("Saved before tip; not live projections")
                 expect(panel).not_to_contain_text("Player 25")
                 archive_toggle.click()

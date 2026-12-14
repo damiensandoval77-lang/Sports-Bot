@@ -12,6 +12,7 @@ import re
 import unicodedata
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from iphone_bot.verified_roster_departures import departed_before
 
 UTC = dt.timezone.utc
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,6 +176,8 @@ def attachment(quote, schedule, reports, injuries, now):
                 or type(p.get("source_recent_games")) is not int or p["source_recent_games"] < 5
                 or not prior or prior.date() >= stamp.date()):
             continue
+        if departed_before(p["player_id"], p["team"], p["start"], reports, now):
+            continue
         valid.append((p, stamp, ref))
     if not valid or len({(str(p["player_id"]), p["team"]) for p, _, _ in valid}) != 1:
         return None
@@ -236,7 +239,8 @@ def attach_published_models(rows, schedule, now, root=ROOT):
         except (OSError, ValueError):
             return {}
     return attach_rows(rows, schedule, [read("ai_projection_fallback.json"),
-        read("ai_no_line_pregame_archive.json")], read("injury_context.json"), now)
+        read("ai_no_line_pregame_archive.json"), read("verified_nba_roster_departures.json")],
+        read("injury_context.json"), now)
 
 
 if __name__ == "__main__":

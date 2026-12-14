@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/daily_projection_fallback.py'
+      - 'iphone_bot/verified_roster_departures.py'
+      - 'iphone_bot/tests/test_verified_roster_departures.py'
+      - 'docs/verified_nba_roster_departures.json'
       - 'iphone_bot/projection_uncertainty.py'
       - 'iphone_bot/tests/test_projection_uncertainty.py'
       - 'iphone_bot/train_provisional.py'
@@ -54,6 +57,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_model_readiness.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_nba_pregame_features.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_daily_projection_fallback.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_verified_roster_departures.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_reconcile_official_nba_schedule.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_fetch_hoopr_official_reconcile.py' -v
       - name: Train existing preseason AI models on the established historical archive

@@ -72,3 +72,31 @@ test('calibrated estimate requires exact displayed direction; uncalibrated fallb
  const p=nfl();p.direction='MORE';const x=cards.nfl(p,{hitEstimate:()=>({calibrated:true,rate:.61})});a.equal(x.estimate,.61);a.equal(x.estimateLabel,'Hit estimate');
  delete p.matchupPreview;a.equal(cards.nfl(p,{hitEstimate:()=>({calibrated:false,rate:.9})}).estimate,null);
 });
+function departure(changes={}){return {status:'OFFICIAL_TRADE_VERIFIED',player_id:'1629627',player:'Zion Williamson',
+ departed_team:'NOP',destination_team:'BKN',effective_at:'2026-12-11T18:30:00Z',observed_at:'2026-12-14T01:00:00Z',
+ sources:['https://www.nba.com/pelicans/news/fixture-transfer','https://www.nba.com/nets/news/fixture-transfer',
+ 'https://www.nba.com/player/1629627/zion-williamson'],...changes};}
+test('roster proof requires observed official releases and the same numeric player profile',()=>{
+ a.equal(cards.validDeparture(departure(),now),true);
+ for(const r of [departure({observed_at:'2026-12-14T01:43:00Z'}),departure({effective_at:'2026-12-14T01:41:00Z'}),
+  departure({player_id:'999'}),departure({sources:['https://example.com/transfer']}),departure({destination_team:'NOP'})])
+  a.equal(cards.validDeparture(r,now),false);
+});
+test('latest verified return is allowed and conflicting destinations stay unresolved',()=>{
+ const start='2026-12-14T02:00:00Z',proof={roster_departures:[departure()]};
+ a.equal(cards.departedBefore('1629627','NOP',start,[proof],now),true);
+ a.equal(cards.departedBefore('1629627','BKN',start,[proof],now),false);
+ proof.roster_departures.push(departure({departed_team:'BKN',destination_team:'NOP',effective_at:'2026-12-12T18:30:00Z'}));
+ a.equal(cards.departedBefore('1629627','NOP',start,[proof],now),false);
+ a.equal(cards.departedBefore('1629627','BKN',start,[proof],now),true);
+ proof.roster_departures.push(departure({departed_team:'BKN',destination_team:'LAL',effective_at:'2026-12-12T18:30:00Z'}));
+ for(const team of ['NOP','BKN','LAL'])a.equal(cards.departedBefore('1629627',team,start,[proof],now),true);
+ a.equal(cards.departedBefore('1629627','SAC',start,[proof],now),false);
+ a.equal(cards.departedBefore('1629627','NOP','2026-12-10T02:00:00Z',[proof],now),false);
+});
+test('current roster evidence suppresses an old upcoming attachment without rewriting archived evidence',()=>{
+ const q=quote(),original=JSON.stringify(q);cards.setRosterDepartures({roster_departures:[departure()]},now);
+ a.equal(cards.nba(q,now),null);
+ a.equal(cards.nba(q,Date.parse(q.event_start)).projection,12);
+ a.equal(JSON.stringify(q),original);
+});
