@@ -22,17 +22,22 @@
  logo.innerHTML='<strong>DS<em>5</em></strong><small>SPORTS MEDIA</small>';
  const nav=el("nav","ds5-side-nav");nav.setAttribute("aria-label","Sections");
  const items=[
-  ["▥","Dame's Picks","board"],["♙","Player Intelligence","#intelligence"],["⚗","Prediction Lab","#lab"],
+  ["▥","Dame's Picks","home"],["♙","Player Intelligence","research:player"],["⚗","Prediction Lab","research:lab"],
   ["▦","Sports Center","#sports"],["◉","NBA","league:NBA"],["◉","NFL","league:NFL"],
   ["◉","Live Tracker","tracker"],["✓","Grading & Results","saved"],["▤","Research Hub","#ds5-research"],["☆","Saved Picks","saved"]
  ];
  for(const [ico,label,dest] of items){
-  const b=el("button",dest==="board"?"active":dest.startsWith("league:")?"ds5-subnav":"");
+  const b=el("button",dest==="home"?"active":dest.startsWith("league:")?"ds5-subnav":"");
+  b.dataset.ds5Destination=dest;
+  if(dest==="home")b.setAttribute("aria-current","location");
+  if(dest.startsWith("research:"))b.setAttribute("aria-controls","ds5-research-landing");
   b.type="button";b.innerHTML='<span class="ico" aria-hidden="true"></span><span class="ds5-nav-label"></span>';
   b.querySelector(".ico").textContent=ico;b.querySelector(".ds5-nav-label").textContent=label;
   b.addEventListener("click",()=>{
    nav.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
-   if(dest.startsWith("#")) {
+   if(dest==="home"||dest.startsWith("research:")){
+    navigateSlate(dest);
+   } else if(dest.startsWith("#")) {
     if(document.body.classList.contains("unified-tool-mode"))window.DamesUnifiedUI?.open("player");
     window.requestAnimationFrame(()=>document.querySelector(dest)?.scrollIntoView({behavior:"smooth",block:"start"}));
    } else if(dest.startsWith("league:")){
@@ -129,7 +134,65 @@
   onePerPlayer=!onePerPlayer;topMode.setAttribute("aria-pressed",String(onePerPlayer));
   const s=source();if(s)renderPicks(s,cleanedPicks(s));
  });
- main.append(title,top,feature,lower,tabs,researchTitle,gridtop,gridmid,gridbottom);
+ const landing=el("section","ds5-research-landing");
+ landing.id="ds5-research-landing";landing.hidden=true;
+ landing.setAttribute("aria-labelledby","ds5-research-heading");
+ const landingTitle=el("h2","","Player Intelligence");
+ landingTitle.id="ds5-research-heading";landingTitle.tabIndex=-1;
+ const landingCopy=el("p");
+ const landingStatus=el("p");landingStatus.setAttribute("role","status");landingStatus.hidden=true;
+ const finder=$(".connected-tools .mobile-search");
+ const finderInput=finder?.querySelector("input"),finderButton=finder?.querySelector("button");
+ landing.append(landingTitle,landingCopy);
+ if(finder)landing.append(finder);
+ landing.append(landingStatus);
+ let researchMode=null;
+ function navigateSlate(dest){
+  if(window.DamesUnifiedUI?.current()!=="player")window.DamesUnifiedUI?.open("player");
+  researchMode=dest==="home"?null:dest.split(":")[1];
+  landing.hidden=researchMode===null;
+  landingStatus.hidden=true;
+  nav.querySelectorAll("button").forEach(btn=>{
+   const current=btn.dataset.ds5Destination===dest;
+   btn.classList.toggle("active",current);
+   if(current)btn.setAttribute("aria-current","location");else btn.removeAttribute("aria-current");
+  });
+  if(researchMode){
+   const lab=researchMode==="lab";
+   landingTitle.textContent=lab?"Prediction Lab":"Player Intelligence";
+   landingCopy.textContent=lab?"Find a player to compare a projection with any verified line.":"Find a player to see recent games and matchup context.";
+   requestAnimationFrame(()=>{landingTitle.focus({preventScroll:true});landing.scrollIntoView({block:"start"});});
+  }else{
+   requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
+  }
+ }
+ function afterPlayerLookup(){
+  const input=finderInput?.value.trim();
+  if(!researchMode||!input)return;
+  const normalize=t=>t.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const match=normalize(hero.querySelector("h1")?.textContent||"")===normalize(input);
+  landingStatus.hidden=match;
+  if(!match){landingStatus.textContent="Player not found in this sport’s available data. Choose a full name from the suggestions.";return;}
+  if(researchMode==="lab")requestAnimationFrame(()=>$("#lab")?.scrollIntoView({block:"start"}));
+ }
+ finderButton?.addEventListener("click",afterPlayerLookup);
+ finderInput?.addEventListener("keydown",event=>{if(event.key==="Enter")afterPlayerLookup();});
+ finderInput?.addEventListener("input",()=>{landingStatus.hidden=true;});
+ for(const [target,dest] of [["top","home"],["intelligence","research:player"],["lab","research:lab"]]){
+  const control=$(".topbar .nav button[data-scroll='"+target+"']");
+  control?.addEventListener("click",()=>navigateSlate(dest));
+ }
+ const navStyle=el("style");navStyle.textContent=`
+  .ds5-research-landing{margin:0 0 12px;padding:16px;border:1px solid #654581;border-radius:14px;background:#21162e;scroll-margin-top:88px}
+  .ds5-research-landing[hidden]{display:none!important}
+  .ds5-research-landing h2{margin:0 0 6px;color:#fff;font-size:1.3rem}
+  .ds5-research-landing p{margin:0 0 9px;color:#e0cbea;font-size:.88rem}
+  .ds5-research-landing .mobile-search{display:flex;gap:8px;max-width:540px}
+  .ds5-research-landing .mobile-search input{width:100%;min-width:0;min-height:44px}
+  .ds5-research-landing .mobile-search button{min-height:44px}
+  #lab,#intelligence{scroll-margin-top:84px}
+ `;document.head.append(navStyle);
+ main.append(title,landing,top,feature,lower,tabs,researchTitle,gridtop,gridmid,gridbottom);
  if(foot)main.append(foot);
  main.append(footer);
 
