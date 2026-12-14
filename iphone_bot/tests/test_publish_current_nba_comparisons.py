@@ -54,6 +54,16 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertEqual(report["status"], "BLOCKED")
         self.assertEqual(report["reason"], "NO_COMPATIBLE_PREQUOTE_FORECAST")
 
+    def test_quote_only_receipts_explain_rejected_join_without_changing_it(self):
+        self.reports[0]["predictions"][0]["captured_at"]=(self.now+dt.timedelta(seconds=1)).isoformat()
+        board,archive,report=self.build()
+        self.assertEqual(report["quote_only_by_reason"],{"NO_ELIGIBLE_PREQUOTE_FORECAST":1})
+        self.assertEqual(report["quote_only_diagnostics"][0]["prequote_candidates"],0)
+        self.assertEqual(board,self.board)
+        self.reports[0]["predictions"][0]["game"]="Different @ Fixture"
+        self.assertEqual(self.build()[2]["quote_only_by_reason"],{"FORECAST_FIXTURE_OR_TEAM_MISMATCH":1})
+        self.reports[0]["predictions"]=[]
+        self.assertEqual(self.build()[2]["quote_only_by_reason"],{"NO_EXACT_PLAYER_STAT_FORECAST":1})
     def test_after_tip_run_never_creates_a_backdated_comparison(self):
         self.now += dt.timedelta(hours=1)
         board, archive, report = self.build()
