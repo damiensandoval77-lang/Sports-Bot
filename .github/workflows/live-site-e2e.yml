@@ -32,7 +32,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: live-site-e2e-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  # Failed/skipped Pages completions do not replace a queued real browser audit.
+  group: ${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.head_branch != 'main' || github.event.workflow_run.head_repository.full_name != github.repository || github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_target') && format('live-site-e2e-ignored-{0}', github.run_id) || github.event_name == 'pull_request' && format('live-site-e2e-{0}', github.ref) || 'live-site-e2e-production' }}
   # Complete the current browser run even when frequent publishes arrive.
   cancel-in-progress: false
 jobs:
@@ -58,7 +59,7 @@ jobs:
       - name: Verify synthetic timeout settles its route before teardown
         run: python -m unittest discover -s tests -p 'test_stalled_feed_probe.py' -v
   deployed-iphone:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
     strategy:
       fail-fast: false
       matrix:

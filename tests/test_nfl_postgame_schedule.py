@@ -32,6 +32,11 @@ class PostgameScheduleTests(unittest.TestCase):
         source=(ROOT / '.github/workflows/nfl-pick-grading.yml').read_text()
         self.assertIn("github.event_name == 'pull_request' && format('nfl-public-frozen-grading-{0}', github.ref) || 'nfl-public-frozen-grading'",source)
         self.assertIn('cancel-in-progress: false',source)
+        self.assertIn("nfl-grading-ignored-{0}",source)
+        self.assertIn("github.run_id",source)
+        self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository",source)
+        self.assertIn("github.event.workflow_run.event != 'pull_request_target'",source)
+        self.assertIn("!contains(fromJSON",source)
 
     def test_current_final_queue_is_discovered_before_recovery_and_regenerated_after_conflict(self):
         source=(ROOT / '.github/workflows/nfl-pick-grading.yml').read_text()
