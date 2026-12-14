@@ -358,7 +358,19 @@ def verify_live_market_cards(browser, viewport, url, production):
         expect(market.get_by_text("Projection", exact=True).first).to_be_visible()
         assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
         assert page.locator("#ds5-top-cards article").count() == 0
-        assert cards.first.bounding_box()["width"] <= viewport["width"]
+        # A periodic data refresh can replace the card between Playwright's
+        # count assertion and bounding_box().  Check the expected visible
+        # expanded layout in a single browser evaluation, without weakening
+        # the exact 14-player/28-market fixture or width requirement.
+        page.wait_for_function("""width => {
+            const cards = [...document.querySelectorAll('#app-props-list .simple-player-card')];
+            if (cards.length !== 14 ||
+                document.querySelectorAll('#app-props-list .ds5-nfl-market-tile').length !== 28) return false;
+            return cards.every(card => {
+                const rect = card.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0 && rect.width <= width;
+            });
+        }""", arg=viewport["width"], timeout=10000)
         if not production:
             # Synthetic frozen model evidence exercises the rendered contract;
             # it never enters repository/provider data or validated pick lists.
