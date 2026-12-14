@@ -352,6 +352,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
             else:
                 rows=[row for market in markets for row in eligible_rows(data,event,gid,cutoff,captured,market)]
                 rows=attach_published_models(rows,schedule,captured)
+                claim["model_comparisons"]=sum(bool(row.get("model_attachment")) for row in rows)
                 counts=Counter(row["market_key"] for row in rows)
                 claim["verified_rows_by_market"]={market:counts[market] for market in STANDARD_MARKETS}
                 claim["outcome"]="verified" if rows else "no_verified_rows"
