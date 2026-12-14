@@ -198,24 +198,26 @@ function mergeFeeds(snapshot,direct,now=Date.now()){
 function mergeScores(snapshot,direct,now=Date.now()){
  // Keep independently verified scores per game. An empty, older or failed
  // direct result cannot erase a still-current genuine source observation.
- const recent=feed=>feed?.is_live_score_source===true&&Number.isFinite(stamp(feed.generated_at))&&
-  now-stamp(feed.generated_at)>=-120000&&now-stamp(feed.generated_at)<20*60000;
+ const recentTime=when=>Number.isFinite(when)&&now-when>=-120000&&now-when<20*60000;
+ const recent=feed=>feed?.is_live_score_source===true&&recentTime(stamp(feed.generated_at));
  const merged=new Map();
  for(const feed of [snapshot,direct]){
   if(!recent(feed))continue;
   for(const game of feed.games||[]){
    if(!game?.game||!["in","post"].includes(game.game_state)||
       num(game.away_score)===null||num(game.home_score)===null)continue;
+   // Merging a refreshed game must not give another game a new observation time.
+   const when=stamp(game.observed_at??feed.generated_at);
+   if(!recentTime(when))continue;
    const prev=merged.get(game.game);
-   if(!prev||stamp(feed.generated_at)>prev.when)
-    merged.set(game.game,{...game,when:stamp(feed.generated_at)});
+   if(!prev||when>prev.when)merged.set(game.game,{...game,when});
   }
  }
  if(!merged.size)return snapshot&&recent(snapshot)?snapshot:null;
  return {status:"OBSERVED_ESPN_SCOREBOARD_BROWSER_DIRECT",is_live_score_source:true,
   generated_at:new Date(Math.max(...[...merged.values()].map(v=>v.when))).toISOString(),
   source:"Newest verified scores per game",
-  games:[...merged.values()].map(({when,...g})=>g)};
+  games:[...merged.values()].map(({when,...g})=>({...g,observed_at:new Date(when).toISOString()}))};
 }
 const nflTeam=v=>({WSH:'WAS',JAC:'JAX',LA:'LAR'}[String(v).toUpperCase()]||String(v).toUpperCase());
 function nflSides(e){const out={};for(const c of e?.competitions?.[0]?.competitors||[])out[c.homeAway]=nflTeam(c.team?.abbreviation);return out}

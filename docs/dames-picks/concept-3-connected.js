@@ -74,17 +74,23 @@ async function remote(url,timeout=8000){
  finally{clearTimeout(timer)}
 }
 function gameRows(){
+ const now=Date.now();
  const ss=state.league==="NBA"?state.schedule:state.nflSchedule;
  if(state.league==="NFL")return (ss?.games||[]).filter(g=>Number.isFinite(validDate(g.kickoff_utc))).map(g=>{
   const observations=[...(state.nflLive?.games||[]),...(state.nflScoreboard?.games||[])];
-  const now=Date.now(),live=observations.filter(x=>x.game_id===g.game_id&&now-validDate(x.observed_at)<20*60000&&validDate(x.observed_at)<=now+120000).sort((a,b)=>validDate(b.observed_at)-validDate(a.observed_at))[0];
+  const live=observations.filter(x=>x.game_id===g.game_id&&now-validDate(x.observed_at)<20*60000&&validDate(x.observed_at)<=now+120000).sort((a,b)=>validDate(b.observed_at)-validDate(a.observed_at))[0];
   const started=live?.status==="in"||live?.status==="post";
   const moneyline=live?.moneyline?window.DamesPicksLive?.moneylineForGame?.([live.moneyline],{id:g.game_id,game:live.away+" @ "+live.home,start:g.kickoff_utc},started,now):null;
   return {start:g.kickoff_utc,away:g.away||g.away_team||g.away_abbreviation||"",home:g.home||g.home_team||g.home_abbreviation||"",away_code:g.away||g.away_team||g.away_abbreviation||"",home_code:g.home||g.home_team||g.home_abbreviation||"",id:g.game_id,moneyline,state:live?.status==="in"?"live":live?.status==="post"?"final":"scheduled",awayScore:started?n(live.away_score):null,homeScore:started?n(live.home_score):null};
  });
+ const scoredAt=validDate(state.scores?.generated_at);
+ const fresh=state.scores?.is_live_score_source===true&&scoredAt>now-1200000&&scoredAt<=now+120000;
  return (ss?.games||[]).filter(g=>Number.isFinite(validDate(g.start))).map(g=>{
-  const score=state.scores?.is_live_score_source===true&&validDate(state.scores.generated_at)>Date.now()-1200000&&
-   (state.scores.games||[]).find(s=>s.id===g.id&&s.game===g.game);
+  const score=fresh&&
+   (state.scores.games||[]).find(s=>{
+    const observed=validDate(s.observed_at??state.scores.generated_at);
+    return s.id===g.id&&s.game===g.game&&observed>now-1200000&&observed<=now+120000;
+   });
   return {start:g.start,away:g.away_abbreviation||g.away||"",home:g.home_abbreviation||g.home||"",
    away_code:g.away_abbreviation||"",home_code:g.home_abbreviation||"",away_name:g.away||"",home_name:g.home||"",
    id:g.id,state:score?.game_state==="in"?"live":score?.game_state==="post"?"final":"scheduled",
@@ -109,18 +115,32 @@ function gameTeamEmblem(league, code){
  emblem.append(image);
  return emblem;
 }
+const slateRank={live:0,scheduled:1,final:2};
+let renderedSlateLeague=null,renderedSlateDay=null;
 function renderGames(){
- const slate=$("sports");all(".slate .game").forEach(e=>e.remove());
+ const slate=$("sports");
+ const oldScroll=slate.scrollLeft, active=document.activeElement;
+ const focusedId=slate.contains(active)?active.dataset.ds5GameId:null;
+ all(".slate .game, .slate .dataempty").forEach(e=>e.remove());
  const games=gameRows().sort((a,b)=>validDate(a.start)-validDate(b.start));
  const today=etDay(Date.now());const date=games.some(g=>etDay(validDate(g.start))===today)?today:(games.find(g=>validDate(g.start)>Date.now()-3600000)?.start||games[0]?.start);
  const day=typeof date==="string"&&date.includes("T")?etDay(validDate(date)):date;
- const shown=games.filter(g=>day&&etDay(validDate(g.start))===day);
+ // Choose the date on chronological schedules first; prioritization applies
+ // only to the selected slate. A passed tip-time never means "live".
+ const shown=games.filter(g=>day&&etDay(validDate(g.start))===day).sort((a,b)=>
+  (slateRank[a.state]??1)-(slateRank[b.state]??1)||
+  validDate(a.start)-validDate(b.start)||
+  (String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0));
+ const sameSlate=renderedSlateLeague===state.league&&renderedSlateDay===day;
+ renderedSlateLeague=state.league;renderedSlateDay=day;
+ let refocus=null;
  slate.classList.toggle("slate-full",shown.length>5);
  text(one(".slate-label .muted"),(state.league==="NBA"?"NBA":"NFL")+" · "+(day||"No scheduled slate")+(state.scores?.is_live_score_source===true?" · Score source available":" · Schedule only"));
  for(const g of shown){
   const box=document.createElement("button");box.className="game";box.type="button";
   const gameId=String(g.id||""),league=state.league;
   box.dataset.ds5GameId=gameId;box.dataset.ds5League=league;
+  if(sameSlate&&gameId&&gameId===focusedId)refocus=box;
   box.setAttribute("aria-haspopup","dialog");
   box.setAttribute("aria-description","Open standard player lines for this game");
   box.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{gameId,league}})));
@@ -152,6 +172,9 @@ function renderGames(){
   const msg=document.createElement("p");msg.className="dataempty";msg.textContent="No games in the currently published schedule";slate.insertBefore(msg,$("games-btn"))
  }
  text($("games-btn"),"All "+state.league+" Games");
+ if(refocus)refocus.focus({preventScroll:true});
+ // Refresh in place while browsing; start at the first card on a new slate.
+ slate.scrollLeft=sameSlate?oldScroll:0;
 }
 function picksOfSelected(){
  const item=state.league==="NBA"?state.selected:state.nflSelected;
