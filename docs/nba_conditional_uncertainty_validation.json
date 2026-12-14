@@ -1,0 +1,648 @@
+{
+  "schema": "NBA_CONDITIONAL_DISTRIBUTION_EVALUATION_V1",
+  "generated_at": "2026-12-14T01:30:59.106713+00:00",
+  "status": "RETROSPECTIVE_FIXED_CONDITIONAL_DISTRIBUTION_COMPARISON",
+  "plan": {
+    "candidate": "Four earlier-calibration-prediction quartiles; empirical errors within each bin",
+    "minimum_bin_rows": 1000,
+    "target_support": "nonnegative integers, nearest integer half up",
+    "point_forecast": "Identical for candidate and baseline",
+    "baseline": "All earlier chronological calibration errors pooled within stat",
+    "gate": "Date-clustered 95% upper CRPS delta < 0 both overall and prior MIN_L10 >= 24",
+    "line_policy": "No synthetic market lines and no historical betting hit-rate claim"
+  },
+  "training_source_sha256": "208f256679d030cab2cda41db88ee042413f8b16e1c2adb01d6330f6f336962d",
+  "model_variants": {
+    "PTS": "NBA_PRIOR_OPPORTUNITY_EFFICIENCY_MATCHUP_V3",
+    "REB": "NBA_PRIOR_PLAYER_TEAM_SEASON_FEATURES_V2",
+    "AST": "NBA_PRIOR_PLAYER_TEAM_SEASON_FEATURES_V2",
+    "PRA": "NBA_PRIOR_OPPORTUNITY_EFFICIENCY_MATCHUP_V3"
+  },
+  "aligned_prediction_source_sha256": {
+    "PTS": "b86ab20492f4515ee0b12e136450f2cc42b7a59b7d24d383e7e5eb205e0a2f28",
+    "REB": "e2a9fc93b1185c4453509dcba52dd11f9e36ae3b81dea1123358e1863dd9437c",
+    "AST": "e0419af3748aa3fb6f8b897be66a74fb1faea9a7e4a77d28220ff10abc7090ef",
+    "PRA": "12e8cf0826a4bd20e7983fca801712ae917df8496d773dc9eba5db72453c5317"
+  },
+  "metrics": {
+    "PTS": {
+      "accepted": true,
+      "calibration_rows": 17327,
+      "holdout_rows": 19178,
+      "calibration_from": "2025-01-04",
+      "calibration_through": "2025-11-24",
+      "holdout_from": "2025-11-25",
+      "holdout_through": "2026-04-12",
+      "cuts": [
+        6.287632058286144,
+        9.79774104346068,
+        14.533223201378435
+      ],
+      "bin_rows": [
+        4332,
+        4331,
+        4332,
+        4332
+      ],
+      "cohorts": {
+        "overall": {
+          "rows": 19178,
+          "dates": 129,
+          "global_crps": 3.28467815079605,
+          "conditional_crps": 3.260205098495618,
+          "crps_delta": -0.024473052300432237,
+          "delta_ci95": [
+            -0.028962684959095493,
+            -0.019410399551846935
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.555063093127542,
+              "conditional_coverage": 0.5587131087704662,
+              "global_width": 7.370372301595578,
+              "conditional_width": 7.753676087183231
+            },
+            "0.8": {
+              "global_coverage": 0.8296485556366671,
+              "conditional_coverage": 0.838147877776619,
+              "global_width": 14.254718948795494,
+              "conditional_width": 15.011523620815518
+            },
+            "0.9": {
+              "global_coverage": 0.9171967879862343,
+              "conditional_coverage": 0.9225153822087809,
+              "global_width": 18.51011575763896,
+              "conditional_width": 19.082125351965793
+            }
+          }
+        },
+        "prior_minutes_24plus": {
+          "rows": 9485,
+          "dates": 129,
+          "global_crps": 3.840314216149873,
+          "conditional_crps": 3.8036499917733204,
+          "crps_delta": -0.03666422437655213,
+          "delta_ci95": [
+            -0.04331299263597344,
+            -0.029842318176621405
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.47981022667369533,
+              "conditional_coverage": 0.5499209277807063,
+              "global_width": 7.423616236162362,
+              "conditional_width": 9.056510279388508
+            },
+            "0.8": {
+              "global_coverage": 0.7602530311017396,
+              "conditional_coverage": 0.8336320506062204,
+              "global_width": 14.798945703742751,
+              "conditional_width": 17.60263574064312
+            },
+            "0.9": {
+              "global_coverage": 0.8702161307327358,
+              "conditional_coverage": 0.9148128624143385,
+              "global_width": 19.690774907749077,
+              "conditional_width": 22.407380073800738
+            }
+          }
+        },
+        "prior_minutes_under15": {
+          "rows": 3721,
+          "dates": 129,
+          "global_crps": 2.378645625408075,
+          "conditional_crps": 2.347833649986053,
+          "crps_delta": -0.03081197542202164,
+          "delta_ci95": [
+            -0.046159135025452575,
+            -0.011876970073035065
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.7218489653319,
+              "conditional_coverage": 0.5941951088417092,
+              "global_width": 7.13571620532115,
+              "conditional_width": 5.375436710561677
+            },
+            "0.8": {
+              "global_coverage": 0.9414135984950283,
+              "conditional_coverage": 0.8632088148347219,
+              "global_width": 12.542058586401504,
+              "conditional_width": 10.423004568664338
+            },
+            "0.9": {
+              "global_coverage": 0.9752754635850578,
+              "conditional_coverage": 0.9403386186509003,
+              "global_width": 15.573233001881215,
+              "conditional_width": 13.372480515990326
+            }
+          }
+        },
+        "prior_minutes_15to24": {
+          "rows": 5972,
+          "dates": 129,
+          "global_crps": 2.9667174922373842,
+          "conditional_crps": 2.965556630170949,
+          "crps_delta": -0.0011608620664350243,
+          "delta_ci95": [
+            -0.006604642829113875,
+            0.004271263740814688
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.5706630944407234,
+              "conditional_coverage": 0.550569323509712,
+              "global_width": 7.432016075016745,
+              "conditional_width": 7.166275954454119
+            },
+            "0.8": {
+              "global_coverage": 0.8702277294038848,
+              "conditional_coverage": 0.8297052913596785,
+              "global_width": 14.457468184862693,
+              "conditional_width": 13.755190890823844
+            },
+            "0.9": {
+              "global_coverage": 0.9556262558606832,
+              "conditional_coverage": 0.9236436704621568,
+              "global_width": 18.46483590087073,
+              "conditional_width": 17.35833891493637
+            }
+          }
+        }
+      }
+    },
+    "REB": {
+      "accepted": true,
+      "calibration_rows": 17327,
+      "holdout_rows": 19175,
+      "calibration_from": "2025-01-04",
+      "calibration_through": "2025-11-24",
+      "holdout_from": "2025-11-25",
+      "holdout_through": "2026-04-12",
+      "cuts": [
+        2.6909299628516625,
+        3.7319798307207233,
+        5.22188323984644
+      ],
+      "bin_rows": [
+        4332,
+        4331,
+        4332,
+        4332
+      ],
+      "cohorts": {
+        "overall": {
+          "rows": 19175,
+          "dates": 129,
+          "global_crps": 1.358226221191322,
+          "conditional_crps": 1.3454373416460843,
+          "crps_delta": -0.012788879545238128,
+          "delta_ci95": [
+            -0.014824793929734407,
+            -0.010732238514416306
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.6420338983050847,
+              "conditional_coverage": 0.6589830508474577,
+              "global_width": 3.121251629726206,
+              "conditional_width": 3.3610951760104304
+            },
+            "0.8": {
+              "global_coverage": 0.8671707953063885,
+              "conditional_coverage": 0.8806779661016949,
+              "global_width": 6.05116036505867,
+              "conditional_width": 6.267588005215124
+            },
+            "0.9": {
+              "global_coverage": 0.9353846153846154,
+              "conditional_coverage": 0.9495697522816167,
+              "global_width": 7.843702737940026,
+              "conditional_width": 8.132568448500653
+            }
+          }
+        },
+        "prior_minutes_24plus": {
+          "rows": 9325,
+          "dates": 129,
+          "global_crps": 1.458299426995292,
+          "conditional_crps": 1.446499277589201,
+          "crps_delta": -0.011800149406090968,
+          "delta_ci95": [
+            -0.014721897974444984,
+            -0.008670230591440528
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.5983914209115282,
+              "conditional_coverage": 0.6645576407506703,
+              "global_width": 3.1393029490616624,
+              "conditional_width": 3.821018766756032
+            },
+            "0.8": {
+              "global_coverage": 0.8386058981233244,
+              "conditional_coverage": 0.8895442359249329,
+              "global_width": 6.234745308310992,
+              "conditional_width": 7.094155495978552
+            },
+            "0.9": {
+              "global_coverage": 0.9196782841823057,
+              "conditional_coverage": 0.9527077747989277,
+              "global_width": 8.221340482573726,
+              "conditional_width": 9.210723860589813
+            }
+          }
+        },
+        "prior_minutes_under15": {
+          "rows": 3832,
+          "dates": 129,
+          "global_crps": 1.1264393709889926,
+          "conditional_crps": 1.1161390202085857,
+          "crps_delta": -0.010300350780407069,
+          "delta_ci95": [
+            -0.013920686535346647,
+            -0.006443941556837395
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.7518267223382046,
+              "conditional_coverage": 0.6774530271398748,
+              "global_width": 3.0762004175365343,
+              "conditional_width": 2.5628914405010437
+            },
+            "0.8": {
+              "global_coverage": 0.9235386221294363,
+              "conditional_coverage": 0.8833507306889353,
+              "global_width": 5.551931106471816,
+              "conditional_width": 4.774530271398747
+            },
+            "0.9": {
+              "global_coverage": 0.9652922755741128,
+              "conditional_coverage": 0.9485908141962421,
+              "global_width": 6.997912317327766,
+              "conditional_width": 6.139874739039666
+            }
+          }
+        },
+        "prior_minutes_15to24": {
+          "rows": 6018,
+          "dates": 129,
+          "global_crps": 1.350752735955914,
+          "conditional_crps": 1.3348472145405559,
+          "crps_delta": -0.015905521415357754,
+          "delta_ci95": [
+            -0.01890822041124602,
+            -0.012970968850716717
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.6397474243934862,
+              "conditional_coverage": 0.6385842472582254,
+              "global_width": 3.1219674310402126,
+              "conditional_width": 3.1566965769358593
+            },
+            "0.8": {
+              "global_coverage": 0.8755400465270854,
+              "conditional_coverage": 0.8652376204719175,
+              "global_width": 6.084579594549684,
+              "conditional_width": 5.937520771020273
+            },
+            "0.9": {
+              "global_coverage": 0.940677966101695,
+              "conditional_coverage": 0.9453306746427385,
+              "global_width": 7.797108673978066,
+              "conditional_width": 7.7308075772681955
+            }
+          }
+        }
+      }
+    },
+    "AST": {
+      "accepted": true,
+      "calibration_rows": 17327,
+      "holdout_rows": 19175,
+      "calibration_from": "2025-01-04",
+      "calibration_through": "2025-11-24",
+      "holdout_from": "2025-11-25",
+      "holdout_through": "2026-04-12",
+      "cuts": [
+        1.2497108986126029,
+        1.9164525757398696,
+        3.51303865155566
+      ],
+      "bin_rows": [
+        4332,
+        4331,
+        4332,
+        4332
+      ],
+      "cohorts": {
+        "overall": {
+          "rows": 19175,
+          "dates": 129,
+          "global_crps": 0.9658575744154767,
+          "conditional_crps": 0.9473908095686164,
+          "crps_delta": -0.01846676484686032,
+          "delta_ci95": [
+            -0.02054905604336118,
+            -0.016464277308250397
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.674993481095176,
+              "conditional_coverage": 0.7126466753585398,
+              "global_width": 2.01986962190352,
+              "conditional_width": 2.2255541069100393
+            },
+            "0.8": {
+              "global_coverage": 0.8728031290743156,
+              "conditional_coverage": 0.921251629726206,
+              "global_width": 3.9811734028683183,
+              "conditional_width": 4.511134289439374
+            },
+            "0.9": {
+              "global_coverage": 0.9384615384615385,
+              "conditional_coverage": 0.956245110821382,
+              "global_width": 5.336375488917862,
+              "conditional_width": 5.482503259452412
+            }
+          }
+        },
+        "prior_minutes_24plus": {
+          "rows": 9325,
+          "dates": 129,
+          "global_crps": 1.1728410467987205,
+          "conditional_crps": 1.1462339620820468,
+          "crps_delta": -0.02660708471667416,
+          "delta_ci95": [
+            -0.030219745284078624,
+            -0.022863599803735833
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.5662198391420912,
+              "conditional_coverage": 0.653941018766756,
+              "global_width": 2.0554423592493296,
+              "conditional_width": 2.6602680965147454
+            },
+            "0.8": {
+              "global_coverage": 0.8087935656836461,
+              "conditional_coverage": 0.8991957104557641,
+              "global_width": 4.239356568364611,
+              "conditional_width": 5.375764075067024
+            },
+            "0.9": {
+              "global_coverage": 0.9042359249329759,
+              "conditional_coverage": 0.9491689008042895,
+              "global_width": 5.779195710455764,
+              "conditional_width": 6.7729758713136725
+            }
+          }
+        },
+        "prior_minutes_under15": {
+          "rows": 3832,
+          "dates": 129,
+          "global_crps": 0.6352478073066125,
+          "conditional_crps": 0.6220255833558439,
+          "crps_delta": -0.013222223950768528,
+          "delta_ci95": [
+            -0.01695375826211185,
+            -0.009109044962371297
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.8559498956158664,
+              "conditional_coverage": 0.8115866388308977,
+              "global_width": 1.894311064718163,
+              "conditional_width": 1.4149269311064718
+            },
+            "0.8": {
+              "global_coverage": 0.9595511482254697,
+              "conditional_coverage": 0.9501565762004175,
+              "global_width": 3.3629958246346554,
+              "conditional_width": 2.9686847599164925
+            },
+            "0.9": {
+              "global_coverage": 0.9830375782881002,
+              "conditional_coverage": 0.9673799582463466,
+              "global_width": 4.439979123173278,
+              "conditional_width": 3.4472860125260962
+            }
+          }
+        },
+        "prior_minutes_15to24": {
+          "rows": 6018,
+          "dates": 129,
+          "global_crps": 0.8556508192787894,
+          "conditional_crps": 0.846458132542961,
+          "crps_delta": -0.009192686735828374,
+          "delta_ci95": [
+            -0.011555236198905503,
+            -0.006806979826588099
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.7283150548354935,
+              "conditional_coverage": 0.7406114988368229,
+              "global_width": 2.044699235626454,
+              "conditional_width": 2.068128946493852
+            },
+            "0.8": {
+              "global_coverage": 0.9167497507477568,
+              "conditional_coverage": 0.9370222665337321,
+              "global_width": 3.9747424393486206,
+              "conditional_width": 4.153539381854436
+            },
+            "0.9": {
+              "global_coverage": 0.963110667996012,
+              "conditional_coverage": 0.9601196410767697,
+              "global_width": 5.221003655699568,
+              "conditional_width": 4.778830176138252
+            }
+          }
+        }
+      }
+    },
+    "PRA": {
+      "accepted": true,
+      "calibration_rows": 17327,
+      "holdout_rows": 19178,
+      "calibration_from": "2025-01-04",
+      "calibration_through": "2025-11-24",
+      "holdout_from": "2025-11-25",
+      "holdout_through": "2026-04-12",
+      "cuts": [
+        11.00079611461135,
+        16.239831656397083,
+        23.563733690932818
+      ],
+      "bin_rows": [
+        4332,
+        4331,
+        4332,
+        4332
+      ],
+      "cohorts": {
+        "overall": {
+          "rows": 19178,
+          "dates": 129,
+          "global_crps": 4.296367754711237,
+          "conditional_crps": 4.281513724938578,
+          "crps_delta": -0.014854029772658551,
+          "delta_ci95": [
+            -0.019355530745024642,
+            -0.009932606073130184
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.5452601939722599,
+              "conditional_coverage": 0.5440087600375431,
+              "global_width": 10.061007404317447,
+              "conditional_width": 10.239232453853374
+            },
+            "0.8": {
+              "global_coverage": 0.8314214203775159,
+              "conditional_coverage": 0.8351235791010533,
+              "global_width": 19.377620189800812,
+              "conditional_width": 19.997027844405046
+            },
+            "0.9": {
+              "global_coverage": 0.9176139326311399,
+              "conditional_coverage": 0.9179789341954323,
+              "global_width": 24.86552299509855,
+              "conditional_width": 25.24715820210658
+            }
+          }
+        },
+        "prior_minutes_24plus": {
+          "rows": 9485,
+          "dates": 129,
+          "global_crps": 4.755986079435498,
+          "conditional_crps": 4.738331133423226,
+          "crps_delta": -0.01765494601227337,
+          "delta_ci95": [
+            -0.023944741887321923,
+            -0.011403234004135314
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.5010015814443859,
+              "conditional_coverage": 0.5449657353716394,
+              "global_width": 10.080231945176594,
+              "conditional_width": 11.349710068529257
+            },
+            "0.8": {
+              "global_coverage": 0.7840801265155509,
+              "conditional_coverage": 0.8361623616236162,
+              "global_width": 19.734528202424883,
+              "conditional_width": 22.325461254612545
+            },
+            "0.9": {
+              "global_coverage": 0.8835002635740643,
+              "conditional_coverage": 0.9191354770690564,
+              "global_width": 25.752872957301,
+              "conditional_width": 28.257670005271482
+            }
+          }
+        },
+        "prior_minutes_under15": {
+          "rows": 3721,
+          "dates": 129,
+          "global_crps": 3.4948843623673844,
+          "conditional_crps": 3.4594609456641097,
+          "crps_delta": -0.035423416703275215,
+          "delta_ci95": [
+            -0.052004064282281055,
+            -0.016589704797404813
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.653050255307713,
+              "conditional_coverage": 0.5619457135178716,
+              "global_width": 9.980381617844666,
+              "conditional_width": 8.173340499865628
+            },
+            "0.8": {
+              "global_coverage": 0.917495296963182,
+              "conditional_coverage": 0.8435904326793873,
+              "global_width": 17.99865627519484,
+              "conditional_width": 15.664337543671056
+            },
+            "0.9": {
+              "global_coverage": 0.9645256651437786,
+              "conditional_coverage": 0.9228701961838216,
+              "global_width": 21.91185165278151,
+              "conditional_width": 19.842515452835258
+            }
+          }
+        },
+        "prior_minutes_15to24": {
+          "rows": 5972,
+          "dates": 129,
+          "global_crps": 4.065764923649926,
+          "conditional_crps": 4.068175692822607,
+          "crps_delta": 0.0024107691726815666,
+          "delta_ci95": [
+            -0.0032747382784642067,
+            0.008160373387464543
+          ],
+          "intervals": {
+            "0.5": {
+              "global_coverage": 0.5483924983255191,
+              "conditional_coverage": 0.5313127930341595,
+              "global_width": 10.08070997990623,
+              "conditional_width": 9.762726054922974
+            },
+            "0.8": {
+              "global_coverage": 0.8529805760214334,
+              "conditional_coverage": 0.8281982585398526,
+              "global_width": 19.66995981245814,
+              "conditional_width": 18.998492967180173
+            },
+            "0.9": {
+              "global_coverage": 0.9425653047555258,
+              "conditional_coverage": 0.9130944407233758,
+              "global_width": 25.29655056932351,
+              "conditional_width": 23.833221701272606
+            }
+          }
+        }
+      }
+    }
+  },
+  "production_evaluation_bin_parity": {
+    "PTS": true,
+    "REB": true,
+    "AST": true,
+    "PRA": true
+  },
+  "real_market_calibrated": false,
+  "prospective_hit_rate_improvement_verified": false,
+  "limitations": [
+    "Previously inspected historical seasons; retrospective comparison only.",
+    "Point forecasts are held identical; no claim of reduced point-estimate error.",
+    "The same-game actual is used only as an evaluation outcome.",
+    "No actual pregame sportsbook lines are present; no prop hit-rate or wagering-edge claim.",
+    "Nominal central interval coverage is discrete and may exceed its nominal level; these intervals are not proof of market calibration.",
+    "The high-minute subgroup uses the selected model version's prior MIN_L10; minute normalization changes subgroup membership.",
+    "Point forecasts are selected separately by the documented NBA advanced-model comparison; distribution conditioning is evaluated at each selected point model."
+  ],
+  "point_validation_sha256": "e9cc670971d3bf0c50fdc99b62e94295cdbe6755488b6498d05a93b8ac6c2a59",
+  "versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "sklearn": "1.9.1",
+    "joblib": "1.6.0"
+  },
+  "uncertainty_code_sha256": {
+    "projection_uncertainty.py": "eec67fcc096895130d3b8748879670caec2a0feae81dd70a139ceb30fb485569",
+    "evaluate_conditional_uncertainty.py": "0092a7196174232cbfdcae02faf75e9dd3b811c8dfdf055f80119cc6f8bdbc16"
+  },
+  "reproduce": "python -m iphone_bot.evaluate_conditional_uncertainty --predictions data/nba/advanced_validation/predictions.csv --selection-report docs/nba_advanced_model_validation.json --output /tmp/nba_conditional_replay.json",
+  "point_model_code_sha256": {
+    "nba_model_training.py": "81a5d5304cfe606b70b0c03aee75a955dbef9287b8e4797b1d2da58883bfabac",
+    "nba_pregame_features.py": "df81b1c5572a3170edfc6cce3f2cc381b0f099cf7884045a21a2752e53cd2b6b",
+    "nba_advanced_features.py": "41989c1acf80a8f1b333be2280e496534ffdc842a124cf8ff59d76a4c51be704",
+    "nba_archive_minutes.py": "a3714ce71ba23958ca5c4729b08666c23ead94a89db55116bc976f5b768394a1"
+  }
+}

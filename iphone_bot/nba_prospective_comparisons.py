@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 from iphone_bot.official_game_id_index import merge_entries
 from iphone_bot.paper_pick_pipeline import TEAM_ABBREVIATIONS, strict_player_name
 from iphone_bot.verified_final_cache import verified_row
+from iphone_bot.projection_uncertainty import CONDITIONAL_METHOD,valid_conditioning
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = Path("data/nba/research/exact_line_model_comparisons.json")
@@ -69,7 +70,12 @@ def probability_valid(evidence):
     dates = [moment(probability.get(key), True) for key in (
         "calibration_train_before", "calibration_from", "calibration_through", "training_cutoff")]
     generated = moment(probability.get("reference_generated_at"))
-    if (probability.get("method") != METHOD or probability.get("calibrated") is not False
+    method = probability.get("method")
+    if ((method == METHOD and "conditioning" in probability)
+            or (method == CONDITIONAL_METHOD and not valid_conditioning(
+                probability.get("conditioning"),n,evidence.get("projection")))):
+        return False
+    if (method not in (METHOD,CONDITIONAL_METHOD) or probability.get("calibrated") is not False
             or probability.get("support") != "nonnegative_integer"
             or probability.get("rounding") != "nearest_integer_half_up"
             or type(n) is not int or n < 1000 or not isinstance(counts, dict)

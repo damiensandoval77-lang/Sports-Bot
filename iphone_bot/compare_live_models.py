@@ -37,6 +37,8 @@ from shooting_efficiency_v1 import forecast as shooting_efficiency_v1,opponent_d
 from season_average_research import season_candidate
 from injury_projection_adjustment import teammate_minutes_ratio,opponent_defense_ratio,reproject
 from nba_pregame_features import predict_features
+from nba_advanced_features import TeamContext,canonical_games,advanced_predict_features
+from nba_model_context import model_input
 
 ROOT=Path(__file__).resolve().parents[1]
 GAMES=ROOT/"data/nba/current/current_games.json"
@@ -109,6 +111,7 @@ def main():
         roster.setdefault(identity,[]).append(player)
     by_id={}
     all_games=json.loads(GAMES.read_text())
+    advanced_context=TeamContext(canonical_games(all_games))
     for r in all_games:
         by_id.setdefault(str(r["id"]),{})[r["date"]]=r
     def materially_active_out(player_id,game_date):
@@ -172,7 +175,8 @@ def main():
                  and datetime.fromisoformat(g["date"]).date()<game_date]
         if len(history)<5:
             skipped["insufficient_stats"]+=1;continue
-        features=predict_features(history,game_date,person["team"]==pair[1])
+        opponent=pair[0] if person["team"]==pair[1] else pair[1]
+        features=advanced_predict_features(history,game_date,person["team"]==pair[1],person["team"],opponent,advanced_context)
         if features is None:
             skipped["insufficient_stats"]+=1;continue
         market_key=(person["player_id"],stat,line,r.get("source",""),r["start"])
@@ -221,12 +225,12 @@ def main():
     team_games_for_v3=verified_team_context(all_games)
     for row in valid:
         target=row["stat"];model=models[target]
-        features=model["features"];fill=model["fill_values"]
-        input_data={name:row["features"].get(name,fill.get(name,0)) for name in features}
-        x=pd.DataFrame([input_data])[features].apply(pd.to_numeric,errors="coerce").fillna(0)
+        x,row["model_context"]=model_input(model,row["features"])
+        features=model["features"]
+        input_data=x.iloc[0].to_dict()
         projection=max(0,float(model["model"].predict(x)[0]))
-        # Source-derived matchup context is descriptive only: the historical
-        # models were NOT trained with opponent defensive features.
+        # This separate legacy defense summary is descriptive. Any active
+        # V3 opponent inputs are the validated, shared features above.
         pair=matchup(row["game"])
         upcoming_date=utc(row["start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
         if upcoming_date not in defense_cache:
@@ -490,7 +494,7 @@ def main():
             "sample_games":row["sample_games"],
             "last_observed_game_date":row["last_game"],
             "minutes_research_not_applied_to_live":True}
-        row["missing_features"]=[name for name in features if name not in row["features"]]
+        row["missing_features"]=row["model_context"]["imputed_features"]
         del row["features"]
     # Never show an unchanged ordinary pick when official absences
     # materially change the lineup and there is insufficient historical
