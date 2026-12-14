@@ -92,6 +92,17 @@ class ProjectionJoinTests(unittest.TestCase):
         with patch.dict("sys.modules",{"iphone_bot.projection_uncertainty":None}):
             x=self.attach();self.assertEqual(x["projection"],10);self.assertIsNone(x["probability"])
 
+    def test_malformed_optional_reports_keep_raw_quotes(self):
+        for reports in ([None], [{"status":"PREGAME_PROJECTIONS_NO_LINES","predictions":None}],
+                [{"status":"PREGAME_PROJECTIONS_NO_LINES","predictions":{},"prediction_versions":"bad"}],
+                [{**self.report,"error_references":[],"predictions":[{**self.prediction,"error_reference_id":[]}]}]):
+            with self.subTest(reports=reports):
+                rows=join.attach_rows([self.quote],self.schedule,reports,{"players":None},self.now)
+                self.assertEqual({k:v for k,v in rows[0].items() if k!="model_attachment"},self.quote)
+                self.assertIsNone(rows[0].get("model_attachment",{}).get("probability"))
+        with patch.object(join,"attachment",side_effect=TypeError("invalid local metadata")):
+            self.assertEqual(join.attach_rows([self.quote],self.schedule,[self.report],self.injuries,self.now),[self.quote])
+
     @unittest.skipUnless(valid_reference,"Model producer validator lands in the companion model PR")
     def test_actual_reference_validator_and_discrete_push_mass(self):
         self.assertTrue(valid_reference(self.reference,self.prediction["captured_at"]))
