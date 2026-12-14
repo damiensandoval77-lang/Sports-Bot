@@ -35,7 +35,30 @@ def plan(root=ROOT,now=None):
     pp=read(root,"docs/prizepicks_model_input.json")
     ai=read(root,"docs/ai_projection_fallback.json")
     horizon=read(root,"docs/nba_schedule_horizon_audit.json")
-    grades=read(root,"docs/ai_forecast_grade_status.json")
+    # Both filenames are rolling as-of reports. After Eastern midnight, the
+    # former "today" report can be the only receipt for yesterday's originals.
+    # Select the newest receipt per date within the grader's three-day window;
+    # an older unresolved copy must not override a newer settled receipt.
+    grade_reports={}
+    grade_floor=now.astimezone(ET).date()-dt.timedelta(days=3)
+    for path in ("docs/ai_forecast_grade_status.json",
+                 "docs/ai_forecast_today_grade_status.json"):
+        report=read(root,path)
+        if not isinstance(report,dict):continue
+        try:
+            target=dt.date.fromisoformat(str(report.get("game_date_eastern")))
+            observed=dt.datetime.fromisoformat(str(report.get("generated_at")).replace("Z","+00:00"))
+        except (ValueError,TypeError):continue
+        remaining=report.get("ungraded")
+        if (not grade_floor<=target<now.astimezone(ET).date()
+            or not observed.tzinfo or observed>now
+            or type(remaining) is not int or remaining<0):continue
+        previous=grade_reports.get(target.isoformat())
+        if previous is None or observed>previous[0]:
+            grade_reports[target.isoformat()]=(observed,remaining)
+        elif observed==previous[0]:
+            # A tied contradictory receipt cannot erase unresolved originals.
+            grade_reports[target.isoformat()]=(observed,max(previous[1],remaining))
     shared_selected=(Path(root)/"docs/nba_odds_github_board.json").exists()
     shared=read(root,"docs/nba_odds_github_board.json") if shared_selected else {}
     current=read(root,"docs/nba_current_comparison_status.json") if shared_selected else {}
@@ -115,15 +138,17 @@ def plan(root=ROOT,now=None):
              or health.get("model_generated_at")!=ai.get("generated_at"))):
         add("publish_live_pp_ai_join.yml","FRESH_AI_AND_VERIFIED_LINES_REQUIRE_JOIN_REPLAY")
     # Grading is also free: request independent final verification again.
-    if (grades.get("game_date_eastern")==yesterday and
-        int(grades.get("ungraded") or 0)>0 and
-        not fresh(grades.get("generated_at"),now,45)):
-        add("grade_frozen_ai_forecasts.yml","PREVIOUS_DAY_GRADES_UNRESOLVED")
+    unresolved_days={date:remaining for date,(observed,remaining) in grade_reports.items()
+                     if remaining>0 and not fresh(observed.isoformat(),now,45)}
+    if unresolved_days:
+        add("grade_frozen_ai_forecasts.yml","PREVIOUS_DAY_GRADES_UNRESOLVED"
+            if yesterday in unresolved_days else "RECENT_ARCHIVED_GRADES_UNRESOLVED")
     return {"checked_at":now.isoformat(),"date_eastern":day,
         "active_standard_source":"nba_odds_github_board.json" if shared_selected else "prizepicks_site.json",
         "credit_spending_allowed":False,"dispatch_candidates":tasks,
         "stale_source_count":len(tasks),
-        "grades_unresolved":grades.get("ungraded") if grades.get("game_date_eastern")==yesterday else None,
+        "grades_unresolved":sum(row[1] for row in grade_reports.values()) if grade_reports else None,
+        "grades_unresolved_by_date":dict(sorted((date,row[1]) for date,row in grade_reports.items())),
         "note":"Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions."}
 
 if __name__=="__main__":

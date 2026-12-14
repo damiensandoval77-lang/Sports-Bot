@@ -24,7 +24,7 @@ from iphone_bot.verified_boxscore_dnps import verified_boxscore_dnp_subset, SOUR
 from iphone_bot.verified_nba_official_dnps import load_official_dnp
 from iphone_bot.verified_nov9_nonparticipants import load_nonparticipants
 from iphone_bot.verified_gamebook_inactives import load_gamebook_inactives
-from iphone_bot.verified_pretip_trade import verified_trade_subset, SOURCE as TRADE_SOURCE
+from iphone_bot.verified_pretip_trade import verified_trade_subset, verified_roster_departure_subset, SOURCE as TRADE_SOURCE
 
 ROOT=Path(__file__).resolve().parents[1]
 ARCHIVE=ROOT/"docs/ai_no_line_pregame_archive.json"
@@ -117,12 +117,12 @@ def settle_predictions(predictions,final_rows,existing=None,confirmed_inactives=
             dnp_by_name[(n,row.get("team"),row.get("date"),row.get("opponent"))].append(row)
         if row.get("source")=="NBA_CDN_FINAL" and str(row.get("nba_person_id") or "").isdigit():
             dnp_by_nba_id[(str(row["nba_person_id"]),row.get("team"),row.get("date"),row.get("opponent"))].append(row)
-    transferred={
-        (strict_player_name(r.get("player")),r.get("team"),r.get("date"),r.get("opponent")):r
-        for r in (confirmed_transfers or [])
-        if r.get("source")==TRADE_SOURCE and r.get("nonparticipant_final_verified") is True
-        and r.get("final_confirmed") is True and r.get("source_game_id")
-    }
+    transferred=defaultdict(list)
+    for r in confirmed_transfers or []:
+        if (r.get("source")==TRADE_SOURCE and r.get("nonparticipant_final_verified") is True
+            and r.get("final_confirmed") is True and r.get("source_game_id")):
+            transferred[(strict_player_name(r.get("player")),r.get("team"),
+                         r.get("date"),r.get("opponent"))].append(r)
     new_transfers=0
     new_exclusions=0
     new_grades=0
@@ -152,7 +152,13 @@ def settle_predictions(predictions,final_rows,existing=None,confirmed_inactives=
             inactive=iddnps
         elif any(r.get("nba_person_id") and str(r["nba_person_id"])!=str(p["player_id"]) for r in candidates+inactive):
             continue
-        transfer=transferred.get(match)
+        matching_transfers=[]
+        for r in transferred.get(match,[]):
+            if r.get("player_id") and str(r["player_id"])!=str(p["player_id"]):continue
+            proof=r.get("verified_nonparticipation_evidence")
+            if proof is not None and (not isinstance(proof,dict) or proof.get("original_start")!=p["start"]):continue
+            matching_transfers.append(r)
+        transfer=matching_transfers[0] if len(matching_transfers)==1 else None
         if transfer and not candidates and not inactive:
             retained[ident]={
                 "status":"EXCLUDED_VERIFIED_NONPARTICIPANT",
@@ -166,6 +172,8 @@ def settle_predictions(predictions,final_rows,existing=None,confirmed_inactives=
                 "verified_nonparticipation_reason":transfer["reason"],
                 "line":None,"betting_grade":None
             }
+            if isinstance(transfer.get("verified_nonparticipation_evidence"),dict):
+                retained[ident]["verified_nonparticipation_evidence"]=transfer["verified_nonparticipation_evidence"]
             new_transfers+=1
             continue
         if not candidates and len(inactive)==1:
@@ -384,6 +392,10 @@ def main():
         confirmed_transfers=verified_trade_subset(actuals)
     except (OSError,ValueError,TypeError,KeyError):
         confirmed_transfers=[]
+    try:
+        confirmed_transfers.extend(verified_roster_departure_subset(selected,actuals,now=now))
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
     graded=settle_predictions(selected,actuals,old,confirmed_inactives=confirmed_inactives,
                               confirmed_transfers=confirmed_transfers)
     LEDGER.write_text(json.dumps({"version":1,"records":graded["records"]},indent=2)+"\n")

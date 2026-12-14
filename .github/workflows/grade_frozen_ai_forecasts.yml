@@ -28,6 +28,10 @@ on:
       - 'iphone_bot/tests/test_verified_nba_official_dnps.py'
       - 'docs/verified_nba_dnp_2026-11-09.json'
       - 'iphone_bot/verified_pretip_trade.py'
+      - 'iphone_bot/verified_roster_departures.py'
+      - 'docs/verified_nba_roster_departures.json'
+      - 'iphone_bot/tests/test_verified_roster_departure_grading.py'
+      - 'iphone_bot/tests/fixtures/nba_pretip_departures_20261213.json'
       - 'iphone_bot/tests/test_verified_pretip_trade.py'
       - 'docs/verified_pretip_trade_2026-11-08.json'
       - 'iphone_bot/tests/test_verified_boxscore_dnps.py'
@@ -47,6 +51,11 @@ on:
       - 'iphone_bot/tests/test_direct_espn_final_recovery.py'
       - 'iphone_bot/grade_frozen_ai_forecasts.py'
       - 'iphone_bot/tests/test_grade_frozen_ai_forecasts.py'
+      - 'iphone_bot/verified_pretip_trade.py'
+      - 'iphone_bot/verified_roster_departures.py'
+      - 'docs/verified_nba_roster_departures.json'
+      - 'iphone_bot/tests/test_verified_roster_departure_grading.py'
+      - 'iphone_bot/tests/fixtures/nba_pretip_departures_20261213.json'
       - 'iphone_bot/verified_prizepicks_inactives.py'
       - 'docs/verified_prizepicks_inactive_2026-11-08.json'
       - 'docs/verified_ai_inactives_2026-11-08.json'
@@ -90,6 +99,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_verified_nba_official_dnps.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_verified_nov9_nonparticipants.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_verified_pretip_trade.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_verified_roster_departure_grading.py' -v
       - name: Grade frozen actual AI forecasts independently of PrizePicks
         if: github.event_name != 'pull_request'
         id: grade

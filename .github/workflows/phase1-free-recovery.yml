@@ -1,6 +1,12 @@
 name: Phase 1 credit-free source recovery coordinator
 on:
   workflow_dispatch:
+  workflow_run:
+    # The independent collector clock also wakes free stale-report recovery.
+    # This coordinator never dispatches the collector, so the handoff cannot loop.
+    workflows: ["Shared NBA standard prop collector"]
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -22,6 +28,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   recover:
+    # A failed trusted collector must not prevent independent free grade recovery.
+    # Use only current main; never consume PR code or upstream artifacts.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target')
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:

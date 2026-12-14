@@ -49,3 +49,35 @@ A repository-wide static scan inspected all 200 workflow definitions, 675 Python
 ## Production verification
 
 Pending at preparation: publish the reviewed branch, pass its applicable CI checks, merge, verify the actual deployed UI bytes, run fresh production workflow checks, and confirm the new NFL grades on the live site. A later dated addendum should record observed production results rather than replacing this prepublication evidence.
+
+## Production observations — December 14, 2026, 5:05 a.m. Eastern
+
+[PR 642](https://github.com/damiensandoval77-lang/Sports-Bot/pull/642) merged as `d7deb795e69368508035a4fb2ecaf0fe5b37c02b` after all **45 applicable pull-request workflows** and the exact-head Cloudflare build passed. This does not mean every production data-readiness gate is green.
+
+### Published frontend
+
+The public byte gate verified all **25 declared app/Live runtime files plus the folder-root HTML** against the reviewed checkout. The published runtime is `dp-nba-nfl-only-20261214-r56`. An initial HTML propagation mismatch cleared on the second observation.
+
+Actual production browser checks at 1560×1000 and 390×844 passed brand-to-home navigation, NBA/NFL switching, game drawers, player details, stat changes, and scheduled/final fixture ordering, with no horizontal overflow or application JavaScript errors. The separate interactive walkthrough also loaded Results and the Live view. There were no active games during this check; it is not a game-night live-feed acceptance result or a physical iPhone/Safari test.
+
+### Published NFL recovery
+
+The free final-stat refresh added one completed BUF–GB game, bringing the verified final-game set to **207**. All 206 prior game records and 5,156 player rows were preserved.
+
+[NFL grading run 49259431281](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49259431281) published commit `8ddb8d18`, and [Pages deployment 49259903600](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49259903600) completed successfully. A five-file public-data verification then confirmed:
+
+- All **554** recoveries from the original 654 pending standard props are published: 488 scored, 62 verified inactive voids, and four reviewed no-offense voids.
+- All **25,789** previously published grade rows remain present and unchanged, including the newer production grades received during integration.
+- Original forecast and quote fields for all 654 reviewed pending props are unchanged.
+- The remaining standard pending count is **101**: the original 100 evidence gaps plus one player-stat gap from the newly completed game.
+- The public Results summary's four source hashes match the downloaded source files. Its 3,482 win/loss decisions exclude 77 pushes and 104 verified voids.
+
+The first merge-triggered NFL grading and relay jobs exhausted safe publication retries during concurrent repository updates. Their data checks passed. The relay retry and subsequent grading publication succeeded without weakening conflict handling or inferring outcomes.
+
+### NBA operation and further recovery
+
+The shared saved-source publisher ran successfully with **zero provider requests** and `WAITING_FOR_CAPTURE`; the next capture window was 1:00 p.m. Eastern. The current slate had 11 games and 1,072 original forecasts. The first production recovery coordinator completed without restarting retired feeds.
+
+Production audits correctly remained degraded for the two historical pretip capture gaps, unresolved original-forecast grades, stale downstream settlement receipts, and uncertified research comparisons. These conditions were not relabeled as a successful launch certification.
+
+A further investigation found that the recovery coordinator ignored the former "today" grading receipt after Eastern midnight. The free-source grader was rerun through its current-main checkout in [run 49207596387, attempt 2](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49207596387). It published **72 additional verified actuals and four explicit DNP exclusions**, preserving the original forecasts. Further rollover recovery and reviewed roster-departure handling are recorded in the follow-up section below once deployed and verified.
