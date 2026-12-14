@@ -87,6 +87,48 @@ def verify_live_market_cards(browser, viewport, url, production):
         assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
         assert page.locator("#ds5-top-five .ds5-nba-live-player").count() == 0
         assert market.locator(".ds5-nba-live-player").first.bounding_box()["width"] <= viewport["width"]
+        if not production:
+            # Synthetic frozen model evidence exercises the rendered contract;
+            # it never enters repository/provider data or validated pick lists.
+            q = quotes[0]
+            q["model_attachment"] = dict(
+                schema="NBA_EXACT_LINE_MODEL_COMPARISON_V1", calibrated=False, research_only=True,
+                eligible_for_top_picks=False, kind="FROZEN_PRETIP_COMPARISON", attached_at=q["captured_at"],
+                forecast_captured_at="2026-12-13T20:50:00Z", quote_captured_at=q["captured_at"],
+                quote_observed_at=q["observed_at"], event_id=q["event_id"], canonical_game_id=q["canonical_game_id"],
+                event_start=q["event_start"], forecast_start=q["event_start"], matchup=q["matchup"],
+                forecast_game=q["matchup"], player=q["player"], forecast_player=q["player"], player_id="1627783",
+                team="IND", away_team="DET", home_team="IND", market_key=q["market_key"], stat="PTS",
+                line=q["line"], projection=19, model_reference="b"*64, error_reference_id="c"*64,
+                identity_method="UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+                availability={"status":"not_listed","observed_at":"2026-12-13T20:45:00Z"},
+                probability=dict(method="CHRONOLOGICAL_VALIDATION_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+                    calibrated=False, reference_id="c"*64, model_reference="b"*64, reference_sha256="d"*64,
+                    reference_generated_at="2026-12-13T20:50:00Z", calibration_train_before="2026-12-01",
+                    calibration_from="2026-12-01", calibration_through="2026-12-10", training_cutoff="2026-12-13",
+                    support="nonnegative_integer", rounding="nearest_integer_half_up", sample_size=1000,
+                    counts={"more":300,"less":600,"push":100},more=.3,less=.6,push=.1))
+            market.get_by_role("button", name="Recheck published lines").click()
+            modeled = market.locator(".ds5-nba-live-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").first
+            expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
+            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Under")
+            expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
+            expect(modeled.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
+            expect(modeled.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title", re.compile("Uncalibrated.*10.0% push"))
+            page.evaluate("""() => {
+                const game={id:'401910100',start:'2026-12-13T22:00:00+00:00',state:'scheduled',
+                  away_name:'Detroit Pistons',home_name:'Indiana Pacers',away_code:'DET',home_code:'IND'};
+                window.DS5DashboardSource=()=>({league:'NBA',games:[game],picks:[]});
+                document.dispatchEvent(new CustomEvent('ds5:open-game-lines',{detail:{league:'NBA',gameId:game.id}}));
+            }""")
+            detail=page.locator("#ds5-game-lines")
+            expect(detail).to_be_visible()
+            same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").first
+            expect(same.locator("dd")).to_have_text(["21","19.0"])
+            expect(same.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
+            expect(detail).to_contain_text("Model saved Dec 13")
+            detail.get_by_role("button",name="Close",exact=True).click()
+            assert page.locator("#ds5-top-five .ds5-nba-live-player").count()==0
         page.evaluate("window.ds5TestNow=Date.parse('2026-12-13T22:00:00Z')")
         market.get_by_role("button", name="Recheck published lines").click()
         expect(market.locator(".ds5-nba-live-player")).to_have_count(0)
@@ -115,7 +157,8 @@ try:
         raise AssertionError("Local Pages test server failed to start")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"],
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
         for name, viewport in [
             ("desktop", {"width": 1560, "height": 1000}),
             ("phone", {"width": 390, "height": 844})
@@ -289,6 +332,15 @@ try:
                 expect(grouped_card.locator(".ds5-nfl-lean-under")).to_have_text("Under")
                 expect(grouped_card.locator(".ds5-nfl-lean-neutral")).to_have_text("Pass")
                 expect(grouped_card.locator(".ds5-nfl-hit-estimate strong")).to_have_text(["Not calibrated"] * 3)
+                page.evaluate("""() => {
+                  const p=window.DS5DashboardSource().picks[0];p.direction='LESS';
+                  p.matchupPreview={sport:'NFL',method:'NFL_MATCHUP_RESIDUAL_V2',calibrated:false,opponentAwareVerified:true,
+                    asOf:p.captured,rate:.55,moreRate:.35,lessRate:.55,pushRate:.1};
+                  document.dispatchEvent(new Event('ds5:data-updated'));
+                }""")
+                expect(grouped_card.locator(".ds5-nfl-hit-estimate strong")).to_have_text(["35%","Not calibrated","Not calibrated"])
+                expect(grouped_card.locator(".ds5-nfl-hit-estimate span").first).to_have_text("Model estimate")
+                expect(grouped_card.locator(".ds5-nfl-lean-over")).to_have_text("Over")
                 expect(page.locator("#ds5-props-rows .ds5-projection-game-head h3")).to_have_text(["BUF @ MIA"])
                 expect(page.locator("#ds5-top-cards article")).to_have_count(0)
                 expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
