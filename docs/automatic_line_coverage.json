@@ -1,7 +1,7 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-14T06:16:43.068667+00:00",
-  "status": "CAPTURE_GAPS",
+  "generated_at": "2026-12-14T06:31:44.290282+00:00",
+  "status": "OBSERVED_CAPTURE_RECEIPT",
   "scope": {
     "from_date_eastern": "2026-12-13",
     "through_date_eastern": "2026-12-16",
@@ -10,16 +10,16 @@
     "denominator": "Games present in the independent published schedules within this window.",
     "offer_count_definition": "Distinct source player label, game, raw market and line across observed captures; repeated identical offers count once.",
     "nba_published_dates_eastern": [
-      "2026-12-13",
-      "2026-12-14"
+      "2026-12-14",
+      "2026-12-15"
     ],
     "nba_published_schedule_complete": true,
     "nfl_published_season_games": 272
   },
-  "scheduled_games": 31,
-  "games_with_capture_proof": 18,
-  "capture_due_games": 19,
-  "capture_due_games_missing": 2,
+  "scheduled_games": 27,
+  "games_with_capture_proof": 14,
+  "capture_due_games": 13,
+  "capture_due_games_missing": 0,
   "all_scheduled_games_captured": false,
   "all_players_and_lines_verified": false,
   "provider_coverage": {
@@ -58,7 +58,9 @@
     }
   },
   "input_errors": [],
-  "excluded_quote_reasons": {},
+  "excluded_quote_reasons": {
+    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 214
+  },
   "games": [
     {
       "sport": "NFL",
@@ -437,74 +439,6 @@
       "all_players_or_provider_offers_verified": false
     },
     {
-      "sport": "NBA",
-      "game_id": "401910098",
-      "game": "Boston Celtics @ Brooklyn Nets",
-      "away": "Boston Celtics",
-      "home": "Brooklyn Nets",
-      "start": "2026-12-13T20:00:00+00:00",
-      "date_eastern": "2026-12-13",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-13T19:47:03.226663+00:00",
-          "outcome": "verified",
-          "rows": 13
-        }
-      ],
-      "provider_quotes_observed": 13,
-      "source_player_labels": 13,
-      "markets": {
-        "player_points": 13
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 13,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 13,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "shared_board",
-        "verified_original_pretip_git_receipt"
-      ],
-      "first_source_capture": "2026-12-13T19:47:04.743652+00:00",
-      "last_source_capture": "2026-12-13T19:47:04.743652+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910099",
-      "game": "Toronto Raptors @ Oklahoma City Thunder",
-      "away": "Toronto Raptors",
-      "home": "Oklahoma City Thunder",
-      "start": "2026-12-13T20:30:00+00:00",
-      "date_eastern": "2026-12-13",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 0,
-      "source_player_labels": 0,
-      "markets": {},
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": false,
-      "missing_reasons": [
-        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
-        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF"
-      ],
-      "evidence_kinds": [],
-      "first_source_capture": null,
-      "last_source_capture": null,
-      "all_players_or_provider_offers_verified": false
-    },
-    {
       "sport": "NFL",
       "game_id": "2026_14_LAC_LV",
       "game": "LAC @ LV",
@@ -630,141 +564,6 @@
       "all_players_or_provider_offers_verified": false
     },
     {
-      "sport": "NBA",
-      "game_id": "401910100",
-      "game": "Detroit Pistons @ Indiana Pacers",
-      "away": "Detroit Pistons",
-      "home": "Indiana Pacers",
-      "start": "2026-12-13T22:00:00+00:00",
-      "date_eastern": "2026-12-13",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-13T21:34:48.708640+00:00",
-          "outcome": "verified",
-          "rows": 28,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists"
-          ],
-          "verified_rows_by_market": {
-            "player_points": 14,
-            "player_rebounds": 10,
-            "player_assists": 4,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 28,
-      "source_player_labels": 14,
-      "markets": {
-        "player_assists": 4,
-        "player_points": 14,
-        "player_rebounds": 10
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 28,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 28,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "shared_board",
-        "verified_original_pretip_git_receipt"
-      ],
-      "first_source_capture": "2026-12-13T21:34:50.353405+00:00",
-      "last_source_capture": "2026-12-13T21:34:50.353405+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910101",
-      "game": "Houston Rockets @ Chicago Bulls",
-      "away": "Houston Rockets",
-      "home": "Chicago Bulls",
-      "start": "2026-12-13T23:00:00+00:00",
-      "date_eastern": "2026-12-13",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 0,
-      "source_player_labels": 0,
-      "markets": {},
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": false,
-      "missing_reasons": [
-        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
-        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF"
-      ],
-      "evidence_kinds": [],
-      "first_source_capture": null,
-      "last_source_capture": null,
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910102",
-      "game": "LA Clippers @ San Antonio Spurs",
-      "away": "LA Clippers",
-      "home": "San Antonio Spurs",
-      "start": "2026-12-14T00:00:00+00:00",
-      "date_eastern": "2026-12-13",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-13T23:31:16.949659+00:00",
-          "outcome": "verified",
-          "rows": 39,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "verified_rows_by_market": {
-            "player_points": 13,
-            "player_rebounds": 10,
-            "player_assists": 4,
-            "player_points_rebounds_assists": 12
-          }
-        }
-      ],
-      "provider_quotes_observed": 39,
-      "source_player_labels": 14,
-      "markets": {
-        "player_assists": 4,
-        "player_points": 13,
-        "player_points_rebounds_assists": 12,
-        "player_rebounds": 10
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 39,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 39,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "shared_board",
-        "verified_original_pretip_git_receipt"
-      ],
-      "first_source_capture": "2026-12-13T23:31:18.547721+00:00",
-      "last_source_capture": "2026-12-13T23:31:18.547721+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
       "sport": "NFL",
       "game_id": "2026_14_BUF_GB",
       "game": "BUF @ GB",
@@ -804,58 +603,6 @@
       ],
       "first_source_capture": "2026-12-08T01:00:39.556075+00:00",
       "last_source_capture": "2026-12-14T01:19:15.508358+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910103",
-      "game": "New Orleans Pelicans @ Sacramento Kings",
-      "away": "New Orleans Pelicans",
-      "home": "Sacramento Kings",
-      "start": "2026-12-14T02:00:00+00:00",
-      "date_eastern": "2026-12-13",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-14T01:31:15.638937+00:00",
-          "outcome": "verified",
-          "rows": 27,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists"
-          ],
-          "verified_rows_by_market": {
-            "player_points": 13,
-            "player_rebounds": 10,
-            "player_assists": 4,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 27,
-      "source_player_labels": 13,
-      "markets": {
-        "player_assists": 4,
-        "player_points": 13,
-        "player_rebounds": 10
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 27,
-      "quotes_with_model_projection": 21,
-      "quotes_without_model_projection": 6,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "shared_board",
-        "verified_original_pretip_git_receipt"
-      ],
-      "first_source_capture": "2026-12-14T01:31:17.114064+00:00",
-      "last_source_capture": "2026-12-14T01:31:17.114064+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -1224,6 +971,66 @@
       "home": "Los Angeles Lakers",
       "start": "2026-12-15T03:00:00+00:00",
       "date_eastern": "2026-12-14",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910115",
+      "game": "San Antonio Spurs @ Cleveland Cavaliers",
+      "away": "San Antonio Spurs",
+      "home": "Cleveland Cavaliers",
+      "start": "2026-12-16T01:00:00+00:00",
+      "date_eastern": "2026-12-15",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910116",
+      "game": "Denver Nuggets @ Portland Trail Blazers",
+      "away": "Denver Nuggets",
+      "home": "Portland Trail Blazers",
+      "start": "2026-12-16T04:00:00+00:00",
+      "date_eastern": "2026-12-15",
       "started": false,
       "capture_due": false,
       "exclusions": {},
