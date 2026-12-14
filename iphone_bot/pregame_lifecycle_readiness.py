@@ -20,7 +20,11 @@ QUOTES=ROOT/"docs/prizepicks_pregame_line_archive.json"
 FORECASTS=ROOT/"docs/ai_no_line_pregame_archive.json"
 OUTPUT=ROOT/"docs/pregame_lifecycle_readiness.json"
 
-def audit(schedule,archive,forecasts,now=None):
+def audit(schedule,archive,forecasts,now=None,shared_board=None,coverage=None,comparison_archive=None):
+    if shared_board is not None:
+        from iphone_bot.current_nba_capture_audit import evaluate
+        return evaluate(schedule,shared_board,coverage or {},forecasts,comparison_archive or {},
+                        now=now,upcoming_only=True)
     now=now or dt.datetime.now(dt.timezone.utc)
     today=now.astimezone(ET).date().isoformat()
     output={"generated_at":now.isoformat(),"status":"NOT_READY",
@@ -87,14 +91,14 @@ def audit(schedule,archive,forecasts,now=None):
     return output
 
 def main():
+    from iphone_bot.current_nba_capture_audit import from_root, ACCEPTED
     try:
-        objects=[json.loads(x.read_text()) for x in (SCHEDULE,QUOTES,FORECASTS)]
-        result=audit(*objects)
-    except (OSError,ValueError,TypeError) as e:
+        result=from_root(ROOT,upcoming_only=True)
+    except (OSError,ValueError,TypeError,KeyError) as e:
         result={"generated_at":dt.datetime.now(dt.timezone.utc).isoformat(),
                 "status":"NOT_READY","issues":["READINESS_INPUT_UNAVAILABLE",type(e).__name__]}
     OUTPUT.write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n")
     print("NEXT NBA SLATE PREFLIGHT:",json.dumps(result))
-    return 0 if result["status"]=="READY" else 1
+    return 0 if result["status"] in ACCEPTED else 1
 
 if __name__=="__main__":sys.exit(main())

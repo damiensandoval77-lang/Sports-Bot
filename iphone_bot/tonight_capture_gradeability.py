@@ -24,7 +24,11 @@ def eastern_day(value):
         return x.astimezone(ET).date().isoformat() if x.tzinfo else None
     except (TypeError,ValueError,OverflowError):return None
 
-def reconcile(schedule,quotes,ai,locked,grades,now=None,day=None,research=None,current=None):
+def reconcile(schedule,quotes,ai,locked,grades,now=None,day=None,research=None,current=None,
+              shared_board=None,coverage=None,comparison_archive=None):
+    if shared_board is not None:
+        from iphone_bot.current_nba_capture_audit import evaluate
+        return evaluate(schedule,shared_board,coverage or {},ai,comparison_archive or {},grades,now,day)
     now=now or dt.datetime.now(dt.timezone.utc)
     today=now.astimezone(ET).date().isoformat()
     days=sorted({g.get("date_eastern") for g in schedule.get("games",[])
@@ -147,17 +151,13 @@ def reconcile(schedule,quotes,ai,locked,grades,now=None,day=None,research=None,c
     return result
 
 def main():
-    paths=["docs/nba_schedule.json","docs/prizepicks_pregame_line_archive.json",
-           "docs/ai_no_line_pregame_archive.json","docs/lagged_matchup_all_market_ledger.json",
-           "docs/ai_forecast_actual_ledger.json",
-           "docs/standard_quote_ai_research_archive.json","docs/prizepicks_model_input.json"]
+    from iphone_bot.current_nba_capture_audit import from_root, ACCEPTED
     try:
-        records=[json.loads((ROOT/p).read_text()) for p in paths]
-        report=reconcile(*records[:5],research=records[5],current=records[6])
-    except (OSError,ValueError,TypeError) as exc:
+        report=from_root(ROOT)
+    except (OSError,ValueError,TypeError,KeyError) as exc:
         report={"checked_at":dt.datetime.now(dt.timezone.utc).isoformat(),
                 "status":"CAPTURE_INCOMPLETE","issues":["INPUT_ERROR:"+type(exc).__name__]}
     OUT.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
     print("TONIGHT_CAPTURE_GRADEABILITY",json.dumps(report))
-    return 0 if report["status"]=="CAPTURE_VERIFIED" else 1
+    return 0 if report["status"] in ACCEPTED else 1
 if __name__=="__main__":sys.exit(main())

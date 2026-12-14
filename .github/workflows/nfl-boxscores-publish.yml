@@ -2,6 +2,12 @@ name: Publish verified NFL final boxscores
 on:
   pull_request:
     paths:
+      - 'scripts/export_nfl_boxscores.py'
+      - 'scripts/nfl_fantasy_scoring.py'
+      - 'scripts/nfl_verified_participation.py'
+      - 'tests/test_nfl_boxscores.py'
+      - 'tests/test_nfl_fantasy_scoring.py'
+      - 'tests/test_nfl_verified_participation.py'
       - 'scripts/push_with_retry.py'
       - 'tests/test_push_with_retry.py'
       - 'scripts/nfl_postgame_due.py'
@@ -19,6 +25,10 @@ on:
       - 'tests/test_nfl_postgame_schedule.py'
       - 'tests/test_nfl_boxscore_display.cjs'
       - 'scripts/export_nfl_boxscores.py'
+      - 'scripts/nfl_fantasy_scoring.py'
+      - 'scripts/nfl_verified_participation.py'
+      - 'tests/test_nfl_fantasy_scoring.py'
+      - 'tests/test_nfl_verified_participation.py'
       - 'scripts/export_nfl_espn_finals.py'
       - 'tests/test_nfl_espn_finals.py'
       - '.github/workflows/nfl-boxscores-publish.yml'
@@ -82,6 +92,10 @@ jobs:
       - name: Run export data-integrity tests
         if: github.event_name == 'pull_request'
         run: python -m unittest discover -s tests -p 'test_nfl_boxscores.py' -v
+      - name: Verify exact fantasy scoring requires complete source components
+        run: |
+          python -m unittest discover -s tests -p 'test_nfl_fantasy_scoring.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_verified_participation.py' -v
       - name: Verify schedule-to-boxscore reconciliation regression tests
         if: github.event_name == 'pull_request'
         run: python -m unittest discover -s tests -p 'test_nfl_reconciliation.py' -v

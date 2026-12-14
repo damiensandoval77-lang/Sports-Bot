@@ -8,7 +8,7 @@ test('archive opponents use exact own team on either matchup side',()=>{
  }
 });
 test('scheduled display is not described as stale; tracker not mislabeled today',()=>{
- const html=fs.readFileSync('docs/dames-picks/index.html','utf8');
+ const html=fs.readFileSync('docs/dames-picks/classic.html','utf8');
  assert.ok(html.includes('Scheduled game — live stats begin after play starts'));
  assert.ok(html.includes('Frozen pick tracker'));assert.ok(!html.includes('Today’s frozen picks'));
  assert.ok(html.includes("g.start?' · Starts '"));
@@ -16,6 +16,6 @@ test('scheduled display is not described as stale; tracker not mislabeled today'
 });
 
 test('old pregame snapshots cannot claim game has not begun',()=>{
- const html=fs.readFileSync('docs/dames-picks/index.html','utf8');
+ const html=fs.readFileSync('docs/dames-picks/classic.html','utf8');
  assert.ok(html.includes('g.state==="scheduled"&&timestamp(g.start)>Date.now()?"Scheduled game'));
 });

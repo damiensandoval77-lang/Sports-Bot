@@ -3,14 +3,17 @@ import datetime as dt
 import hashlib
 import json
 import os
+import math
+import re
 import sys
 import urllib.request
 from pathlib import Path
-from mobile_board_health import board_rendered
-from mobile_card_scope import BOARD_CARDS, BOARD_GAMES, verify_board_scope
-from stalled_feed_probe import stalled_feed_deadline
-from playwright.sync_api import sync_playwright
-from simple_app_contract import assert_simple_shell, open_live_frame
+ROOT=Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
+from scripts.mobile_board_health import board_rendered
+from scripts.mobile_card_scope import BOARD_CARDS, BOARD_GAMES, verify_board_scope
+from scripts.stalled_feed_probe import stalled_feed_deadline
+from iphone_bot.nba_standard_quote_archive import moment, valid_quote
 
 BASE=(sys.argv[1] if len(sys.argv)>1 else "https://damiensandoval77-lang.github.io/Sports-Bot").rstrip("/")
 OUT=Path(sys.argv[2] if len(sys.argv)>2 else "out")
@@ -24,7 +27,42 @@ def stamp(raw):
     value=dt.datetime.fromisoformat(str(raw).replace("Z","+00:00"))
     return value if value.tzinfo else value.replace(tzinfo=dt.timezone.utc)
 
+def captured_game_keys(saved, board, schedule, now):
+    """Count genuine pretip lines from both old and current collectors.
+
+    A quote does not need a model prediction to prove that its game was
+    captured. Require the exact scheduled fixture and original source time.
+    """
+    keys=set()
+    def number(value):return type(value) in (int,float) and math.isfinite(value)
+    for record in saved:
+        captured,start=moment(record.get("captured_at")),moment(record.get("start"))
+        if (record.get("pickem_tier")=="standard" and record.get("standard_line_two_sided_verified") is True
+                and number(record.get("line")) and captured and start and captured<=now and captured<start):
+            keys.add((record.get("game"),start))
+    if not isinstance(board,dict) or board.get("schema")!=1 or board.get("source")!="the_odds_api":return keys
+    games={}
+    for game in schedule:
+        gid=str(game.get("id") or "")
+        if gid:games[gid]=None if gid in games else game
+    def team(value):
+        value=re.sub(r"[^a-z0-9]","",str(value).lower())
+        return "losangelesclippers" if value=="laclippers" else value
+    for quote in board.get("quotes",[]):
+        captured=moment(quote.get("captured_at")) if isinstance(quote,dict) else None
+        if not captured or captured>now or not valid_quote(quote,captured):continue
+        game=games.get(str(quote.get("canonical_game_id")))
+        if not game:continue
+        start,quoted_start=moment(game.get("start")),moment(quote.get("event_start"))
+        sides=str(game.get("game","")).split(" @ ")
+        if (not start or not quoted_start or not dt.timedelta()<=start-quoted_start<=dt.timedelta(minutes=15)
+                or list(map(team,sides))!=list(map(team,quote["matchup"].split(" @ ")))):continue
+        keys.add((game["game"],start))
+    return keys
+
 def main():
+    from playwright.sync_api import sync_playwright
+    from scripts.simple_app_contract import assert_simple_shell, open_live_frame, open_view
     OUT.mkdir(parents=True,exist_ok=True)
     engine=os.environ.get("DAMES_BROWSER","chromium")
     if engine not in ("chromium","webkit"):raise ValueError("Unsupported browser engine")
@@ -35,8 +73,9 @@ def main():
     expected_release=expected_manifest["release_id"]
     sched=get("nba_schedule.json").get("games",[])
     saved=get("lagged_matchup_all_market_ledger.json").get("records",[])
+    shared_quotes=get("nba_odds_github_board.json")
     expected_upcoming_picks=sum(1 for r in saved if r.get("start") and now <= stamp(r["start"]) <= now + dt.timedelta(hours=24))
-    recorded={(r.get("game"),stamp(r["start"])) for r in saved if r.get("start")}
+    recorded=captured_game_keys(saved,shared_quotes,sched,now)
     nearby=[]
     for game in sched:
         if not game.get("start") or game.get("game_state") in ("post","final"):continue
@@ -77,6 +116,8 @@ def main():
         host.locator("#simple-app").wait_for(timeout=45000)
         try:
             assert_simple_shell(host)
+            for destination in ("players","results","today"):
+                open_view(host,destination)
             open_live_frame(host)
             parent_ok="Dame’s Picks" in host.title() and not parent_errors
         except Exception as error:
@@ -181,7 +222,10 @@ def main():
     check("executing_assets_match_repository_release",bool(running) and all(running.get(name)==expected_release for name in ("feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js")),running)
     check("no_browser_javascript_exceptions",not errors,errors[:8])
     check("board_cards_or_honest_empty_state",board_rendered(cards, expected_upcoming_picks),{"cards":cards,"nearby_games":len(nearby),"expected_upcoming_picks":expected_upcoming_picks})
-    check("near_tip_saved_picks",not [g for g in missing if g["minutes_to_tip"]<=60],missing)
+    check("near_tip_saved_standard_lines",not [g for g in missing if g["minutes_to_tip"]<=30],
+          {"missing":missing,"capture_due_minutes_before_tip":30,
+           "sources":["original standard-line model ledger","shared standard quote board"],
+           "scope":"Capture proof only; quote-only lines are not model predictions."})
     check("missing_games_disclosed",not missing or coverage["visible"],coverage)
     report["overall"]="FAIL" if any(c["status"]=="FAIL" for c in report["checks"]) else "PASS"
     (OUT/"iphone-deployed.json").write_text(json.dumps(report,indent=2)+"\n")

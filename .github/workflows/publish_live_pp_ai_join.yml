@@ -13,6 +13,7 @@ on:
       - '.github/workflows/publish_live_pp_ai_join.yml'
   pull_request:
     paths:
+      - 'iphone_bot/tests/test_current_publisher_aliases.py'
       - 'iphone_bot/publish_live_pp_ai_join.py'
       - 'iphone_bot/tests/test_publish_live_pp_ai_join.py'
       - 'iphone_bot/tests/test_prizepicks_pub_handoff.py'
@@ -22,62 +23,30 @@ on:
       - '.github/workflows/publish_live_pp_ai_join.yml'
 
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: lightweight-pp-ai-join
+  # Candidate checks must not displace a queued production replay.
+  group: lightweight-pp-ai-join-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}
   cancel-in-progress: false
-
+# Existing dispatch URLs and schedules are compatibility aliases. All current
+# production calls share one saved-source publisher; legacy receipts stay intact.
 jobs:
-  publish-quick-join:
+  current-comparisons:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/nba-current-exact-line-comparisons.yml
+    permissions:
+      contents: write
+  legacy-contracts:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.head_ref || 'main' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
-      - name: Test authentic price-free model and PrizePicks joins
-        if: github.event_name == 'pull_request'
+      - name: Install workflow parser for publication boundary checks
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
+      - name: Test legacy evidence and current publisher boundaries without providers
         run: |
-          python -m unittest discover -s iphone_bot/tests -p 'test_publish_live_pp_ai_join.py' -v
-          python -m unittest discover -s iphone_bot/tests -p 'test_prizepicks_pub_handoff.py' -v
-          python -m unittest discover -s iphone_bot/tests -p 'test_pp_unchanged_snapshot_recovery.py' -v
-          python -m py_compile iphone_bot/publish_live_pp_ai_join.py
-          python -m unittest discover -s iphone_bot/tests -p 'test_archive_standard_quote_ai_research.py' -v
-          python -m py_compile iphone_bot/archive_standard_quote_ai_research.py
-      - name: Build honest snapshot from already published observed inputs
-        if: github.event_name != 'pull_request'
-        id: build
-        continue-on-error: true
-        run: python -u -m iphone_bot.publish_live_pp_ai_join
-      - name: Publish comparison or explicit stale failure status without exposing provider keys
-        if: always() && github.event_name != 'pull_request' && steps.build.outcome != 'skipped'
-        run: |
-          set -euo pipefail
-          cp docs/ai_prizepicks_quick_join.json "$RUNNER_TEMP/ai_prizepicks_quick_join.json"
-          cp docs/ai_prizepicks_quick_join_health.json "$RUNNER_TEMP/ai_prizepicks_quick_join_health.json"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for attempt in 1 2 3 4 5; do
-            git fetch origin main
-            git reset --hard origin/main
-            cp "$RUNNER_TEMP/ai_prizepicks_quick_join.json" docs/ai_prizepicks_quick_join.json
-            cp "$RUNNER_TEMP/ai_prizepicks_quick_join_health.json" docs/ai_prizepicks_quick_join_health.json
-            # Reconcile against the *latest* immutable archive after each fetch/reset.
-            # Save verified pretip standard line + existing AI research receipts even
-            # when a later provider refresh is unavailable. No paid APIs are called.
-            python -m iphone_bot.archive_standard_quote_ai_research
-            git add docs/ai_prizepicks_quick_join.json docs/ai_prizepicks_quick_join_health.json docs/standard_quote_ai_research_archive.json
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -m 'Publish observed NBA PrizePicks and frozen AI matching diagnostic'
-            if git push origin HEAD:main; then exit 0; fi
-          done
-          exit 1
-      - name: Fail clearly when no fresh source can be matched
-        if: always() && github.event_name != 'pull_request' && steps.build.outcome == 'failure'
-        run: |
-          echo "::error::No verified fresh PrizePicks/model snapshot: see docs/ai_prizepicks_quick_join.json"
-          exit 1
+          python -m unittest iphone_bot.tests.test_publish_live_pp_ai_join iphone_bot.tests.test_prizepicks_pub_handoff iphone_bot.tests.test_pp_unchanged_snapshot_recovery iphone_bot.tests.test_archive_standard_quote_ai_research iphone_bot.tests.test_current_publisher_aliases -v

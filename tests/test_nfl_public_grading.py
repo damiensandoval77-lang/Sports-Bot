@@ -253,6 +253,21 @@ class PublicNFLGradeTests(unittest.TestCase):
         self.assertEqual(len(grades),0)
         self.assertEqual(len(pending),4)
 
+    def test_later_complete_zero_boxscore_corroborates_reviewed_zero(self):
+        hist,_=collect_history([],[bet(target="REC",line="0.5"),
+            bet(target="REC_YDS",line="4.5"),bet(target="TGT",line="1.5")],schedule())
+        reviewed={("g1","gsis-1")}
+        prior=grade_finals(hist,schedule(),{"g1":{}},set(),zero_snaps=reviewed)
+        confirmed=box()
+        confirmed["g1"]["gsis-1"].update(targets=0,receptions=0,receiving_yards=0)
+        self.assertEqual(grade_finals(hist,schedule(),confirmed,set(),zero_snaps=reviewed),prior)
+        for field in ("targets","receptions","receiving_yards"):
+            for value in (1,None):
+                with self.subTest(field=field,value=value):
+                    changed={"g1":{"gsis-1":{**confirmed["g1"]["gsis-1"],field:value}}}
+                    with self.assertRaisesRegex(ValueError,"Zero-receiving evidence conflicts"):
+                        grade_finals(hist,schedule(),changed,set(),zero_snaps=reviewed)
+
     def test_unsupported_market_cannot_be_scored(self):
         hist,_=collect_history([],[bet(target="FPTS")],schedule())
         grades,pending,_=grade_finals(hist,schedule(),box(),set())

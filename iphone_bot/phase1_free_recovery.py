@@ -36,6 +36,11 @@ def plan(root=ROOT,now=None):
     ai=read(root,"docs/ai_projection_fallback.json")
     horizon=read(root,"docs/nba_schedule_horizon_audit.json")
     grades=read(root,"docs/ai_forecast_grade_status.json")
+    shared_selected=(Path(root)/"docs/nba_odds_github_board.json").exists()
+    shared=read(root,"docs/nba_odds_github_board.json") if shared_selected else {}
+    current=read(root,"docs/nba_current_comparison_status.json") if shared_selected else {}
+    shared=shared if isinstance(shared,dict) else {}
+    current=current if isinstance(current,dict) else {}
     tasks=[]
     def add(file,reason):
         if file not in [x["workflow"] for x in tasks]:
@@ -72,20 +77,37 @@ def plan(root=ROOT,now=None):
                      or ai.get("status")!="PREGAME_PROJECTIONS_NO_LINES"
                      or not ai.get("predictions")):
         add("nba-no-line-daily-projections.yml","UPCOMING_NBA_GAME_WITH_STALE_FREE_AI_PROJECTIONS")
-    # Provider-free replay. No external provider billable request.
-    if not fresh(health.get("generated_at"),now,90) or health.get("status")!="FRESH_RESEARCH_ONLY_PRIZEPICKS_AI_COMPARISONS":
+    # Presence selects the deployed shared source even when its saved input is
+    # malformed. Its own publisher then fails closed; never fall back to waking
+    # retired feeds because the current source is unavailable.
+    if shared_selected and upcoming:
+        try:
+            checked=dt.datetime.fromisoformat(str(current.get("checked_at")).replace("Z","+00:00"))
+            model_at=dt.datetime.fromisoformat(str(ai.get("generated_at")).replace("Z","+00:00"))
+            newer_model=bool(checked.tzinfo and model_at.tzinfo and checked<model_at<=now)
+        except (ValueError,TypeError):
+            newer_model=False
+        if (current.get("schema")!="CURRENT_NBA_EXACT_LINE_COMPARISONS_V1"
+            or not fresh(current.get("checked_at"),now,90)
+            or current.get("source_generated_at")!=shared.get("generated_at")
+            or current.get("schedule_generated_at")!=schedule.get("generated_at")
+            or newer_model):
+            add("nba-current-exact-line-comparisons.yml","CURRENT_SAVED_SOURCE_REQUIRES_FREE_COMPARISON_REPLAY")
+    # Retain the historical source path only in installations without the
+    # current shared board. Neither path spends a provider credit.
+    if not shared_selected and (not fresh(health.get("generated_at"),now,90) or health.get("status")!="FRESH_RESEARCH_ONLY_PRIZEPICKS_AI_COMPARISONS"):
         add("nba-prizepicks-site-publish.yml","STALE_OR_MISSING_FREE_COMPARISON_REPLAY")
     # Do not launch expensive model training for stale or nonexistent lines.
     genuine_lines=(pp.get("status")=="FRESH_AUTHENTIC_PRIZEPICKS_LINES"
         and pp.get("is_live") is True and bool(pp.get("picks"))
         and fresh(pp.get("generated_at") or pp.get("updated_at"),now,120))
-    if genuine_lines and not fresh(health.get("model_generated_at"),now,180):
+    if not shared_selected and genuine_lines and not fresh(health.get("model_generated_at"),now,180):
         add("nba-prizepicks-ai-board.yml","FRESH_LINES_WITH_STALE_AI")
     # The join is a cheap replay of already observed standard lines and
     # verified current AI. GitHub Actions bot commits do not trigger normal
     # push workflows, so explicitly hand off newly refreshed model snapshots.
     provider=read(root,"docs/prizepicks_site.json")
-    if (fresh(ai.get("generated_at"),now,180)
+    if (not shared_selected and fresh(ai.get("generated_at"),now,180)
         and fresh(provider.get("generated_at"),now,90)
         and provider.get("status") in PP_STATUSES
         and (health.get("status")!="FRESH_RESEARCH_ONLY_PRIZEPICKS_AI_COMPARISONS"
@@ -98,6 +120,7 @@ def plan(root=ROOT,now=None):
         not fresh(grades.get("generated_at"),now,45)):
         add("grade_frozen_ai_forecasts.yml","PREVIOUS_DAY_GRADES_UNRESOLVED")
     return {"checked_at":now.isoformat(),"date_eastern":day,
+        "active_standard_source":"nba_odds_github_board.json" if shared_selected else "prizepicks_site.json",
         "credit_spending_allowed":False,"dispatch_candidates":tasks,
         "stale_source_count":len(tasks),
         "grades_unresolved":grades.get("ungraded") if grades.get("game_date_eastern")==yesterday else None,

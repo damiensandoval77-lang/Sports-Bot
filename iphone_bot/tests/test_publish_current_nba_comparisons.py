@@ -1,0 +1,203 @@
+import copy
+import datetime as dt
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from iphone_bot import publish_current_nba_comparisons as publisher
+from iphone_bot import nba_prospective_comparisons as prospective
+from iphone_bot.tests import test_nba_market_projection_join as fixtures
+
+
+class CurrentComparisonPublisherTests(unittest.TestCase):
+    def setUp(self):
+        source = fixtures.ProjectionJoinTests()
+        source.setUp()
+        self.now, self.quote = source.now, source.quote
+        self.schedule = {**source.schedule, "generated_at": self.now.isoformat(),
+            "dates_eastern": ["2026-12-13"], "games": [{**source.game, "game_state": "pre"}]}
+        self.board = {"schema": 1, "source": "the_odds_api", "status": "verified",
+            "generated_at": self.now.isoformat(), "quotes": [self.quote],
+            "credit_upper_bounds": {"daily": 12, "monthly": 109},
+            "attempts": [{"event_id": self.quote["event_id"], "credits": 1}]}
+        self.reports, self.injuries = [source.report], source.injuries
+        self.archive = {"schema": prospective.SCHEMA, "records": []}
+
+    def build(self):
+        return publisher.build(self.board, self.schedule, self.reports,
+            self.injuries, self.archive, self.now)
+
+    def test_publishes_existing_primary_evidence_and_original_receipts_unchanged(self):
+        original = copy.deepcopy(self.board)
+        board, archive, report = self.build()
+        self.assertEqual(self.board, original)
+        original_quote = copy.deepcopy(board["quotes"][0])
+        evidence = original_quote.pop("model_attachment")
+        self.assertEqual(original_quote, original["quotes"][0])
+        self.assertEqual({k: v for k, v in board.items() if k != "quotes"},
+            {k: v for k, v in original.items() if k != "quotes"})
+        self.assertEqual(evidence["projection"], self.reports[0]["predictions"][0]["projection"])
+        self.assertEqual(report["status"], "READY_FOR_RESEARCH")
+        self.assertEqual(report["new_prospective_records"], 1)
+        self.assertEqual(len(archive["records"]), 1)
+        self.assertEqual(report["provider_requests"], 0)
+        self.assertIsNone(report["american_odds"])
+        self.assertIsNone(report["expected_value"])
+        self.assertFalse(report["calibrated"])
+
+    def test_later_forecast_cannot_fill_an_earlier_quote(self):
+        self.reports[0]["predictions"][0]["captured_at"] = (self.now + dt.timedelta(seconds=1)).isoformat()
+        board, archive, report = self.build()
+        self.assertEqual(board, self.board)
+        self.assertEqual(archive, self.archive)
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertEqual(report["reason"], "NO_COMPATIBLE_PREQUOTE_FORECAST")
+
+    def test_after_tip_run_never_creates_a_backdated_comparison(self):
+        self.now += dt.timedelta(hours=1)
+        board, archive, report = self.build()
+        self.assertEqual(board, self.board)
+        self.assertEqual(archive, self.archive)
+        self.assertEqual(report["status"], "NO_UPCOMING_GAMES")
+        self.assertEqual(report["new_comparisons"], 0)
+
+    def test_newer_model_cannot_replace_a_frozen_original(self):
+        self.board, self.archive, first = self.build()
+        frozen = copy.deepcopy(self.archive)
+        original = copy.deepcopy(self.board)
+        self.now += dt.timedelta(minutes=1)
+        self.reports[0]["predictions"][0]["projection"] = 99
+        board, archive, report = self.build()
+        self.assertEqual(board, original)
+        self.assertEqual(archive, frozen)
+        self.assertEqual(report["new_comparisons"], 0)
+        self.assertEqual(report["new_prospective_records"], 0)
+
+    def test_no_quotes_is_waiting_only_until_due_window(self):
+        self.board["quotes"] = []
+        self.schedule["games"][0]["start"] = (self.now + dt.timedelta(hours=7)).isoformat()
+        self.assertEqual(self.build()[2]["status"], "WAITING_FOR_CAPTURE")
+        self.schedule["games"][0]["start"] = (self.now + dt.timedelta(minutes=30,seconds=1)).isoformat()
+        self.assertEqual(self.build()[2]["status"], "WAITING_FOR_CAPTURE")
+        self.schedule["games"][0]["start"] = (self.now + dt.timedelta(minutes=30)).isoformat()
+        report = self.build()[2]
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertEqual(report["missing_due_games"], [self.quote["canonical_game_id"]])
+
+    def test_one_available_game_does_not_hide_another_due_game(self):
+        self.schedule["games"].append({**self.schedule["games"][0], "id": "401910104"})
+        report = self.build()[2]
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertEqual(report["missing_due_games"], ["401910104"])
+
+    def test_incomplete_stale_or_wrong_day_schedule_cannot_claim_waiting(self):
+        for change in ({"coverage_complete": False}, {"dates_eastern": ["2026-12-12"]},
+                {"generated_at": (self.now-dt.timedelta(hours=12, seconds=1)).isoformat()},
+                {"generated_at": (self.now+dt.timedelta(seconds=1)).isoformat()}):
+            with self.subTest(change=change):
+                original = copy.deepcopy(self.schedule)
+                self.schedule.update(change)
+                with self.assertRaisesRegex(ValueError, "SCHEDULE"):
+                    self.build()
+                self.schedule = original
+
+    def test_duplicate_or_malformed_fixtures_fail_closed(self):
+        self.schedule["games"].append(copy.deepcopy(self.schedule["games"][0]))
+        with self.assertRaisesRegex(ValueError, "DUPLICATE"):
+            self.build()
+        self.schedule["games"].pop()
+        self.schedule["games"][0]["game_state"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "MALFORMED"):
+            self.build()
+
+    def test_mismatched_quote_identity_or_game_is_not_a_preview(self):
+        for key, value in (("event_id", "bad"), ("hit_estimate", .8),
+                ("matchup", "Sacramento Kings @ New Orleans Pelicans"),
+                ("canonical_game_id", "401910999")):
+            with self.subTest(key=key):
+                original = copy.deepcopy(self.board)
+                self.quote[key] = value
+                with self.assertRaises(ValueError):
+                    self.build()
+                self.board = original
+                self.quote = self.board["quotes"][0]
+
+    def test_probability_missing_keeps_honest_projection_only_comparison(self):
+        self.reports[0]["error_references"] = {}
+        board, _, report = self.build()
+        self.assertEqual(report["status"], "READY_FOR_RESEARCH")
+        self.assertIsNone(board["quotes"][0]["model_attachment"]["probability"])
+        self.assertIsNone(board["quotes"][0]["hit_estimate"])
+
+    def test_corrupt_frozen_archive_cannot_be_overwritten(self):
+        self.board, self.archive, _ = self.build()
+        self.archive["records"][0]["quote"]["line"] += 1
+        with self.assertRaisesRegex(ValueError, "Invalid or modified"):
+            self.build()
+
+    def test_invalid_source_writes_only_failure_diagnostic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path, value in ((publisher.BOARD, self.board), (publisher.SCHEDULE, self.schedule),
+                    (prospective.ARCHIVE, self.archive)):
+                (root/path).parent.mkdir(parents=True, exist_ok=True)
+                (root/path).write_text(json.dumps(value))
+            original = (root/publisher.BOARD).read_bytes()
+            self.schedule["coverage_complete"] = False
+            (root/publisher.SCHEDULE).write_text(json.dumps(self.schedule))
+            report = publisher.publish(root, self.now)
+            self.assertEqual(report["status"], "BLOCKED")
+            self.assertEqual((root/publisher.BOARD).read_bytes(), original)
+            self.assertEqual(json.loads((root/prospective.ARCHIVE).read_text()), self.archive)
+
+    def test_production_entrypoints_share_one_provider_free_path(self):
+        root = Path(__file__).resolve().parents[2]
+        names = ("nba-trained-ai-board.yml", "nba-ai-comparisons.yml", "nba-prizepicks-ai-board.yml",
+            "nba-live-lagged-challenger.yml", "nba-new-ai-all-markets.yml")
+        for name in names:
+            workflow = (root/".github/workflows"/name).read_text()
+            with self.subTest(workflow=name):
+                self.assertIn("uses: ./.github/workflows/nba-current-exact-line-comparisons.yml", workflow)
+                self.assertIn("inputs.historical_research != true", workflow)
+                self.assertIn("default: false", workflow)
+                self.assertIn("inputs.historical_research == true", workflow)
+        shared = (root/".github/workflows/nba-current-exact-line-comparisons.yml").read_text()
+        self.assertIn("group: nba-current-comparison-publisher", shared)
+        self.assertIn("Publish daily NBA AI player projections without paid prop lines", shared)
+        self.assertIn("Shared NBA standard prop collector", shared)
+        self.assertLess(shared.index("git reset --hard origin/main"),
+            shared.index("python -m iphone_bot.publish_current_nba_comparisons --publish"))
+        self.assertNotIn("ODDS_API_KEY", shared)
+        self.assertNotIn("compare_live_models", shared)
+
+    def test_points_challenger_pr_keeps_offline_tests_and_never_runs_live_legacy_pipeline(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root/".github/workflows/nba-live-lagged-challenger.yml").read_text()
+        legacy_steps = (
+            "Build model using older seasons only",
+            "Crosscheck current player game logs with separate box source",
+            "Join only existing authentic PrizePicks provider lines",
+            "Generate independent new-model points forecasts",
+            "Validate no live board overwrite or fabricated confidence",
+            "Freeze original research predictions and grade verified completed games",
+            "Preserve report as auditable run artifact",
+            "Publish new research sidecar only from default branch",
+        )
+        for name in legacy_steps:
+            with self.subTest(step=name):
+                step = workflow.split("- name: "+name, 1)[1].split("\n      - ", 1)[0]
+                condition = next(line for line in step.splitlines() if line.strip().startswith("if:"))
+                self.assertIn("github.event_name == 'workflow_dispatch'", condition)
+                self.assertIn("inputs.historical_research == true", condition)
+                self.assertNotIn("continue-on-error", step)
+        for name in ("Test strict live score and source matching",
+                "Verify 20,000-draw per-line hit chance simulation",
+                "Test pretip immutable forecast ledger"):
+            step = workflow.split("- name: "+name, 1)[1].split("\n      - ", 1)[0]
+            self.assertIn("if: github.event_name == 'pull_request'", step)
+            self.assertIn("python -m unittest", step)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -9,6 +9,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT=Path(__file__).resolve().parents[1]
 REPORT=ROOT/"docs/browser_card_probe.json"
@@ -22,7 +23,26 @@ EXPECTED={"Cleveland Cavaliers @ Charlotte Hornets",
           "San Antonio Spurs @ Phoenix Suns",
           "New Orleans Pelicans @ Golden State Warriors"}
 
-def assess(board_count,labels,tiles,errors,now,per_game=None,simulation_count=None,standard_lines=0,model_chances=0,diagnostics=None,expected_games=None,required_upcoming=None):
+def slate_requirements(games, now):
+    """The full slate stays visible; capture is due 30 minutes before tip."""
+    today=now.astimezone(ZoneInfo("America/New_York")).date()
+    expected,upcoming,due,window_open=set(),set(),set(),set()
+    for game in games:
+        try:
+            start=dt.datetime.fromisoformat(game["start"].replace("Z","+00:00"))
+        except (KeyError,TypeError,ValueError):
+            continue
+        if start.tzinfo is None or not game.get("game") or start.astimezone(ZoneInfo("America/New_York")).date()!=today:
+            continue
+        name=game["game"];expected.add(name)
+        if start>now:
+            upcoming.add(name)
+            if start-now<=dt.timedelta(hours=6):window_open.add(name)
+            if start-now<=dt.timedelta(minutes=30):due.add(name)
+    return expected,upcoming,due,window_open
+
+
+def assess(board_count,labels,tiles,errors,now,per_game=None,simulation_count=None,standard_lines=0,model_chances=0,diagnostics=None,expected_games=None,required_upcoming=None,all_upcoming=None,collection_window_open=None):
     reasons=[]
     if errors:reasons.append("UNHANDLED_JS_ERRORS")
     expected=set(EXPECTED if expected_games is None else expected_games)
@@ -41,10 +61,16 @@ def assess(board_count,labels,tiles,errors,now,per_game=None,simulation_count=No
     unmatched=sorted(game for game in upcoming if per_game is not None and per_game.get(game,0)<1)
     if unmatched:
         reasons.append("SCHEDULED_GAME_WITHOUT_RENDERED_PP_AI_CARDS")
+    future=set(upcoming if all_upcoming is None else all_upcoming)
+    waiting=sorted(game for game in future-upcoming if not per_game or per_game.get(game,0)<1)
+    phase=("COLLECTING" if set(waiting)&set(collection_window_open or ()) else "WAITING_FOR_CAPTURE_WINDOW") if waiting else "COMPLETE_FOR_CHECKED_SCOPE"
     return {
         "checked_at":now.isoformat(),
-        "status":"READY" if not reasons else "DEGRADED",
+        "status":"DEGRADED" if reasons else phase if waiting else "READY",
         "browser_render_verified":not reasons,
+        "capture_phase":phase,
+        "waiting_for_capture_games":waiting,
+        "all_upcoming_games_have_rendered_comparisons":bool(future) and all((per_game or {}).get(game,0)>0 for game in future),
         "rendered_ai_cards":board_count,
         "rendered_verified_standard_lines":standard_lines,
         "rendered_new_ai_chances":model_chances,
@@ -53,7 +79,8 @@ def assess(board_count,labels,tiles,errors,now,per_game=None,simulation_count=No
         "rendered_20k_simulation_cards":simulation_count,
         "game_tiles_seen":sorted(set(tiles)),
         "scheduled_game_count":len(expected),
-        "upcoming_game_count":len(upcoming),
+        "upcoming_game_count":len(future),
+        "capture_due_game_count":len(upcoming),
         "upcoming_games_checked":sorted(upcoming),
         "missing_official_games":missing,
         "games_without_rendered_matches":unmatched,
@@ -65,10 +92,9 @@ def assess(board_count,labels,tiles,errors,now,per_game=None,simulation_count=No
     }
 
 def probe():
-    """Check the current unified DOM and current official slate at phone width."""
+    """Check the visible Today cards against their published source records."""
     from playwright.sync_api import sync_playwright
-    from scripts.simple_app_contract import assert_simple_shell, open_live_frame
-    from iphone_bot.verify_unified_dames_browser import select_embedded_view
+    from scripts.simple_app_contract import assert_simple_shell, select_sport
     now=dt.datetime.now(dt.timezone.utc)
     errors=[]
     with sync_playwright() as pw:
@@ -78,47 +104,78 @@ def probe():
             page=browser.new_page(viewport={"width":390,"height":844},
                                   locale="en-US",timezone_id="America/New_York")
             page.on("pageerror",lambda e:errors.append(str(e)[:240]))
-            # Verify the public DS5 wrapper and route the probe into its
-            # actual saved pick renderer. The full-page DS5 dashboard is
-            # player intelligence, not the classic #cards DOM.
             response=page.goto(URL,wait_until="domcontentloaded",timeout=45000)
             if response is None or response.status!=200:raise RuntimeError("Public DS5 HTTP status not 200")
             page.locator("#simple-app").wait_for(timeout=45000)
             if not "Dame’s Picks" in page.title():
                 raise RuntimeError("DS5 parent brand missing")
             assert_simple_shell(page)
-            host=page
-            page=open_live_frame(host)
-            page.wait_for_function("() => typeof state!=='undefined' && !!state.updated && !state.loading",timeout=60000)
-            host.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
-            page.wait_for_function("() => state.league==='NBA'",timeout=15000)
-            select_embedded_view(page,"board")
+            select_sport(page,"NBA")
+            page.wait_for_function("() => window.DS5DashboardSource?.().status==='complete' && !!window.DamesToday && !!window.DS5GameLines",timeout=60000)
+            # Today is paginated by player. Read every visible page before
+            # assessing coverage; the old classic button.pick selector was
+            # permanently empty after cards became grouped market tiles.
+            more=page.locator("#app-today .simple-more")
+            for _ in range(200):
+                if not more.is_visible():break
+                before=page.locator("#app-props-list .simple-player-card").count()
+                more.click()
+                page.wait_for_function("count => document.querySelectorAll('#app-props-list .simple-player-card').length>count",arg=before,timeout=10000)
+            else:raise RuntimeError("Today pagination did not finish within the public card bound")
             obs=page.evaluate("""() => {
-              const sch=state.raw?.nbaSchedule;
-              const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date());
-              const games=(sch?.games||[]).filter(g=>g.date_eastern===day);
-              const cards=[...document.querySelectorAll('#cards button.pick[data-id]')];
-              const models=new Map(state.nba.map(p=>[m.key(p),p]));
-              const perGame={}, names=[];let standard=0,chances=0;
+              const source=window.DS5DashboardSource(),now=Date.now(),day=window.DamesToday.etDay(now);
+              const slate=window.DamesToday.buildSlate(source,now,{day,
+                market:window.DS5MarketCacheSnapshot?.()||{},archive:window.DS5ModelOnlySnapshot?.(),
+                collect:window.DS5GameLines.collect,modelOnlyMatches:window.DS5CurrentSlate?.modelOnlyMatches,
+                modelCards:window.DS5ModelCards,officialOut:(p,g,t)=>window.DS5OfficialAvailability?.out(p,g,t)===true});
+              const expected=slate.records,used=new Set(),perGame={},quotesByGame={},names=[],problems=[];
+              const cards=[...document.querySelectorAll('#app-props-list .simple-player-card .ds5-nfl-market-tile')];
+              let standard=0,chances=0,modeled=0,quoteOnly=0;
+              const finite=x=>typeof x==='number'&&Number.isFinite(x);
               for(const card of cards){
-                const p=models.get(card.dataset.id),values=[...card.querySelectorAll('.stat-grid strong')].map(x=>x.textContent.trim());
-                if(!p||p.quoteOnly||p.source!=='PrizePicks'||values.length<3||!Number.isFinite(Number(values[0]))||!Number.isFinite(Number(values[1])))continue;
-                standard++;names.push(p.player);perGame[p.game]=(perGame[p.game]||0)+1;
-                if(/[0-9]/.test(values[2]))chances++;
+                const group=card.closest('.simple-player-card'),values={};
+                if(!card.getClientRects().length)problems.push('source market is hidden');
+                for(const part of card.querySelectorAll('.ds5-nfl-market-values > div'))values[part.querySelector('dt')?.textContent?.trim()]=part.querySelector('dd')?.textContent?.trim();
+                const line=values.Line==='—'||values.Line===undefined?null:Number(values.Line);
+                const projection=values.Projection==='—'||values.Projection===undefined?null:Number(values.Projection);
+                const matches=expected.map((p,i)=>({p,i})).filter(({p})=>String(p.game.id)===group.dataset.gameId&&p.player===group.dataset.player&&
+                  String(p.playerId||'')===String(group.dataset.playerId||'')&&p.stat===card.dataset.stat&&p.line===line);
+                if(matches.length!==1){problems.push('source identity or line mismatch');continue;}
+                const {p,i}=matches[0];
+                if(used.has(i))problems.push('duplicate source market');used.add(i);
+                if(p.projection===null?projection!==null:!finite(projection)||Math.abs(projection-p.projection)>.051)problems.push('projection differs from source');
+                const game=(p.game.away_name||p.game.away)+' @ '+(p.game.home_name||p.game.home);
+                if(p.kind!=='quote'||p.book!=='PrizePicks'||!finite(p.line))continue;
+                standard++;quotesByGame[game]=(quotesByGame[game]||0)+1;
+                if(!finite(p.projection)){quoteOnly++;continue;}
+                modeled++;names.push(p.player);perGame[game]=(perGame[game]||0)+1;
+                const chance=card.querySelector('.ds5-nfl-hit-estimate strong')?.textContent.trim();
+                if(finite(p.estimate)&&chance===Math.round(p.estimate*100)+'%')chances++;
               }
-              return {cards:cards.length,names,standard,chances,perGame,
-                expected:games.map(g=>g.game),upcoming:games.filter(g=>Date.parse(g.start)>Date.now()).map(g=>g.game),
-                scheduleUsable:sch?.coverage_complete===true&&sch?.dates_eastern?.includes(day)===true};
+              if(used.size!==expected.length||cards.length!==expected.length)problems.push('eligible source markets not fully rendered');
+              return {cards:modeled,totalTiles:cards.length,names,standard,chances,perGame,quoteOnly,quotesByGame,problems,
+                games:slate.games.map(g=>({id:g.id,start:g.start,game:(g.away_name||g.away)+' @ '+(g.home_name||g.home)})),
+                tiles:[...document.querySelectorAll('#app-today .simple-game')].map(el=>source.games.find(g=>String(g.id)===el.dataset.ds5GameId)).filter(Boolean).map(g=>(g.away_name||g.away)+' @ '+(g.home_name||g.home)),
+                sourceStatus:source.status,viewport:{width:innerWidth,height:innerHeight},overflow:document.documentElement.scrollWidth-innerWidth};
             }""")
-            select_embedded_view(page,"live")
-            tiles=page.evaluate("""() => [...document.querySelectorAll('#cards button[data-game]')].map(b=>
-              state.liveGames.find(g=>g.sport+'|'+g.gameId===b.dataset.game)?.game).filter(Boolean)""")
-            result=assess(obs['cards'],obs['names'],tiles,errors,now,obs['perGame'],
+            # The independent published schedule is the denominator. An empty
+            # renderer must not prove its own completeness with an empty list.
+            schedule=page.request.get(page.url.split('/dames-picks',1)[0]+"/nba_schedule.json").json()
+            expected,upcoming,due,window=slate_requirements(schedule.get('games',[]),now)
+            day=now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+            schedule_usable=schedule.get('coverage_complete') is True and day in schedule.get('dates_eastern',[])
+            result=assess(obs['cards'],obs['names'],obs['tiles'],errors,now,obs['perGame'],
                           standard_lines=obs['standard'],model_chances=obs['chances'],
-                          expected_games=obs['expected'],required_upcoming=obs['upcoming'],
-                          diagnostics={"scheduleUsable":obs['scheduleUsable'],"viewport":{"width":390,"height":844}})
-            if not obs['scheduleUsable']:
+                          expected_games=expected,required_upcoming=due,all_upcoming=upcoming,collection_window_open=window,
+                          diagnostics={"scheduleUsable":schedule_usable,"viewport":obs['viewport'],"source":obs['sourceStatus'],
+                            "eligible_market_render_problems":obs['problems'],"capture_due_minutes_before_tip":30,"collection_window_hours_before_tip":6})
+            result['rendered_quote_only_lines']=obs['quoteOnly'];result['rendered_quotes_by_game']=obs['quotesByGame']
+            result['rendered_today_market_tiles']=obs['totalTiles']
+            if not schedule_usable:
                 result['reasons'].append('OFFICIAL_SLATE_DIAGNOSTICS_MISSING')
+            if obs['problems']:result['reasons'].append('TODAY_ELIGIBLE_MARKET_RENDER_MISMATCH')
+            if obs['overflow']>1:result['reasons'].append('TODAY_PHONE_HORIZONTAL_OVERFLOW')
+            if result['reasons']:
                 result['status']='DEGRADED';result['browser_render_verified']=False
             return result
         finally:browser.close()
@@ -141,7 +198,7 @@ def main():
         output=failed_probe(e,now)
     REPORT.write_text(json.dumps(output,indent=2,sort_keys=True)+"\n")
     print("PUBLIC BROWSER RENDER:",json.dumps(output,sort_keys=True))
-    if output["status"]!="READY":
+    if output["status"] not in ("READY","WAITING_FOR_CAPTURE_WINDOW","COLLECTING"):
         sys.exit(1)
 
 if __name__=="__main__":

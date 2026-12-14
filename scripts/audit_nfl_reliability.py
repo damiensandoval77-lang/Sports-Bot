@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from reconcile_nfl_picks import closing, read_csv
+from reconcile_nfl_picks import closing, read_csv, VOID_STATUSES
 
 ROOT = Path("docs/nfl/data")
 
@@ -107,13 +107,13 @@ def audit(root=ROOT, now=None):
     for key, actual in counts.items():
         if health.get(key) != actual:
             problems.append(f"grading health {key}={health.get(key)} disagrees with CSV count={actual}")
-    void_count = sum(r.get("grade_status") == "void_verified_inactive" for r in graded)
+    void_count = sum(r.get("grade_status") in VOID_STATUSES for r in graded)
     if health.get("void_picks", 0) != void_count:
-        problems.append("grading health void_picks disagrees with verified inactive CSV count")
-    if any(r.get("grade_status") == "void_verified_inactive" and
+        problems.append("grading health void_picks disagrees with verified DNP CSV count")
+    if any(r.get("grade_status") in VOID_STATUSES and
            (r.get("actual") not in (None, "") or r.get("result") != "Void" or
             r.get("won") not in (None, "")) for r in graded):
-        problems.append("verified inactive void has a fabricated actual or win/loss")
+        problems.append("verified DNP void has a fabricated actual or win/loss")
     # Independently derive which pre-kickoff frozen quotes should be represented
     # in the grading ledger. A successful job must not silently drop eligible picks.
     finished = {g.get("game_id") for g in games if g.get("status") == "final"
@@ -136,9 +136,9 @@ def audit(root=ROOT, now=None):
         if r.get("game_id") not in finals:
             problems.append("grading ledger includes game not marked final")
             break
-    if any(r.get("grade_status") not in ("graded", "void_verified_inactive") for r in graded):
+    if any(r.get("grade_status") not in {"graded", *VOID_STATUSES} for r in graded):
         problems.append("graded CSV contains ungraded entries")
-    if any(r.get("grade_status") in ("graded", "void_verified_inactive") for r in pending):
+    if any(r.get("grade_status") in {"graded", *VOID_STATUSES} for r in pending):
         problems.append("pending CSV contains graded entries")
 
     box = load(root / "boxscores" / "manifest.json")

@@ -18,6 +18,7 @@ from iphone_bot.nba_standard_quote_archive import (
     ET, SCHEMA as NBA_ARCHIVE_SCHEMA, digest, identity, moment, valid_quote,
     validate_archive)
 from iphone_bot.nba_prospective_comparisons import valid_comparison
+from iphone_bot.season_schedule_baseline import validate as validate_season, reconcile_window
 from scripts.nfl_quote_only import SCHEMA as NFL_QUOTE_SCHEMA, valid_record
 from scripts.reconcile_nfl_picks import read_published_snapshot
 
@@ -26,6 +27,33 @@ UTC = dt.timezone.utc
 FRESH = dt.timedelta(hours=6)
 REQUIRED_LEAD = dt.timedelta(minutes=30)
 RECOVERY_SCHEMA = "NBA_ORIGINAL_PRETIP_QUOTE_RECOVERY_V1"
+
+
+def coverage_schedule(rolling, season, official, now):
+    """Keep the independent calendar denominator when the daily feed rolls.
+
+    Quotes never create fixtures. The validated season calendar supplies the
+    complete reporting window; fresh daily/official fixtures can correct it.
+    Its original timestamps remain separate from the rolling feed timestamp.
+    """
+    validate_season(season)
+    generated = moment(season.get("generated_at"))
+    if not generated or generated > now:
+        raise ValueError("Season calendar timestamp invalid")
+    today = now.astimezone(ET).date()
+    days = [today+dt.timedelta(days=i) for i in (-1, 0, 1, 2)]
+    observed = list(rolling.get("games") or [])
+    if official.get("status") == "NBA_OFFICIAL_GAME_DETAILS_MANUALLY_VERIFIED":
+        for fixture in official.get("fixtures", []):
+            if (isinstance(fixture, dict) and fixture.get("source") == "NBA_OFFICIAL_GAME_PAGE"
+                    and str(fixture.get("official_url", "")).startswith("https://www.nba.com/game/")):
+                observed.append(fixture)
+    merged = reconcile_window(season, days, observed)
+    # Keep the original observed-feed timestamp: merging a calendar is not a
+    # new source refresh and must not make stale/missing daily inputs healthy.
+    return {**rolling, **merged, "rolling_dates_eastern": rolling.get("dates_eastern", []),
+        "season_calendar_generated_at": generated.isoformat(),
+        "coverage_schedule_source": "validated_season_calendar_with_daily_fixture_corrections"}
 
 
 def number(value):
@@ -268,6 +296,9 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
                   "denominator": "Games present in the independent published schedules within this window.",
                   "offer_count_definition": "Distinct source player label, game, raw market and line across observed captures; repeated identical offers count once.",
                   "nba_published_dates_eastern": nba_schedule.get("dates_eastern", []),
+                  "nba_rolling_dates_eastern": nba_schedule.get("rolling_dates_eastern", nba_schedule.get("dates_eastern", [])),
+                  "nba_calendar_source": nba_schedule.get("coverage_schedule_source", "rolling_daily_schedule"),
+                  "nba_calendar_generated_at": nba_schedule.get("season_calendar_generated_at"),
                   "nba_published_schedule_complete": nba_schedule.get("coverage_complete") is True,
                   "nfl_published_season_games": len(known_ids["NFL"])},
         "scheduled_games": len(output), "games_with_capture_proof": sum(g["game_has_capture_proof"] for g in output),
@@ -291,6 +322,7 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
 
 
 def load_inputs(root, now=None):
+    now = now or dt.datetime.now(UTC)
     errors = []
     def read(relative):
         try:
@@ -322,8 +354,15 @@ def load_inputs(root, now=None):
                 yield from csv.DictReader(stream)
         except (OSError, ValueError):
             errors.append("NFL_FROZEN_ARCHIVE_UNREADABLE")
+    rolling = read("docs/nba_schedule.json")
+    try:
+        nba_schedule = coverage_schedule(rolling, read("docs/nba_season_schedule_2026_27.json"),
+            read("docs/verified_official_nba_fixtures.json"), now)
+    except (ValueError, TypeError, KeyError):
+        errors.append("NBA_INDEPENDENT_CALENDAR_INVALID")
+        nba_schedule = rolling
     # Materialize only source inputs that are already small. The archive streams.
-    result = build(read("docs/nba_schedule.json"), board, nba_archives,
+    result = build(nba_schedule, board, nba_archives,
         read("docs/nfl/data/schedule_2026.json"), current, history(),
         read("docs/nfl/data/standard_quote_only_2026.json"), now, errors)
     # Streaming errors arise during build, after its initial copy.

@@ -1,26 +1,24 @@
 """Recovery dispatch contracts independent of conditional spelling."""
 import unittest
 from pathlib import Path
-import sys
-sys.path.insert(0,str(Path(__file__).resolve().parent))
-import workflow_contract as W
 ROOT=Path(__file__).resolve().parents[2]
 QUICK_JOIN=ROOT/".github/workflows/publish_live_pp_ai_join.yml"
 WF="nba-prizepicks-site-publish.yml"
 
 class UnchangedSnapshotRecoveryTests(unittest.TestCase):
-    def test_no_cost_join_dispatch_after_successful_site_publish_without_diff(self):
-        name="Recover AI-versus-line research even when saved provider snapshot is unchanged"
-        cond=W.condition(WF,name)
-        self.assertTrue(W.runs_after_success(cond),cond)
-        self.assertIn("gh workflow run publish_live_pp_ai_join.yml --ref main",W.step(WF,name)["run"])
-        self.assertFalse(W.change_gated(cond),cond)
+    def test_saved_source_replays_without_requiring_a_legacy_publish_diff(self):
+        text=(ROOT/".github/workflows"/WF).read_text()
+        self.assertIn("uses: ./.github/workflows/nba-current-exact-line-comparisons.yml",text)
+        self.assertNotIn("steps.publish.outputs.changed",text)
+        self.assertNotIn("gh workflow run",text)
     def test_paid_provider_refresh_not_run_in_downstream_join(self):
         text=QUICK_JOIN.read_text()
-        self.assertIn("python -u -m iphone_bot.publish_live_pp_ai_join",text)
+        self.assertIn("uses: ./.github/workflows/nba-current-exact-line-comparisons.yml",text)
         self.assertNotIn("PRIZEPICKS_API_KEY",text)
         self.assertNotIn("fetch_prizepicks",text)
-    def test_trained_ai_stays_change_gated(self):
-        cond=W.condition(WF,"Generate actual player AI projections immediately from new authentic lines")
-        self.assertTrue(W.change_gated(cond),cond)
+    def test_legacy_model_dispatches_are_retired_from_saved_source_alias(self):
+        text=(ROOT/".github/workflows"/WF).read_text()
+        for old in ("nba-prizepicks-ai-board.yml","nba-new-ai-all-markets.yml",
+                    "nba-prizepicks-ai-research.yml","publish_live_pp_ai_join.yml"):
+            self.assertNotIn("gh workflow run "+old,text)
 if __name__=="__main__":unittest.main()

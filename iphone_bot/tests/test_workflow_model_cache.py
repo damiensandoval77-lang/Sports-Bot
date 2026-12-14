@@ -22,11 +22,11 @@ class FastPretipPipelineTests(unittest.TestCase):
         self.assertLess(text.index("actions/cache/save@"),
                         text.index("Fetch current season and verify actual standard PrizePicks lines"))
 
-    def test_real_line_ingestion_dispatches_current_model_producer(self):
+    def test_real_line_alias_replays_current_saved_source_without_retraining(self):
         text=(ROOT/".github/workflows/nba-prizepicks-site-publish.yml").read_text()
-        self.assertIn("gh workflow run nba-new-ai-all-markets.yml --ref main",text)
-        self.assertIn("steps.publish.outputs.changed == 'true'",text)
-        self.assertIn("docs/prizepicks_pregame_line_archive.json",text)
+        self.assertIn("uses: ./.github/workflows/nba-current-exact-line-comparisons.yml",text)
+        self.assertNotIn("gh workflow run nba-new-ai-all-markets.yml",text)
+        self.assertNotIn("steps.publish.outputs.changed",text)
 
     def test_post_model_publish_triggers_independent_capture_audit(self):
         text=(ROOT/".github/workflows/nba-new-ai-all-markets.yml").read_text()

@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/pipeline_heartbeat.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_standard_source_health.py'
       - 'iphone_bot/heartbeat_recovery.py'
       - 'iphone_bot/readiness_watchdog.py'
       - 'iphone_bot/tests/test_readiness_watchdog.py'
@@ -18,12 +20,15 @@ on:
       - "Guarded new NBA AI all markets PTS REB AST PRA"
       - "Independent NBA scoreboard refresh"
       - "Independent NBA player boxscores"
+      - "Publish current NBA exact-line model comparisons"
       - "Grade frozen new AI PTS REB AST PRA (no provider credits)"
     types: [completed]
   pull_request:
     paths:
       - '.github/workflows/pipeline-heartbeat.yml'
       - 'iphone_bot/pipeline_heartbeat.py'
+      - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/tests/test_current_standard_source_health.py'
       - 'iphone_bot/heartbeat_recovery.py'
       - 'iphone_bot/readiness_watchdog.py'
       - 'iphone_bot/tests/test_readiness_watchdog.py'

@@ -10,7 +10,7 @@ import time
 from datetime import datetime,timezone
 from pathlib import Path
 
-BASE=os.environ.get("DAMES_PICKS_UNIFIED_URL","https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/").rstrip("/")+"/classic.html"
+BASE=os.environ.get("DAMES_PICKS_UNIFIED_URL","https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/")
 EXPECTED=json.loads((Path(__file__).resolve().parents[1]/"docs/dames-picks/release.json").read_text())["release_id"]
 def rendered_eligibility_matches(public):
     """UI completeness is assessed against eligible records, not all captures."""
@@ -32,6 +32,8 @@ def rendered_eligibility_matches(public):
 
 def audit():
     from playwright.sync_api import sync_playwright
+    from scripts.simple_app_contract import classic_url
+    renderer_url=classic_url(BASE)
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=["--no-sandbox"],
                                   executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
@@ -48,14 +50,14 @@ def audit():
             # instead of misclassifying deployment latency as UI regression.
             live_release=None
             for attempt in range(16):
-                page.goto(BASE+"?verify-public="+str(time.time_ns()),
+                page.goto(classic_url(renderer_url,**{"verify-public":time.time_ns()}),
                           wait_until="domcontentloaded",timeout=45000)
                 live_release=page.locator('meta[name="dames-release"]').get_attribute("content")
                 if live_release==EXPECTED and page.locator("#diagnostics").count()==1:
                     break
                 if attempt<15:time.sleep(5)
             if live_release!=EXPECTED:
-                raise SystemExit("DEPLOYMENT_RELEASE_MISMATCH: hosted release="+str(live_release))
+                raise RuntimeError("DEPLOYMENT_RELEASE_MISMATCH: hosted release="+str(live_release))
             page.wait_for_function("() => typeof state!=='undefined' && !state.loading && !!state.updated",timeout=60000)
             public=page.evaluate("""() => ({
               release:document.querySelector('meta[name="dames-release"]')?.content,
@@ -79,7 +81,7 @@ def audit():
               })(),
               healthTextVisible:(document.querySelector('#board')?.innerText||'').includes('provider standard markets withheld')
             })""")
-            page.goto(BASE+"?diagnostics=1",wait_until="domcontentloaded",timeout=45000)
+            page.goto(classic_url(renderer_url,diagnostics=1),wait_until="domcontentloaded",timeout=45000)
             page.wait_for_function("() => typeof state!=='undefined' && !state.loading && !!state.updated",timeout=60000)
             debug=page.evaluate("""() => ({
               diagnosticDisplay:getComputedStyle(document.querySelector('#diagnostics')).display,
@@ -94,7 +96,7 @@ def audit():
             page.wait_for_function("() => document.querySelector('#verify-result').textContent.includes('HTML and executing JS match') || document.querySelector('#verify-result').textContent.includes('OUTDATED APP') || document.querySelector('#verify-result').textContent.includes('Cannot verify')",timeout=30000)
             debug["releaseVerified"]=page.locator("#verify-result").inner_text().find("HTML and executing JS match")>=0
             checked_at=datetime.now(timezone.utc).isoformat()
-            result={"checked_at":checked_at,"site_url":BASE,"public":public,"diagnostics":debug,"errors":errors,
+            result={"checked_at":checked_at,"site_url":renderer_url,"public":public,"diagnostics":debug,"errors":errors,
                     "scope":"Public layout, eligible-market rendering and opt-in release verification. Capture coverage is assessed independently.",
                     "render_scope":"ELIGIBLE_MARKETS" if public["eligibleMarketCount"] else "NO_ELIGIBLE_MARKETS"}
             result["eligible_render_verified"]=rendered_eligibility_matches(public)
@@ -119,4 +121,14 @@ def audit():
                 raise SystemExit("Public diagnostic privacy/layout or owner query access not verified")
         finally:
             browser.close()
-if __name__=="__main__":audit()
+if __name__=="__main__":
+    try:audit()
+    except Exception as error:
+        output={"checked_at":datetime.now(timezone.utc).isoformat(),"site_url":BASE,
+                "status":"BLOCKED","eligible_render_verified":False,
+                "reasons":["PUBLIC_DIAGNOSTICS_PROBE_FAILED"],
+                "errors":[type(error).__name__+": "+str(error)[:600]],
+                "scope":"The browser did not complete; rendered eligibility and release verification are unknown."}
+        Path("public-diagnostics-visibility.json").write_text(json.dumps(output,indent=2)+"\n")
+        print("PUBLIC_DIAGNOSTICS_AUDIT",json.dumps(output))
+        raise SystemExit(1)

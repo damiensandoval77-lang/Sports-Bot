@@ -56,7 +56,7 @@ jobs:
           p=json.load(open(os.environ["RUNNER_TEMP"]+"/recovery_plan.json"))
           allow={"nba-schedule.yml","nba-no-line-daily-projections.yml","nba-prizepicks-site-publish.yml",
                  "nba-prizepicks-ai-board.yml","grade_frozen_ai_forecasts.yml",
-                 "publish_live_pp_ai_join.yml"}
+                 "publish_live_pp_ai_join.yml","nba-current-exact-line-comparisons.yml"}
           assert p["credit_spending_allowed"] is False
           for row in p["dispatch_candidates"]:
               if row["workflow"] not in allow:raise ValueError("Unsafe workflow request")
@@ -74,7 +74,7 @@ jobs:
           now=datetime.datetime.now(datetime.timezone.utc)
           workflow=sys.argv[2]
           ai_time=None
-          if workflow=="publish_live_pp_ai_join.yml":
+          if workflow in {"publish_live_pp_ai_join.yml","nba-current-exact-line-comparisons.yml"}:
               try:
                   ai=json.loads(Path("docs/ai_projection_fallback.json").read_text())
                   ai_time=datetime.datetime.fromisoformat(
@@ -82,6 +82,7 @@ jobs:
               except (OSError,ValueError,KeyError,TypeError):
                   pass
           for r in runs:
+              if r.get("head_branch")!="main":continue
               when=datetime.datetime.fromisoformat(r["created_at"].replace("Z","+00:00"))
               age=(now-when).total_seconds()
               if r.get("status") in ("queued","waiting","pending","in_progress","requested"):

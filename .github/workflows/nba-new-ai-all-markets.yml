@@ -43,6 +43,12 @@ on:
       - 'docs/index.html'
       - '.github/workflows/nba-new-ai-all-markets.yml'
   workflow_dispatch:
+    inputs:
+      historical_research:
+        description: Run the separate legacy research experiment against its original source contract
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths:
@@ -79,8 +85,16 @@ concurrency:
   # A PR validation must never displace a queued production recovery.
   group: nba-new-ai-all-markets-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}
   cancel-in-progress: false
+# Production uses the same saved-source publisher for manual and automatic runs.
+# Legacy model names/results are preserved only in the explicit research path.
 jobs:
+  current-comparisons:
+    if: github.event_name != 'pull_request' && inputs.historical_research != true
+    uses: ./.github/workflows/nba-current-exact-line-comparisons.yml
+    permissions:
+      contents: write
   multi-market:
+    if: (github.event_name == 'pull_request' || inputs.historical_research == true)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -373,7 +387,7 @@ jobs:
 
   preserved-matchup-previews:
     needs: [multi-market]
-    if: always() && !cancelled()
+    if: always() && !cancelled() && (github.event_name == 'pull_request' || inputs.historical_research == true)
     # Rebuild exact frozen-identity previews from retained evidence even when
     # a new research-source run fails. This never computes probabilities.
     runs-on: ubuntu-latest
@@ -416,7 +430,7 @@ jobs:
 
   provisional-baseline:
     needs: [multi-market]
-    if: always() && !cancelled()
+    if: always() && !cancelled() && (github.event_name == 'pull_request' || inputs.historical_research == true)
     # Separate cohort runs after primary settles, even on primary failure.
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -467,7 +481,7 @@ jobs:
 
   short-history-research:
     needs: [multi-market]
-    if: always() && !cancelled()
+    if: always() && !cancelled() && (github.event_name == 'pull_request' || inputs.historical_research == true)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

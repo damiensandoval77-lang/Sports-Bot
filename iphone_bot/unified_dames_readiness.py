@@ -18,6 +18,13 @@ CORE_NBA={
     "quote_archive":"prizepicks_pregame_line_archive.json",
     "capture_audit":"tonight_capture_gradeability.json",
 }
+CURRENT_NBA={
+    "frozen_models":"ai_no_line_pregame_archive.json",
+    "schedule":"nba_schedule.json",
+    "quote_board":"nba_odds_github_board.json",
+    "coverage_receipt":"automatic_line_coverage.json",
+    "capture_audit":"tonight_capture_gradeability.json",
+}
 CORE_NFL={
     "prop_manifest":"nfl/data/latest_2026.json",
     "schedule":"nfl/data/schedule_2026.json",
@@ -36,6 +43,36 @@ def capture_issue_codes(report):
     Unknown or legacy incomplete reports remain fail-closed. Coverage reasons
     never convert an incomplete capture report into a healthy one.
     """
+    if report.get("schema") == "SHARED_NBA_CAPTURE_GRADEABILITY_V1":
+        codes=[]
+        games=report.get("games")
+        summary=report.get("summary")
+        if (not isinstance(games,list) or not isinstance(summary,dict)
+                or type(summary.get("schedule_games")) is not int
+                or summary["schedule_games"] != len(games)
+                or not isinstance(report.get("issues"),list)
+                or not isinstance(report.get("historical_capture_gaps"),list)
+                or report.get("historical_capture_status") not in ("VERIFIED","FAILED")
+                or any(not isinstance(g,dict) or not isinstance(g.get("issues"),list)
+                       or g["issues"] or g.get("status") not in (
+                           "WAITING_FOR_CAPTURE","OBSERVED_SOURCE_CAPTURE") for g in games)):
+            codes.append("CURRENT_CAPTURE_REPORT_INVALID_OR_INCOMPLETE")
+        if report.get("historical_capture_gaps") or report.get("historical_capture_status")=="FAILED":
+            codes.append("HISTORICAL_PRETIP_CAPTURE_GAPS")
+        if report.get("current_operational_status") not in (
+                "WAITING_FOR_CAPTURE","OBSERVED_SOURCE_CAPTURE","NO_UPCOMING_GAMES"):
+            codes.append("CURRENT_SHARED_CAPTURE_NOT_VERIFIED")
+        if (report.get("ready_for_trustworthy_picks") is not False
+                or report.get("primary_pick_certification") != "NOT_CERTIFIED_SHARED_RESEARCH"):
+            codes.append("RESEARCH_COMPARISON_MISLABELED_AS_CERTIFIED")
+        if report.get("status") not in ("WAITING_FOR_CAPTURE","OBSERVED_SOURCE_CAPTURE",
+                "NO_UPCOMING_GAMES") and not codes:
+            codes.append("PRETIP_CAPTURE_NOT_VERIFIED")
+        if any(issue != "HISTORICAL_PRETIP_CAPTURE_GAPS" for issue in
+                (report["issues"] if isinstance(report.get("issues"),list) else [])):
+            if "CURRENT_SHARED_CAPTURE_NOT_VERIFIED" not in codes:
+                codes.append("CURRENT_SHARED_CAPTURE_NOT_VERIFIED")
+        return codes
     if report.get("status") == "CAPTURE_VERIFIED":
         return []
     summary = report.get("summary", {})
@@ -71,6 +108,8 @@ def capture_issue_codes(report):
 def evaluate(root=DOCS, now=None):
     now=now or dt.datetime.now(dt.timezone.utc)
     sections={"app":[],"NBA":[],"NFL":[]}
+    shared_mode=(root/"nba_odds_github_board.json").exists()
+    current_health=None
     def fail(area,code):
         if code not in sections[area]:
             sections[area].append(code)
@@ -101,7 +140,7 @@ def evaluate(root=DOCS, now=None):
         file=root/path
         if not file.is_file() or "location.replace(" not in file.read_text(encoding="utf-8"):
             fail("app","LEGACY_URL_NOT_REDIRECTING:"+path)
-    for key,path in CORE_NBA.items():
+    for key,path in (CURRENT_NBA if shared_mode else CORE_NBA).items():
         file=root/path
         if not file.is_file():
             fail("NBA","MISSING_"+key.upper())
@@ -109,15 +148,37 @@ def evaluate(root=DOCS, now=None):
         try:
             obj=_read_json(file)
             if not isinstance(obj,dict):raise ValueError("not object")
-            if key=="frozen_models" and not isinstance(obj.get("records"),list):
+            if key=="frozen_models" and (not isinstance(obj.get("predictions" if shared_mode else "records"),list)
+                    or (shared_mode and obj.get("status")!="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE")):
                 fail("NBA","FROZEN_MODEL_RECORDS_INVALID")
             if key=="schedule" and not isinstance(obj.get("games"),list):
                 fail("NBA","NBA_GAME_SCHEDULE_INVALID")
             if key=="capture_audit":
+                if shared_mode:
+                    from iphone_bot.nba_market_projection_join import when
+                    stamp=when(obj.get("checked_at"))
+                    if (obj.get("schema")!="SHARED_NBA_CAPTURE_GRADEABILITY_V1" or not stamp
+                            or not dt.timedelta() <= now-stamp <= dt.timedelta(minutes=90)):
+                        fail("NBA","CURRENT_CAPTURE_AUDIT_MISSING_OR_STALE")
                 for code in capture_issue_codes(obj):
                     fail("NBA",code)
-        except (ValueError,UnicodeError,OSError):
+        except (ValueError,TypeError,KeyError,UnicodeError,OSError):
             fail("NBA","CORRUPT_"+key.upper())
+    if shared_mode:
+        from iphone_bot.current_standard_source_health import check as check_source
+        from iphone_bot.publish_current_nba_comparisons import fixture_state
+        try:
+            board=_read_json(root/"nba_odds_github_board.json")
+            schedule=_read_json(root/"nba_schedule.json")
+            coverage=_read_json(root/"automatic_line_coverage.json")
+            fixture_state(schedule,now)
+            current_health=check_source(board,schedule,coverage,now)
+            for code in current_health["errors"]:
+                fail("NBA",code)
+            if current_health["missing_due_games"]:
+                fail("NBA","CURRENT_SHARED_CAPTURE_NOT_VERIFIED")
+        except (ValueError,TypeError,KeyError,OSError):
+            fail("NBA","CURRENT_SHARED_SOURCE_INPUTS_INVALID")
     for key,path in CORE_NFL.items():
         file=root/path
         if not file.is_file():
@@ -146,13 +207,21 @@ def evaluate(root=DOCS, now=None):
     app_ready=not sections["app"]
     sports={sport:{"state":"READY" if not issues else "DEGRADED","issues":issues}
             for sport,issues in (("NBA",sections["NBA"]),("NFL",sections["NFL"]))}
+    if shared_mode:
+        sports["NBA"].update(current_operational_status=(current_health or {}).get("status","BLOCKED"),
+            ready_for_trustworthy_picks=False,primary_pick_certification="NOT_CERTIFIED_SHARED_RESEARCH")
+        if not sections["NBA"] and (current_health or {}).get("status")=="WAITING_FOR_CAPTURE":
+            sports["NBA"]["state"]="WAITING_FOR_CAPTURE"
+    failed=not app_ready or any(x["state"]=="DEGRADED" for x in sports.values())
     return {"checked_at":now.isoformat(),
-            "status":"READY" if app_ready and all(x["state"]=="READY" for x in sports.values()) else "DEGRADED",
+            "status":"DEGRADED" if failed else "WAITING_FOR_CAPTURE" if any(
+                x["state"]=="WAITING_FOR_CAPTURE" for x in sports.values()) else "READY",
             "app":{"state":"READY" if app_ready else "DEGRADED","issues":sections["app"]},
             "sports":sports,
             "scope":"UNIFIED_ARTIFACT_INTEGRITY_ONLY",
             "live_browser_verified":False,
             "provider_refresh_verified":False,
+            "ready_for_trustworthy_picks":False,
             "note":"Artifact integrity is not proof of live browser rendering, current provider line availability, calibrated pick accuracy, or successful final grading."}
 
 def main():
@@ -160,7 +229,7 @@ def main():
     target=DOCS/"dames-picks/unified_readiness.json"
     target.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"status":report["status"],"app":report["app"],"sports":report["sports"]}))
-    if report["status"]!="READY":
+    if report["status"] not in ("READY","WAITING_FOR_CAPTURE"):
         raise SystemExit(2)
 
 if __name__=="__main__":
