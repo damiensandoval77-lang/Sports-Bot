@@ -410,7 +410,7 @@ def verified_scoped_receiving_zero(row,schedule,boxes,scoped):
         if any(x is None for x in values) or sum(values)!=receipt[total]:return False
     return True
 
-def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None,no_offense_dnp=None):
+def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None,no_offense_dnp=None,pbp_actuals=None):
     from nfl_reviewed_dnp import scope_key
     finals={g for g,s in schedule.items() if s.get("status")=="final" and
             s.get("home_score") is not None and s.get("away_score") is not None}
@@ -422,6 +422,7 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
     full_scoring=full_scoring or {}
     scoped_zero_snaps=scoped_zero_snaps or {}
     no_offense_dnp=no_offense_dnp or set()
+    pbp_actuals=pbp_actuals or {}
     for r in expected:
         out=dict(r)
         gid=r["game_id"]
@@ -462,7 +463,10 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
         if gid in box_problems:reason="boxscore_unverified"
         elif gid not in boxes:reason="boxscore_not_yet_published"
         elif not p:
-            if r["target"]=="ANY_TD":
+            scoped_pbp=pbp_actuals.get(scope_key(r)) if r.get("odds_type")=="standard" else None
+            if scoped_pbp is not None:
+                actual=scoped_pbp
+            elif r["target"]=="ANY_TD":
                 actual=verified_zero_anytime_td(r,full_scoring,zero_snaps)
                 if actual is None:reason="player_not_in_verified_boxscore"
             else:reason="player_not_in_verified_boxscore"
@@ -478,6 +482,9 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
             out.update(actual="",result="",won="",grade_status=reason)
             pending.append(out)
             continue
+        frozen_pbp=pbp_actuals.get(scope_key(r)) if r.get("odds_type")=="standard" else None
+        if frozen_pbp is not None and frozen_pbp!=actual:
+            raise ValueError("Published PBP recovery conflicts with later final player stat: "+gid)
         line=number(r["line"])
         side="More" if actual>line else "Less" if actual<line else "Push"
         win="" if side=="Push" else "1" if side==r["pick"] else "0"
@@ -598,7 +605,9 @@ def run(root=ROOT,recovery_ref=None):
     legacy_zeros=verified_zero_snaps(root,reviewed_zeros)
     from nfl_reviewed_dnp import load_reviewed_dnp, AUTO_FILENAME, AUTO_SCHEMA
     reviewed_dnps=load_reviewed_dnp(root,schedule) | load_reviewed_dnp(root,schedule,AUTO_FILENAME,AUTO_SCHEMA)
-    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps)
+    from recover_nfl_pbp_actuals import load as load_pbp_actuals
+    pbp_actuals=load_pbp_actuals(root,schedule)
+    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps,pbp_actuals)
     if expected!=expected_independent or expected!=len(graded)+len(pending):
         raise ValueError("NFL_FINAL_GRADE_COVERAGE_MISMATCH: no records written")
     # Only original frozen standard quotes enter official model hit rates.
