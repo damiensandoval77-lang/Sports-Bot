@@ -141,7 +141,10 @@ def candidates(reports):
     return result
 
 
-def attachment(quote, schedule, reports, injuries, now):
+def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
+    def withheld(reason):
+        if diagnostic is not None:diagnostic["reason"]=reason
+        return None
     tip, seen, captured = (when(quote.get(k)) for k in ("event_start", "observed_at", "captured_at"))
     if (quote.get("league") != "NBA" or quote.get("source") != "the_odds_api"
             or quote.get("bookmaker") != "prizepicks" or quote.get("is_standard") is not True
@@ -150,18 +153,20 @@ def attachment(quote, schedule, reports, injuries, now):
             or not re.fullmatch(r"[a-f0-9]{32}", str(quote.get("event_id", "")))
             or not all((tip, seen, captured)) or not seen <= captured <= now or captured >= tip
             or captured-seen > dt.timedelta(minutes=30) or schedule.get("coverage_complete") is not True):
-        return None
+        return withheld("INVALID_QUOTE_OR_SCHEDULE")
     fixtures = [g for g in (schedule.get("games") if isinstance(schedule.get("games"), list) else []) if isinstance(g, dict)
         and str(g.get("id")) == str(quote.get("canonical_game_id"))
         and (start := when(g.get("start"))) and tip <= start <= tip+dt.timedelta(minutes=15)
         and (team(g.get("away")), team(g.get("home"))) == pair(quote.get("matchup"))]
     if len(fixtures) != 1:
-        return None
+        return withheld("QUOTE_FIXTURE_IDENTITY_UNVERIFIED")
     game = fixtures[0]
     teams = [game.get("away_abbreviation"), game.get("home_abbreviation")]
     if not all(isinstance(t, str) and re.fullmatch(r"[A-Z]{2,3}", t) for t in teams) or len(set(teams)) != 2:
-        return None
+        return withheld("FIXTURE_TEAM_IDENTITY_INVALID")
     valid = []
+    exact_names=exact_fixtures=prequote=0
+    departed=0
     alias = PLAYER_ALIASES.get(name(quote.get("player")))
     for p, stamp, ref in candidates(reports):
         prior = when(p.get("latest_prior_game"))
@@ -169,6 +174,14 @@ def attachment(quote, schedule, reports, injuries, now):
         alias_name = (alias and str(p.get("player_id")) == alias["player_id"]
             and p.get("team") == alias["team"] and name(p.get("player")) == name(alias["player"])
             and when(alias["observed_at"]) <= now)
+        # Count the actual rejection stages, only for the exact named market.
+        if (exact_name or alias_name) and p.get("stat")==MARKETS[quote["market_key"]]:
+            exact_names+=1
+            if (when(p.get("start"))==when(game["start"]) and pair(p.get("game"))==pair(quote["matchup"])
+                    and p.get("team") in teams):
+                exact_fixtures+=1
+                if stamp and stamp<=captured<tip and captured-stamp<=dt.timedelta(hours=12):
+                    prequote+=1
         if (p.get("is_pregame_prediction") is not True or not stamp or not stamp <= captured < tip
                 or any(p.get(key) is not None for key in ("line", "direction", "calibrated_probability"))
                 or captured-stamp > dt.timedelta(hours=12) or when(p.get("start")) != when(game["start"])
@@ -180,18 +193,28 @@ def attachment(quote, schedule, reports, injuries, now):
                 or not prior or prior.date() >= stamp.date()):
             continue
         if departed_before(p["player_id"], p["team"], p["start"], reports, now):
+            departed+=1
             continue
         valid.append((p, stamp, ref))
-    if not valid or len({(str(p["player_id"]), p["team"]) for p, _, _ in valid}) != 1:
-        return None
+    if diagnostic is not None:
+        diagnostic.update(exact_name_stat_candidates=exact_names,exact_fixture_candidates=exact_fixtures,
+                          prequote_candidates=prequote,verified_departure_exclusions=departed,
+                          eligible_candidates=len(valid))
+    if not valid:
+        return withheld("NO_EXACT_PLAYER_STAT_FORECAST" if not exact_names else
+                        "FORECAST_FIXTURE_OR_TEAM_MISMATCH" if not exact_fixtures else
+                        "NO_ELIGIBLE_PREQUOTE_FORECAST" if not prequote else
+                        "VERIFIED_ROSTER_DEPARTURE" if departed else "FORECAST_EVIDENCE_INCOMPLETE")
+    if len({(str(p["player_id"]), p["team"]) for p, _, _ in valid}) != 1:
+        return withheld("AMBIGUOUS_PLAYER_IDENTITY")
     latest = max(stamp for _, stamp, _ in valid)
     latest_rows = [(p, stamp, ref) for p, stamp, ref in valid if stamp == latest]
     if len({(p["projection"], p.get("model_reference"), p.get("error_reference_id")) for p, _, _ in latest_rows}) != 1:
-        return None
+        return withheld("CONFLICTING_FROZEN_FORECAST_VERSIONS")
     p, stamp, ref = latest_rows[0]
     injury = availability(injuries, p, tip, captured)
     if injury["status"] == "OUT":
-        return None
+        return withheld("VERIFIED_PLAYER_OUT")
     # Existing source rows can gain an honest archived comparison. Probability
     # evidence is frozen only while pregame; never create retrospective picks.
     uses_alias = name(p["player"]) != name(quote["player"])

@@ -117,6 +117,23 @@ def build(board, schedule, reports, injuries, previous, now):
         if join.when(quote["event_start"]) > now else copy.deepcopy(quote) for quote in board["quotes"]]
     archive = prospective.freeze(result["quotes"], previous, now)
     state = current_state(result, schedule, now)
+    # Every unmodeled upcoming source quote gets an exact exclusion receipt.
+    # The receipt is diagnostic only; it cannot create a price, forecast or grade.
+    quote_only=[]
+    for quote in result["quotes"]:
+        if join.when(quote["event_start"])<=now or quote.get("model_attachment"):continue
+        reason={}
+        try:
+            evidence=join.attachment(quote,schedule,reports,injuries if isinstance(injuries,dict) else {},now,reason)
+            if evidence:
+                reason["reason"]="ELIGIBLE_ATTACHMENT_NOT_PERSISTED"
+        except (TypeError,ValueError,KeyError,IndexError,AttributeError,OverflowError) as exc:
+            reason={"reason":"LOCAL_MODEL_METADATA_INVALID","error_type":type(exc).__name__}
+        quote_only.append({"canonical_game_id":quote["canonical_game_id"],"player":quote["player"],
+                           "market_key":quote["market_key"],"line":quote["line"],
+                           "quote_captured_at":quote["captured_at"],**reason})
+    state["quote_only_diagnostics"]=quote_only
+    state["quote_only_by_reason"]=dict(sorted(Counter(row.get("reason","UNKNOWN") for row in quote_only).items()))
     report = {"schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1", "checked_at": now.isoformat(),
         "source_file": str(BOARD), "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
         "research_only": True, "calibrated": False, "eligible_for_top_picks": False,
