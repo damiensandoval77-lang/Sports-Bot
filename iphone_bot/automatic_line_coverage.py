@@ -254,8 +254,11 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
     missing_due = [g for g in due if not g["game_has_capture_proof"]]
     coverage = nfl_quotes.get("coverage") or {}
     quote_time = moment(nfl_quotes.get("captured_at"))
-    nfl_complete = bool(coverage.get("provider_board_complete") is True and quote_time
-                        and dt.timedelta() <= now-quote_time <= FRESH
+    nfl_response_complete = bool(coverage.get("provider_board_complete") is True and quote_time
+                                 and dt.timedelta() <= now-quote_time <= FRESH)
+    # Preserve the strict retention contract: excluded combo offers prevent
+    # this flag even when the raw provider response was completely retrieved.
+    nfl_complete = bool(nfl_response_complete
                         and coverage.get("excluded_unmatched_offers") == 0
                         and coverage.get("observed_standard_offers_accounted_for") == coverage.get("provider_standard_offers"))
     return {"schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1", "generated_at": now.isoformat(),
@@ -276,6 +279,8 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
                     "limitation": "Bounded per-event requests do not enumerate every provider player or market.",
                     "credit_upper_bounds": board.get("credit_upper_bounds")},
             "NFL": {"fresh_current_provider_receipt_complete": nfl_complete,
+                    "fresh_current_raw_provider_response_complete": nfl_response_complete,
+                    "strict_receipt_completeness_meaning": "Every observed standard offer retained without exclusions; complete raw retrieval is reported separately.",
                     "source_scope": coverage.get("source_scope"), "capture_counts": coverage,
                     "limitation": "A complete current provider response does not prove every scheduled game has an offer."}},
         "input_errors": sorted(set(errors)), "excluded_quote_reasons": dict(excluded), "games": output,

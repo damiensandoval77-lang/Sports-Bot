@@ -130,6 +130,23 @@ class AutomaticLineCoverageTests(unittest.TestCase):
         self.assertTrue(result["provider_coverage"]["NFL"]["fresh_current_provider_receipt_complete"])
         self.assertFalse(result["all_players_and_lines_verified"])
 
+    def test_complete_raw_response_with_explicit_combo_exclusions_preserves_strict_and_due_gates(self):
+        data = fixtures()
+        data[6]["coverage"].update(provider_board_complete=True,
+            source_scope="all_observed_nfl_provider_standard_offers",
+            provider_standard_offers=17, observed_standard_offers_accounted_for=2,
+            excluded_unmatched_offers=15, excluded_reasons={"multi_player_combo_offer": 15})
+        data[0]["games"].append({"id": "401910099", "start": TIP.isoformat(),
+                                "away": "Toronto Raptors", "home": "Chicago Bulls"})
+        result = build(*data, now=NOW)
+        nfl = result["provider_coverage"]["NFL"]
+        self.assertTrue(nfl["fresh_current_raw_provider_response_complete"])
+        self.assertFalse(nfl["fresh_current_provider_receipt_complete"])
+        self.assertEqual(nfl["capture_counts"]["excluded_reasons"], {"multi_player_combo_offer": 15})
+        self.assertEqual(result["capture_due_games_missing"], 1)
+        self.assertEqual(result["status"], "CAPTURE_GAPS")
+        self.assertFalse(result["all_players_and_lines_verified"])
+
     def test_recovered_proof_keeps_original_commit_time_and_detects_changed_quote(self):
         data = fixtures()
         quote = data[1]["quotes"][0]
