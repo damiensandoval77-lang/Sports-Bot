@@ -27,6 +27,15 @@ UTC=dt.timezone.utc
 MIN=dt.timedelta(minutes=1)
 MAX_MONTH=450
 MAX_DAY=12
+# Explicit owner approval on Dec 14: two additional credits, two named games,
+# no permanent cap change, no change to the disabled Worker's handoff proof.
+APPROVED_EXTRA_DAY=dt.date(2026,12,14)
+APPROVED_EXTRA_GAMES=frozenset(('401910113','401910114'))
+APPROVED_EXTRA_CREDITS=2
+
+def effective_daily_cap(now):
+    return MAX_DAY+APPROVED_EXTRA_CREDITS if now.astimezone(UTC).date()==APPROVED_EXTRA_DAY else MAX_DAY
+
 STANDARD_MARKETS=("player_points","player_rebounds","player_assists","player_points_rebounds_assists")
 HANDOFF_MODE="github-shared-nba-v1"
 WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)"
@@ -304,7 +313,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     legacy=legacy_usage(state,now)
     if legacy is None:
         return save_status(state,"legacy_budget_not_verified",persist)
-    if legacy[0]>=MAX_MONTH or legacy[1]>=MAX_DAY:
+    if legacy[0]>=MAX_MONTH or legacy[1]>=effective_daily_cap(now):
         return save_status(state,"internal_budget_blocked",persist)
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
@@ -328,26 +337,34 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         persist(state)
         return quota_status
     upper=credit_upper_bounds(state,allowance[0],now)
+    daily_cap=effective_daily_cap(now)
     state["credit_upper_bounds"]={"month_utc":now.strftime("%Y-%m"),"day_utc":now.date().isoformat(),
-        "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":MAX_DAY}
-    available=min(MAX_MONTH-upper[0],MAX_DAY-upper[1],allowance[1]-1)
+        "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":daily_cap}
+    extra_only=upper[1]>=MAX_DAY and daily_cap>MAX_DAY
+    # Do not let the temporary extension fund additional markets or another game.
+    # Before ordinary budget is exhausted use only the ordinary allowance.
+    available=min(MAX_MONTH-upper[0],(daily_cap if extra_only else MAX_DAY)-upper[1],allowance[1]-1)
     if available<1:
         state["status"]="internal_budget_blocked"
         persist(state)
         return state["status"]
     candidates=match(events,schedule,now,attempts)
+    if extra_only:
+        candidates=[c for c in candidates if c[1] in APPROVED_EXTRA_GAMES]
     if not candidates:
         state["status"]="no_eligible_pregame_event"
         persist(state)
         return "no_eligible_pregame_event"
     event,gid,cutoff=candidates[0]
-    markets=allocate_markets(schedule,attempts,now,available,cutoff)
+    markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),
         "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":len(markets),
         "requested_markets":list(markets),
         "provider_used_before":allowance[0]}
+    if extra_only:
+        claim["budget_authorization"]="owner-approved-2026-12-14-two-game-extension"
     attempts.append(claim)
     state["status"]="claimed"
     persist(state)
@@ -377,7 +394,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
             claim["provider_used_after"]=used
             upper=credit_upper_bounds(state,used,captured)
             state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
-            if upper[0]>MAX_MONTH or upper[1]>MAX_DAY:
+            if upper[0]>MAX_MONTH or upper[1]>(daily_cap if extra_only else MAX_DAY):
                 claim["outcome"]="unexpected_external_credit_usage"
                 state["budget_halt"]=claim["outcome"]
             else:
