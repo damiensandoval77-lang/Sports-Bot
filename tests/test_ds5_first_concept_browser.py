@@ -340,9 +340,15 @@ try:
                     asOf:p.captured,rate:.55,moreRate:.35,lessRate:.55,pushRate:.1};
                   document.dispatchEvent(new Event('ds5:data-updated'));
                 }""")
-                expect(grouped_card.locator(".ds5-nfl-hit-estimate strong")).to_have_text(["35%","Not calibrated","Not calibrated"])
-                expect(grouped_card.locator(".ds5-nfl-hit-estimate span").first).to_have_text("Model estimate")
-                expect(grouped_card.locator(".ds5-nfl-lean-over")).to_have_text("Over")
+                modeled_nfl=grouped_card.locator(".ds5-nfl-market-tile").filter(
+                    has=page.get_by_role("heading",name="Passing Yards",exact=True))
+                expect(modeled_nfl.locator(".ds5-nfl-hit-estimate strong")).to_have_text("35%")
+                expect(modeled_nfl.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
+                expect(modeled_nfl.locator(".ds5-nfl-lean-over")).to_have_text("Over")
+                for stat in ["Passing Touchdowns","Pass Attempts"]:
+                    unsupported=grouped_card.locator(".ds5-nfl-market-tile").filter(
+                        has=page.get_by_role("heading",name=stat,exact=True))
+                    expect(unsupported.locator(".ds5-nfl-hit-estimate strong")).to_have_text("Not calibrated")
                 expect(page.locator("#ds5-props-rows .ds5-projection-game-head h3")).to_have_text(["BUF @ MIA"])
                 expect(page.locator("#ds5-top-cards article")).to_have_count(0)
                 expect(page.locator("#ds5-props-rows")).not_to_contain_text("Not a standard line")
