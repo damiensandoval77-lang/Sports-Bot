@@ -118,12 +118,27 @@ def retryable_empty_claims(previous):
     return (0<len(previous)<MAX_EMPTY_ATTEMPTS and all(
         a.get("outcome")=="no_verified_rows" and a.get("credits")==0 for a in previous))
 
+def retryable_no_request_claims(previous):
+    # This outcome is written exclusively BEFORE any paid request.
+    # Do not retry transport failures, uncertain claims or a paid empty response.
+    return (0<len(previous)<MAX_EMPTY_ATTEMPTS and all(
+        a.get("outcome")=="cutoff_or_handoff_changed_before_request"
+        and type(a.get("credits")) is int and a["credits"]==0 for a in previous))
+
+
+def retryable_claims(previous):
+    return retryable_empty_claims(previous) or retryable_no_request_claims(previous)
+
+
 def claim_blocks(previous,now,cutoff):
     if not previous:
         return False
-    if not retryable_empty_claims(previous):
+    if not retryable_claims(previous):
         return True
     latest=max(when(a["claimed_at"]) for a in previous)
+    if retryable_no_request_claims(previous):
+        # Every retry still needs current handoff, quota and durable claim gates.
+        return now<latest+2*MIN
     # Early empty responses get a later chance at 90m and then 20m before tip.
     # These are new, separately reserved calls, only after a verified zero bill.
     next_window=90*MIN if len(previous)==1 else 20*MIN
@@ -278,7 +293,7 @@ def allocate_markets(schedule,attempts,now,available,target_start=None):
     # later tips, before using spare credits for additional categories.
     target_day=(target_start or now).astimezone(ET).date()
     claimed={a.get("canonical_id") for a in attempts
-             if not retryable_empty_claims(previous_claims(attempts,None,a.get("canonical_id")))}
+             if not retryable_claims(previous_claims(attempts,None,a.get("canonical_id")))}
     upcoming={str(g["id"]) for g in schedule["games"] if isinstance(g,dict)
         and re.fullmatch(r"(?:401\d{6}|002\d{7})",str(g.get("id","")))
         and str(g["id"]) not in claimed and g.get("game_state")=="pre"
@@ -304,9 +319,31 @@ def save_status(state,status,persist):
     return status
 
 def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock):
+    # Record source-grounded decisions at existing durable checkpoints.
+    # No additional provider calls or invented observation timestamps.
+    from iphone_bot.nba_collection_diagnostics import record_decisions
+    raw_persist,raw_clock=persist,now_fn
+    observed=None
+    events_observed=None
+    selected=None
+    restricted=False
+    def now_fn():
+        nonlocal observed
+        observed=raw_clock()
+        return observed
+    def persist(current):
+        if observed is not None:
+            record_decisions(current,schedule,observed,events_observed,selected,restricted)
+        raw_persist(current)
     if state.get("budget_halt"):
-        return state["budget_halt"]
-    cutover=observe_handoff(state,persist,worker,now_fn)
+        now_fn()
+        return save_status(state,state["budget_halt"],persist)
+    try:
+        cutover=observe_handoff(state,persist,worker,now_fn)
+    except (OSError,ValueError) as exc:
+        now_fn()
+        # A failed health read is not a verified disabled worker.
+        return save_status(state,"worker_health_unavailable_"+type(exc).__name__,persist)
     if cutover!="worker_handoff_verified":
         return cutover
     now=now_fn()
@@ -326,7 +363,15 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         for g in schedule.get("games",[]) if isinstance(g,dict)):
         return save_status(state,"no_eligible_pregame_event",persist)
     attempts=state["attempts"]
-    events,headers=get("/events",{},key)
+    try:
+        events,headers=get("/events",{},key)
+        events_observed=events
+    except HTTPError as exc:
+        now_fn()
+        return save_status(state,"event_discovery_http_"+str(exc.code),persist)
+    except (OSError,ValueError,TypeError) as exc:
+        now_fn()
+        return save_status(state,"event_discovery_failed_"+type(exc).__name__,persist)
     allowance=quota(headers)
     if allowance is None:
         return save_status(state,"starter_quota_not_verified_or_capped",persist)
@@ -350,12 +395,14 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         return state["status"]
     candidates=match(events,schedule,now,attempts)
     if extra_only:
+        restricted=True
         candidates=[c for c in candidates if c[1] in APPROVED_EXTRA_GAMES]
     if not candidates:
         state["status"]="no_eligible_pregame_event"
         persist(state)
         return "no_eligible_pregame_event"
     event,gid,cutoff=candidates[0]
+    selected=gid
     markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
@@ -375,6 +422,9 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         or not disabled_health(latest_health)):
         claim["outcome"]="cutoff_or_handoff_changed_before_request"
         claim["credits"]=0
+        # A witnessed re-enabled Worker breaks continuous disabled evidence.
+        if not disabled_health(latest_health):
+            state["handoff_observation"]={}
         state["status"]=claim["outcome"]
         persist(state)
         return claim["outcome"]
