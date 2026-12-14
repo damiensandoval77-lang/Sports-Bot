@@ -219,6 +219,19 @@ def verify_live_first_fixture(browser, viewport, url):
             page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
             assert order()==["103","104","102","106","105","101"]
             assert rail.evaluate("(el)=>el.scrollLeft")==before
+        # A newer score for one game cannot restamp another observed earlier.
+        seen = page.evaluate("""() => {
+            const now=Date.now(), iso=n=>new Date(n).toISOString();
+            const one={game:'first',id:'103',game_state:'in',away_score:88,home_score:92};
+            const two={...one,game:'second',id:'104'};
+            const board=(when,games)=>({is_live_score_source:true,generated_at:iso(when),games});
+            const helper=window.DamesPicksLive;
+            const merged=helper.mergeScores(board(now-19*60000,[one]),board(now,[two]),now);
+            const refreshed=helper.mergeScores(merged,board(now+2*60000,[two]),now+2*60000);
+            return [merged.games.find(g=>g.id==='103')?.observed_at===iso(now-19*60000),
+                refreshed.games.map(g=>g.id)];
+        }""")
+        assert seen == [True, ["104"]]
         # An old receipt must stop moving its games ahead of the slate.
         page.evaluate("window.fixtureScoreClock+=21*60000")
         page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()

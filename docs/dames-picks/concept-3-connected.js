@@ -87,7 +87,10 @@ function gameRows(){
  const fresh=state.scores?.is_live_score_source===true&&scoredAt>now-1200000&&scoredAt<=now+120000;
  return (ss?.games||[]).filter(g=>Number.isFinite(validDate(g.start))).map(g=>{
   const score=fresh&&
-   (state.scores.games||[]).find(s=>s.id===g.id&&s.game===g.game);
+   (state.scores.games||[]).find(s=>{
+    const observed=validDate(s.observed_at??state.scores.generated_at);
+    return s.id===g.id&&s.game===g.game&&observed>now-1200000&&observed<=now+120000;
+   });
   return {start:g.start,away:g.away_abbreviation||g.away||"",home:g.home_abbreviation||g.home||"",
    away_code:g.away_abbreviation||"",home_code:g.home_abbreviation||"",away_name:g.away||"",home_name:g.home||"",
    id:g.id,state:score?.game_state==="in"?"live":score?.game_state==="post"?"final":"scheduled",
