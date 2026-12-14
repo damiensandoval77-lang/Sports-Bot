@@ -289,6 +289,46 @@ class SharedCollectorTests(unittest.TestCase):
         self.schedule["generated_at"]=(self.now-dt.timedelta(hours=13)).isoformat()
         self.assertEqual(self.run_once(),"trusted_schedule_stale_or_invalid")
         self.assertEqual(self.calls,[])
+    def test_decisions_explain_missing_provider_event_without_paid_request(self):
+        def get(path,params,key):
+            self.assertEqual(path,"/events")
+            return [],{"x-requests-last":"0","x-requests-used":"1","x-requests-remaining":"499"}
+        self.assertEqual(once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now),
+                         "no_eligible_pregame_event")
+        history=self.state["capture_diagnostics"]["games"][self.fixture["id"]]["history"]
+        self.assertEqual(history[-1]["reason"],"PROVIDER_EVENT_NOT_FOUND")
+        self.assertTrue(history[-1]["event_discovery_observed"])
+        self.assertFalse(self.state["attempts"])
+    def test_handoff_and_budget_stops_are_not_reported_as_missing_provider_event(self):
+        self.state.pop("handoff_observation")
+        self.assertEqual(self.run_once(),"worker_handoff_waiting_for_elapsed_time")
+        history=self.state["capture_diagnostics"]["games"][self.fixture["id"]]["history"]
+        self.assertEqual(history[-1]["reason"],"HANDOFF_OR_HEALTH_GUARD")
+        self.assertFalse(history[-1]["event_discovery_observed"])
+        self.assertFalse(self.calls)
+    def test_known_pre_request_cancel_can_retry_but_uncertain_cannot(self):
+        old={"event_id":self.event["id"],"canonical_id":self.fixture["id"],
+             "claimed_at":(self.now-dt.timedelta(minutes=3)).isoformat(),
+             "outcome":"cutoff_or_handoff_changed_before_request","credits":0,"maximum_reserved":1}
+        self.state["attempts"].append(old)
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
+        for outcome in ("claimed","transport_or_payload_OSError","provider_http_429"):
+            row={**old,"outcome":outcome}
+            self.assertTrue(collector.claim_blocks([row],self.now,self.tip))
+        self.assertTrue(collector.claim_blocks([old]*3,self.now,self.tip))
+    def test_diagnostics_distinguish_selected_and_deferred_games(self):
+        other={**self.fixture,"id":"401910099","home":"Other","start":(self.tip+dt.timedelta(minutes=10)).isoformat()}
+        other_event={**self.event,"id":"b"*32,"home_team":"Other","commence_time":other["start"]}
+        self.schedule["games"].append(other)
+        def get(path,params,key):
+            if path=="/events":
+                return [self.event,other_event],{"x-requests-last":"0","x-requests-used":"1","x-requests-remaining":"499"}
+            return self.get(path,params,key)
+        self.assertEqual(once("fixture",self.state,self.schedule,self.persist,get,self.worker,lambda:self.now),"verified")
+        h=self.state["capture_diagnostics"]["games"]
+        self.assertEqual(h[self.fixture["id"]]["history"][-1]["reason"],"VERIFIED_SOURCE_QUOTE_PRESENT")
+        self.assertEqual(h[other["id"]]["history"][-1]["reason"],"ELIGIBLE_NOT_SELECTED_THIS_ITERATION")
     def test_failed_durable_claim_never_spends(self):
         def fail(state):
             if state["attempts"]:raise RuntimeError("fixture commit failed")

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/nba_odds_github_collector.py'
+      - 'iphone_bot/nba_collection_diagnostics.py'
       - '.github/workflows/nba-odds-github-collector.yml'
   workflow_dispatch:
     inputs:
@@ -18,6 +19,7 @@ on:
   pull_request:
     paths:
       - 'iphone_bot/nba_odds_github_collector.py'
+      - 'iphone_bot/nba_collection_diagnostics.py'
       - 'iphone_bot/nba_odds_standard_source_probe.py'
       - 'iphone_bot/nba_standard_quote_archive.py'
       - 'iphone_bot/recover_nba_standard_quotes.py'
@@ -30,7 +32,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: shared-nba-github-collector
+  # GitHub keeps only one pending run per concurrency group. A PR test must
+  # never displace a scheduled or independently dispatched paid collector.
+  group: ${{ github.event_name == 'pull_request' && format('shared-nba-collector-pr-{0}', github.ref) || 'shared-nba-github-collector' }}
   cancel-in-progress: false
 jobs:
   test:
