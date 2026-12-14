@@ -1,5 +1,25 @@
 # Sports-Bot automatic workflow audit
 
+## Production verification addendum — 2026-12-14 05:58 UTC
+
+[PR 640](https://github.com/damiensandoval77-lang/Sports-Bot/pull/640) merged as `4a0fa413eb631b17c4f6c04e47cd0b09eb496658` after all **26 PR workflows and the external Preview check passed**. The original inventory timestamps and baseline findings below remain unchanged; this dated addendum records the subsequent production results and supersedes their pending-publication wording.
+
+| Production check | Observed result |
+|---|---|
+| Controlled Pages publication | [Run 49222745484](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49222745484) succeeded through GitHub Actions mode. Pages reported `succeed` for the merged SHA at **05:53:49 UTC**. |
+| Actual public release | [Run 49222745294](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49222745294) passed the actual public HTTP byte comparison. A separate 25-file public HTTP check also returned `DEPLOYED_BYTES_VERIFIED` on attempt 2 with `reasons: []`. |
+| Automatic NFL relay and both live hosts | [Run 49222745231](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49222745231) succeeded. Both live hosts served the matching **05:35 UTC NFL capture: 70 modeled plus 69 quote-only offers, 139 individual-player lines across 36 players**. The capture contains **106 PIT–JAX lines and 33 SF–LAC lines**. Quote-only lines still have no invented model estimate. |
+| NBA paper grading | [Run 49222745299](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49222745299) passed the repaired UI validation, fetched completed logs, performed settlement, checked the original invariants, and published its result: **2,892 settled paper records, zero pending**. |
+| Current automatic line coverage | [Run 49222745277](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49222745277) passed all 17 coverage tests, published and uploaded its receipt, then correctly failed the final coverage gate: **31 scheduled games, 18 with capture proof, two due capture gaps, zero invalid inputs**. The December 13 TOR–OKC and HOU–CHI gaps remain explicit. |
+
+The zero-pending paper ledger is separate from the four unresolved AI-only forecasts for **Lawson Lovering, MEM versus MIL on December 12**. The verified final cache contains the game's played and explicit-DNP rows, but no exact name or NBA-player-ID row for him and no reviewed gamebook exclusion. Those four PTS/REB/AST/PRA forecasts remain ungraded until explicit final participation or inactive evidence is available. No missing player was assigned zero or an inferred DNP.
+
+### Preview canary publication race and bounded correction
+
+The preview browser in [run 49222745173](https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/49222745173) sampled at **05:53:41 UTC**, eight seconds before Pages publication completed. It reached the real shell/frame with 2,911 NBA rows and no JavaScript errors, but correctly reported the then-served old r2/r54 versions plus zero eligible research previews. That run is not evidence that the new release's preview check passed.
+
+The follow-up changes only the existing production run block: it first uses the existing strict 25-file public-release checker with a **240-second wait**, then opens the unchanged browser canary. The workflow keeps its nine-minute job limit, PR-only offline checks, original assertions, and real missing-preview failures. The focused preview/release suites passed **18 tests**, and the current local manifest passed validation. The current-release production browser outcome will be recorded after this follow-up merges; absent eligible research must continue to be reported as blocked.
+
 ## Scope and result
 
 Every one of the **199 workflow files** in Sports-Bot was inventoried, including its triggers, schedule, permissions, concurrency, jobs, steps, local scripts, publication commands, dependencies, secret names (never values), and observed runtime state. The baseline is main commit `1f3b2bb14229eb43b60167091fc001ce77e6ef7f`. Proposed repairs were checked again in the shared audit worktree at **2026-12-14 05:03 UTC**. These are source and local-validation results; a new successful production run after merge is still required.
