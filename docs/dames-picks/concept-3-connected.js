@@ -183,19 +183,26 @@ function picksOfSelected(){
  return rows.filter(p=>norm(p.player)===norm(item.player)&&String(p.team||"").toUpperCase()===String(item.team||"").toUpperCase());
 }
 function chosenPick(){
- const rows=picksOfSelected().filter(p=>p.stat===state.stat&&n(p.line)!==null);
- const event=selectedEvent(state.league==="NBA"?state.selected:state.nflSelected);
- return event?rows.filter(p=>matchesEvent(p,event)&&validDate(p.captured)<=Date.now())
-  .sort((a,b)=>validDate(b.captured)-validDate(a.captured))[0]||null:null;
+ const games=gameRows(),next=selectedEvent(state.league==="NBA"?state.selected:state.nflSelected);
+ const rows=picksOfSelected().filter(p=>p.stat===state.stat&&n(p.line)!==null&&validDate(p.captured)<=Date.now())
+  .map(p=>({...p,detailEvent:games.find(g=>matchesEvent(p,g))})).filter(p=>p.detailEvent);
+ const upcoming=next?rows.filter(p=>matchesEvent(p,next)):[];
+ return (upcoming.length?upcoming:rows).sort((a,b)=>validDate(b.captured)-validDate(a.captured))[0]||null;
 }
 const labKeys={PTS:"player_points",REB:"player_rebounds",AST:"player_assists",PRA:"player_points_rebounds_assists"};
+function nbaDetailEvidenceKey(q,model){
+ const x=q.model_attachment;
+ return JSON.stringify([q.canonical_game_id,x.model_reference,x.error_reference_id,model.forecastCapturedAt,
+  x.probability?.method,x.probability?.reference_sha256,x.probability?.sample_size,
+  x.probability?.more,x.probability?.less,x.probability?.push]);
+}
 function nbaLabComparison(now=Date.now()){
- const item=state.selected, event=selectedEvent(item),market=labKeys[state.stat];
+ const item=state.selected,next=selectedEvent(item),games=gameRows(),market=labKeys[state.stat];
  const playerId=String(item?.player_id??item?.playerId??""), team=String(item?.team||"").toUpperCase();
- if(state.league!=="NBA"||!event||!market||!/^\d+$/.test(playerId)||!team)return null;
- const tip=validDate(event.start), rows=window.DS5MarketCacheSnapshot?.()?.NBA?.quotes;
- if(!Array.isArray(rows)||tip<=now)return null;
- const isPair=matchup=>{
+ if(state.league!=="NBA"||!market||!/^\d+$/.test(playerId)||!team)return null;
+ const rows=window.DS5MarketCacheSnapshot?.()?.NBA?.quotes;
+ if(!Array.isArray(rows))return null;
+ const isPair=(matchup,event)=>{
   const sides=String(matchup||"").split(" @ ").map(norm);
   return sides.length===2&&sides.every(Boolean)&&sides[0]!==sides[1]&&
    [event.away,event.away_name,event.away_code].map(norm).includes(sides[0])&&
@@ -204,20 +211,45 @@ function nbaLabComparison(now=Date.now()){
  const out=[];
  for(const q of rows){
   const x=q?.model_attachment, cutoff=validDate(q?.event_start), seen=validDate(q?.observed_at);
-  if(!x||x.kind!=="FROZEN_PRETIP_COMPARISON"||q.market_key!==market||
-   String(q.canonical_game_id)!==String(event.id)||!isPair(q.matchup)||
-   !(now<cutoff&&cutoff<=tip&&tip-cutoff<=900000&&seen<=now&&now-seen<1800000)||
+  const event=games.find(g=>String(g.id)===String(q?.canonical_game_id)&&validDate(g.start)===validDate(x?.forecast_start));
+  const tip=validDate(event?.start);
+  if(!x||!event||q.market_key!==market||!isPair(q.matchup,event)||
+   !(cutoff<=tip&&tip-cutoff<=900000&&seen<=now)||
    validDate(x.forecast_start)!==tip||x.away_team!==event.away_code||x.home_team!==event.home_code||
    norm(x.forecast_player)!==norm(item.player))continue;
   const model=window.DS5ModelCards?.nba(q,now);
-  if(!model||model.archived||String(model.playerId)!==playerId||model.team!==team)continue;
+  if(!model||String(model.playerId)!==playerId||model.team!==team)continue;
   out.push({researchComparison:true,line:q.line,projection:model.projection,direction:model.signal.side,
-   start:event.start,captured:q.captured_at,forecastCapturedAt:model.forecastCapturedAt,seen});
+   start:event.start,captured:q.captured_at,forecastCapturedAt:model.forecastCapturedAt,seen,
+   playerId,team,detailEvent:event,originalQuote:q,evidenceKey:nbaDetailEvidenceKey(q,model)});
  }
- out.sort((a,b)=>b.seen-a.seen);
- return out[0]&&!out.some(x=>x.seen===out[0].seen&&(x.line!==out[0].line||x.projection!==out[0].projection))?out[0]:null;
+ const upcoming=next?out.filter(p=>String(p.detailEvent.id)===String(next.id)):[];
+ const chosen=(upcoming.length?upcoming:out).sort((a,b)=>b.seen-a.seen);
+ return chosen[0]&&!chosen.some(x=>x.seen===chosen[0].seen&&(x.line!==chosen[0].line||x.projection!==chosen[0].projection||
+  x.evidenceKey!==chosen[0].evidenceKey))?chosen[0]:null;
 }
 function displayPick(){return state.league==="NBA"?(nbaLabComparison()||chosenPick()):chosenPick();}
+function detailModel(p){
+ if(!p||p.quoteOnly||n(p.projection)===null)return null;
+ if(p.researchComparison){
+  const q=p.originalQuote,model=window.DS5ModelCards?.nba(q,Date.now());
+  return model&&q.line===p.line&&model.projection===p.projection&&String(model.playerId)===p.playerId&&
+   model.team===p.team&&nbaDetailEvidenceKey(q,model)===p.evidenceKey?model:null;
+ }
+ if(p.sport!=="NFL")return null;
+ const model=window.DS5ModelCards?.nfl(p);
+ return model?{signal:{text:model.text,color:model.color,side:model.side},estimate:model.estimate,
+  estimateLabel:model.estimateLabel,estimateNote:model.estimateNote,forecastCapturedAt:p.captured}:null;
+}
+function savedTime(value){
+ const stamp=validDate(value);
+ return Number.isFinite(stamp)?new Date(stamp).toLocaleString("en-US",{timeZone:"America/New_York",
+  month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" ET":"time unavailable";
+}
+function savedFixture(p){
+ const g=p?.detailEvent;
+ return g?g.away_code+" @ "+g.home_code+" · "+savedTime(g.start):"Fixture unavailable";
+}
 function selectedEvent(item){
  const now=Date.now(),team=String(item?.team||"").toUpperCase();
  return gameRows().filter(g=>team&&(g.home_code===team||g.away_code===team)&&g.state==="scheduled"&&validDate(g.start)>now).sort((a,b)=>validDate(a.start)-validDate(b.start))[0]||null;
@@ -276,7 +308,7 @@ function renderTrend(rows){
 function makeStats(){
  const item=state.league==="NBA"?state.selected:state.nflSelected;
  if(!item)return;
- const logs=logsOfSelected(),p=chosenPick();
+ const logs=logsOfSelected(),p=displayPick();
  const v=logs.map(x=>x.value);
  text($("games-title"),state.stat+" · last "+Math.min(v.length,10)+" completed games");
  text($("games-avg"),v.length?fmt(v.slice(-10).reduce((s,x)=>s+x,0)/Math.min(v.length,10)):"—");
@@ -314,29 +346,50 @@ function makeStats(){
  ];
  for(const note of notes){const p=document.createElement("p");p.textContent="• "+note;context.append(p)}
 }
-function historical(logs,p){if(!p||n(p.line)===null||!logs.length)return "—";const valid=logs.filter(x=>n(x.value)!==null);return valid.filter(x=>p.direction==="MORE"?x.value>p.line:p.direction==="LESS"?x.value<p.line:false).length+"/"+valid.length+" past games"}
+function historical(logs,p){
+ if(!p||n(p.line)===null||!logs.length)return "—";
+ const model=detailModel(p),side=model?model.signal.side:p.direction;
+ if(!["MORE","LESS"].includes(side))return "—";
+ const valid=logs.filter(x=>n(x.value)!==null);
+ return valid.filter(x=>side==="MORE"?x.value>p.line:x.value<p.line).length+"/"+valid.length+" past games";
+}
 function renderProp(){
  const p=displayPick(),dt=validDate(p?.start),has=!!p&&!p.quoteOnly&&n(p.projection)!==null;
- const cert=has&&!p.researchComparison&&window.DamesPicksModel?.hitEstimate?.(p);
- const action=p?.researchComparison?null:window.DamesPickPolicy?.decision(p,{hit:cert});
- const pass=p?.researchComparison?!p.direction:action?.status==="pass";
- const mode=pass?"PASS":p?.direction==="MORE"?"Over":p?.direction==="LESS"?"Under":"Direction unverified";
- text(one(".focus-line"),p?mode+" "+fmt(p.line)+" "+state.stat+(dt<Date.now()?" · archived":""):"Standard line unavailable");
- text($("prop-line"),p?mode+" "+fmt(p.line)+" · "+(dt<Date.now()?"Archived":"Pregame")+" standard line":"No captured standard line");
+ const model=detailModel(p),cert=has&&!model&&!p.researchComparison&&window.DamesPicksModel?.hitEstimate?.(p);
+ // Saved model evidence can be displayed without qualifying as a fresh,
+ // calibrated pick. The promotion policy still governs Top5 independently.
+ const action=model?null:window.DamesPickPolicy?.decision(p,{hit:cert});
+ const side=model?model.signal.side:p?.direction;
+ const pass=model?!side:action?.status==="pass";
+ const mode=pass?"PASS":side==="MORE"?"Over":side==="LESS"?"Under":"Direction unverified";
+ const archived=model?.archived??(dt<=Date.now()),snapshot=archived?"Archived":"Saved";
+ text(one(".focus-line"),p?mode+" "+fmt(p.line)+" "+state.stat+" · "+snapshot.toLowerCase()+" · "+savedFixture(p):"Standard line unavailable");
+ text($("prop-line"),p?mode+" "+fmt(p.line)+" · "+snapshot+" standard line · "+savedFixture(p):"No captured standard line");
  text($("model-proj"),has?fmt(p.projection):"—");
  text($("focus-proj"),has?fmt(p.projection):"—");
- const edge=has?((p.direction==="LESS"?p.line-p.projection:p.projection-p.line)):null;
+ const edge=has?((side==="LESS"?p.line-p.projection:p.projection-p.line)):null;
  text($("model-edge"),edge===null?"—":(edge>=0?"+":"")+fmt(edge));
  text($("focus-edge"),edge===null?"—":(edge>=0?"+":"")+fmt(edge));
- const certified=cert;
- const good=!pass&&certified?.opponentAwareVerified===true&&n(certified.rate)!==null&&certified.rate>=0&&certified.rate<=1;
- const displayed=good?Math.round(certified.rate*100)+"%":"—";
+ const rate=model?model.estimate:cert?.opponentAwareVerified===true?cert.rate:null;
+ const good=!pass&&n(rate)!==null&&rate>=0&&rate<=1;
+ const displayed=good?Math.round(rate*100)+"%":"—";
+ const estimateLabel=good?(model?.estimateLabel||"Hit estimate"):"Hit estimate";
+ const proofNote=model?.estimateNote||"";
+ const modelNote=model?proofNote.replace(model.forecastCapturedAt,savedTime(model.forecastCapturedAt)):"";
+ const savedNote=model?snapshot+" line captured "+savedTime(p.captured)+". "+(pass?
+  "No lean: the projection is within 0.25 of the saved line.":good?modelNote:
+  "No compatible frozen probability reference for this saved line.")+" Current line availability is unverified.":null;
  text(one(".ringcenter b"),displayed);
- const ring=one(".greenring");ring.style.background=good?"conic-gradient(#36dc98 "+(certified.rate*360)+"deg,#483d58 0)":"#40364e";
+ text(one(".ringcenter small"),estimateLabel);
+ text(one('[aria-label="Prop hit estimate"] h2'),good&&estimateLabel==="Model estimate"?"Model estimate":"Prop Hit Estimate");
+ const ring=one(".greenring");ring.style.background=good?"conic-gradient(#36dc98 "+(rate*360)+"deg,#483d58 0)":"#40364e";
  const metrics=all(".metricboxes .metricbox b");
  if(metrics[2])text(metrics[2],displayed);if(metrics[3])text(metrics[3],"—");
  const focusPct=all(".focus-stats b")[1];text(focusPct,displayed);
- text(one(".bulletnotes"),p?.researchComparison?"Frozen comparison only; no calibrated hit estimate is published.":pass?action.reason:good?"Verified pregame matchup-based estimate; "+(certified.calibrated?"calibrated":"not prospectively calibrated"):"No certified matchup-conditioned hit estimate for this captured standard line");
+ text(all(".metricboxes .metricbox small")[2],estimateLabel);
+ text(all(".focus-stats small")[1],estimateLabel);
+ for(const node of [one(".ringcenter b"),metrics[2],focusPct])if(node)node.title=good?proofNote||"Verified saved model estimate":"";
+ text(one(".bulletnotes"),savedNote||(pass?action?.reason:good?"Verified pregame matchup-based estimate; "+(cert.calibrated?"calibrated":"not prospectively calibrated"):"No certified matchup-conditioned hit estimate for this captured standard line"));
  const hist=$("histogram");hist.replaceChildren(Object.assign(document.createElement("p"),{className:"dataempty",textContent:"No verified forecast distribution published"}));
  text(one(".grading-head small"),"Settlements from frozen standard lines only");
  const graded=picksOfSelected().filter(x=>x.stat===state.stat&&x.grade==="GRADED"&&typeof x.hit==="boolean"&&n(x.actual)!==null).sort((a,b)=>validDate(b.start)-validDate(a.start)).slice(0,8);
@@ -344,7 +397,7 @@ function renderProp(){
  else setTable("#grading tbody",6,"No verified settled standard-line predictions found for this player/stat");
  const pdesc=one("#lab .muted[style]");if(pdesc)text(pdesc,"Frozen pregame predictions and exact standard lines, when published");
  const disclosure=one("#lab .labgrid .muted");
- if(disclosure)text(disclosure,p?.researchComparison?"PrizePicks standard line matched to a saved pregame NBA projection. Research comparison, not a calibrated hit estimate or pick.":pass?action.reason+" Forecast and original quote remain saved for grading.":has?(dt<Date.now()?"This is an archived forecast, not a current recommendation. ":"")+(good?"Matchup estimate verified by model adapter.":"Hit estimate unavailable; do not substitute historical hit percentages."):"Model projection missing or quote-only. No projection has been invented.");
+ if(disclosure)text(disclosure,savedNote||(pass?action?.reason+" Forecast and original quote remain saved for grading.":has?(dt<Date.now()?"This is an archived forecast, not a current recommendation. ":"")+(good?"Matchup estimate verified by model adapter.":"Hit estimate unavailable; do not substitute historical hit percentages."):"Model projection missing or quote-only. No projection has been invented."));
 }
 let answerMode="stats";
 function answer(mode="stats"){
@@ -356,10 +409,13 @@ function answer(mode="stats"){
   text($("aianswer"),options.length?"Other frozen markets: "+options.map(x=>x.stat+" "+fmt(x.line)+" / projection "+fmt(x.projection)).join("; ")+". These aren't guaranteed picks.":"No alternate frozen standard market has been verified for this player and game.");return
  }
  if(mode==="compare"){
-  if(p?.researchComparison){
-   text($("aianswer"),"PrizePicks standard "+state.stat+" line "+fmt(p.line)+", pregame frozen projection "+fmt(p.projection)+
-    ". Line captured "+p.captured+". Projection saved "+p.forecastCapturedAt+
-    ". Research comparison only; no calibrated hit estimate.");
+  const model=detailModel(p);
+  if(model){
+   const estimate=n(model.estimate)!==null&&model.signal.side?" "+model.signal.text+" model estimate "+
+    Math.round(model.estimate*100)+"%. "+model.estimateNote:" Model estimate unavailable for this saved line.";
+   text($("aianswer"),(p.researchComparison?"PrizePicks standard ":"Standard ")+state.stat+" line "+fmt(p.line)+
+    ", pregame frozen projection "+fmt(p.projection)+". "+savedFixture(p)+". Line captured "+p.captured+
+    ". Projection saved "+model.forecastCapturedAt+"."+estimate+" Current line availability is unverified.");
    return;
   }
   text($("aianswer"),p&&n(p.line)!==null?"Standard "+state.stat+" line "+fmt(p.line)+(n(p.projection)!==null?", pregame frozen projection "+fmt(p.projection):", projection missing")+". Captured "+(p.captured||"timestamp unavailable")+". Historical hit percentages are not the model's matchup probability.":"No exact captured standard line to compare. No model value was inferred.");return

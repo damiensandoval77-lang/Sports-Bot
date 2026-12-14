@@ -3,6 +3,9 @@ Only local published snapshots are used; third-party live score/photo calls are 
 Tests functional navigations and valid empty-data handling, not mocked predictions.
 """
 import contextlib
+import copy
+import csv
+import io
 import json
 import re
 import os
@@ -48,12 +51,16 @@ def verify_nba_lab_comparison(browser, viewport, url):
         lab.locator("#stat").select_option("AST")
         expect(lab.locator("#prop-line")).to_contain_text("3.5")
         expect(lab.locator("#model-proj")).to_have_text("4.0")
-        expect(lab.locator(".metricbox").filter(has_text="Hit Estimate").locator("b")).to_have_text("—")
+        expect(lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")).to_have_text("57%")
+        expect(lab.locator("#prop-line")).to_contain_text("Over")
+        expect(lab.locator("#prop-line")).to_contain_text("Saved standard line")
+        expect(lab.locator("#prop-line")).to_contain_text("NOP @ SAC")
         compare=page.get_by_role("button",name="Compare lines",exact=True)
         compare.click()
         answer=page.locator("#aianswer")
         expect(answer).to_contain_text("PrizePicks standard AST line 3.5, pregame frozen projection 4.0")
-        expect(answer).to_contain_text("no calibrated hit estimate")
+        expect(answer).to_contain_text("Over model estimate 57%")
+        expect(answer).to_contain_text("Uncalibrated model estimate")
         search.fill("Jalen Green")
         submit.click()
         lab.locator("#stat").select_option("PTS")
@@ -69,8 +76,11 @@ def verify_nba_lab_comparison(browser, viewport, url):
             document.dispatchEvent(new Event('ds5:market-cache-updated'));
         }""")
         compare.click()
-        expect(lab.locator("#model-proj")).to_have_text("—")
-        expect(answer).to_contain_text("No exact captured standard line to compare")
+        expect(lab.locator("#model-proj")).to_have_text("4.0")
+        expect(lab.locator("#prop-line")).to_contain_text("Archived standard line")
+        expect(lab.locator("#prop-line")).to_contain_text("NOP @ SAC")
+        expect(lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")).to_have_text("57%")
+        expect(answer).to_contain_text("Over model estimate 57%")
         assert page.locator("#ds5-top-cards article").count()==0
     finally:
         page.close()
@@ -95,10 +105,107 @@ def verify_public_prediction_lab(browser, viewport, url, name):
         result=answer.inner_text()
         assert result.startswith(("PrizePicks standard AST line","Standard AST line","No exact captured standard line")),result
         if result.startswith("PrizePicks standard"):
-            assert "Research comparison only; no calibrated hit estimate" in result,result
-        if page.evaluate("Date.now() >= Date.parse('2026-12-14T02:00:00Z')"):
-            assert "2026-12-14T01:31:17.114064+00:00" not in result,result
+            assert ("Research comparison only; no calibrated hit estimate" in result
+                    or "Current line availability is unverified" in result),result
         print(f"PASS public {name}: Prediction Lab / Zion Williamson / Assists: {result}",flush=True)
+    finally:
+        page.close()
+
+def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
+    """Exact published V3 future fixture, then isolated malformed/legacy variants."""
+    page=browser.new_page(viewport=viewport)
+    fixture=json.loads((ROOT/"tests/fixtures/ds5_detail_nfl_v3_20261214.json").read_text())
+    row=copy.deepcopy(fixture["row"])
+    current={"row":row}
+    origin=url.split("/dames-picks/")[0]+"/"
+    def router(route):
+        from urllib.parse import urlsplit
+        path=urlsplit(route.request.url).path
+        if path.endswith("/nfl/data/schedule_2026.json"):
+            route.fulfill(json={"season":2026,"games":[fixture["game"]]})
+        elif path.endswith("/nfl/data/latest_2026.json"):
+            route.fulfill(json={"season":2026,"rows":1,"captured_at":row["captured_at"],"files":["latest_2026_00.csv"]})
+        elif path.endswith("/nfl/data/latest_2026_00.csv"):
+            output=io.StringIO();writer=csv.DictWriter(output,fieldnames=list(current["row"]))
+            writer.writeheader();writer.writerow(current["row"])
+            route.fulfill(body=output.getvalue(),content_type="text/csv")
+        elif path.endswith("/nfl/data/active_frozen_2026.json"):
+            route.fulfill(json={"scope":"EXACT_ARCHIVED_PREGAME_ROWS","records":[]})
+        elif route.request.url.startswith(origin):route.continue_()
+        else:route.abort()
+    try:
+        page.route("**/*",router)
+        page.add_init_script("""window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;
+            window.DAMES_DISABLE_DIRECT_SCORES=true;
+            window.fixtureDetailClock=Date.parse('2026-12-14T02:20:00Z');
+            Date.now=()=>window.fixtureDetailClock;""")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
+        page.wait_for_function("""() => window.DS5DashboardSource?.().league==='NFL' &&
+            window.DS5DashboardSource().status==='complete' && window.DS5DashboardSource().picks.length===1""",timeout=45000)
+        if standalone:
+            page.locator("#search").fill(row["player"])
+            page.locator("#search").press("Enter")
+        else:
+            page.locator(".ds5-side-nav").get_by_role("button",name="Prediction Lab",exact=True).click()
+            search=page.locator("#ds5-research-landing #mobile-player-search")
+            search.fill(row["player"])
+            page.locator("#ds5-research-landing").get_by_role("button",name="Search",exact=True).click()
+        page.locator("#stat").select_option("Pass Completions")
+        lab=page.locator("#lab")
+        expect(lab.locator("#model-proj")).to_have_text("20.7")
+        expect(lab.locator("#prop-line")).to_contain_text("Over 20.0")
+        expect(lab.locator("#prop-line")).to_contain_text("Saved standard line")
+        expect(lab.locator("#prop-line")).to_contain_text("PIT @ JAX")
+        estimate=lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")
+        expect(estimate).to_have_text("46%")
+        expect(estimate).to_have_attribute("title",re.compile("Uncalibrated.*6.6% push chance is separate"))
+        expect(page.locator('[aria-label="Prop hit estimate"] h2')).to_have_text("Model estimate")
+        expect(page.locator(".bulletnotes")).to_contain_text("9:09 PM ET")
+        expect(page.locator(".bulletnotes")).to_contain_text("Current line availability is unverified")
+        page.get_by_role("button",name="Compare lines",exact=True).click()
+        expect(page.locator("#aianswer")).to_contain_text("Over model estimate 46%")
+        expect(page.locator("#aianswer")).to_contain_text(row["captured_at"])
+        assert page.evaluate("window.DS5DashboardSource().selectedPick.direction")=="LESS"
+        assert page.evaluate("window.DamesPickPolicy.decision(window.DS5DashboardSource().selectedPick).status")=="pass"
+        # The descriptive past-game clears follow the displayed Over side;
+        # the original frozen Less direction remains untouched.
+        page.evaluate("""() => {
+            const p=window.DS5DashboardSource().picks[0];
+            p.logs=[{date:'2026-11-20',actual:25},{date:'2026-11-27',actual:24},{date:'2026-12-04',actual:10}];
+            document.querySelector('#stat').dispatchEvent(new Event('change'));
+        }""")
+        expect(page.locator("#splits tbody")).to_contain_text("2/3 past games")
+        if not standalone:
+            assert page.locator("#ds5-top-cards article").count()==0
+            assert page.evaluate("document.documentElement.scrollWidth")<=viewport["width"]+1
+        # Inspecting a saved quote does not renew it when it ages or tips off.
+        for stamp,label in [("2026-12-14T04:20:00Z","Saved"),("2026-12-15T01:20:00Z","Archived")]:
+            page.evaluate("""({stamp,row}) => {
+                window.fixtureDetailClock=Date.parse(stamp);
+                window.DS5DashboardSource().selectPlayer(row.player,row.stat,row.player_id,row.team);
+            }""",{"stamp":stamp,"row":row})
+            expect(estimate).to_have_text("46%")
+            expect(lab.locator("#prop-line")).to_contain_text(label+" standard line")
+            expect(lab.locator("#prop-line")).to_contain_text("PIT @ JAX")
+        for variant in ("invalid_v3","legacy_v1"):
+            changed=copy.deepcopy(row);evidence=json.loads(changed["matchup_evidence"])
+            changed["projection_id"]="detail-test-"+variant
+            if variant=="invalid_v3":evidence["predictive_distribution"]["calibration_before"]=[2027,1]
+            else:
+                evidence.update(schema="NFL_OPPONENT_FEATURES_V1",method="NFL_MATCHUP_RESIDUAL_V1")
+                evidence.pop("predictive_distribution")
+            changed["matchup_evidence"]=json.dumps(evidence);current["row"]=changed
+            page.evaluate("""() => {
+                window.fixtureDetailClock=Date.parse('2026-12-14T02:20:00Z');
+                document.dispatchEvent(new Event('ds5:recheck-published-lines'));
+            }""")
+            page.wait_for_function("""tag => window.DS5DashboardSource().status==='complete' &&
+                window.DS5DashboardSource().selectedPick?.modelId===tag &&
+                window.DS5DashboardSource().selectedPick?.matchupPreview===null""",
+                arg=changed["projection_id"],timeout=45000)
+            expect(lab.locator("#model-proj")).to_have_text("20.7")
+            expect(lab.locator(".metricbox").filter(has_text="Hit estimate").locator("b")).to_have_text("—")
     finally:
         page.close()
 
@@ -391,7 +498,12 @@ try:
             production = bool(os.environ.get("DS5_BASE_URL"))
             if not production:
                 verify_nba_lab_comparison(browser, viewport, url)
-                print(f"PASS {name}: Lab joined exact published Zion AST and withheld quote-only/after-tip rows", flush=True)
+                print(f"PASS {name}: Lab preserves exact saved/archived Zion AST estimate and withholds quote-only rows", flush=True)
+                verify_saved_nfl_detail(browser,viewport,url)
+                print(f"PASS {name}: saved NFL V3 detail, exact displayed side/push, legacy rejection and unchanged pick gate",flush=True)
+                if name=="desktop":
+                    verify_saved_nfl_detail(browser,viewport,url.split('?',1)[0].rstrip('/')+'/concept-3-connected.html',standalone=True)
+                    print("PASS standalone: shared saved NFL model evidence dependency",flush=True)
                 verify_live_first_fixture(browser, viewport, url)
                 print(f"PASS {name}: verified live game priority, past unverified tip, and exact game click", flush=True)
             if production:
