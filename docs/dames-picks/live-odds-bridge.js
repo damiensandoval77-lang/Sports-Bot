@@ -1,5 +1,5 @@
 /* DS5 verified market board: read-only published GitHub NBA and Cloudflare NFL quotes, never a provider request.
-   No AI projection, hit rate, grade, or player identity is inferred from a quote. */
+   Model evidence is a separate exact pregame attachment; never inferred from a quote. */
 (()=>{
  "use strict";
  const root=document.querySelector(".ds5-main");
@@ -14,7 +14,7 @@
  section.setAttribute("aria-label","Verified live provider market quotes");
  const head=el("header","ds5-odds-head");
  const title=el("div");title.append(el("h2","","LIVE MARKET LINES"),
-   el("p","","Provider-verified standard pregame quotes · NOT AI predictions"));
+   el("p","","Verified standard lines · matching pregame projections · uncalibrated model estimates"));
  const actions=el("div","ds5-odds-actions");
  const league=el("select","");league.setAttribute("aria-label","Select sport for verified provider lines");
  for(const name of ["NBA","NFL"]){const opt=el("option","",name);opt.value=name;league.append(opt)}
@@ -56,8 +56,9 @@
    if(!groups.has(key))groups.set(key,{game:q,players:new Map()});
    const {players}=groups.get(key), player=q.player.trim();
    if(!players.has(player))players.set(player,[]);
-   players.get(player).push({market:NBA_MARKETS[q.market_key],line:q.line,projection:null,
-    signal:{text:"Quote only",color:"neutral"},estimate:null,unknown:"Unavailable"});
+   const comparison=window.DS5ModelCards?.nba(q);
+   players.get(player).push({market:NBA_MARKETS[q.market_key],line:q.line,
+    ...(comparison||{projection:null,signal:{text:"Quote only",color:"neutral"},estimate:null,unknown:"Unavailable"})});
   }
   for(const {game,players} of groups.values()){
    const group=el("section","ds5-projection-game ds5-nba-live-game");
