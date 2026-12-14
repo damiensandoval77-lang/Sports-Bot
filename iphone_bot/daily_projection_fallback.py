@@ -18,12 +18,16 @@ import numpy as np
 import pandas as pd
 try:
  from .compare_live_models import predict_features,matchup
- from .projection_uncertainty import build_reference,merge_references
+ from .projection_uncertainty import build_reference_family,select_reference,merge_references
  from .verified_roster_departures import apply_departures
+ from .nba_advanced_features import SCHEMA as ADVANCED_SCHEMA,TeamContext,canonical_games,advanced_predict_features
+ from .nba_model_context import model_input
 except ImportError:
  from compare_live_models import predict_features,matchup
- from projection_uncertainty import build_reference,merge_references
+ from projection_uncertainty import build_reference_family,select_reference,merge_references
  from verified_roster_departures import apply_departures
+ from nba_advanced_features import SCHEMA as ADVANCED_SCHEMA,TeamContext,canonical_games,advanced_predict_features
+ from nba_model_context import model_input
 ROOT=Path(__file__).resolve().parents[1]
 FORM=ROOT/"docs/current_form.json"
 GAMES=ROOT/"data/nba/current/current_games.json"
@@ -49,8 +53,8 @@ def build(schedule,form,games,models,now=None):
    "research_only":True,"predictions":[],"games_covered":0,
    "source":"TRAINED_NBA_PLAYER_REGRESSORS_WITHOUT_MARKET_LINES",
    "message":"Player-stat projections only; no wagerable line or betting direction."}
- references={stat:build_reference(models.get(stat),stat,now) for stat in STATS}
- output["error_references"]={r["reference_id"]:r for r in references.values() if r}
+ references={stat:build_reference_family(models.get(stat),stat,now) for stat in STATS}
+ output["error_references"]={r["reference_id"]:r for family in references.values() for r in family}
  issued=parsed(form.get("updated_at"))
  if form.get("season")!="2026-27" or not issued or (now-issued)>timedelta(hours=48) or issued>now:
   return {**output,"status":"PLAYER_HISTORY_STALE"}
@@ -65,6 +69,8 @@ def build(schedule,form,games,models,now=None):
   if g.get("game_state") not in ("pre","unknown",None):continue
   future.append((g,tip,teams))
  if not future:return output
+ advanced_context=(TeamContext(canonical_games(games)) if any(isinstance(model,dict) and model.get("feature_schema")==ADVANCED_SCHEMA
+     for model in models.values()) else None)
  player_groups=defaultdict(list)
  for r in games:
   if not isinstance(r,dict):continue
@@ -85,23 +91,27 @@ def build(schedule,form,games,models,now=None):
    if len(prior)<5:continue
    features=predict_features(prior,local_day,team==teams[1])
    if features is None:continue
+   advanced_features=(advanced_predict_features(prior,local_day,team==teams[1],team,
+       teams[0] if team==teams[1] else teams[1],advanced_context) if advanced_context is not None else None)
    for stat in STATS:
     model=models.get(stat)
     if not isinstance(model,dict):continue
-    cols=model.get("features",[])
     try:
-     x=pd.DataFrame([{col:features.get(col,model.get("fill_values",{}).get(col,0))
-                     for col in cols}])[cols].apply(pd.to_numeric,errors="coerce").fillna(0)
+     used_features=advanced_features if model.get("feature_schema")==ADVANCED_SCHEMA else features
+     if used_features is None:continue
+     x,model_context=model_input(model,used_features)
      n=float(model["model"].predict(x)[0])
      if not np.isfinite(n) or n<0:continue
      prediction={
        "player_id":pid,"player":p.get("player"),"team":team,
        "game":fixture["game"],"start":tip.isoformat(),"stat":stat,
-       "projection":round(n,1),"source_recent_games":len(prior),
+       # Keep the exact model output for the validated error distribution and
+       # bin boundary. The card formatter alone rounds its displayed value.
+       "projection":n,"source_recent_games":len(prior),
        "latest_prior_game":prior[-1]["date"],
        "is_pregame_prediction":True,"line":None,"direction":None,
-       "calibrated_probability":None}
-     reference=references.get(stat)
+       "calibrated_probability":None,"model_context":model_context}
+     reference=select_reference(references.get(stat,[]),prediction["projection"])
      if reference:
       prediction.update({"model_reference":reference["model_reference"],
        "error_reference_id":reference["reference_id"],"captured_at":now.isoformat()})

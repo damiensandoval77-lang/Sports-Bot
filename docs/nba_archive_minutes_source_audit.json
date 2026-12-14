@@ -1,0 +1,69 @@
+{
+  "schema": "NBA_ARCHIVE_MINUTE_SOURCE_AUDIT_V1",
+  "observed_at": "2026-12-14T01:22:23+00:00",
+  "source": "https://huggingface.co/datasets/Sangameshsb/nba-game-logs",
+  "input": "data/nba/raw/raw_game_logs.csv",
+  "input_sha256": "208f256679d030cab2cda41db88ee042413f8b16e1c2adb01d6330f6f336962d",
+  "finding": "The archive mixes numeric MM.SS, true decimal minutes, and coarse whole-minute observations. Treating all as decimal minutes distorts historical workload and per-minute rates.",
+  "verification_method": "Read official NBA box-score page server JSON at props.pageProps.game.homeTeam/awayTeam.players[].statistics.minutes and match exact personId and game ID.",
+  "official_observations": [
+    {
+      "game_id": "0022400062",
+      "source_url": "https://www.nba.com/game/min-vs-lal-0022400062/box-score",
+      "observations": [
+        {"player_id": "2544", "source_archive_min": 34.39, "official_minutes": "34:39", "decimal_minutes": 34.65},
+        {"player_id": "203076", "source_archive_min": 37.35, "official_minutes": "37:35", "decimal_minutes": 37.583333333333336},
+        {"player_id": "1630559", "source_archive_min": 36.02, "official_minutes": "36:02", "decimal_minutes": 36.03333333333333}
+      ],
+      "lal_source_minute_total": 238.4,
+      "lal_decoded_minute_total": 240.0
+    },
+    {
+      "game_id": "0022400550",
+      "player_id": "201939",
+      "source_url": "https://www.nba.com/game/gsw-vs-tor-0022400550/box-score",
+      "source_archive_min": 34.6,
+      "official_minutes": "34:60",
+      "interpretation": "The official page also contains a 60-second carry. Carrying to 35 decimal minutes is allowed only when both complete game clocks support the interpretation."
+    },
+    {
+      "game_id": "0022400798",
+      "player_id": "203914",
+      "source_url": "https://www.nba.com/game/mem-vs-orl-0022400798/box-score",
+      "source_archive_min": 12.816666666666666,
+      "official_minutes": "12:49",
+      "interpretation": "Already decimal minutes; preserve this source value."
+    },
+    {
+      "game_id": "0022400603",
+      "player_id": "201142",
+      "source_url": "https://www.nba.com/game/phx-vs-cle-0022400603/box-score",
+      "source_archive_min": 31.0,
+      "official_minutes": "31:06",
+      "interpretation": "Coarse whole-minute source has lost seconds. Do not invent a correction."
+    }
+  ],
+  "fixed_rule": "For the known 2022-26 archive only, validate exact game/date/player and reciprocal-team identity. Preserve whole-minute games. If both raw and clock-decoded interpretations are plausible, preserve and flag ambiguity. Otherwise select MM.SS only if both teams match the same 240+25*OT minute total within half a second per observed player. Preserve genuine long decimal values and the original source MIN in metadata.",
+  "full_archive_audit": {
+    "input_player_game_rows": 104588,
+    "games": 4913,
+    "corrected_mmss_games": 2446,
+    "rows_in_corrected_games": 52657,
+    "minute_values_changed": 51769,
+    "unchanged_coarse_games": 2466,
+    "unchanged_coarse_rows": 51911,
+    "unchanged_true_decimal_games": 1,
+    "unchanged_true_decimal_rows": 20,
+    "unresolved_fractional_games": 0,
+    "ambiguous_games": 0,
+    "source_frame_mutated": false,
+    "all_original_source_values_preserved": true
+  },
+  "model_scores_used_to_select_rule": false,
+  "limitations": [
+    "This is source-unit verification, not a claim about model accuracy or betting calibration.",
+    "Whole-minute source precision cannot be restored from the archive alone.",
+    "Unresolved or ambiguous games keep their original value and receive an explicit status.",
+    "No historical frozen forecast, pick, or result is rewritten."
+  ]
+}

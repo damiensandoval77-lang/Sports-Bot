@@ -1,0 +1,1223 @@
+{
+  "status": "RETROSPECTIVE_CHRONOLOGICAL_ADVANCED_MODEL_VALIDATION",
+  "generated_at": "2026-12-14T01:26:47.935201+00:00",
+  "candidate_schema": "NBA_PRIOR_OPPORTUNITY_EFFICIENCY_MATCHUP_V3",
+  "baseline_schema": "NBA_PRIOR_PLAYER_TEAM_SEASON_FEATURES_V2",
+  "historical_source_sha256": "208f256679d030cab2cda41db88ee042413f8b16e1c2adb01d6330f6f336962d",
+  "versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "sklearn": "1.9.1",
+    "joblib": "1.6.0"
+  },
+  "fixed_estimator_parameters": {
+    "max_iter": 180,
+    "max_leaf_nodes": 21,
+    "max_depth": 5,
+    "min_samples_leaf": 65,
+    "learning_rate": 0.055,
+    "l2_regularization": 4.0,
+    "early_stopping": false,
+    "random_state": 42
+  },
+  "calibration_training_before": "2025-01-04",
+  "calibration_from": "2025-01-04",
+  "calibration_through": "2025-11-24",
+  "production_training_before": "2025-11-25",
+  "holdout_from": "2025-11-25",
+  "holdout_through": "2026-04-12",
+  "baseline_rows": 89060,
+  "candidate_rows": 89063,
+  "minute_source_audit": {
+    "method": "ARCHIVE_RECIPROCAL_GAME_MINUTE_UNITS_V1",
+    "source": "https://huggingface.co/datasets/Sangameshsb/nba-game-logs",
+    "source_receipt": "docs/nba_archive_minutes_source_audit.json",
+    "input_rows": 104588,
+    "games": 4913,
+    "changed_minute_rows": 51769,
+    "games_by_status": {
+      "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 2466,
+      "VERIFIED_MMSS_TO_DECIMAL_MINUTES": 2446,
+      "VERIFIED_DECIMAL_MINUTES_UNCHANGED": 1
+    },
+    "rows_by_status": {
+      "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 51911,
+      "VERIFIED_MMSS_TO_DECIMAL_MINUTES": 52657,
+      "VERIFIED_DECIMAL_MINUTES_UNCHANGED": 20
+    },
+    "by_season": {
+      "2022-23": {
+        "games": {
+          "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 1230
+        },
+        "rows": {
+          "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 25687
+        }
+      },
+      "2023-24": {
+        "games": {
+          "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 1230
+        },
+        "rows": {
+          "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 26095
+        }
+      },
+      "2024-25": {
+        "games": {
+          "VERIFIED_MMSS_TO_DECIMAL_MINUTES": 1216,
+          "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 6,
+          "VERIFIED_DECIMAL_MINUTES_UNCHANGED": 1
+        },
+        "rows": {
+          "VERIFIED_MMSS_TO_DECIMAL_MINUTES": 26009,
+          "COARSE_WHOLE_MINUTE_SOURCE_UNCHANGED": 129,
+          "VERIFIED_DECIMAL_MINUTES_UNCHANGED": 20
+        }
+      },
+      "2025-26": {
+        "games": {
+          "VERIFIED_MMSS_TO_DECIMAL_MINUTES": 1230
+        },
+        "rows": {
+          "VERIFIED_MMSS_TO_DECIMAL_MINUTES": 26648
+        }
+      }
+    },
+    "unresolved_games": [],
+    "selection_uses_model_scores": false,
+    "whole_minute_precision_restored": false,
+    "rule": "Both reciprocal teams must match one common 240+25*OT total; tolerance is half a second per player. Preserve source values for coarse, unsupported, or ambiguous games."
+  },
+  "team_context_audit": {
+    "team_boxes": 9826,
+    "accepted_team_boxes": 9826,
+    "rejected_team_boxes": 0
+  },
+  "features": [
+    "MIN_L5",
+    "MIN_L10",
+    "MIN_Season",
+    "DAYS_REST",
+    "IS_HOME",
+    "IS_B2B",
+    "IS_FRESH",
+    "GAMES_7D",
+    "IS_4_IN_6",
+    "PTS_L5",
+    "PTS_L10",
+    "PTS_Season",
+    "REB_L5",
+    "REB_L10",
+    "REB_Season",
+    "AST_L5",
+    "AST_L10",
+    "AST_Season",
+    "FGA_L5",
+    "FGA_L10",
+    "FGA_Season",
+    "FG3A_L5",
+    "FG3A_L10",
+    "FG3A_Season",
+    "TOV_L5",
+    "TOV_L10",
+    "TOV_Season",
+    "MIN_L3",
+    "MIN_SD_L10",
+    "MIN_TREND_L3_L10",
+    "PRIOR_MIN_BLEND",
+    "PTS_PER_MIN_L5",
+    "PTS_PER_MIN_L10",
+    "REB_PER_MIN_L5",
+    "REB_PER_MIN_L10",
+    "AST_PER_MIN_L5",
+    "AST_PER_MIN_L10",
+    "FGA_PER_MIN_L5",
+    "FGA_PER_MIN_L10",
+    "FG3A_PER_MIN_L5",
+    "FG3A_PER_MIN_L10",
+    "FTA_PER_MIN_L5",
+    "FTA_PER_MIN_L10",
+    "OREB_PER_MIN_L5",
+    "OREB_PER_MIN_L10",
+    "DREB_PER_MIN_L5",
+    "DREB_PER_MIN_L10",
+    "TOV_PER_MIN_L5",
+    "TOV_PER_MIN_L10",
+    "EFG_L10",
+    "TS_L10",
+    "FG3_ATTEMPT_SHARE_L10",
+    "FT_ATTEMPT_RATE_L10",
+    "BOX_ACTION_SHARE_L5",
+    "BOX_ACTION_SHARE_L10",
+    "TEAM_REB_SHARE_L10",
+    "TEAM_AST_SHARE_L10",
+    "PTS_OPPORTUNITY_BASE",
+    "REB_OPPORTUNITY_BASE",
+    "AST_OPPORTUNITY_BASE",
+    "TEAM_BOX_CONTEXT_GAMES",
+    "OPP_BOX_CONTEXT_GAMES",
+    "TEAM_POSS_PROXY_L10",
+    "OPP_POSS_PROXY_L10",
+    "MATCHUP_POSS_PROXY",
+    "TEAM_POINTS_PER100_L10",
+    "OPP_PTS_ALLOWED_PER100_L10",
+    "OPP_REB_ALLOWED_PER100_L10",
+    "OPP_AST_ALLOWED_PER100_L10",
+    "OPP_FGA_ALLOWED_PER100_L10",
+    "OPP_FG3A_ALLOWED_PER100_L10",
+    "OPP_FTA_ALLOWED_PER100_L10",
+    "OPP_OREB_SHARE_L10",
+    "TEAM_DAYS_REST",
+    "OPP_DAYS_REST",
+    "OPP_GAMES_7D"
+  ],
+  "feature_count": 76,
+  "metrics": {
+    "PTS": {
+      "n": 19175,
+      "dates": 129,
+      "baseline_mae": 4.675154574213682,
+      "candidate_mae": 4.6489961975835845,
+      "mae_delta": -0.026158376630098356,
+      "date_clustered_delta_ci95": [
+        -0.03760532913344008,
+        -0.015167829803498801
+      ],
+      "baseline_bias": 0.03943847346242429,
+      "candidate_bias": 0.09351102448767787,
+      "accepted_by_predeclared_gate": true,
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "baseline_mae": 3.4814662325244163,
+          "candidate_mae": 3.460202529103069,
+          "mae_delta": -0.021263703421347317,
+          "baseline_bias": -0.051507334770965446,
+          "candidate_bias": -0.0051078070165587845,
+          "date_clustered_delta_ci95": [
+            -0.037365082323080286,
+            -0.005679117821183907
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "baseline_mae": 4.298436409907338,
+          "candidate_mae": 4.274199725294576,
+          "mae_delta": -0.024236684612761628,
+          "baseline_bias": -0.011509800173674686,
+          "candidate_bias": 0.0513295637550273,
+          "date_clustered_delta_ci95": [
+            -0.04044295369608114,
+            -0.008380021285445505
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "baseline_mae": 5.4088064388945245,
+          "candidate_mae": 5.379396466522199,
+          "mae_delta": -0.029409972372325312,
+          "baseline_bias": 0.10969166894686325,
+          "candidate_bias": 0.16125959210304797,
+          "date_clustered_delta_ci95": [
+            -0.04744987033371409,
+            -0.012226710304874527
+          ]
+        },
+        "30plus": {
+          "n": 4261,
+          "baseline_mae": 5.914366770433824,
+          "candidate_mae": 5.883142284466171,
+          "mae_delta": -0.03122448596765353,
+          "baseline_bias": 0.18138820156398885,
+          "candidate_bias": 0.21740279550027808,
+          "date_clustered_delta_ci95": [
+            -0.05842922670744698,
+            -0.005275783580966933
+          ]
+        }
+      },
+      "by_observed_minutes_diagnostic_only": {
+        "under10": {
+          "n": 2270,
+          "baseline_mae": 3.720141097686033,
+          "candidate_mae": 3.7053745783110403,
+          "mae_delta": -0.014766519374992586
+        },
+        "10_to24": {
+          "n": 7222,
+          "baseline_mae": 4.026318122393865,
+          "candidate_mae": 4.024008191568968,
+          "mae_delta": -0.0023099308248964506
+        },
+        "24plus": {
+          "n": 9683,
+          "baseline_mae": 5.382970070109633,
+          "candidate_mae": 5.336353881688328,
+          "mae_delta": -0.04661618842130545
+        }
+      },
+      "calibration_diagnostic": {
+        "n": 17327,
+        "dates": 119,
+        "baseline_mae": 4.726099810534382,
+        "candidate_mae": 4.716024003741198,
+        "mae_delta": -0.010075806793183756,
+        "date_clustered_delta_ci95": [
+          -0.022489315602958047,
+          0.002430657767283541
+        ],
+        "baseline_bias": -0.1470226145921303,
+        "candidate_bias": -0.10200223538952893,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3666,
+            "baseline_mae": 3.562111618098166,
+            "candidate_mae": 3.5556834610587993,
+            "mae_delta": -0.0064281570393667055,
+            "baseline_bias": -0.14849876196626205,
+            "candidate_bias": -0.10740288848993015,
+            "date_clustered_delta_ci95": [
+              -0.021452598674168554,
+              0.00960128865201048
+            ]
+          },
+          "15_to24": {
+            "n": 5028,
+            "baseline_mae": 4.366483242562945,
+            "candidate_mae": 4.334762847747996,
+            "mae_delta": -0.03172039481494969,
+            "baseline_bias": -0.29004611027374144,
+            "candidate_bias": -0.24649394641514533,
+            "date_clustered_delta_ci95": [
+              -0.050594643469250224,
+              -0.01111930859759192
+            ]
+          },
+          "24plus": {
+            "n": 8633,
+            "baseline_mae": 5.429833485645184,
+            "candidate_mae": 5.430814866918251,
+            "mae_delta": 0.0009813812730673451,
+            "baseline_bias": -0.06309655267151085,
+            "candidate_bias": -0.015554521118375226,
+            "date_clustered_delta_ci95": [
+              -0.020726057721209293,
+              0.022059479838578554
+            ]
+          },
+          "30plus": {
+            "n": 4469,
+            "baseline_mae": 5.849756959467784,
+            "candidate_mae": 5.8464872855067895,
+            "mae_delta": -0.0032696739609932805,
+            "baseline_bias": -0.10803863311066925,
+            "candidate_bias": -0.07733341200044883,
+            "date_clustered_delta_ci95": [
+              -0.03691749247575164,
+              0.030744067447570165
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2098,
+            "baseline_mae": 3.493111993034059,
+            "candidate_mae": 3.4880181247940936,
+            "mae_delta": -0.005093868239965692
+          },
+          "10_to24": {
+            "n": 6107,
+            "baseline_mae": 4.008066984352263,
+            "candidate_mae": 4.010841481421567,
+            "mae_delta": 0.0027744970693036023
+          },
+          "24plus": {
+            "n": 9122,
+            "baseline_mae": 5.49038778582597,
+            "candidate_mae": 5.470563139658432,
+            "mae_delta": -0.019824646167538262
+          }
+        }
+      },
+      "normalization_only_diagnostic": {
+        "purpose": "Attribution diagnostic only; not a promotion candidate or tuning result.",
+        "n": 19175,
+        "dates": 129,
+        "baseline_mae": 4.675154574213683,
+        "candidate_mae": 4.6765847829717035,
+        "mae_delta": 0.0014302087580206123,
+        "date_clustered_delta_ci95": [
+          -0.001218527789238413,
+          0.004151962777122327
+        ],
+        "baseline_bias": 0.039438473462424295,
+        "candidate_bias": 0.03985951322081069,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3832,
+            "baseline_mae": 3.481466232524416,
+            "candidate_mae": 3.4821433945599134,
+            "mae_delta": 0.0006771620354976342,
+            "baseline_bias": -0.05150733477096542,
+            "candidate_bias": -0.04971368419629643,
+            "date_clustered_delta_ci95": [
+              -0.0021411781929072614,
+              0.0035735759819574215
+            ]
+          },
+          "15_to24": {
+            "n": 6018,
+            "baseline_mae": 4.298436409907338,
+            "candidate_mae": 4.300751440442428,
+            "mae_delta": 0.0023150305350907686,
+            "baseline_bias": -0.011509800173674686,
+            "candidate_bias": -0.005897390876405679,
+            "date_clustered_delta_ci95": [
+              -0.0013769262903081025,
+              0.005892054504159762
+            ]
+          },
+          "24plus": {
+            "n": 9325,
+            "baseline_mae": 5.4088064388945245,
+            "candidate_mae": 5.409975073130968,
+            "mae_delta": 0.0011686342364441893,
+            "baseline_bias": 0.10969166894686326,
+            "candidate_bias": 0.1061983380314705,
+            "date_clustered_delta_ci95": [
+              -0.00363560378295524,
+              0.006093075237812133
+            ]
+          },
+          "30plus": {
+            "n": 4261,
+            "baseline_mae": 5.914366770433824,
+            "candidate_mae": 5.916386254284074,
+            "mae_delta": 0.0020194838502500226,
+            "baseline_bias": 0.18138820156398888,
+            "candidate_bias": 0.17376319043448607,
+            "date_clustered_delta_ci95": [
+              -0.005942441120733389,
+              0.010118641273207106
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2270,
+            "baseline_mae": 3.720141097686033,
+            "candidate_mae": 3.7272907555329313,
+            "mae_delta": 0.007149657846898507
+          },
+          "10_to24": {
+            "n": 7222,
+            "baseline_mae": 4.026318122393865,
+            "candidate_mae": 4.0268619529779714,
+            "mae_delta": 0.0005438305841067053
+          },
+          "24plus": {
+            "n": 9683,
+            "baseline_mae": 5.382970070109633,
+            "candidate_mae": 5.383720559125863,
+            "mae_delta": 0.0007504890162312308
+          }
+        }
+      },
+      "prediction_records_sha256": "b86ab20492f4515ee0b12e136450f2cc42b7a59b7d24d383e7e5eb205e0a2f28"
+    },
+    "REB": {
+      "n": 19175,
+      "dates": 129,
+      "baseline_mae": 1.9273335783448635,
+      "candidate_mae": 1.9207218612192594,
+      "mae_delta": -0.006611717125603531,
+      "date_clustered_delta_ci95": [
+        -0.011251326077297256,
+        -0.0014696165531064892
+      ],
+      "baseline_bias": 0.008716216195394602,
+      "candidate_bias": 0.025498701821196165,
+      "accepted_by_predeclared_gate": false,
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "baseline_mae": 1.6390625945803936,
+          "candidate_mae": 1.6336074949664419,
+          "mae_delta": -0.005455099613951776,
+          "baseline_bias": 0.046707369108274055,
+          "candidate_bias": 0.07719134167141746,
+          "date_clustered_delta_ci95": [
+            -0.014777457841534024,
+            0.003730145691952812
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "baseline_mae": 1.9116582104514008,
+          "candidate_mae": 1.8974583877400746,
+          "mae_delta": -0.014199822711326346,
+          "baseline_bias": -0.058729815218398713,
+          "candidate_bias": -0.0243539141423341,
+          "date_clustered_delta_ci95": [
+            -0.0228269450060645,
+            -0.005307684482616202
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "baseline_mae": 2.055911462931277,
+          "candidate_mae": 2.053721521796046,
+          "mae_delta": -0.0021899411352302987,
+          "baseline_bias": 0.0366312959901457,
+          "candidate_bias": 0.03642919479304359,
+          "date_clustered_delta_ci95": [
+            -0.008650339102371249,
+            0.0044421641280474764
+          ]
+        },
+        "30plus": {
+          "n": 4261,
+          "baseline_mae": 2.093762227473796,
+          "candidate_mae": 2.0925655939054324,
+          "mae_delta": -0.0011966335683637475,
+          "baseline_bias": 0.07383167900153807,
+          "candidate_bias": 0.06347888494646665,
+          "date_clustered_delta_ci95": [
+            -0.010982744944328009,
+            0.008807073849045327
+          ]
+        }
+      },
+      "by_observed_minutes_diagnostic_only": {
+        "under10": {
+          "n": 2270,
+          "baseline_mae": 1.6420282345823118,
+          "candidate_mae": 1.634634555571033,
+          "mae_delta": -0.00739367901127876
+        },
+        "10_to24": {
+          "n": 7222,
+          "baseline_mae": 1.7472004946547297,
+          "candidate_mae": 1.745162094596701,
+          "mae_delta": -0.0020384000580286827
+        },
+        "24plus": {
+          "n": 9683,
+          "baseline_mae": 2.128569172763033,
+          "candidate_mae": 2.118729794542568,
+          "mae_delta": -0.009839378220464911
+        }
+      },
+      "calibration_diagnostic": {
+        "n": 17327,
+        "dates": 119,
+        "baseline_mae": 1.9790070966681543,
+        "candidate_mae": 1.9703564186384241,
+        "mae_delta": -0.008650678029730388,
+        "date_clustered_delta_ci95": [
+          -0.01351637471504098,
+          -0.003889951251496692
+        ],
+        "baseline_bias": -0.07385269979964645,
+        "candidate_bias": -0.058971957741693413,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3666,
+            "baseline_mae": 1.7254384054902385,
+            "candidate_mae": 1.720878829310962,
+            "mae_delta": -0.004559576179276726,
+            "baseline_bias": -0.11467143242208738,
+            "candidate_bias": -0.10084077727527486,
+            "date_clustered_delta_ci95": [
+              -0.013633976117436677,
+              0.005157665519772703
+            ]
+          },
+          "15_to24": {
+            "n": 5028,
+            "baseline_mae": 1.9295751867029658,
+            "candidate_mae": 1.910540507503603,
+            "mae_delta": -0.01903467919936284,
+            "baseline_bias": -0.13136975795876618,
+            "candidate_bias": -0.11128629876233379,
+            "date_clustered_delta_ci95": [
+              -0.027925370534970125,
+              -0.009800597319257831
+            ]
+          },
+          "24plus": {
+            "n": 8633,
+            "baseline_mae": 2.115474890617327,
+            "candidate_mae": 2.111134739460891,
+            "mae_delta": -0.004340151156436184,
+            "baseline_bias": -0.023020168556982006,
+            "candidate_bias": -0.010723654827076328,
+            "date_clustered_delta_ci95": [
+              -0.011989056731866,
+              0.0026449041376924018
+            ]
+          },
+          "30plus": {
+            "n": 4469,
+            "baseline_mae": 2.1826347720639805,
+            "candidate_mae": 2.1829317371824732,
+            "mae_delta": 0.0002969651184930257,
+            "baseline_bias": -0.04770799200393265,
+            "candidate_bias": -0.029553819906871864,
+            "date_clustered_delta_ci95": [
+              -0.009371003663865212,
+              0.008848939840717735
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2098,
+            "baseline_mae": 1.6180388202454854,
+            "candidate_mae": 1.6040657844338027,
+            "mae_delta": -0.013973035811682634
+          },
+          "10_to24": {
+            "n": 6107,
+            "baseline_mae": 1.7885718555051446,
+            "candidate_mae": 1.7833620173064346,
+            "mae_delta": -0.005209838198710079
+          },
+          "24plus": {
+            "n": 9122,
+            "baseline_mae": 2.1895200830436488,
+            "candidate_mae": 2.179789937548285,
+            "mae_delta": -0.009730145495363496
+          }
+        }
+      },
+      "normalization_only_diagnostic": {
+        "purpose": "Attribution diagnostic only; not a promotion candidate or tuning result.",
+        "n": 19175,
+        "dates": 129,
+        "baseline_mae": 1.9273335783448635,
+        "candidate_mae": 1.9274094324936033,
+        "mae_delta": 7.58541487400346e-05,
+        "date_clustered_delta_ci95": [
+          -0.0009938249755346161,
+          0.0010987949013925465
+        ],
+        "baseline_bias": 0.008716216195394618,
+        "candidate_bias": 0.009307449809608053,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3832,
+            "baseline_mae": 1.6390625945803936,
+            "candidate_mae": 1.6411075950516387,
+            "mae_delta": 0.002045000471244757,
+            "baseline_bias": 0.04670736910827407,
+            "candidate_bias": 0.045713364462438066,
+            "date_clustered_delta_ci95": [
+              2.7146681018031804e-05,
+              0.003973892464488286
+            ]
+          },
+          "15_to24": {
+            "n": 6018,
+            "baseline_mae": 1.9116582104514008,
+            "candidate_mae": 1.911025431018311,
+            "mae_delta": -0.0006327794330896209,
+            "baseline_bias": -0.058729815218398686,
+            "candidate_bias": -0.05556758302807063,
+            "date_clustered_delta_ci95": [
+              -0.002748383686219075,
+              0.0016642161667895514
+            ]
+          },
+          "24plus": {
+            "n": 9325,
+            "baseline_mae": 2.055911462931277,
+            "candidate_mae": 2.0556354444995995,
+            "mae_delta": -0.00027601843167682693,
+            "baseline_bias": 0.036631295990145724,
+            "candidate_bias": 0.03621474017609661,
+            "date_clustered_delta_ci95": [
+              -0.002058502784594026,
+              0.0013565976030543302
+            ]
+          },
+          "30plus": {
+            "n": 4261,
+            "baseline_mae": 2.093762227473796,
+            "candidate_mae": 2.0928955493586123,
+            "mae_delta": -0.0008666781151837193,
+            "baseline_bias": 0.0738316790015381,
+            "candidate_bias": 0.07249499342188612,
+            "date_clustered_delta_ci95": [
+              -0.003561783973208402,
+              0.0016901998637475024
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2270,
+            "baseline_mae": 1.6420282345823118,
+            "candidate_mae": 1.6447826267728332,
+            "mae_delta": 0.0027543921905212364
+          },
+          "10_to24": {
+            "n": 7222,
+            "baseline_mae": 1.7472004946547297,
+            "candidate_mae": 1.7480274204117043,
+            "mae_delta": 0.0008269257569744761
+          },
+          "24plus": {
+            "n": 9683,
+            "baseline_mae": 2.128569172763033,
+            "candidate_mae": 2.1274569116056163,
+            "mae_delta": -0.0011122611574163703
+          }
+        }
+      },
+      "prediction_records_sha256": "e2a9fc93b1185c4453509dcba52dd11f9e36ae3b81dea1123358e1863dd9437c"
+    },
+    "AST": {
+      "n": 19175,
+      "dates": 129,
+      "baseline_mae": 1.3839266522098699,
+      "candidate_mae": 1.379146020442432,
+      "mae_delta": -0.004780631767438026,
+      "date_clustered_delta_ci95": [
+        -0.007998483556533422,
+        -0.0013428361409177838
+      ],
+      "baseline_bias": 0.017632707138091213,
+      "candidate_bias": 0.04490270324376546,
+      "accepted_by_predeclared_gate": false,
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "baseline_mae": 0.9567411773150406,
+          "candidate_mae": 0.9536062994248885,
+          "mae_delta": -0.0031348778901520522,
+          "baseline_bias": 0.02600349245874377,
+          "candidate_bias": 0.04127950048343439,
+          "date_clustered_delta_ci95": [
+            -0.00909897399346111,
+            0.0027336154401852025
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "baseline_mae": 1.2402839880205239,
+          "candidate_mae": 1.2357514871354,
+          "mae_delta": -0.004532500885123931,
+          "baseline_bias": 0.009871742656537126,
+          "candidate_bias": 0.03242523037641018,
+          "date_clustered_delta_ci95": [
+            -0.00982147353499408,
+            0.000637582317670009
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "baseline_mae": 1.6521750482300814,
+          "candidate_mae": 1.646557978874705,
+          "mae_delta": -0.005617069355376478,
+          "baseline_bias": 0.01920146155109409,
+          "candidate_bias": 0.05444410213849284,
+          "date_clustered_delta_ci95": [
+            -0.0112615165478335,
+            0.0004926352027332076
+          ]
+        },
+        "30plus": {
+          "n": 4261,
+          "baseline_mae": 1.808879581726268,
+          "candidate_mae": 1.8014902901163716,
+          "mae_delta": -0.007389291609896377,
+          "baseline_bias": 0.05131181734640938,
+          "candidate_bias": 0.09358574381571855,
+          "date_clustered_delta_ci95": [
+            -0.016211625251842356,
+            0.0019776819170697606
+          ]
+        }
+      },
+      "by_observed_minutes_diagnostic_only": {
+        "under10": {
+          "n": 2270,
+          "baseline_mae": 0.9378964584012365,
+          "candidate_mae": 0.9276967127486201,
+          "mae_delta": -0.010199745652616343
+        },
+        "10_to24": {
+          "n": 7222,
+          "baseline_mae": 1.1658348144301351,
+          "candidate_mae": 1.1704234345921751,
+          "mae_delta": 0.004588620162039934
+        },
+        "24plus": {
+          "n": 9683,
+          "baseline_mae": 1.6511524905234958,
+          "candidate_mae": 1.640654276507237,
+          "mae_delta": -0.010498214016259161
+        }
+      },
+      "calibration_diagnostic": {
+        "n": 17327,
+        "dates": 119,
+        "baseline_mae": 1.3887849894423259,
+        "candidate_mae": 1.3862900896205606,
+        "mae_delta": -0.0024948998217651083,
+        "date_clustered_delta_ci95": [
+          -0.006088621576593007,
+          0.0013418161046903892
+        ],
+        "baseline_bias": -0.03332739844475255,
+        "candidate_bias": 0.004887901282455795,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3666,
+            "baseline_mae": 0.9752113906171002,
+            "candidate_mae": 0.976877452698286,
+            "mae_delta": 0.0016660620811859595,
+            "baseline_bias": -0.06802573866882997,
+            "candidate_bias": -0.04596005522931585,
+            "date_clustered_delta_ci95": [
+              -0.0030574146258630845,
+              0.006361672151329987
+            ]
+          },
+          "15_to24": {
+            "n": 5028,
+            "baseline_mae": 1.2470706504598656,
+            "candidate_mae": 1.2390929818761232,
+            "mae_delta": -0.007977668583742313,
+            "baseline_bias": -0.06371528997116639,
+            "candidate_bias": -0.031038153308197036,
+            "date_clustered_delta_ci95": [
+              -0.0137160841397049,
+              -0.0022173258825237832
+            ]
+          },
+          "24plus": {
+            "n": 8633,
+            "baseline_mae": 1.6469455952221348,
+            "candidate_mae": 1.6458769985393715,
+            "mae_delta": -0.00106859668276328,
+            "baseline_bias": -0.0008943584984677446,
+            "candidate_bias": 0.04740438582478838,
+            "date_clustered_delta_ci95": [
+              -0.006850848193349465,
+              0.005570486572766632
+            ]
+          },
+          "30plus": {
+            "n": 4469,
+            "baseline_mae": 1.814164927191044,
+            "candidate_mae": 1.8154631293951244,
+            "mae_delta": 0.001298202204080564,
+            "baseline_bias": -0.0104053685237913,
+            "candidate_bias": 0.0528978470423233,
+            "date_clustered_delta_ci95": [
+              -0.008424217305208658,
+              0.011745286694416383
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2098,
+            "baseline_mae": 0.8775013508626404,
+            "candidate_mae": 0.8809166530928213,
+            "mae_delta": 0.0034153022301809405
+          },
+          "10_to24": {
+            "n": 6107,
+            "baseline_mae": 1.157123165126239,
+            "candidate_mae": 1.159682084379652,
+            "mae_delta": 0.002558919253412912
+          },
+          "24plus": {
+            "n": 9122,
+            "baseline_mae": 1.6614699088501885,
+            "candidate_mae": 1.6542322687305617,
+            "mae_delta": -0.0072376401196268675
+          }
+        }
+      },
+      "normalization_only_diagnostic": {
+        "purpose": "Attribution diagnostic only; not a promotion candidate or tuning result.",
+        "n": 19175,
+        "dates": 129,
+        "baseline_mae": 1.3839266522098699,
+        "candidate_mae": 1.3844383372598215,
+        "mae_delta": 0.000511685049951555,
+        "date_clustered_delta_ci95": [
+          -0.00034676287773009105,
+          0.001400619911772519
+        ],
+        "baseline_bias": 0.017632707138091216,
+        "candidate_bias": 0.01845498088514369,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3832,
+            "baseline_mae": 0.9567411773150406,
+            "candidate_mae": 0.9568683539630957,
+            "mae_delta": 0.00012717664805503946,
+            "baseline_bias": 0.026003492458743765,
+            "candidate_bias": 0.0249820131401568,
+            "date_clustered_delta_ci95": [
+              -0.0009876700649852238,
+              0.0011334719827657447
+            ]
+          },
+          "15_to24": {
+            "n": 6018,
+            "baseline_mae": 1.2402839880205239,
+            "candidate_mae": 1.2409507327667897,
+            "mae_delta": 0.0006667447462657838,
+            "baseline_bias": 0.009871742656537135,
+            "candidate_bias": 0.011565640119035162,
+            "date_clustered_delta_ci95": [
+              -0.0005037558337044552,
+              0.0019530414837011546
+            ]
+          },
+          "24plus": {
+            "n": 9325,
+            "baseline_mae": 1.6521750482300814,
+            "candidate_mae": 1.6527446728986546,
+            "mae_delta": 0.0005696246685733691,
+            "baseline_bias": 0.01920146155109411,
+            "candidate_bias": 0.020218891354766313,
+            "date_clustered_delta_ci95": [
+              -0.000928189878500985,
+              0.002136789836603501
+            ]
+          },
+          "30plus": {
+            "n": 4261,
+            "baseline_mae": 1.8088795817262682,
+            "candidate_mae": 1.8092091420115552,
+            "mae_delta": 0.0003295602852870584,
+            "baseline_bias": 0.051311817346409404,
+            "candidate_bias": 0.04994438871502943,
+            "date_clustered_delta_ci95": [
+              -0.0018689742272338006,
+              0.002777116140621449
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2270,
+            "baseline_mae": 0.9378964584012365,
+            "candidate_mae": 0.9380788069349281,
+            "mae_delta": 0.0001823485336917042
+          },
+          "10_to24": {
+            "n": 7222,
+            "baseline_mae": 1.1658348144301351,
+            "candidate_mae": 1.1669480675332808,
+            "mae_delta": 0.0011132531031454
+          },
+          "24plus": {
+            "n": 9683,
+            "baseline_mae": 1.6511524905234958,
+            "candidate_mae": 1.6512927069595618,
+            "mae_delta": 0.0001402164360657667
+          }
+        }
+      },
+      "prediction_records_sha256": "e0419af3748aa3fb6f8b897be66a74fb1faea9a7e4a77d28220ff10abc7090ef"
+    },
+    "PRA": {
+      "n": 19175,
+      "dates": 129,
+      "baseline_mae": 6.143352201919202,
+      "candidate_mae": 6.086515121913242,
+      "mae_delta": -0.05683708000596066,
+      "date_clustered_delta_ci95": [
+        -0.07424685311126031,
+        -0.039132898383021225
+      ],
+      "baseline_bias": 0.07817191976788619,
+      "candidate_bias": 0.1553351824105571,
+      "accepted_by_predeclared_gate": true,
+      "by_pregame_minutes": {
+        "under15": {
+          "n": 3832,
+          "baseline_mae": 5.103267639207412,
+          "candidate_mae": 5.046884788662042,
+          "mae_delta": -0.05638285054537049,
+          "baseline_bias": 0.02295669379291952,
+          "candidate_bias": 0.10112177807605147,
+          "date_clustered_delta_ci95": [
+            -0.08953620013149549,
+            -0.025010809635570234
+          ]
+        },
+        "15_to24": {
+          "n": 6018,
+          "baseline_mae": 5.873833965216821,
+          "candidate_mae": 5.812852585844921,
+          "mae_delta": -0.06098137937189965,
+          "baseline_bias": -0.06786228176260219,
+          "candidate_bias": 0.05973008720793226,
+          "date_clustered_delta_ci95": [
+            -0.0882016879721479,
+            -0.03395251473759431
+          ]
+        },
+        "24plus": {
+          "n": 9325,
+          "baseline_mae": 6.744699632781026,
+          "candidate_mae": 6.690350465514071,
+          "mae_delta": -0.05434916726695377,
+          "baseline_bias": 0.19510688714017047,
+          "candidate_bias": 0.23931343746033967,
+          "date_clustered_delta_ci95": [
+            -0.07947015857432607,
+            -0.028645934476395643
+          ]
+        },
+        "30plus": {
+          "n": 4261,
+          "baseline_mae": 7.1582704273865465,
+          "candidate_mae": 7.084312858097794,
+          "mae_delta": -0.07395756928875297,
+          "baseline_bias": 0.3157594125570337,
+          "candidate_bias": 0.32631463286326184,
+          "date_clustered_delta_ci95": [
+            -0.11088286038039717,
+            -0.0350712011453991
+          ]
+        }
+      },
+      "by_observed_minutes_diagnostic_only": {
+        "under10": {
+          "n": 2270,
+          "baseline_mae": 5.824115186154166,
+          "candidate_mae": 5.7957187476168714,
+          "mae_delta": -0.028396438537293612
+        },
+        "10_to24": {
+          "n": 7222,
+          "baseline_mae": 5.371140335986047,
+          "candidate_mae": 5.359578892412825,
+          "mae_delta": -0.01156144357321967
+        },
+        "24plus": {
+          "n": 9683,
+          "baseline_mae": 6.794140399952445,
+          "candidate_mae": 6.696867411400462,
+          "mae_delta": -0.09727298855198252
+        }
+      },
+      "calibration_diagnostic": {
+        "n": 17327,
+        "dates": 119,
+        "baseline_mae": 6.250229866524191,
+        "candidate_mae": 6.205928173008904,
+        "mae_delta": -0.04430169351528806,
+        "date_clustered_delta_ci95": [
+          -0.06193720319408455,
+          -0.027538977637716993
+        ],
+        "baseline_bias": -0.25845105883887765,
+        "candidate_bias": -0.1406411115561288,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3666,
+            "baseline_mae": 5.237060802231145,
+            "candidate_mae": 5.218677911809251,
+            "mae_delta": -0.018382890421894785,
+            "baseline_bias": -0.3609828932583948,
+            "candidate_bias": -0.3099800812299067,
+            "date_clustered_delta_ci95": [
+              -0.0445076856178908,
+              0.009263081522101953
+            ]
+          },
+          "15_to24": {
+            "n": 5028,
+            "baseline_mae": 5.960634925302426,
+            "candidate_mae": 5.889980682812982,
+            "mae_delta": -0.07065424248944376,
+            "baseline_bias": -0.5076428002859548,
+            "candidate_bias": -0.38199528548124745,
+            "date_clustered_delta_ci95": [
+              -0.10235848461959626,
+              -0.038714419093333785
+            ]
+          },
+          "24plus": {
+            "n": 8633,
+            "baseline_mae": 6.849136521703312,
+            "candidate_mae": 6.809176573132038,
+            "mae_delta": -0.0399599485712738,
+            "baseline_bias": -0.06977762191337615,
+            "candidate_bias": 0.0718372215053292,
+            "date_clustered_delta_ci95": [
+              -0.06487035057916438,
+              -0.015596243728277932
+            ]
+          },
+          "30plus": {
+            "n": 4469,
+            "baseline_mae": 7.231894832937264,
+            "candidate_mae": 7.187830556591058,
+            "mae_delta": -0.04406427634620698,
+            "baseline_bias": -0.14280704416351125,
+            "candidate_bias": -0.015341734442995584,
+            "date_clustered_delta_ci95": [
+              -0.08389496558752305,
+              -0.005040632381107165
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2098,
+            "baseline_mae": 5.441926133894991,
+            "candidate_mae": 5.430934955373639,
+            "mae_delta": -0.010991178521352897
+          },
+          "10_to24": {
+            "n": 6107,
+            "baseline_mae": 5.404100518687948,
+            "candidate_mae": 5.414893129935655,
+            "mae_delta": 0.010792611247707482
+          },
+          "24plus": {
+            "n": 9122,
+            "baseline_mae": 7.002601403280605,
+            "candidate_mae": 6.913753954487429,
+            "mae_delta": -0.08884744879317555
+          }
+        }
+      },
+      "normalization_only_diagnostic": {
+        "purpose": "Attribution diagnostic only; not a promotion candidate or tuning result.",
+        "n": 19175,
+        "dates": 129,
+        "baseline_mae": 6.143352201919202,
+        "candidate_mae": 6.143780576319189,
+        "mae_delta": 0.0004283743999874141,
+        "date_clustered_delta_ci95": [
+          -0.004033314467980147,
+          0.005063937164406812
+        ],
+        "baseline_bias": 0.07817191976788623,
+        "candidate_bias": 0.0809449466201455,
+        "by_pregame_minutes": {
+          "under15": {
+            "n": 3832,
+            "baseline_mae": 5.103267639207412,
+            "candidate_mae": 5.105833824321353,
+            "mae_delta": 0.0025661851139415163,
+            "baseline_bias": 0.02295669379291952,
+            "candidate_bias": 0.02567819660605254,
+            "date_clustered_delta_ci95": [
+              -0.0058067663000678,
+              0.011372267087671152
+            ]
+          },
+          "15_to24": {
+            "n": 6018,
+            "baseline_mae": 5.873833965216821,
+            "candidate_mae": 5.871395234907534,
+            "mae_delta": -0.0024387303092862776,
+            "baseline_bias": -0.06786228176260214,
+            "candidate_bias": -0.04926592537785704,
+            "date_clustered_delta_ci95": [
+              -0.008538743439842655,
+              0.003976350963896723
+            ]
+          },
+          "24plus": {
+            "n": 9325,
+            "baseline_mae": 6.744699632781026,
+            "candidate_mae": 6.7460998190292205,
+            "mae_delta": 0.0014001862481951301,
+            "baseline_bias": 0.19510688714017058,
+            "candidate_bias": 0.18768931270464784,
+            "date_clustered_delta_ci95": [
+              -0.006413537773814782,
+              0.00908177683102128
+            ]
+          },
+          "30plus": {
+            "n": 4261,
+            "baseline_mae": 7.1582704273865465,
+            "candidate_mae": 7.162580789984239,
+            "mae_delta": 0.004310362597692134,
+            "baseline_bias": 0.3157594125570338,
+            "candidate_bias": 0.29303074261644846,
+            "date_clustered_delta_ci95": [
+              -0.008922909155512554,
+              0.01653694482826652
+            ]
+          }
+        },
+        "by_observed_minutes_diagnostic_only": {
+          "under10": {
+            "n": 2270,
+            "baseline_mae": 5.824115186154166,
+            "candidate_mae": 5.832030923487678,
+            "mae_delta": 0.007915737333512791
+          },
+          "10_to24": {
+            "n": 7222,
+            "baseline_mae": 5.371140335986047,
+            "candidate_mae": 5.373516238661136,
+            "mae_delta": 0.0023759026750893096
+          },
+          "24plus": {
+            "n": 9683,
+            "baseline_mae": 6.794140399952445,
+            "candidate_mae": 6.791360950014738,
+            "mae_delta": -0.002779449937706328
+          }
+        }
+      },
+      "prediction_records_sha256": "12e8cf0826a4bd20e7983fca801712ae917df8496d773dc9eba5db72453c5317"
+    }
+  },
+  "gate": "Per market: paired later-date MAE delta upper95% date-cluster bootstrap bound below0 overall AND prior baseline MIN_L10>=24. Fixed candidate; no hyperparameter or feature search on holdout.",
+  "calibrated": false,
+  "prospective_accuracy_improvement_verified": false,
+  "limitations": [
+    "Previously inspected historical seasons; retrospective chronological evidence only.",
+    "Conditional on playing at least one minute; DNPs are not a predicted zero.",
+    "No genuine tracking chances, defender assignments, historical pretip injury states or teammate OUT effects available.",
+    "Possession and full-team offensive-action shares are box-score proxies, not official pace or on-court usage.",
+    "Old seasons have integer-truncated minute precision; source-normalized recent MM.SS is audited separately.",
+    "No real market-line hit-rate, profitability or future accuracy claim."
+  ],
+  "promoted_markets": [
+    "PTS",
+    "PRA"
+  ],
+  "shadow_only_markets": [
+    "REB",
+    "AST"
+  ],
+  "model_code_sha256": {
+    "nba_model_training.py": "81a5d5304cfe606b70b0c03aee75a955dbef9287b8e4797b1d2da58883bfabac",
+    "nba_pregame_features.py": "df81b1c5572a3170edfc6cce3f2cc381b0f099cf7884045a21a2752e53cd2b6b",
+    "nba_advanced_features.py": "41989c1acf80a8f1b333be2280e496534ffdc842a124cf8ff59d76a4c51be704",
+    "nba_archive_minutes.py": "a3714ce71ba23958ca5c4729b08666c23ead94a89db55116bc976f5b768394a1"
+  },
+  "metric_definition_sources": [
+    {
+      "url": "https://www.nba.com/stats/help/glossary",
+      "use": "NBA metric definitions; box-derived possession/action proxies are explicitly distinguished from official tracking and on-court metrics."
+    },
+    {
+      "url": "https://www.nba.com/stats/help/faq",
+      "use": "Effective field goal percentage weights made three-pointers by their additional point."
+    }
+  ],
+  "post_evaluation_validation_repairs": [
+    "Optional missing or nonfinite box-score fields invalidate the same entire recent window in training and live inference. The evaluated 104,588-row source is complete and finite in every box field; the finite-to-missing boundary conversion is exactly the identity on those inputs, so this correction changes no evaluated feature values or model results."
+  ]
+}

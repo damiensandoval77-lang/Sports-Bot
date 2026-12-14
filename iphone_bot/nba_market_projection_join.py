@@ -79,10 +79,10 @@ def probability(prediction, reference, line, captured):
     # The model producer owns the canonical content/hash validator. Until that
     # producer is installed, projections remain available and chance fails closed.
     try:
-        from iphone_bot.projection_uncertainty import valid_reference
+        from iphone_bot.projection_uncertainty import valid_reference,reference_applies,CONDITIONAL_METHOD
     except ImportError:
         return None
-    if not valid_reference(reference, captured.isoformat()):
+    if not valid_reference(reference, captured.isoformat()) or not reference_applies(reference,prediction.get("projection")):
         return None
     n = reference.get("sample_size")
     residuals = reference.get("sorted_residuals")
@@ -92,7 +92,7 @@ def probability(prediction, reference, line, captured):
             or not prediction.get("error_reference_id")
             or not re.fullmatch(r"[a-f0-9]{64}", str(prediction.get("model_reference", "")))
             or reference.get("model_reference") != prediction["model_reference"]
-            or reference.get("stat") != prediction["stat"] or reference.get("method") != METHOD
+            or reference.get("stat") != prediction["stat"] or reference.get("method") not in (METHOD,CONDITIONAL_METHOD)
             or reference.get("calibrated") is not False
             or reference.get("support") != "nonnegative_integer"
             or reference.get("rounding") != "nearest_integer_half_up"
@@ -103,7 +103,7 @@ def probability(prediction, reference, line, captured):
     outcomes = [max(0, math.floor(prediction["projection"]+r+0.5)) for r in residuals]
     counts = {"more": sum(v > line for v in outcomes), "less": sum(v < line for v in outcomes),
               "push": sum(v == line for v in outcomes)}
-    return {"method": METHOD, "calibrated": False, "reference_id": reference["reference_id"],
+    result = {"method": reference["method"], "calibrated": False, "reference_id": reference["reference_id"],
             "model_reference": reference["model_reference"], "sample_size": n,
             "support": reference["support"], "rounding": reference["rounding"],
             "reference_sha256": hashlib.sha256(json.dumps(reference, sort_keys=True,
@@ -114,6 +114,9 @@ def probability(prediction, reference, line, captured):
             "calibration_from": reference["calibration_from"],
             "calibration_through": reference["calibration_through"],
             "counts": counts, **{k: v/n for k, v in counts.items()}}
+    if "conditioning" in reference:
+        result["conditioning"] = reference["conditioning"]
+    return result
 
 
 def candidates(reports):
