@@ -1,5 +1,9 @@
 name: Authoritative NBA nightly grading reconciliation - fail closed
 on:
+  workflow_run:
+    workflows: ["Grade frozen pretip AI forecasts against verified NBA finals"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '12 10,12,14,16,18,22 * * *'
@@ -23,10 +27,11 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: authoritative-nba-grading-reconciliation
+  group: ${{ github.event_name == 'pull_request' && format('reconcile-test-{0}', github.ref) || 'authoritative-nba-grading-reconciliation' }}
   cancel-in-progress: false
 jobs:
   reconcile:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -53,7 +58,10 @@ jobs:
           import sys
           yesterday=(dt.datetime.now(dt.timezone.utc).astimezone(
             ZoneInfo("America/New_York")).date()-dt.timedelta(days=1)).isoformat()
-          for day in sorted(set(("2026-11-10",yesterday))):
+          import json
+          blocked={p.stem[-10:] for p in Path('docs').glob('production_grading_reconciliation_*.json')
+                   if json.loads(p.read_text())['status']!='READY'}
+          for day in sorted(blocked | {"2026-11-10",yesterday}):
               sys.argv=["reconcile","--date",day,
                         "--output","docs/production_grading_reconciliation_"+day+".json"]
               main()
@@ -86,7 +94,10 @@ jobs:
           import sys
           yesterday=(dt.datetime.now(dt.timezone.utc).astimezone(
             ZoneInfo("America/New_York")).date()-dt.timedelta(days=1)).isoformat()
-          for day in sorted(set(("2026-11-10",yesterday))):
+          import json
+          blocked={p.stem[-10:] for p in Path('docs').glob('production_grading_reconciliation_*.json')
+                   if json.loads(p.read_text())['status']!='READY'}
+          for day in sorted(blocked | {"2026-11-10",yesterday}):
               sys.argv=["reconcile","--date",day,
                         "--output","docs/production_grading_reconciliation_"+day+".json"]
               main()

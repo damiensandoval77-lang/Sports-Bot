@@ -28,8 +28,11 @@ class RosterDepartureTests(unittest.TestCase):
             "captured_at":(self.now-timedelta(hours=1)).isoformat()}
 
     def test_verified_numeric_identity_and_effective_time_only(self):
-        self.assertEqual(len(EVIDENCE["roster_departures"]), 4)
-        self.assertTrue(all(valid_departure(row, self.now) for row in EVIDENCE["roster_departures"]))
+        reviewed = max(datetime.fromisoformat(r["observed_at"]) for r in EVIDENCE["roster_departures"])
+        self.assertEqual(len(EVIDENCE["roster_departures"]), 5)
+        self.assertFalse(departed_before("1630224", "PHX", "2026-12-06T20:30:00Z", [EVIDENCE], self.now))
+        self.assertTrue(departed_before("1630224", "PHX", "2026-12-06T20:30:00Z", [EVIDENCE], reviewed))
+        self.assertTrue(all(valid_departure(row, reviewed) for row in EVIDENCE["roster_departures"]))
         self.assertTrue(departed_before("1630530", "NOP", self.tip.isoformat(), [EVIDENCE], self.now))
         self.assertFalse(departed_before("1630530", "BKN", self.tip.isoformat(), [EVIDENCE], self.now))
         self.assertFalse(departed_before("999", "NOP", self.tip.isoformat(), [EVIDENCE], self.now))

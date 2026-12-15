@@ -24,6 +24,7 @@ from iphone_bot.verified_boxscore_dnps import verified_boxscore_dnp_subset, SOUR
 from iphone_bot.verified_nba_official_dnps import load_official_dnp
 from iphone_bot.verified_nov9_nonparticipants import load_nonparticipants
 from iphone_bot.verified_gamebook_inactives import load_gamebook_inactives
+from iphone_bot.reviewed_participation import verified_absences, SOURCE as PARTICIPATION_SOURCE
 from iphone_bot.verified_pretip_trade import verified_trade_subset, verified_roster_departure_subset, SOURCE as TRADE_SOURCE
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -119,11 +120,12 @@ def settle_predictions(predictions,final_rows,existing=None,confirmed_inactives=
             dnp_by_nba_id[(str(row["nba_person_id"]),row.get("team"),row.get("date"),row.get("opponent"))].append(row)
     transferred=defaultdict(list)
     for r in confirmed_transfers or []:
-        if (r.get("source")==TRADE_SOURCE and r.get("nonparticipant_final_verified") is True
+        if (r.get("source") in (TRADE_SOURCE,PARTICIPATION_SOURCE) and r.get("nonparticipant_final_verified") is True
             and r.get("final_confirmed") is True and r.get("source_game_id")):
             transferred[(strict_player_name(r.get("player")),r.get("team"),
                          r.get("date"),r.get("opponent"))].append(r)
     new_transfers=0
+    new_absences=0
     new_exclusions=0
     new_grades=0
     for p in predictions:
@@ -174,7 +176,8 @@ def settle_predictions(predictions,final_rows,existing=None,confirmed_inactives=
             }
             if isinstance(transfer.get("verified_nonparticipation_evidence"),dict):
                 retained[ident]["verified_nonparticipation_evidence"]=transfer["verified_nonparticipation_evidence"]
-            new_transfers+=1
+            if transfer["source"]==PARTICIPATION_SOURCE:new_absences+=1
+            else:new_transfers+=1
             continue
         if not candidates and len(inactive)==1:
             dnp=inactive[0]
@@ -219,7 +222,7 @@ def settle_predictions(predictions,final_rows,existing=None,confirmed_inactives=
             retained[ident]["final_player_name"]=actual_row["player"]
         new_grades+=1
     return {"records":sorted(retained.values(),key=lambda x:(x["start"],x["game"],x["player"],x["stat"])),
-            "new_grades":new_grades,"new_exclusions":new_exclusions,"new_transfers":new_transfers}
+            "new_grades":new_grades,"new_exclusions":new_exclusions,"new_transfers":new_transfers,"new_absences":new_absences}
 
 def unresolved_reasons(pending, final_rows):
     """Explain unresolved identities using verified final rows; never infer DNP or zero."""
@@ -287,12 +290,13 @@ def report(day,predictions,graded,fetch_report=None,now=None,final_rows=None):
                   "NO_VERIFIED_AI_FORECAST_ACTUALS"),
         "generated_at":now.isoformat(),"game_date_eastern":day,
         "recorded_pregame_forecasts":len(chosen),"graded":len(records),"verified_dnp_exclusions":len(excluded),
-        "verified_pretip_transfer_exclusions":len(transfers),
+        "verified_pretip_transfer_exclusions":sum(r["final_source"]==TRADE_SOURCE for r in transfers),
+        "verified_gamebook_nonparticipants":sum(r["final_source"]==PARTICIPATION_SOURCE for r in transfers),
         "accounted_for":len(records)+len(excluded)+len(transfers),"ungraded":len(pending),
         "new_grades":graded["new_grades"],
         "new_verified_dnp_exclusions":graded.get("new_exclusions",0),
         "new_verified_pretip_transfer_exclusions":graded.get("new_transfers",0),
-        "excluded_verified_transfer_players":sorted({r["player"] for r in transfers}),
+        "excluded_verified_transfer_players":sorted({r["player"] for r in transfers if r["final_source"]==TRADE_SOURCE}),
         "by_stat":stat_metrics,
         "ungraded_by_game":dict(sorted(Counter(p["game"] for p in pending).items())),
         "excluded_verified_dnp_players":sorted({r["player"] for r in excluded}),
@@ -318,7 +322,16 @@ def main():
     archive=raw.get("predictions") or []
     selected=eligible_predictions(archive,now)
     old=json.loads(LEDGER.read_text()).get("records",[]) if LEDGER.exists() else []
-    requested=final_requests(selected)
+    from iphone_bot.forecast_queue import pending
+    outstanding,_=pending(archive,old,now)
+    selected=list({key(p):p for p in selected+outstanding}.values())
+    # Never abort a whole slate at the fetch ceiling. Rotate remaining
+    # fixtures while always checking all unresolved originals against cache.
+    requested=final_requests(sorted(outstanding,key=lambda p:p["start"],reverse=True))
+    if len(requested)>25:
+        backlog=requested[20:]
+        offset=(int(now.timestamp())//900*5)%len(backlog)
+        requested=requested[:20]+(backlog[offset:]+backlog[:offset])[:5]
     # Each original archived player belongs to one exact scheduled game.
     # Cross-provider lookup is permitted ONLY for missing players, and only
     # explicit independently verified ESPN final DNPs can be accepted.
@@ -334,8 +347,6 @@ def main():
         group=(eastern_day(p["start"]),away,home)
         secondary_dnp_requests.setdefault(group,set()).add(
             (strict_player_name(p.get("player")),p["team"]))
-    if len(requested)>25:
-        raise SystemExit("More than 25 final matchups; refusing incomplete grade fetch")
     if requested:
         try:
             schedule_path=ROOT/"docs/nba_schedule.json"
@@ -373,8 +384,9 @@ def main():
     # sources disagree on an identity, merge_rows omits that identity.
     actuals=saved
     fetch_report["verified_cache_rows"]=len(saved)
+    previous_keys={row_key(x) for x in cached_before}
     fetch_report["newly_retrieved_verified_rows"]=len([
-        row for row in saved if row_key(row) not in {row_key(x) for x in cached_before}
+        row for row in saved if row_key(row) not in previous_keys
     ])
     fetch_report["cache_recovery_used"]=bool(cached_before)
     try:
@@ -396,6 +408,7 @@ def main():
         confirmed_transfers.extend(verified_roster_departure_subset(selected,actuals,now=now))
     except (OSError,ValueError,TypeError,KeyError):
         pass
+    confirmed_transfers.extend(verified_absences(actuals))
     graded=settle_predictions(selected,actuals,old,confirmed_inactives=confirmed_inactives,
                               confirmed_transfers=confirmed_transfers)
     LEDGER.write_text(json.dumps({"version":1,"records":graded["records"]},indent=2)+"\n")
