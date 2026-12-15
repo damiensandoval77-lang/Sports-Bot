@@ -32,6 +32,13 @@ assert.deepEqual(today.selectGames([finished,scheduled,live],"2026-12-13",now).m
 assert.deepEqual(today.selectGames([scheduled,{...scheduled,start:"2026-12-14T03:00:00Z"}],"2026-12-13",now),[],"ambiguous duplicate fixture IDs are withheld");
 
 const board=read();
+const aliasLine={player:"Herb Jones",stat:"PTS",market:"Points",line:10,
+ comparison:{playerId:"1630529",team:"NOP",forecastPlayer:"Herbert Jones",researchOnly:true,projection:12}};
+const aliasBoard=()=>read({collect:()=>({lines:[aliasLine]})});
+assert.equal(aliasBoard().groups[0].player,"Herbert Jones");
+assert.equal(aliasLine.player,"Herb Jones");
+delete aliasLine.comparison.playerId;
+assert.equal(aliasBoard().groups[0].player,"Herb Jones","do not infer an identity from a similar name");
 const zion=board.groups.find(g=>g.player==="Zion Williamson");
 assert(zion);assert.equal(zion.playerId,"1629627");
 assert.equal(zion.records[0].stat,"AST");assert.equal(zion.records[0].line,3.5);assert.equal(zion.records[0].projection,4);

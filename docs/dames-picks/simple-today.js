@@ -52,7 +52,11 @@
    const data=typeof collect==="function"?collect(source,{league:source.league,gameId:String(game.id)},now,{market,frozen}):null;
    for(const line of data?.lines||[]){
     const comparison=line.comparison, modeled=finite(comparison?.projection);
-    const r={game,player:line.player,playerId:comparison?.playerId||line.playerId||null,team:comparison?.team||line.team||"",
+    // The detail view requires the full roster name as well as team and ID.
+    // Only a validated comparison can supply it. Retain the provider label on the quote.
+    const rosterName=source.league==="NBA"&&modeled&&comparison.playerId&&comparison.team&&
+     comparison.researchOnly===true&&clean(comparison.forecastPlayer);
+    const r={game,player:rosterName||line.player,playerId:comparison?.playerId||line.playerId||null,team:comparison?.team||line.team||"",
      stat:statKey(line.stat||line.market),market:line.market,line:line.line,
      projection:modeled?comparison.projection:null,researchOnly:comparison?.researchOnly===true,
      signal:modeled&&comparison.signal?comparison.signal:{text:"Quote only",color:"neutral",side:null},
