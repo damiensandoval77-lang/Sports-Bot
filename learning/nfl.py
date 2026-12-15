@@ -33,26 +33,32 @@ def name(s):
     return re.sub("[^a-z0-9]", "", str(s).lower())
 
 
-def routes(path, completed, now):
+def routes(path, completed, now, timestamps=None):
     """Optional permissioned player-game counts. Never substitute snaps for routes."""
     records = {}
     if not path.exists():
         return records
     for r in csv.DictReader(path.read_text().splitlines()):
         game = completed.get(r.get("game_id"))
-        observed = stamp(r.get("observed_at"))
+        observed = stamp(r.get("observed_at") or r.get("available_at_utc"))
         if (
             not game
             or game["status"] != "final"
             or not observed
             or not stamp(game["kickoff_utc"]) < observed <= now
             or r.get("team") not in (game["home"], game["away"])
-            or not r.get("source")
+            or not (
+                r.get("source")
+                or (r.get("available_at_utc") and r.get("team_dropbacks"))
+            )
             or not r.get("player_id")
         ):
             continue
         key = r["game_id"], r["team"], r["player_id"]
-        runs, backs = num(r.get("routes")), num(r.get("dropbacks"))
+        runs, backs = (
+            num(r.get("routes")),
+            num(r.get("dropbacks") or r.get("team_dropbacks")),
+        )
         if (
             not 0 < runs <= backs <= 110
             or not runs.is_integer()
@@ -62,6 +68,8 @@ def routes(path, completed, now):
         if key in records and records[key] != (runs, backs):
             raise ValueError("conflicting route row")
         records[key] = (runs, backs)
+        if timestamps is not None:
+            timestamps[key] = max(timestamps.get(key, observed), observed)
     return records
 
 
@@ -71,7 +79,10 @@ def history(state, games, now):
     if not at or not dt.timedelta() <= now - at <= dt.timedelta(hours=48):
         return None
     weekly = data["data"]["weeks"]
-    allowed = routes(ROOT / "data/nfl/private/authorized_routes.csv", games, now)
+    timestamps = {}
+    allowed = routes(
+        ROOT / "data/nfl/private/authorized_routes.csv", games, now, timestamps
+    )
     groups = defaultdict(list)
     names = defaultdict(set)
     defense = defaultdict(list)
@@ -87,6 +98,7 @@ def history(state, games, now):
         r = dict(row, kicking=3 * row["fg_made"] + row["pat_made"])
         if key in allowed:
             r["routes"], r["dropbacks"] = allowed[key]
+            r["route_at"] = timestamps[key]
         groups[row["team"], row["id"]].append(r)
         names[row["team"], name(row["player"])].add(row["id"])
     for k, d in data["data"]["defense"].items():
@@ -215,7 +227,15 @@ def project(q, groups, defense, feeds, now):
         for k in ("leading", "trailing", "close")
         if opp[k] >= 15
     }
-    runs = [p for p in recent if "routes" in p and p["routes"] >= p["targets"]]
+    runs = [
+        p
+        for p in recent
+        if "routes" in p
+        and p["routes"] >= p["targets"]
+        and p["route_at"] < stamp(q["start"]) - dt.timedelta(hours=36)
+    ]
+    if len(runs) != len(recent):
+        runs = []
     routes_n = sum(p["routes"] for p in runs)
     tgt = total("targets")
     ctx = dict(
@@ -251,6 +271,13 @@ def project(q, groups, defense, feeds, now):
         flags=[],
     )
     market = q["stat"]
+    if market in ("REC_YDS", "TGT", "REC", "Longest Reception"):
+        from .receiver import compare
+
+        trend = compare(groups[q["team"], q["pid"]], q, now, stamp)
+        if trend:
+            ctx["receiver_trend"] = trend
+            ctx["yards_per_route_run"] = trend["last5"].get("yards_per_route_run")
     extra = EXTRA.get(market)
     if extra:
         if extra in ("kicking", "fg_made") and hist[-1]["pos"] != "K":

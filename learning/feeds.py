@@ -233,6 +233,9 @@ def football(weekly, plays, chart, games):
             c["long_rush"] = max(c.get("long_rush", v), v)
     fields = "receiving_air_yards receiving_yards_after_catch air_yards_share target_share targets receptions receiving_yards carries rushing_yards attempts completions passing_yards fg_att fg_made pat_att pat_made".split()
     out = []
+    from .receiver import enrich
+
+    shares, epa = enrich(rows(weekly), games)
     for r in rows(weekly):
         g = games.get(r["game_id"])
         if (
@@ -243,6 +246,8 @@ def football(weekly, plays, chart, games):
             continue
         p = {k: num(r[k]) for k in fields}
         p.update(context[r["game_id"], r["team"], r["player_id"]])
+        p.update(shares.get((r["game_id"], r["team"]), {}))
+        p["receiving_epa"] = epa.get((r["game_id"], r["player_id"]))
         p.update(
             id=r["player_id"],
             player=r["player_display_name"],
@@ -257,6 +262,7 @@ def football(weekly, plays, chart, games):
         raise ValueError("incomplete player file")
     return dict(
         script_version=2,
+        receiver_version=1,
         weeks=out,
         defense={g + "|" + t: dict(v) for (g, t), v in defenses.items() if t},
     )
@@ -308,7 +314,7 @@ def refresh(now, fetch=get):
     update(
         "football",
         12
-        if state.get("football", {}).get("data", {}).get("script_version") == 2
+        if state.get("football", {}).get("data", {}).get("receiver_version") == 1
         else 0,
         nfl,
     )

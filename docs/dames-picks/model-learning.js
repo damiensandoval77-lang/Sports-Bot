@@ -56,6 +56,15 @@ function context(q){
  }else{
   if(valid(c.adot))items.push(num(c.adot)+" avg target depth",pct(c.air_share)+" air yard share",num(c.yards_after_catch)+" yards after catch per reception");
   if(valid(c.first_read_share))items.push(pct(c.first_read_share)+" first reads on charted targets");
+  const trend=c.receiver_trend;
+  if(trend?.last3&&trend.last5){
+   const a=trend.last3,b=trend.last5;
+   items.push("Targets per game over last 3 vs last 5 · "+num(a.targets_per_game)+" vs "+num(b.targets_per_game));
+   if(valid(a.target_share)&&valid(b.target_share))items.push("Target share "+pct(a.target_share)+" vs "+pct(b.target_share));
+   if(valid(a.yards_per_target)&&valid(b.yards_per_target))items.push("Yards per target "+num(a.yards_per_target)+" vs "+num(b.yards_per_target));
+   if(valid(a.yards_per_route_run)&&valid(b.yards_per_route_run))items.push("Yards per route run "+num(a.yards_per_route_run)+" vs "+num(b.yards_per_route_run));
+   else items.push("Route counts unavailable");
+  }
   if(valid(c.route_participation))items.push(pct(c.route_participation)+" route participation",num(c.targets_per_route)+" targets per route");
   if(c.expected_carries>0)items.push(num(c.expected_carries)+" expected carries");
   if(c.red_zone_touches)items.push(c.red_zone_touches+" recent red zone carries and targets");
