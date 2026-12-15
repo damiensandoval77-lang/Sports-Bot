@@ -205,3 +205,19 @@ class ReconciliationTests(unittest.TestCase):
         self.assertEqual(result["ai_only"]["unresolved"],1)
         # This is a pending/awaiting state, never an all-graded claim.
 if __name__=="__main__":unittest.main()
+
+
+class ReconciliationScheduleTests(unittest.TestCase):
+    def test_missing_blocked_and_open_days_survive_a_daily_outage(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from iphone_bot.reconcile_grading_production import reconciliation_dates
+        with tempfile.TemporaryDirectory() as tmp:
+            for n in [9,10,11,12,13]:
+                day = f"2026-11-{n:02d}"
+                row = dict(game_date_eastern=day, status="BLOCKED" if n==11 else "READY",
+                           ai_only=dict(unresolved=int(n==12)), standard_line=dict(unresolved=0))
+                (Path(tmp)/f"production_grading_reconciliation_{day}.json").write_text(json.dumps(row))
+            self.assertEqual(reconciliation_dates("2026-11-14",Path(tmp)),
+                             [f"2026-11-{n:02d}" for n in [8,10,11,12,14]])
