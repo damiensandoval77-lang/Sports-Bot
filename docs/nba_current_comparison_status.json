@@ -1,6 +1,6 @@
 {
   "schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1",
-  "checked_at": "2026-12-15T18:47:15.194594+00:00",
+  "checked_at": "2026-12-15T19:02:29.125724+00:00",
   "source_file": "docs/nba_odds_github_board.json",
   "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
   "research_only": true,
@@ -11,15 +11,15 @@
   "expected_value": null,
   "new_comparisons": 0,
   "new_prospective_records": 0,
-  "prospective_records": 146,
-  "status": "WAITING_FOR_CAPTURE",
-  "reason": "NO_ELIGIBLE_QUOTES_BEFORE_CAPTURE_DUE",
+  "prospective_records": 185,
+  "status": "READY_FOR_RESEARCH",
+  "reason": null,
   "upcoming_games": [
     {
       "id": "401910115",
       "start": "2026-12-16T01:00:00+00:00",
       "capture_window_opens_at": "2026-12-15T19:00:00+00:00",
-      "capture_window_open": false,
+      "capture_window_open": true,
       "capture_due": false
     },
     {
@@ -122,12 +122,54 @@
     }
   ],
   "missing_due_games": [],
-  "eligible_quotes": 0,
-  "current_comparisons": 0,
-  "quote_only_rows": 0,
-  "source_generated_at": "2026-12-14T21:48:59.053630+00:00",
+  "eligible_quotes": 42,
+  "current_comparisons": 39,
+  "quote_only_rows": 3,
+  "source_generated_at": "2026-12-15T19:01:45.914015+00:00",
   "schedule_generated_at": "2026-12-15T17:05:28.172309+00:00",
-  "next_capture_window_at": "2026-12-15T19:00:00+00:00",
-  "quote_only_diagnostics": [],
-  "quote_only_by_reason": {}
+  "next_capture_window_at": "2026-12-15T22:00:00+00:00",
+  "quote_only_diagnostics": [
+    {
+      "canonical_game_id": "401910115",
+      "player": "Tobias Harris",
+      "market_key": "player_points",
+      "line": 8.0,
+      "quote_captured_at": "2026-12-15T19:01:42.742184+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "NO_EXACT_PLAYER_STAT_FORECAST"
+    },
+    {
+      "canonical_game_id": "401910115",
+      "player": "Tobias Harris",
+      "market_key": "player_rebounds",
+      "line": 3.5,
+      "quote_captured_at": "2026-12-15T19:01:42.742184+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "NO_EXACT_PLAYER_STAT_FORECAST"
+    },
+    {
+      "canonical_game_id": "401910115",
+      "player": "Tobias Harris",
+      "market_key": "player_points_rebounds_assists",
+      "line": 14.5,
+      "quote_captured_at": "2026-12-15T19:01:42.742184+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "NO_EXACT_PLAYER_STAT_FORECAST"
+    }
+  ],
+  "quote_only_by_reason": {
+    "NO_EXACT_PLAYER_STAT_FORECAST": 3
+  }
 }
