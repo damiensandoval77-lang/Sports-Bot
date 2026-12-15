@@ -52,7 +52,7 @@ jobs:
             git reset --hard origin/main
             python -u iphone_bot/fetch_official_injuries.py
             python -u iphone_bot/refresh_injury_projections.py
-            git add docs/injury_context.json docs/ai_comparisons.json
+            git add docs/ai_comparisons.json
             if git diff --cached --quiet; then echo 'No official injury-based projection update'; exit 0; fi
             git commit -m 'Refresh NBA injury-aware upcoming AI projections'
             if git push origin HEAD:main; then exit 0; fi

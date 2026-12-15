@@ -256,7 +256,7 @@ jobs:
                 'provider-listed events')
           print('Locked paper picks:',paper['captured'],'Settled:',paper['settled'])
           PY
-          git add docs/injury_context.json docs/prizepicks.json docs/ai_comparisons.json docs/data.json data/nba/odds/observed_props.csv docs/real_line_audit.json docs/odds_fetch_status.json docs/paper_pick_ledger.json docs/paper_results.json docs/injury_minutes_ledger.json docs/injury_minutes_results.json
+          git add docs/prizepicks.json docs/ai_comparisons.json docs/data.json data/nba/odds/observed_props.csv docs/real_line_audit.json docs/odds_fetch_status.json docs/paper_pick_ledger.json docs/paper_results.json docs/injury_minutes_ledger.json docs/injury_minutes_results.json
           if git diff --cached --quiet; then
             echo "No new results"; exit 0
           fi

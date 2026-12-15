@@ -145,7 +145,7 @@ jobs:
           PY
       - name: Publish finished real-game paper grades
         run: |
-          git add docs/injury_context.json docs/current_form.json docs/paper_pick_ledger.json docs/paper_results.json docs/injury_minutes_ledger.json docs/injury_minutes_results.json docs/minutes_v2_validation.json docs/grade_quality_scorecard.json
+          git add docs/current_form.json docs/paper_pick_ledger.json docs/paper_results.json docs/injury_minutes_ledger.json docs/injury_minutes_results.json docs/minutes_v2_validation.json docs/grade_quality_scorecard.json
           if git diff --cached --quiet; then echo "No new grades"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
