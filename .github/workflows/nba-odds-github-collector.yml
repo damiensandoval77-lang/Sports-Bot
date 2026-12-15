@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'iphone_bot/collector_injury_preflight.py'
       - 'iphone_bot/nba_odds_github_collector.py'
       - 'iphone_bot/nba_collection_diagnostics.py'
       - '.github/workflows/nba-odds-github-collector.yml'
@@ -18,6 +19,7 @@ on:
     - cron: '7,22,37,52 * * * *'
   pull_request:
     paths:
+      - 'iphone_bot/collector_injury_preflight.py'
       - 'iphone_bot/nba_odds_github_collector.py'
       - 'iphone_bot/nba_collection_diagnostics.py'
       - 'iphone_bot/nba_odds_standard_source_probe.py'
@@ -44,7 +46,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
-      - run: python -m unittest iphone_bot.tests.test_nba_odds_github_collector iphone_bot.tests.test_nba_odds_standard_source_probe iphone_bot.tests.test_nba_standard_quote_archive iphone_bot.tests.test_recover_nba_standard_quotes iphone_bot.tests.test_nba_prospective_comparisons -v
+      - run: python -m unittest iphone_bot.tests.test_nba_odds_github_collector iphone_bot.tests.test_collector_injury_preflight iphone_bot.tests.test_nba_odds_standard_source_probe iphone_bot.tests.test_nba_standard_quote_archive iphone_bot.tests.test_recover_nba_standard_quotes iphone_bot.tests.test_nba_prospective_comparisons -v
   collect:
     needs: test
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
@@ -59,6 +61,16 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
+      - name: Check availability before collection without blocking original line preservation
+        run: |
+          set -euo pipefail
+          if [[ "$(python -m iphone_bot.collector_injury_preflight)" == refresh ]]; then
+            if timeout 40s bash -ec 'python -m pip install --disable-pip-version-check "pypdf>=5,<7"; python -m iphone_bot.collector_injury_preflight "$RUNNER_TEMP/verified-injury.json"'; then
+              echo "NBA_PRECOLLECTION_REPORT=$RUNNER_TEMP/verified-injury.json" >> "$GITHUB_ENV"
+            else
+              echo "::warning::Pre-collection injury refresh unavailable. Retain exact lines and enforce model evidence gates."
+            fi
+          fi
       - name: Run exact same collection path for manual and scheduled runs
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}

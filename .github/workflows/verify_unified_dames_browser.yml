@@ -6,6 +6,8 @@ on:
   workflow_run:
     workflows:
       - Publish lightweight verified PrizePicks AI comparisons
+      - NFL live player-stat snapshots
+      - Refresh immutable NBA AI grading coverage for merged Dame's Picks
     types: [completed]
     branches: [main]
   schedule:
@@ -31,10 +33,11 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: unified-dames-picks-browser
+  group: ${{ github.event_name == 'pull_request' && format('browser-pr-{0}', github.ref) || 'unified-dames-picks-browser' }}
   cancel-in-progress: false
 jobs:
   verify:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -72,7 +75,15 @@ jobs:
           for n in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
-            cp "$RUNNER_TEMP/browser_readiness.json" docs/dames-picks/browser_readiness.json
+            python - "$RUNNER_TEMP/browser_readiness.json" <<'PY'
+          import datetime,json,sys
+          def stamp(path):
+              return datetime.datetime.fromisoformat(json.load(open(path))['checked_at'])
+          if stamp(sys.argv[1]) < stamp('docs/dames-picks/browser_readiness.json'):
+              sys.exit(0)
+          import shutil
+          shutil.copyfile(sys.argv[1], 'docs/dames-picks/browser_readiness.json')
+          PY
             git add docs/dames-picks/browser_readiness.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Record public merged NBA and NFL browser readiness'

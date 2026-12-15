@@ -413,7 +413,11 @@ def main():
     ai_status=select_dated_report(args.date,candidates)
     now=datetime.now(timezone.utc)
     archive=recover_historical_archive(args.date,archive,now)
-    if args.date < (now.astimezone(ET).date()-timedelta(days=1)).isoformat() and ai_status.get("game_date_eastern")!=args.date:
+    if args.date < (now.astimezone(ET).date()-timedelta(days=1)).isoformat() and (
+            ai_status.get("game_date_eastern")!=args.date or
+            (archive.get("historical_capture_source_commit") and
+             ai_status.get("report_provenance")=="RECOMPUTED_FROM_ORIGINAL_CAPTURE_AND_FINAL_LEDGERS" and
+             ai_status.get("ungraded",0)>0)):
         ai_status=historical_status(args.date,archive,actuals,now)
         (ROOT/("docs/ai_forecast_grade_status_"+args.date+".json")).write_text(json.dumps(ai_status,indent=2)+"\n")
     result=reconcile(archive, actuals,

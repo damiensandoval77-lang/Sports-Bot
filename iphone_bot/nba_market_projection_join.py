@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 import re
 import unicodedata
 from pathlib import Path
@@ -257,6 +258,19 @@ def attach_rows(rows, schedule, reports, injuries, now):
     return output
 
 
+def collection_context(published, candidate, now):
+    from iphone_bot.official_report_sync import verified
+    usable = []
+    for report in (published, candidate):
+        try:
+            issued = verified(report)
+            if issued and dt.timedelta() <= now-issued <= dt.timedelta(minutes=90):
+                usable.append((issued, report))
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+    return max(usable,key=lambda x:x[0])[1] if usable else {}
+
+
 def attach_published_models(rows, schedule, now, root=ROOT):
     def read(filename):
         try:
@@ -264,9 +278,15 @@ def attach_published_models(rows, schedule, now, root=ROOT):
             return value if isinstance(value, dict) else {}
         except (OSError, ValueError):
             return {}
+    candidate = {}
+    if os.environ.get("NBA_PRECOLLECTION_REPORT"):
+        try:
+            candidate = json.loads(Path(os.environ["NBA_PRECOLLECTION_REPORT"]).read_text())
+        except (OSError, ValueError):
+            pass
     return attach_rows(rows, schedule, [read("ai_projection_fallback.json"),
         read("ai_no_line_pregame_archive.json"), read("verified_nba_roster_departures.json")],
-        read("injury_context.json"), now)
+        collection_context(read("injury_context.json"), candidate, now), now)
 
 
 if __name__ == "__main__":
