@@ -1,0 +1,420 @@
+"""Run after a price, forecast or grade update. Only writes separate model records."""
+
+import csv
+import hashlib
+import json
+import os
+from collections import defaultdict, Counter
+from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
+from . import nba, nfl, policy
+from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
+from scripts.audit_nfl_prospective_calibration import observation, number
+
+
+def key(q):
+    return (
+        q["sport"],
+        q.get("fixture", q["game"]),
+        stamp(q["start"]),
+        q["team"],
+        q["pid"],
+        q["stat"],
+    )
+
+
+def market(q):
+    return q["sport"] + " " + q["stat"]
+
+
+def identity(q):
+    return hashlib.sha256(
+        json.dumps([q["game"], *key(q)], default=str).encode()
+    ).hexdigest()[:32]
+
+
+def nba_offers(now):
+    schedule = read(DOCS / "nba_schedule.json")["games"]
+    games = {
+        (g["game"], stamp(g["start"])): g
+        for g in schedule
+        if g["game_state"] == "pre" and now < stamp(g["start"])
+    }
+    for r in read(DOCS / "ai_projection_fallback.json")["predictions"]:
+        g = games.get((r["game"], stamp(r["start"])))
+        if (
+            not g
+            or r.get("line") is not None
+            or r["stat"] not in nba.STATS
+            or r.get("is_pregame_prediction") is not True
+            or not finite(r.get("projection"))
+            or r["team"] not in (g["home_abbreviation"], g["away_abbreviation"])
+            or not stamp(r.get("captured_at"))
+            or stamp(r["captured_at"]) > now
+        ):
+            continue
+        yield (
+            dict(
+                sport="NBA",
+                game=str(g["id"]),
+                fixture=r["game"],
+                team=r["team"],
+                start=r["start"],
+                pid=str(r["player_id"]),
+                player=r["player"],
+                stat=r["stat"],
+                line=None,
+                base=r["projection"],
+                capture=r["captured_at"],
+            ),
+            g,
+        )
+    for r in read(DOCS / "nba_odds_github_board.json")["quotes"]:
+        if not valid_comparison(r, now):
+            continue
+        m = r["model_attachment"]
+        g = games.get((m["forecast_game"], stamp(m["forecast_start"])))
+        if not g or str(g["id"]) != str(r["canonical_game_id"]):
+            continue
+        yield (
+            dict(
+                sport="NBA",
+                game=str(g["id"]),
+                fixture=g["game"],
+                team=m["team"],
+                start=g["start"],
+                pid=str(m["player_id"]),
+                player=m["forecast_player"],
+                stat=m["stat"],
+                line=r["line"],
+                base=m["projection"],
+                capture=r["captured_at"],
+                provider_start=r["event_start"],
+            ),
+            g,
+        )
+
+
+def labels(games, groups, now):
+    """Exclude unverifiable finals, duplicate identities and DNPs from residual learning."""
+    final = {}
+    residuals = {}
+    cohorts = defaultdict(list)
+    actuals = {}
+    for r in read(DOCS / "ai_forecast_actual_ledger.json")["records"]:
+        capture, start = stamp(r["captured_at"]), stamp(r["start"])
+        if not (
+            capture
+            and start
+            and capture < start < now
+            and r.get("final_source")
+            and r["stat"] in nba.STATS
+        ):
+            continue
+        k = ("NBA", r["game"], start, r["team"], str(r["player_id"]), r["stat"])
+        if k in final:
+            raise ValueError("duplicate NBA final")
+        if r["status"] in ("EXCLUDED_VERIFIED_DNP", "EXCLUDED_VERIFIED_NONPARTICIPANT"):
+            final[k] = "excluded"
+        elif (
+            r["status"] == "GRADED"
+            and finite(r.get("actual"))
+            and finite(r.get("projection"))
+            and r.get("minutes")
+            and r["minutes"] > 0
+        ):
+            final[k] = r["actual"]
+            residuals[k] = r["actual"] - r["projection"]
+    with (nfl.NFLDIR / "pp_graded_2026.csv").open() as f:
+        for r in csv.DictReader(f):
+            g = games.get(r["game_id"])
+            if (
+                not g
+                or not stamp(g.get("kickoff_utc"))
+                or stamp(g["kickoff_utc"]) >= now
+            ):
+                continue
+            k = (
+                "NFL",
+                r["game_id"],
+                stamp(g["kickoff_utc"]),
+                r["team"],
+                r["player_id"],
+                r["target"],
+            )
+            x, reason = observation(r, games)
+            if reason:
+                # Point-only models have no probability. Accept verified actuals only
+                # on the exact standard schedule, identity and original evidence.
+                if (
+                    reason != "point_only_no_candidate_probability"
+                    or number(r["actual"]) is None
+                ):
+                    continue
+                e = json.loads(r["matchup_evidence"])
+                if (
+                    any(
+                        e.get(a) != r[a]
+                        for a in ("game_id", "player_id", "team", "opponent", "target")
+                    )
+                    or {r["team"], r["opponent"]} != {g["home"], g["away"]}
+                    or stamp(e.get("provider_start_time")) != k[2]
+                    or not stamp(r["captured_at"])
+                    or not stamp(r["captured_at"]) < k[2]
+                    or number(e.get("original_line")) != number(r["line"])
+                ):
+                    continue
+            elif not x["evidence_cohort"].startswith("event_attested/"):
+                continue
+            if k in final:
+                if final[k] != number(r["actual"]):
+                    raise ValueError("conflicting NFL final")
+                continue
+            final[k] = number(r["actual"])
+            if number(r["proj"]) is not None:
+                residuals[k] = final[k] - number(r["proj"])
+            if x and x["evidence_cohort"] == "event_attested/training_support_attested":
+                cohorts["NFL " + r["target"] + "|" + x["model"]].append(
+                    dict(x, start=g["kickoff_utc"])
+                )
+    for (team, pid), rows in groups.items():
+        for p in rows:
+            for stat, field in nfl.EXTRA.items():
+                if field not in p:
+                    continue
+                if field in ("fg_made", "kicking") and (
+                    p["pos"] != "K" or p["fg_att"] + p["pat_att"] <= 0
+                ):
+                    continue
+                actuals["NFL", p["game"], stamp(p["kick"]), team, pid, stat] = p[field]
+    final.update(actuals)
+    prior = defaultdict(list)
+    personal = defaultdict(list)
+    for k in sorted(residuals, key=lambda k: k[2]):
+        m = k[0] + " " + k[-1]
+        prior[m].append(residuals[k])
+        personal[m, k[3], k[4]].append(residuals[k])
+    return final, prior, personal, cohorts
+
+
+def settle(store, final, cohorts, now):
+    scored = defaultdict(list)
+    lines = defaultdict(list)
+    counts = Counter()
+    for uid, item in store.items():
+        first = item["first"]
+        k = key(first)
+        if identity(first) != uid:
+            raise ValueError("invalid saved identity")
+        for r in [first] + item["quotes"]:
+            if (
+                identity(r) != uid
+                or not stamp(r["capture"])
+                <= stamp(r["saved"])
+                < min(stamp(r["start"]), stamp(r.get("provider_start", r["start"])))
+                or set(r["models"]) != set(policy.CANDIDATES)
+            ):
+                raise ValueError("invalid pregame freeze")
+        if k[2] > now:
+            counts["upcoming"] += 1
+            continue
+        if k not in final:
+            counts["unresolved"] += 1
+            if now - k[2] > dt.timedelta(hours=12):
+                counts["overdue"] += 1
+            continue
+        if final[k] == "excluded":
+            counts["excluded"] += 1
+            continue
+        counts["settled"] += 1
+        m = market(first)
+        scored[m].append(dict(first, actual=final[k]))
+        if item["quotes"]:
+            # One prospective decision per player/market, even after line movement.
+            q = item["quotes"][0]
+            lines[m].append(dict(q, actual=final[k]))
+            if q["p"] is not None and q["cohort"].startswith("v1|"):
+                cohorts[q["cohort"]].append(
+                    dict(q, win=int(q["side"] * (final[k] - q["line"]) > 0))
+                )
+    return scored, lines, counts
+
+
+def record(store, r):
+    entry = store.setdefault(identity(r), dict(first=r, quotes=[]))
+    if r["line"] is None:
+        return None
+    hist = entry["quotes"]
+    if not hist or stamp(r["capture"]) > stamp(hist[-1]["capture"]):
+        hist.append(r)
+    elif (
+        stamp(r["capture"]) < stamp(hist[-1]["capture"])
+        or hist[-1]["line"] != r["line"]
+    ):
+        raise ValueError("regressing or conflicting quote")
+    return dict(
+        open=hist[0]["line"],
+        latest=hist[-1]["line"],
+        delta=round(hist[-1]["line"] - hist[0]["line"], 4),
+        snapshots=len(hist),
+        first_at=hist[0]["capture"],
+        last_at=hist[-1]["capture"],
+    )
+
+
+def build(now, state, store, enabled=True):
+    games = {g["game_id"]: g for g in read(nfl.NFLDIR / "schedule_2026.json")["games"]}
+    nh = nfl.history(state, games, now)
+    groups, names, defense = nh or ({}, {}, {})
+    final, prior, personal, cohorts = labels(games, groups, now)
+    scored, lines, counts = settle(store, final, cohorts, now)
+    rules = {}
+    cal = {}
+    functions = {}
+    for c, obs in cohorts.items():
+        cal[c], functions[c] = policy.calibration(obs)
+    context = nba.build_context(now, state)
+
+    def stream():
+        if context:
+            for q, g in nba_offers(now):
+                r = dict(
+                    team=q["team"],
+                    player_id=q["pid"],
+                    stat=q["stat"],
+                    start=q["start"],
+                    projection=q["base"],
+                )
+                yield q, nba.make(r, g, context)
+        if nh:
+            for q in nfl.offers(games, now, groups, names):
+                yield q, nfl.project(q, groups, defense, state, now)
+
+    forecasts = {}
+    coverage = defaultdict(Counter)
+    for q, result in stream():
+        m = market(q)
+        coverage[m]["inputs"] += 1
+        if key(q) in final:
+            raise ValueError("final leaked into pregame source")
+        if not result:
+            continue
+        uid = identity(q)
+        if uid in forecasts:
+            old = forecasts[uid][0]
+            if old["line"] is not None and q["line"] is None:
+                continue
+            if (old["line"] is None) == (q["line"] is None):
+                if stamp(old["capture"]) > stamp(q["capture"]):
+                    continue
+                if stamp(old["capture"]) == stamp(q["capture"]) and (
+                    old["line"],
+                    old.get("base"),
+                ) != (q["line"], q.get("base")):
+                    raise ValueError("ambiguous snapshot")
+        forecasts[uid] = (q, result)
+    for m in sorted(set(scored) | set(coverage) | set(prior)):
+        rules[m] = dict(
+            policy.select(scored[m], enabled),
+            comparison=policy.compare(lines[m]),
+            errors=len(prior[m]),
+        )
+    cards = []
+    for q, (values, ctx) in forecasts.values():
+        m = market(q)
+        rule = rules[m]
+        chosen = rule["selected"]
+        history = prior[m]
+        models, shift, scale = policy.learn(
+            values, rule["weights"], history, personal[m, q["team"], q["pid"]]
+        )
+        if chosen != "A":
+            history = [
+                r["actual"] - r["models"][chosen]
+                for r in sorted(scored[m], key=lambda r: r["start"])
+            ]
+        if not history and scored[m]:
+            history = [r["actual"] - r["models"]["A"] for r in scored[m]]
+        source = (
+            chosen == "A"
+            and q.get("raw") is not None
+            and q["direction"] * (models["A"] - q["line"]) > 0
+        )
+        cohort = m + "|" + q["source_model"] if source else "v1|" + m + "|" + chosen
+        verdict = policy.assess(
+            q, now, ctx, models, chosen, history, scale, functions.get(cohort)
+        )
+        item = {
+            k: v
+            for k, v in q.items()
+            if k not in ("raw", "direction", "uncertain", "last", "base")
+        }
+        item.update(
+            saved=now.isoformat(),
+            models=models,
+            chosen=chosen,
+            shift=shift,
+            cohort=cohort,
+            **verdict,
+        )
+        # Snapshot context with the first forecast and each genuine provider observation.
+        frozen = dict(item, context=ctx)
+        movement = record(store, frozen)
+        cards.append(dict(item, context=ctx, movement=movement))
+        coverage[m]["forecasts"] += 1
+        if q["line"] is not None:
+            coverage[m]["lines"] += 1
+            if item["calibrated"] is not None:
+                coverage[m]["calibrated"] += 1
+            if item["reasons"]:
+                coverage[m]["passes"] += 1
+    counts["upcoming"] = sum(stamp(r["first"]["start"]) > now for r in store.values())
+    return dict(
+        schema="DAMES_LEARNING_V1",
+        generated=now.isoformat(),
+        sources={
+            k: state.get(k, {}).get("observed")
+            for k in ("hoops", "football", "stadiums")
+        },
+        issues=state.get("errors", [])
+        + ([] if context else ["NBA feed expired"])
+        + ([] if nh else ["NFL feed expired"]),
+        minutes=context[3] if context else None,
+        coverage=coverage,
+        markets=rules,
+        calibration=cal,
+        counts=counts,
+        cards=cards,
+    )
+
+
+def restore(now, folder):
+    store = {}
+    if not folder.is_dir():
+        return store
+    for path in sorted(folder.glob("*.json")):
+        if dt.date.fromisoformat(path.stem) < nba.local(now) - dt.timedelta(days=90):
+            continue
+        part = read(path)
+        if store.keys() & part.keys():
+            raise ValueError("duplicate freeze")
+        store.update(part)
+    return store
+
+
+def persist(store, folder):
+    parts = defaultdict(dict)
+    for uid, item in store.items():
+        parts[str(nba.local(stamp(item["first"]["start"])))][uid] = item
+    for day, data in parts.items():
+        save(folder / (day + ".json"), data)
+
+
+if __name__ == "__main__":
+    state = read(CACHE / "feeds.json")
+    store = restore(dt.datetime.now(UTC), CACHE / "frozen")
+    result = build(
+        dt.datetime.now(UTC), state, store, os.getenv("BASELINE_ONLY") != "true"
+    )
+    persist(store, CACHE / "frozen")
+    save(DOCS / "model_learning.json", result)
+    print(result["issues"], result["counts"], len(result["cards"]), result["minutes"])
