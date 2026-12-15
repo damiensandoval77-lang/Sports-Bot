@@ -12,7 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from iphone_bot.fetch_nba_schedule import parse_nba_game, request_json
-from iphone_bot.refresh_independent_scoreboard import NBA_LIVE_URLS
+from iphone_bot.refresh_independent_scoreboard import NBA_LIVE_URLS, lagging_start
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/nba_player_tracking_independent.json"
@@ -123,23 +123,28 @@ def collect_boxscores(day, fetch=request_json, now=None, max_games=15):
         raise ValueError("NBA liveData scoreboard unavailable: " + "; ".join(failures))
 
     active = []
+    delayed = []
     for raw in raw_games:
         parsed = parse_nba_game(raw, {day})
         if parsed and parsed["game_state"] in ("in", "post"):
             active.append((raw, parsed))
+        elif parsed and lagging_start(raw, parsed, now):
+            delayed.append((raw,parsed))
     count_active = len(active)
-    if count_active > max_games:
+    if count_active + len(delayed) > max_games:
         raise ValueError("Active game limit exceeded; cannot claim full coverage")
 
     games = []
-    if active:
+    if active or delayed:
         # Bound concurrent requests so one stalled fixture does not consume
         # the workflow deadline or suppress independent verified boxes.
-        with ThreadPoolExecutor(max_workers=min(5, count_active)) as pool:
+        with ThreadPoolExecutor(max_workers=min(5, count_active + len(delayed))) as pool:
             pending = [pool.submit(collect_game_boxscore, raw, parsed, fetch, now)
-                       for raw, parsed in active]
-            for future in pending:
+                       for raw, parsed in active + delayed]
+            for index,future in enumerate(pending):
                 observation, errors = future.result()
+                if index >= len(active) and observation is not None:
+                    count_active += 1
                 failures.extend(errors)
                 if observation is not None:
                     games.append(observation)

@@ -6,6 +6,7 @@ On an upstream failure we retain the last good snapshot rather than replacing
 it with an empty one falsely marked fresh.
 """
 import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -21,7 +22,30 @@ NBA_LIVE_URLS = (
     "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json",
 )
 
-def nba_live_scoreboard(days, requester=request_json, validate_rows=None, allow_partial=False):
+def lagging_start(raw, parsed, now):
+    """A scheduled start can trigger a lookup. Only an official box proves play."""
+    tip = dt.datetime.fromisoformat(parsed["start"])
+    return (dt.timedelta(minutes=5) <= now-tip <= dt.timedelta(hours=6)
+            and (parsed["game_state"] == "pre" or
+                 (parsed["game_state"] == "in" and parsed.get("period") == 1
+                  and raw.get("gameClock") in ("PT12M000.00S", "PT12M00.00S", "PT12M00S")
+                  and parsed.get("home_score") == parsed.get("away_score") == 0)))
+
+
+def recover_delayed_score(raw, parsed, fetch, now):
+    from iphone_bot.refresh_nba_player_boxscores import collect_game_boxscore
+    if not lagging_start(raw, parsed, now):
+        return parsed
+    box, _ = collect_game_boxscore(raw, parsed, fetch, now)
+    if not box or box["home_score"] is None or box["away_score"] is None:
+        return parsed
+    return dict(parsed, game_state=box["state"], period=box["period"],
+                home_score=box["home_score"], away_score=box["away_score"],
+                source_url=box["source_url"], observed_at=box["observed_at"],
+                clock=box["clock"], shortDetail=box["shortDetail"])
+
+
+def nba_live_scoreboard(days, requester=request_json, validate_rows=None, allow_partial=False, check_boxes_at=None):
     """Fetch live NBA scoreboard via CDN or original mediaops S3 source."""
     failures = []
     partial = None
@@ -35,11 +59,22 @@ def nba_live_scoreboard(days, requester=request_json, validate_rows=None, allow_
                 raise ValueError("NBA live games missing")
             rows = []
             seen = set()
+            late = []
             for game in raw:
                 parsed = parse_nba_game(game, set(days))
                 if parsed is not None and parsed["id"] not in seen:
                     seen.add(parsed["id"])
+                    if check_boxes_at and lagging_start(game, parsed, check_boxes_at):
+                        late.append((len(rows), game, parsed))
                     rows.append(parsed)
+            if late:
+                if len(late) > 15:
+                    raise ValueError("Too many delayed fixtures")
+                with ThreadPoolExecutor(max_workers=min(5, len(late))) as pool:
+                    checks = [(idx, pool.submit(recover_delayed_score, game, parsed, requester,
+                                                check_boxes_at)) for idx, game, parsed in late]
+                    for idx, future in checks:
+                        rows[idx] = future.result()
             candidate = {"events": sorted(rows, key=lambda g:g["start"]),
                          "source": "NBA official liveData scoreboard via "+
                                    ("mediaops S3" if "s3.amazonaws.com" in url else "NBA CDN"),
@@ -267,7 +302,8 @@ def main():
                 return ((not expected or expected.issubset(actual)) and
                         not started_games_missing_scores(rows,baseline,dates,
                                                          dt.datetime.now(dt.timezone.utc)))
-            observed = nba_live_scoreboard(dates, validate_rows=valid_live_rows, allow_partial=True)
+            observed = nba_live_scoreboard(dates, validate_rows=valid_live_rows, allow_partial=True,
+                                           check_boxes_at=dt.datetime.now(dt.timezone.utc))
             actual = {(str(g.get("date_eastern")), str(g.get("game", "")).strip().casefold())
                       for g in observed["events"]}
             # NBA liveData can still carry yesterday's games before its date rollover.
