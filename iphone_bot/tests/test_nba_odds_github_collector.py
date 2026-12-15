@@ -60,6 +60,29 @@ class SharedCollectorTests(unittest.TestCase):
         return self.data,{"x-requests-last":"1","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
     def run_once(self):
         return once("fixture",self.state,self.schedule,self.persist,self.get,self.worker,lambda:self.now)
+    def test_dec13_missed_windows_survive_one_dropped_wake(self):
+        # Replay observed UTC checkpoints against synthetic available offers.
+        # This verifies eligibility without asserting historical market supply.
+        for away,home,gid,h,m,tip in [
+            ("Toronto Raptors","Oklahoma City Thunder","401910099",19,47,"20:30"),
+            ("Houston Rockets","Chicago Bulls","401910101",21,34,"23:00")]:
+            with self.subTest(game=gid):
+                self.setUp()
+                self.now=self.now.replace(hour=h,minute=m)
+                self.tip=dt.datetime.fromisoformat("2026-12-13T"+tip+":00+00:00")
+                self.state["handoff_observation"].update(
+                    first_observed_at=(self.now-45*collector.MIN).isoformat(),
+                    last_observed_at=(self.now-30*collector.MIN).isoformat())
+                self.fixture.update(id=gid,start=self.tip.isoformat(),home=home,away=away)
+                self.schedule["generated_at"]=self.now.isoformat()
+                for obj in (self.event,self.data):
+                    obj.update(home_team=home,away_team=away,commence_time=self.tip.isoformat())
+                self.data["bookmakers"][0]["markets"][0]["last_update"]=self.now.isoformat()
+                self.assertEqual(self.run_once(),"verified")
+                self.assertEqual(self.state["quotes"][0]["canonical_game_id"],gid)
+                self.now+=30*collector.MIN
+                self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+                self.assertEqual(sum(p.endswith("/odds") for p in self.calls),1)
     def test_same_transport_persists_claim_before_request_and_never_rebuys(self):
         self.assertEqual(self.run_once(),"verified")
         self.assertEqual(len(self.state["quotes"]),1)
