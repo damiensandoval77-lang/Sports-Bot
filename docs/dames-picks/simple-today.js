@@ -152,9 +152,25 @@
    select.replaceChildren(...items.map(([value,label])=>{const option=node("option","",label);option.value=value;return option;}));
    if(items.some(([key])=>key===value))select.value=value;select.dataset.options=signature;
   }
-  function card(group){
-   const markets=group.records.map(r=>({market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
-    estimateLabel:r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown}));
+  function card(group,league){
+   const markets=group.records.map(r=>{
+    const q=root.DS5Learning?.resolve(r,league);
+    const market={market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
+     estimateLabel:r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown};
+    if(!q)return market;
+    if(q.chosen!=="A"&&finite(r.projection)){
+     market.projection=q.models[q.chosen];market.estimate=null;market.estimateNote="Selected from verified results";
+     market.estimateLabel="Hit estimate";market.unknown="Calibration pending";
+    }
+    if(q.line==null||!finite(market.projection))return market;
+    const verdict=root.DS5Learning.decision(q,Date.now()),pass=verdict.startsWith("PASS");
+    market.signal=pass?{text:"PASS",color:"neutral"}:{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"};
+    if(finite(q.calibrated)){
+     market.estimate=q.calibrated;market.estimateLabel="Calibrated "+(q.side===1?"More":"Less");
+     market.estimateNote="Estimated chance of winning, with pushes counted as non-wins";
+    }
+    return market;
+   });
    const el=root.DS5PlayerMarketCard({player:group.player,context:matchup(group.game)+" · "+time(group.game.start),markets,className:"simple-player-card"});
    el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
    const head=el.querySelector(".ds5-projection-player-head"),name=head?.querySelector("h4"),context=head?.querySelector("span");
@@ -177,6 +193,16 @@
      if(badge){badge.textContent="Projection only";badge.setAttribute("aria-label","Projection without a verified line");}
      for(const value of tile.querySelectorAll(".ds5-nfl-market-values > div"))if(value.querySelector("dt")?.textContent==="Line")value.remove();
      tile.querySelector(".ds5-nfl-hit-estimate")?.remove();
+    }
+    const model=root.DS5Learning?.resolve(r,league);
+    if(model&&model.chosen!=="A"&&finite(r.projection))tile.append(node("p","simple-card-meta","Selected model · original "+r.projection.toFixed(2)));
+    if(model&&r.kind==="quote"&&finite(r.projection)){
+     const verdict=root.DS5Learning.decision(model,Date.now());
+     const badge=tile.querySelector(".ds5-nfl-lean");
+     if(badge&&verdict.startsWith("PASS")){
+      badge.className="ds5-nfl-lean learn-pass";badge.textContent="PASS";badge.setAttribute("aria-label",verdict);
+      tile.append(node("p","simple-card-meta",verdict.slice(7)));
+     }
     }
     if(!shared){
      const label=r.kind==="forecast"?(r.status.startsWith("Archived")?"Archived":""):shortStatus(r);
@@ -202,7 +228,7 @@
    }
    if(evidence.children.length)details.append(evidence);
    if(group.records.some(r=>r.kind==="forecast"))details.append(node("p","","Published pregame projections. Projection-only forecasts have no verified line or hit estimate attached."));
-   actions.append(details);el.append(actions);return el;
+   actions.append(details);el.append(actions);root.DS5Learning?.attach(el,group,league);return el;
   }
   function render(){
    queued=false;
@@ -247,13 +273,13 @@
    if(slate.rosterWaiting)notes.push("Checking roster evidence for upcoming projections…");
    status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" player cards · "+count+" stat"+(count===1?"":"s"):
     source.status==="loading"?"Loading published props…":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(notes.length?" · "+notes.join(" "):"");
-   const signature=JSON.stringify([source.league,day,visible,source.status,reset.hidden,typeof root.DS5PlayerMarketCard]);
+   const signature=JSON.stringify([source.league,day,visible,source.status,root.DS5Learning?.version(),reset.hidden,typeof root.DS5PlayerMarketCard]);
    if(signature!==lastCards){
     lastCards=signature;
     if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
     else if(!visible.length)list.replaceChildren(node("p","simple-empty",reset.hidden?
      "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
-    else list.replaceChildren(...visible.map(card));
+    else list.replaceChildren(...visible.map(group=>card(group,source.league)));
    }
    more.hidden=visible.length>=filtered.length;more.textContent="Show more cards ("+Math.min(12,filtered.length-visible.length)+")";
    legend.hidden=!slate.records.length;
