@@ -4,9 +4,10 @@
   "scope": "NEW_SOURCE_CAPTURE_ONLY",
   "cohort": "new_rollout_not_original_steelers_jaguars_shadow",
   "calibrated": false,
-  "checked_at": "2026-12-15T04:05:26.436316+00:00",
+  "checked_at": "2026-12-15T04:19:54.005847+00:00",
   "counts": {
-    "pending_not_final": 19
+    "graded": 17,
+    "pending_verified_actual": 2
   },
   "fallback_capture_rows": {
     "INCOMPLETE_MEASURED_OPPORTUNITIES": 12,
@@ -14,9 +15,18 @@
     "OUTSIDE_PINNED_PREGAME_WINDOW": 613
   },
   "arms": {
-    "baseline": {},
-    "long": {},
-    "recent": {}
+    "baseline": {
+      "loss": 7,
+      "win": 10
+    },
+    "long": {
+      "win": 10,
+      "loss": 7
+    },
+    "recent": {
+      "win": 10,
+      "loss": 7
+    }
   },
   "records": [
     {
@@ -27,23 +37,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 54.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 88.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 52.21373872325633,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 58.875,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 59.039111498257846,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "3da1a99cc9550f977513275a443ed0700aefc29ca0ee08bdfa818737225a1233"
@@ -56,23 +66,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T22:19:57.537728+00:00",
       "line": 55.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 88.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 52.60520104930613,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 58.875,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 59.039111498257846,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "47412697d599739a9f46ddbdbdbf9c0b3551c666d8c0c49cfc5bcf1581042d40"
@@ -85,23 +95,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-15T00:21:35.193271+00:00",
       "line": 40.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 91.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 41.528283299299346,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 39.50000000000001,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 40.19967793880837,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "e00b99a6d8514c949cd5634d74af1465f13410e83eb8b69b8a0492b35f7afcfd"
@@ -114,23 +124,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 41.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 91.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 40.96944322105857,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 39.50000000000001,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 40.19967793880837,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "eafdf944ff45792600d79e9a88fa529f85eb590b8c4ccafcceb0f5a6f51ce356"
@@ -144,7 +154,7 @@
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 11.5,
       "actual": null,
-      "status": "pending_not_final",
+      "status": "pending_verified_actual",
       "arms": {
         "baseline": {
           "projection": 16.167779957068554,
@@ -173,7 +183,7 @@
       "captured_at": "2026-12-14T23:26:01.807916+00:00",
       "line": 12.5,
       "actual": null,
-      "status": "pending_not_final",
+      "status": "pending_verified_actual",
       "arms": {
         "baseline": {
           "projection": 16.167779957068554,
@@ -201,23 +211,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 20.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 52.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 25.55905423692498,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 26.625,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 28.592934782608694,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "c0edf2316df09201c9b2dd1ca475e8e0e17a269c64bf817e7a0e205e0c371515"
@@ -230,23 +240,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T23:51:22.857185+00:00",
       "line": 21.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 52.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 25.58140645555291,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 26.625,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 28.592934782608694,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "d6fe38c333ca6159a97f500ce7e9b1372c85a87b8200eb4cb4f1b2e68193db7c"
@@ -259,23 +269,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 17.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 22.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 15.579583517284021,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 25.25,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 24.97554347826087,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "e1fa046e7b174f03bbbe5600e531eea4e742a3d5982ff8ad4fa5c6bdc1a52d94"
@@ -288,23 +298,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 34.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 0.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 28.025483695607548,
           "pick": "Less",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 48.53185328185329,
           "pick": "More",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 49.84770895297211,
           "pick": "More",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "81379137fa59e894e817250444fb05d02fad4ff70bf5272fee08aa386b83fe55"
@@ -317,23 +327,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T23:26:01.807916+00:00",
       "line": 3.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 20.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 15.741799728673776,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 34.783302919708035,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 36.27074679456396,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "fc28237fbf37844efe7eb815d7d4ceca2f652e498918df15d6b4a5e65b182491"
@@ -346,23 +356,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T22:19:57.537728+00:00",
       "line": 4.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 20.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 15.741799728673776,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 34.783302919708035,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 36.27074679456396,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "b115ac925a716be4b1cf926218e1024c8a03f0aebe8fd19c885ba312781dd3ea"
@@ -375,23 +385,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 5.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 20.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 15.741799728673776,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 34.783302919708035,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 36.27074679456396,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "523d7bfc076c0533f155da3dd0d62a578480b70d385fa188ce05c5976dcf4ca4"
@@ -404,23 +414,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 15.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 10.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 17.006834503114078,
           "pick": "Less",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 9.11491935483871,
           "pick": "Less",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 8.165448588709678,
           "pick": "Less",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "1ef9a3d7f68b9ed1c664556d0cd122ead7b1222eac841d065e7f790b6525d153"
@@ -433,23 +443,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 12.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 0.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 13.856130256304077,
           "pick": "More",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 27.586575875486382,
           "pick": "More",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 26.97354085603113,
           "pick": "More",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "637b13c74d7470211bb04013ee09681273698ea622dcad13ee42ffb05ad1c7cb"
@@ -462,23 +472,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-15T00:21:35.193271+00:00",
       "line": 13.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 0.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 13.512664028179842,
           "pick": "Less",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 27.586575875486382,
           "pick": "More",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 26.97354085603113,
           "pick": "More",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "93cd267dcda56f9d7316654791059a5987b65b69b75b29973de6c924b5fef3a6"
@@ -491,23 +501,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T22:19:57.537728+00:00",
       "line": 35.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 49.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 26.263318902027272,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 29.125,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 27.66557734204793,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "0401ad78ccbb41636e65f2758ef353ab7d27b9751c0f45d050a5991a2e5237d6"
@@ -520,23 +530,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 37.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 49.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 27.13427016584141,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "long": {
           "projection": 29.125,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 27.66557734204793,
           "pick": "Less",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "49b98a4b4ca09730d9ca96dde7474c7a48c1151a358242255a8a82dc388e2e0f"
@@ -549,23 +559,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-14T21:15:11.598725+00:00",
       "line": 19.5,
-      "actual": null,
-      "status": "pending_not_final",
+      "actual": 26.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 29.33250241055423,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 41.125,
           "pick": "More",
-          "result": null
+          "result": "win"
         },
         "recent": {
           "projection": 36.70661157024793,
           "pick": "More",
-          "result": null
+          "result": "win"
         }
       },
       "frozen_receipt_sha256": "f97c280484cfd526caaeb8514f6f51d33aca325af9af821bb53c2af651a94d8c"
