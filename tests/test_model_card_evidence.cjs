@@ -167,6 +167,8 @@ test('reviewed Herb Jones label binds to the exact NBA identity and observation 
   observed_at:'2026-12-15T02:29:00+00:00',sources:['https://www.nba.com/player/1630529','https://www.nba.com/player/1630529/herbert_jones']};
  const stamp=Date.parse(q.captured_at);
  a.equal(cards.nba(q,stamp).playerId,x.player_id);
+ a.equal(cards.nba(q,stamp).forecastPlayer,'Herbert Jones');
+ a.equal(q.player,'Herb Jones');
  x.identity_alias.team='SAC';a.equal(cards.nba(q,stamp),null);
  x.identity_alias.team='NOP';x.identity_alias.observed_at='2026-12-13T02:29:00Z';
  a.equal(cards.nba(q,stamp),null);

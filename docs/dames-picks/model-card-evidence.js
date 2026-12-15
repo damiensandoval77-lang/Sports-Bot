@@ -197,7 +197,8 @@
   return {projection:x.projection,signal:{text:"PASS",color:"neutral",side:null},estimate,
    researchOnly:true,estimateLabel:"Model estimate",
    unknown:signal.side?"Unavailable":"No lean",estimateNote:reason+". "+detail,
-   forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:now>=tip,playerId:x.player_id,team:x.team};
+   forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:now>=tip,
+   playerId:x.player_id,team:x.team,forecastPlayer:x.forecast_player};
  }
  function nfl(p,model=root.DamesPicksModel){
   const signal=lean(p?.line,p?.projection),base={...signal,estimate:null,estimateLabel:"Hit estimate",estimateNote:""};
