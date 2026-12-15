@@ -156,3 +156,17 @@ test('current roster evidence suppresses an old upcoming attachment without rewr
  a.equal(cards.nba(q,Date.parse(q.event_start)).projection,12);
  a.equal(JSON.stringify(q),original);
 });
+test('reviewed Herb Jones label binds to the exact NBA identity and observation time',()=>{
+ const q=JSON.parse(JSON.stringify(quote()).replaceAll('2026-12-14T','2026-12-16T').replaceAll('2026-12-13T','2026-12-15T'));
+ const x=q.model_attachment;
+ q.player=x.player='Herb Jones';
+ x.identity_method='EXPLICIT_OFFICIAL_PLAYER_ALIAS';
+ x.player_id='1630529';x.forecast_player='Herbert Jones';
+ x.identity_alias={player_id:x.player_id,player:x.forecast_player,team:'NOP',
+  observed_at:'2026-12-15T02:29:00+00:00',sources:['https://www.nba.com/player/1630529','https://www.nba.com/player/1630529/herbert_jones']};
+ const stamp=Date.parse(q.captured_at);
+ a.equal(cards.nba(q,stamp).playerId,x.player_id);
+ x.identity_alias.team='SAC';a.equal(cards.nba(q,stamp),null);
+ x.identity_alias.team='NOP';x.identity_alias.observed_at='2026-12-13T02:29:00Z';
+ a.equal(cards.nba(q,stamp),null);
+});
