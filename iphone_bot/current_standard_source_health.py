@@ -9,6 +9,7 @@ from collections import Counter
 
 from iphone_bot.nba_standard_quote_archive import moment, valid_quote
 from iphone_bot.nba_prospective_comparisons import valid_comparison
+from iphone_bot.nba_model_eligibility import short_history
 from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
     APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES)
 
@@ -68,7 +69,7 @@ def approved_credit_bounds(board, caps, now):
     return max(0, caps["daily"]-MAX_DAY) <= extension_cost <= APPROVED_EXTRA_CREDITS
 
 
-def check(board, schedule, coverage, now):
+def check(board, schedule, coverage, now, *, inputs=None):
     now = now.astimezone(UTC)
     errors = []
     if (not isinstance(board, dict) or board.get("schema") != 1
@@ -96,7 +97,7 @@ def check(board, schedule, coverage, now):
     receipt_games = coverage.get("games") if isinstance(coverage, dict) else None
     evidence = {str(row.get("game_id")): row for row in receipt_games
                 if isinstance(row, dict) and row.get("sport") == "NBA"} if isinstance(receipt_games, list) else {}
-    games = {}
+    games, fixtures = {}, {}
     for game in schedule.get("games", []):
         if not isinstance(game, dict):
             errors.append("SCHEDULE_GAME_INVALID")
@@ -114,6 +115,7 @@ def check(board, schedule, coverage, now):
             errors.append("SCHEDULE_GAME_ID_DUPLICATED")
             continue
         receipt = evidence.get(gid, {})
+        fixtures[gid] = game
         matching_receipt = (moment(receipt.get("start")) == start
                             and receipt.get("away") == game["away"] and receipt.get("home") == game["home"])
         games[gid] = {"game_id": gid, "game": game.get("game") or game["away"]+" @ "+game["home"],
@@ -122,6 +124,7 @@ def check(board, schedule, coverage, now):
             "capture_window_opens_at": (start-CAPTURE_WINDOW).isoformat(),
             "source_quotes": 0, "frozen_research_comparisons": 0,
             "original_pretip_archive_proof": bool(matching_receipt and receipt.get("originally_saved_pretip_quotes", 0) > 0),
+            "verified_abstentions": [], "reviewed_after_capture": 0,
             "_identities": set()}
     rejected = Counter()
     for quote in board["quotes"]:
@@ -145,11 +148,20 @@ def check(board, schedule, coverage, now):
             continue
         game["_identities"].add(identity)
         game["source_quotes"] += 1
-        attached = moment((quote.get("model_attachment") or {}).get("attached_at"))
+        model = quote.get("model_attachment")
+        attached = moment(model.get("attached_at")) if isinstance(model, dict) else None
         if attached and attached <= now and valid_comparison(quote, attached):
             game["frozen_research_comparisons"] += 1
+            if model.get("prequote_review"):
+                game["reviewed_after_capture"] += 1
+        elif inputs and "model_attachment" not in quote:
+            proof = short_history(quote, fixtures[game["game_id"]], inputs, now)
+            if proof:
+                game["verified_abstentions"].append(proof)
     for game in games.values():
         game.pop("_identities")
+        game["unresolved_quotes"] = (game["source_quotes"] - game["frozen_research_comparisons"]
+                                     - len(game["verified_abstentions"]))
         if not game["capture_window_open"]:
             game["status"] = "WAITING_FOR_CAPTURE_WINDOW"
         elif not game["source_quotes"]:
@@ -168,6 +180,9 @@ def check(board, schedule, coverage, now):
         "games": sorted(games.values(), key=lambda g: (g["start"], g["game_id"])),
         "missing_due_games": len(missing), "waiting_games": len(awaiting),
         "source_quotes": sum(g["source_quotes"] for g in games.values()),
+        "verified_history_exclusions": sum(len(g["verified_abstentions"]) for g in games.values()),
+        "reviewed_after_capture": sum(g["reviewed_after_capture"] for g in games.values()),
+        "unresolved_quotes": sum(g["unresolved_quotes"] for g in games.values()),
         "frozen_research_comparisons": sum(g["frozen_research_comparisons"] for g in games.values()),
         "rejected_quotes": dict(rejected), "provider_board_complete": False,
         "model_estimates_are_calibrated": False,

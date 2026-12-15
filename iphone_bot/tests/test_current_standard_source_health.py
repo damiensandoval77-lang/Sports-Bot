@@ -23,6 +23,53 @@ def source_fixture():
 
 
 class CurrentStandardSourceTests(unittest.TestCase):
+    def test_history_requires_original_quote_season_log_and_independent_final(self):
+        from iphone_bot.nba_standard_quote_archive import freeze
+        board,schedule,receipt=source_fixture()
+        game=schedule["games"][0]
+        game.update(game_state="pre",away_abbreviation="BOS",home_abbreviation="BKN")
+        q=board["quotes"][0]
+        row=dict(player=q["player"],player_id="111",team="BOS",games=1,
+                 latest_game="2026-12-12",log=[["2026-12-12","SAS",4,3,2,9,18]])
+        final=dict(player=row["player"],team="BOS",opponent="SAS",date=row["latest_game"],
+                   source="NBA_CDN_FINAL",source_game_id="0022600123",nba_person_id="111",
+                   final_confirmed=True,PTS=4,REB=3,AST=2,PRA=9,MIN=18)
+        other=dict(player="Other",player_id="222",start=q["event_start"])
+        inputs={"current_form.json":dict(players=[row],season="2026-27",updated_at=NOW.isoformat(),
+                 source_version="2026-12-14",player_count=1,failed_game_count=0,
+                 log_fields=["date","opponent","PTS","REB","AST","PRA","MIN"]),
+                "verified_final_player_cache.json":dict(rows=[final]),
+                "nba/standard-quotes/2026-12-14.json":freeze([q],"2026-12-14",NOW),
+                "verified_nba_roster_departures.json":dict(status="OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED",roster_departures=[]),
+                "ai_projection_fallback.json":dict(status="PREGAME_PROJECTIONS_NO_LINES",predictions=[other]),
+                "ai_no_line_pregame_archive.json":dict(status="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
+                                                      predictions=[other],prediction_versions=[])}
+        def evaluate(data):
+            return check(board,schedule,receipt,NOW,inputs=data)
+        accepted=evaluate(inputs)
+        self.assertEqual(accepted["verified_history_exclusions"],1)
+        self.assertEqual(accepted["frozen_research_comparisons"],0)
+        self.assertEqual(accepted["source_quotes"],1)
+        self.assertEqual(accepted["unresolved_quotes"],0)
+        for mutate in (
+            lambda d:d["current_form.json"]["players"][0].update(games=5),
+            lambda d:d["current_form.json"]["players"][0].update(team="SAS"),
+            lambda d:d["current_form.json"].update(players=[row,row],player_count=2),
+            lambda d:d["current_form.json"].update(failed_game_count=1),
+            lambda d:d["nba/standard-quotes/2026-12-14.json"]["records"].clear(),
+            lambda d:d["verified_final_player_cache.json"]["rows"][0].update(nba_person_id="333"),
+            lambda d:d["verified_final_player_cache.json"]["rows"][0].update(final_confirmed=False),
+            lambda d:d["verified_final_player_cache.json"]["rows"][0].update(PTS=5,PRA=10),
+            lambda d:d["ai_no_line_pregame_archive.json"]["prediction_versions"].append(dict(other,player_id="111"))):
+            bad=copy.deepcopy(inputs)
+            mutate(bad)
+            self.assertEqual(evaluate(bad)["unresolved_quotes"],1)
+        # A game with no frozen comparisons can never be excused in full.
+        files=readiness_fixtures()
+        files["nba_odds_github_board.json"]=board
+        with patch("iphone_bot.production_readiness.check_shared_source",return_value=accepted):
+            self.assertEqual(readiness(READY_NOW,files)["status"],"DEGRADED")
+
     def test_operational_research_coverage_never_certifies_primary_picks(self):
         files = readiness_fixtures()
         files["nba_odds_github_board.json"] = {}

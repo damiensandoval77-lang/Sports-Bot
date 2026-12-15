@@ -30,6 +30,10 @@ PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jo
 
 # Verified full player profiles. Apply these provider spellings prospectively.
 PLAYER_ALIASES.update({
+    "robertwilliams": {"player_id": "1629057", "player": "Robert Williams III", "team": "POR",
+        "observed_at": "2026-12-15T23:21:38+00:00", "sources": [
+            "https://www.nba.com/player/1629057",
+            "https://www.nba.com/blazers/news/portland-trail-blazers-sign-robert-williams-iii-to-multi-year-contract-extension"]},
     "herbjones": {"player_id": "1630529", "player": "Herbert Jones", "team": "NOP",
         "observed_at": "2026-12-15T02:29:00+00:00", "sources": [
             "https://www.nba.com/player/1630529",
@@ -155,6 +159,45 @@ def candidates(reports):
     return result
 
 
+def reviewed_input(quote):
+    """An identity reviewed after capture needs the exact original quote and prequote input.
+
+    The checked-in extract comes from docs/ai_projection_fallback.json (excluding
+    model_context) and docs/injury_context.json at the recorded collector revision.
+    No rolling feed, newly trained projection or later report can stand in for it.
+    """
+    from iphone_bot.nba_standard_quote_archive import digest
+    source = digest({k:v for k,v in quote.items() if k != "model_attachment"})
+    try:
+        data = json.loads((ROOT/"docs/nba/reviewed_prequote_forecasts.json").read_text())
+        rows = [r["prediction"] for r in data["forecasts"]
+                if r["source_sha256"] == source == digest(r["quote"])]
+        reference = {"source_commit":data["source_commit"],"quote_commit":data["quote_commit"],
+                     "source_sha256":source}
+        clearance = data["availability"]
+    except (OSError, KeyError, ValueError, TypeError):
+        return None
+    if len(rows) != 1:
+        return None
+    return rows[0], clearance, reference
+
+
+def reviewed_match(quote):
+    x = quote.get("model_attachment") or {}
+    if not x.get("prequote_review") or x.get("probability") is not None:
+        return False
+    evidence = reviewed_input(quote)
+    if not evidence:
+        return False
+    p, availability_at_capture, reference = evidence
+    return (x["prequote_review"] == reference and x.get("availability") == availability_at_capture
+            and x.get("identity_method") == "EXPLICIT_OFFICIAL_PLAYER_ALIAS"
+            and x.get("forecast_captured_at") == p["captured_at"]
+            and x.get("forecast_player") == p["player"] and x.get("forecast_start") == p["start"]
+            and x.get("forecast_game") == p["game"]
+            and all(x.get(k) == p[k] for k in ("stat","player_id","team","projection","model_reference","error_reference_id")))
+
+
 def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
     def withheld(reason):
         if diagnostic is not None:diagnostic["reason"]=reason
@@ -183,8 +226,13 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
     departed=0
     label = name(quote.get("player"))
     alias = PLAYER_ALIASES.get(label)
+    review = None
     if alias and label != "derrickjones" and when(alias["observed_at"]) > captured:
-        alias = None
+        review = reviewed_input(quote) if when(alias["observed_at"]) <= now < tip else None
+        if review:
+            reports = [*reports, {"status": "PREGAME_PROJECTIONS_NO_LINES", "predictions": [review[0]]}]
+        else:
+            alias = None
     for p, stamp, ref in candidates(reports):
         prior = when(p.get("latest_prior_game"))
         exact_name = name(p.get("player")) == name(quote["player"])
@@ -230,6 +278,12 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
         return withheld("CONFLICTING_FROZEN_FORECAST_VERSIONS")
     p, stamp, ref = latest_rows[0]
     injury = availability(injuries, p, tip, captured)
+    if review:
+        if any(p.get(k) != v for k,v in review[0].items()):
+            return withheld("PREQUOTE_REVIEW_MISMATCH")
+        if availability(collection_context(injuries, {}, now), p, tip, now)["status"] not in ("not_listed", "PROBABLE", "AVAILABLE"):
+            return withheld("CURRENT_AVAILABILITY_UNVERIFIED")
+        injury = review[1]
     if injury["status"] == "OUT":
         return withheld("VERIFIED_PLAYER_OUT")
     # Existing source rows can gain an honest archived comparison. Probability
@@ -252,6 +306,7 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
         "model_reference": p.get("model_reference"), "error_reference_id": p.get("error_reference_id"),
         "identity_method": "EXPLICIT_OFFICIAL_PLAYER_ALIAS" if uses_alias else "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
         "identity_alias": alias if uses_alias else None, "availability": injury,
+        **({"prequote_review":review[2]} if review else {}),
         "probability": chance}
 
 

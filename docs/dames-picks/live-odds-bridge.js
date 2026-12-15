@@ -106,6 +106,7 @@
     const json=await response.json();
     if(sport==="NBA"){
      if(json?.schema!==1||json.source!=="the_odds_api"||!Array.isArray(json.quotes))throw Error("Invalid NBA published board");
+     if(json.quotes.some(q=>q?.model_attachment?.prequote_review))await window.DS5ModelCards?.loadReviews?.();
      return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&NBA_STANDARD_MARKETS.has(q.market_key)&&typeof q.canonical_game_id==="string"&&q.canonical_game_id.length>0&&typeof q.event_id==="string"&&q.event_id.length>0&&typeof q.matchup==="string"&&q.matchup.trim()&&typeof q.player==="string"&&q.player.trim()&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
     }
     if(!json||!Array.isArray(json.quotes)||!["available","no_recent_standard_lines"].includes(json.status))throw Error("Invalid or unavailable market board");

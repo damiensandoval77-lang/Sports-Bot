@@ -22,11 +22,12 @@ function quote(){
   availability:{status:'not_listed',observed_at:'2026-12-13T23:45:00Z'},probability:p};
  return q;
 }
-test('NBA shows exact displayed side, even below 50%; push is not reassigned',()=>{
- const q=quote(),x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.signal.text,'Over');a.equal(x.estimate,.35);
+test('NBA research keeps the projected side probability but cannot give a pick',()=>{
+ const q=quote(),x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.signal.text,'PASS');a.equal(x.estimate,.35);
+ a.equal(x.signal.side,null);a.equal(x.researchOnly,true);
  a.equal(x.estimateLabel,'Model estimate');a.match(x.estimateNote,/10.0% push/);
- q.model_attachment.projection=8;const under=cards.nba(q,now);a.equal(under.signal.text,'Under');a.equal(under.estimate,.55);
- q.model_attachment.projection=10.1;a.equal(cards.nba(q,now).signal.text,'Pass');a.equal(cards.nba(q,now).estimate,null);
+ q.model_attachment.projection=8;const under=cards.nba(q,now);a.equal(under.signal.text,'PASS');a.equal(under.estimate,.55);
+ q.model_attachment.projection=10.1;a.equal(cards.nba(q,now).signal.text,'PASS');a.equal(cards.nba(q,now).estimate,null);
 });
 test('NBA requires exact original player, stat, game, line and pretip sources',()=>{
  for(const [key,value] of Object.entries({player:'Other Player',canonical_game_id:'different',event_id:'b'.repeat(32),market_key:'player_assists',line:11,captured_at:'2026-12-14T02:01:00Z'})){

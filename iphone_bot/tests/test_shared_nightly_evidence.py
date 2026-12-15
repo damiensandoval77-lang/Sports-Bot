@@ -29,6 +29,42 @@ def fixtures():
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_pretip_review_requires_both_original_price_and_unchanged_pinned_model(self):
+        import json
+        from iphone_bot import nba_market_projection_join as join
+        evidence=json.loads((join.ROOT/"docs/nba/reviewed_prequote_forecasts.json").read_text())
+        raw=evidence["forecasts"][0]["quote"]
+        day="2026-12-15"
+        before=pc.moment("2026-12-15T23:30:00Z")
+        after=pc.moment("2026-12-16T09:00:00Z")
+        game=dict(id=raw["canonical_game_id"],start=raw["event_start"],away="Denver Nuggets",
+                  home="Portland Trail Blazers",away_abbreviation="DEN",home_abbreviation="POR")
+        report=dict(status="OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified=True,
+            source_pdf="https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-15_06_00PM.pdf",
+            report_issued_at="2026-12-15T23:00:00Z",players=[dict(player_id="1",team="POR",
+                game_date=day,status="OUT")])
+        joined=join.attach_rows([raw],dict(games=[game],coverage_complete=True),[],report,before)
+        f=fixtures()
+        f["nightly_grade_health.json"]["game_date_eastern"]=day
+        f["production_grading_reconciliation.json"].update(game_date_eastern=day,checked_at=after.isoformat())
+        f["automatic_line_coverage.json"]["generated_at"]=after.isoformat()
+        f["automatic_line_coverage.json"]["games"][0].update(date_eastern=day,game_id=game["id"],
+            away=game["away"],home=game["home"],start=game["start"])
+        ids=[dict(date=day,away="DEN",home="POR",game_id="0022600367")]
+        f["official_nba_game_ids.json"]["games"]=ids
+        key=f"nba/standard-quotes/{day}.json"
+        f[key]=archive.freeze([raw],day,pc.moment(raw["captured_at"]))
+        f["comparison_archive"]=pc.freeze(joined,now=before)
+        rows=[{**final(),"date":day,"player":"Robert Williams III","nba_person_id":"1629057",
+               "team":"POR","opponent":"DEN","source_game_id":"0022600367"}]
+        f["verified_final_player_cache.json"]["rows"]=rows
+        f["nba_prospective_comparison_audit.json"]=pc.audit(f["comparison_archive"],rows,ids,after)
+        self.assertEqual(verify(f,day,after)["graded"],1)
+        self.assertNotIn("model_attachment",f[key]["records"][0]["quote"])
+        f[key]=archive.freeze([dict(raw,line=8.5)],day,pc.moment(raw["captured_at"]))
+        with self.assertRaises(ValueError):
+            verify(f,day,after)
+
     def test_research_proof_stays_separate(self):
         data=verify(fixtures(),DAY,AFTER)
         self.assertTrue(data["legacy_capture_missing"] and data["research_only"])
