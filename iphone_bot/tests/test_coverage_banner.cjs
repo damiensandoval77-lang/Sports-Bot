@@ -39,3 +39,8 @@ test("past pick from identical matchup does not satisfy new date",()=>{
 test("missing picks beyond three hours before tip not alarming",()=>{
  const result=C.tonight({games:[sched.games[1]]},[],NOW);assert.equal(result.alert,false);
 });
+test("separate saved quotes from frozen picks",()=>{
+ const result=C.tonight(sched,[{...sched.games[0],sport:"NBA",line:18.5,quoteOnly:true}],NOW);
+ assert.equal(result.quoted,1);assert.equal(result.covered,0);
+ assert.match(C.message(result,String),/Saved lines for 1 of 2 games · frozen picks for 0/);
+});

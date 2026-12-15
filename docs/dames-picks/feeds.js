@@ -1003,18 +1003,20 @@ function tonight(schedule,rows,now=Date.now()){
  });
  const saved=new Set((rows||[]).filter(r=>r.sport==="NBA"&&r.quoteOnly!==true&&r.projection!==null&&r.projection!==undefined&&["MORE","LESS"].includes(r.direction)).map(r=>r.game+"|"+Math.round(parse(r.start)/60000)));
  const missing=games.filter(g=>!saved.has(g.game+"|"+Math.round(parse(g.start)/60000)));
+ const quoted=games.filter(g=>(rows||[]).some(r=>r.sport==="NBA"&&r.game===g.game&&Number.isFinite(r.line)&&Math.abs(parse(r.start)-parse(g.start))<=15*60000));
  const first=missing.map(g=>parse(g.start)).sort((a,b)=>a-b)[0];
- return {games:games.length,missing:missing.map(g=>g.game),covered:games.length-missing.length,
+ return {games:games.length,quoted:quoted.length,missing:missing.map(g=>g.game),covered:games.length-missing.length,
          firstTip:Number.isFinite(first)?new Date(first).toISOString():null,
          alert:missing.length>0&&Number.isFinite(first)&&first-now<=3*3600000};
 }
 function message(c,formatTime){
  if(!c.alert)return "";
+ if(c.quoted)return "Saved lines for "+c.quoted+" of "+c.games+" games · frozen picks for "+c.covered+". Quotes and research comparisons are separate from graded picks.";
  return "No saved picks yet for "+c.missing.length+" of "+c.games+" upcoming games (first tip "+formatTime(c.firstTip)+"). Picks may be processing or withheld for injuries; this page updates automatically.";
 }
 root.DamesPicksCoverage={tonight,message};
 })(typeof window!=="undefined"?window:globalThis);
-globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r58";
+globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r59";
 
 /* Snapshot freshness is separate from immutable saved forecast validity. */
 (function(root){

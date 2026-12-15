@@ -54,7 +54,7 @@ class NBAAndNFLOnly(unittest.TestCase):
 
     def test_release_bundle_matches_actual_files(self):
         release = json.loads((PUBLIC / "release.json").read_text())
-        self.assertEqual(release["release_id"], "dp-nba-nfl-only-20261214-r58")
+        self.assertEqual(release["release_id"], "dp-nba-nfl-only-20261214-r59")
         self.assertEqual(release["runtime_bundle_id"], release["release_id"])
         expected = ("classic.html", "feeds.js", "live_direct.js",
                     "dames_take.js", "provisional.js", "short_history.js")

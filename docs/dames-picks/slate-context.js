@@ -97,6 +97,13 @@
   return {status, fresh, expired, backupCount, unassigned, covered:ids.size,total:games.length,observed,lastExpired,books:[...books],
    cacheError:snapshot?.status==="unavailable",sourceState:snapshot?.status??"loading"};
  }
+ function verifiedAt(report,now){
+  const at=dateTime(report?.report_issued_at);
+  return report?.status==="OFFICIAL_NBA_REPORT_VERIFIED"&&report.injury_data_verified===true&&
+   Array.isArray(report.players)&&report.players.length>0&&at<=now&&
+   /^https:\/\/ak-static\.cms\.nba\.com\/referee\/injury\/Injury-Report_[A-Za-z0-9_.-]+\.pdf$/.test(report.source_pdf)?at:-Infinity;
+ }
+ function currentReport(report,now){return now-verifiedAt(report,now)<=ttl;}
  function officialOut(injuries,p,g,now){
   const issued=dateTime(injuries?.report_issued_at), tip=dateTime(g?.start);
   const id=String(p?.playerId??p?.player_id??"");
@@ -150,7 +157,7 @@
   const old=dateTime(previous?.publishedAt);
   return !Number.isFinite(old)||t>old?incoming:previous;
  }
- if(typeof module!=="undefined"&&module.exports)module.exports={lineCoverage,stories,slate,officialOut,modelOnlyMatches,publishedBackup,frozenNFLBoard};
+ if(typeof module!=="undefined"&&module.exports)module.exports={currentReport,lineCoverage,stories,slate,officialOut,modelOnlyMatches,publishedBackup,frozenNFLBoard};
  if(typeof document==="undefined")return;
  const box=root.document?.querySelector(".ds5-main"),side=document.querySelector(".ds5-sidebar"),top=document.querySelector("#ds5-top-five");
  if(!box||!side||!top)return;
@@ -164,7 +171,13 @@
  if(document.body.dataset.appShell==="simple")top.after(news);
  const state={market:null,backup:null,injuries:null,changes:null,native:null};
  root.DS5CurrentSlate={modelOnlyMatches,frozenNFLBoard};
- root.DS5OfficialAvailability={out:(p,g,now)=>officialOut(state.injuries,p,g,now)};
+ root.DS5OfficialAvailability={fresh:(now=Date.now())=>currentReport(state.injuries,now),
+  permits:(player,team,start,now)=>{
+   if(!currentReport(state.injuries,now))return false;
+   const day=etDay(dateTime(start)),rows=state.injuries.players.filter(x=>x.game_date===day);
+   return rows.some(x=>x.team===team)&&rows.filter(x=>String(x.player_id)===String(player)&&x.team===team)
+    .every(x=>["AVAILABLE","PROBABLE"].includes(String(x.status).trim().toUpperCase()));
+  },out:(p,g,now)=>officialOut(state.injuries,p,g,now)};
  let cacheStamp=0,lastPrimary="",lastNews="", pullBusy=false,recheckQueued=false;
  async function read(path){
   try{const out=await fetch(new URL(path,location.href),{cache:"no-store",signal:AbortSignal.timeout(7000)});return out.ok?await out.json():null;}catch{return null;}
@@ -175,9 +188,10 @@
   const [backup,injuries,changes,native]=await Promise.all([read("nba-free-backup.json"),read("../injury_context.json"),read("../free_nba_injury_watch.json"),read("../prizepicks_refresh_health.json")]);
   const next=publishedBackup(state.backup,backup,Date.now());
   if(next!==state.backup){state.backup=next;document.dispatchEvent(new CustomEvent("ds5:backup-snapshot-updated",{detail:next}));}
-  state.injuries=injuries??state.injuries;state.changes=changes??state.changes;state.native=native??state.native;
+  if(verifiedAt(injuries,Date.now())>verifiedAt(state.injuries,Date.now()))state.injuries=injuries;
+  state.changes=changes??state.changes;state.native=native??state.native;
   cacheStamp=Date.now();pullBusy=false;render();
-  if(injuries)document.dispatchEvent(new Event("ds5:data-updated"));
+  document.dispatchEvent(new Event("ds5:data-updated"));
   if(recheckQueued){recheckQueued=false;refreshContext();}
  }
  function render(){
@@ -227,7 +241,7 @@
  const snapshot=root.DS5MarketCacheSnapshot?.();if(snapshot)state.market=snapshot;
  document.addEventListener("ds5:data-updated",render);
  document.addEventListener("ds5:recheck-published-lines",()=>{if(pullBusy)recheckQueued=true;else refreshContext();});
- document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=300000)refreshContext();}});
- setInterval(()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=300000)refreshContext();}},15000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=60000)refreshContext();}});
+ setInterval(()=>{if(!document.hidden){render();if(Date.now()-cacheStamp>=60000)refreshContext();}},15000);
  render();refreshContext();
 })(typeof window!=="undefined"?window:globalThis);

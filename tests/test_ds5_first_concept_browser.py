@@ -27,6 +27,13 @@ def refresh_published(page):
         details.locator("summary").click()
     page.get_by_role("button",name="Refresh published data",exact=True).click()
 
+def fixture_availability(page,team,player,issued):
+    page.route("**/injury_context.json",lambda r:r.fulfill(json={
+        "status":"OFFICIAL_NBA_REPORT_VERIFIED","injury_data_verified":True,
+        "source_pdf":"https://ak-static.cms.nba.com/referee/injury/Injury-Report_fixture.pdf",
+        "report_issued_at":issued,"players":[{"player_id":player,"team":team,
+        "game_date":"2026-12-13","status":"Available"}]}))
+
 def verify_nba_lab_comparison(browser, viewport, url):
     page = browser.new_page(viewport=viewport)
     snapshot = json.loads((ROOT / "tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
@@ -39,6 +46,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
             r.abort()
     try:
         page.route("**/*", route)
+        fixture_availability(page,"NOP","1629627","2026-12-14T01:30:00Z")
         # Two unchanged rows copied from published odds-board commit
         # 64dd2d7aa22: the joined Zion AST receipt and quote-only Jalen PTS.
         page.route("**/nba_odds_github_board.json",lambda r:r.fulfill(json=snapshot))
@@ -374,6 +382,7 @@ def verify_live_market_cards(browser, viewport, url, production):
         if not production:
             # Synthetic frozen model evidence exercises the rendered contract;
             # it never enters repository/provider data or validated pick lists.
+            fixture_availability(page,"IND","1627783","2026-12-13T21:30:00Z")
             q = quotes[0]
             q["model_attachment"] = dict(
                 schema="NBA_EXACT_LINE_MODEL_COMPARISON_V1", calibrated=False, research_only=True,

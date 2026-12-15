@@ -159,11 +159,35 @@ const get=async(path)=>{
  return r.json();
 };
 const loads=new Map();
-function load(sport){
- if(!loads.has(sport))loads.set(sport,(sport==="NBA"?get("lagged_matchup_all_market_ledger.json").then(nbaRows):
-  Promise.all([get("nfl/data/standard_results_breakdown_2026.json"),get("nfl/data/grading_health_2026.json")]).then(x=>nflGradeBuckets(...x)))
-  .catch(e=>{loads.delete(sport);throw e;}));
- return loads.get(sport);
+function load(sport,force=false){
+ const prior=loads.get(sport);
+ if(prior&&(!prior.done||(!force&&Date.now()-prior.done<60000)))return prior.promise;
+ const entry={done:0};
+ entry.promise=(sport==="NBA"?Promise.all([get("lagged_matchup_all_market_ledger.json").then(nbaRows),
+  get("nba_prospective_comparison_audit.json").catch(()=>null),get("nba_forecast_accountability.json").catch(()=>null)])
+   .then(([rows,audit,queue])=>({rows,audit,queue})):
+  Promise.all([get("nfl/data/standard_results_breakdown_2026.json"),get("nfl/data/grading_health_2026.json")])
+   .then(([detail,health])=>({rows:nflGradeBuckets(detail,health),health})))
+  .then(data=>{entry.done=Date.now();return data;}).catch(e=>{loads.delete(sport);throw e;});
+ loads.set(sport,entry);
+ return entry.promise;
+}
+function context(sport,{rows,audit,queue,health}){
+ const dates=rows.map(r=>r.day).sort();
+ const parts=[dates.length?sport+" frozen standard lines · "+dates[0]+" to "+dates.at(-1)+" ET":"No verified standard lines"];
+ if(sport==="NFL"){
+  const held=health?.standard_quarantined_team_conflicts,retry=health?.standard_retryable_pending;
+  if(Number.isInteger(held)&&Number.isInteger(retry)&&held+retry===health.standard_pending_picks)
+   parts.push("Season pending · "+held+" held for conflicting teams · "+retry+" awaiting grading");
+ }else{
+  const summary=audit?.summary,states=summary?.statuses;
+  parts.push(audit?.research_only===true&&states&&Number.isFinite(date(audit.generated_at))?
+   "Separate exact-line research through "+dateET(audit.generated_at)+" ET · "+(states.GRADED_RESEARCH||0)+" graded · "+(states.PENDING_VERIFIED_FINAL||0)+" awaiting finals":"Research grades unavailable");
+  const t=queue?.totals;
+  parts.push(Number.isInteger(t?.overdue)&&Number.isInteger(t?.open_started)?
+   "Forecasts without lines · "+t.open_started+" open · "+t.overdue+" overdue as of "+dateET(queue.checked_at)+" ET":"Forecast status unavailable");
+ }
+ return parts;
 }
 const key="ds5.results-watchlist.v1";
 const listKey=(sport,id)=>JSON.stringify([sport,String(id)]);
@@ -203,13 +227,16 @@ function install(){
  const count=h("div");count.setAttribute("aria-live","polite");
  const resultsDisclosure=h("details");
  resultsDisclosure.append(h("summary","Explore published results"),h("p","Frozen standard lines only. The hit rate denominator is wins plus losses; pushes, verified inactive voids and pending grades are not decisions. This filtered ledger view is separate from the official summary above."),filters,count);
+ const scope=h("div");scope.className="simple-card-meta";scope.id="ds5-results-scope";
+ resultsDisclosure.insertBefore(scope,filters);
  results.append(resultsDisclosure);
  let generation=0;
- async function drawResults(resetMarket=false){
+ async function drawResults(resetMarket=false,force=false){
   const id=++generation, sport=league.value;
-  count.textContent="Loading published frozen "+sport+" results…";
+  if(!force||resetMarket)count.textContent="Loading published frozen "+sport+" results…";
   try {
-   const rows=await load(sport);if(id!==generation)return;
+   const data=await load(sport,force);if(id!==generation)return;
+   const {rows}=data;scope.replaceChildren(...context(sport,data).map(text=>h("p",text)));
    const stat=resetMarket?"":market.value;
    market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=stat;
@@ -220,17 +247,21 @@ function install(){
    const dl=h("dl");
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    count.append(dl);
-  }catch{if(id===generation){count.textContent="Published results unavailable; no counts inferred. ";count.append(btn("Retry",()=>drawResults(true)));}}
+  }catch{if(id===generation){scope.replaceChildren();count.textContent="Published results unavailable; no counts inferred. ";count.append(btn("Retry",()=>drawResults(true)));}}
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open)drawResults();});
  league.addEventListener("change",()=>drawResults(true));
  if(simple){
   // One sport control drives every destination. Results still load lazily.
-  const syncSport=()=>{const next=source()?.league;if(["NBA","NFL"].includes(next)&&league.value!==next){league.value=next;if(resultsDisclosure.open)drawResults(true);}};
+  const syncSport=()=>{const next=source()?.league;if(["NBA","NFL"].includes(next)&&league.value!==next){league.value=next;if(resultsDisclosure.open)drawResults(true,true);}};
   league.closest("label").hidden=true;
   document.addEventListener("ds5:data-updated",syncSport);
-  window.DS5ResultsView={open:()=>{syncSport();resultsDisclosure.open=true;},refresh:()=>{syncSport();if(resultsDisclosure.open)drawResults();}};
+  window.DS5ResultsView={open:()=>{syncSport();resultsDisclosure.open=true;},refresh:()=>{syncSport();if(resultsDisclosure.open)drawResults(false,true);}};
  }
+ const updateOpen=()=>{if(resultsDisclosure.open&&!document.hidden&&results.getClientRects().length)drawResults(false,true);};
+ setInterval(updateOpen,60000);
+ document.addEventListener("visibilitychange",updateOpen);
+ document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&results.getClientRects().length)drawResults();});
  for(const el of [market,from,to])el.addEventListener("change",()=>drawResults());
  const oldGrade=lower.querySelector("#ds5-grade-rate")?.closest("section")?.querySelector("button");
  const reveal=()=>{resultsDisclosure.open=true;results.scrollIntoView({block:"start"});resultsDisclosure.querySelector("summary").focus();};
