@@ -9,6 +9,11 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+
+# The Actions workflow and local operators may call this file by path.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import time
 import urllib.request
 from zoneinfo import ZoneInfo

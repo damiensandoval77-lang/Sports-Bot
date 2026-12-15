@@ -410,7 +410,33 @@ def verified_scoped_receiving_zero(row,schedule,boxes,scoped):
         if any(x is None for x in values) or sum(values)!=receipt[total]:return False
     return True
 
-def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None,no_offense_dnp=None,pbp_actuals=None):
+CONFLICT = "quarantined_team_conflict"
+
+
+def conflict_scopes(root,schedule):
+    """Reject only reviewed exact frozen identities. Never transfer a line or award a void."""
+    from nfl_reviewed_dnp import scope_key
+    path=Path(root)/"reviewed_team_conflicts_2026.json"
+    if not path.exists():return {}
+    data=json.loads(path.read_text())
+    if (data.get("sha256")!="7ae7febea23bf535ca9a01f7d26eff4f283940934826c30e13af314ac6cd6b25"
+        or data.get("source")!="https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv"):
+        raise ValueError("Unreviewed weekly roster")
+    scopes={}
+    for r in data["records"]:
+        game=schedule.get(r["game_id"])
+        if not game:continue
+        if (r["week"]!=game["week"] or r["team"] not in (game["home"],game["away"])
+            or not r["weekly_team"] or r["weekly_team"]==r["team"]):
+            raise ValueError("Roster conflict fixture mismatch")
+        for m in r["markets"]:
+            k=scope_key({**r,**m})
+            if not k or k in scopes:raise ValueError("Invalid reviewed scope")
+            scopes[k]=(r["player"],r["weekly_team"])
+    return scopes
+
+
+def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None,no_offense_dnp=None,pbp_actuals=None,conflicts=None):
     from nfl_reviewed_dnp import scope_key
     finals={g for g,s in schedule.items() if s.get("status")=="final" and
             s.get("home_score") is not None and s.get("away_score") is not None}
@@ -426,6 +452,12 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
     for r in expected:
         out=dict(r)
         gid=r["game_id"]
+        conflict=(conflicts or {}).get(scope_key(r)) if r["odds_type"]=="standard" else None
+        if conflict:
+            if conflict[0]!=r["player"]:raise ValueError("Conflict identity changed")
+            out.update(actual="",result="",won="",grade_status=CONFLICT)
+            pending.append(out)
+            continue
         p=boxes.get(gid,{}).get(r["player_id"])
         if p and p.get("standard_recovery_only") and (r.get("odds_type")!="standard" or
                 r.get("target") in p.get("excluded_recovery_targets",[])):
@@ -616,7 +648,7 @@ def run(root=ROOT,recovery_ref=None):
     reviewed_dnps |= load_lineup_dnps(root,schedule)
     from recover_nfl_pbp_actuals import load as load_pbp_actuals
     pbp_actuals=load_pbp_actuals(root,schedule)
-    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps,pbp_actuals)
+    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps,pbp_actuals,conflict_scopes(root,schedule))
     if expected!=expected_independent or expected!=len(graded)+len(pending):
         raise ValueError("NFL_FINAL_GRADE_COVERAGE_MISMATCH: no records written")
     # Only original frozen standard quotes enter official model hit rates.
@@ -633,7 +665,9 @@ def run(root=ROOT,recovery_ref=None):
     std_pending=[p for p in pending if p["odds_type"]=="standard"]
     std_void=sum(r["odds_type"]=="standard" and r["grade_status"] in VOID_STATUSES for r in graded)
     now=datetime.now(timezone.utc)
-    overdue=[p for p in std_pending if (tip:=utc(schedule[p["game_id"]].get("kickoff_utc"))) and
+    quarantined=[p for p in std_pending if p["grade_status"]==CONFLICT]
+    retryable=[p for p in std_pending if p["grade_status"]!=CONFLICT]
+    overdue=[p for p in retryable if (tip:=utc(schedule[p["game_id"]].get("kickoff_utc"))) and
              (now-tip).total_seconds()>=12*3600]
     metrics={"season":2026,"archived_pregame_lines":len(history),
              "standard_expected_final_picks":len(official_standard)+std_void+len(std_pending),
@@ -641,7 +675,9 @@ def run(root=ROOT,recovery_ref=None):
              "standard_final_pick_game_ids":sorted({r["game_id"] for r in graded+pending if r["odds_type"]=="standard"}),
              "standard_overdue_pending_picks":len(overdue),
              "standard_overdue_by_game":dict(sorted(Counter(p["game_id"] for p in overdue).items())),
-             "standard_settlement_status":"COMPLETE" if not std_pending else "OVERDUE" if overdue else "AWAITING_VERIFIED_STATS",
+             "standard_quarantined_team_conflicts":len(quarantined),
+             "standard_retryable_pending":len(retryable),
+             "standard_settlement_status":"COMPLETE" if not std_pending else "OVERDUE" if overdue else "AWAITING_VERIFIED_STATS" if retryable else "QUARANTINED",
              "standard_pending_player_games":len({(p["game_id"],p["player_id"]) for p in std_pending}),
              "standard_pending_by_game":dict(sorted(Counter(p["game_id"] for p in std_pending).items())),
              "standard_pending_by_market":dict(sorted(Counter(p["target"] for p in std_pending).items())),

@@ -39,6 +39,10 @@ on:
       - 'tests/test_nfl_boxscores.py'
       - 'tests/test_nfl_reconciliation.py'
       - 'scripts/reconcile_nfl_boxscores.py'
+  workflow_run:
+    workflows: ["Shared NBA standard prop collector"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     # Calendar-derived guard covers every fixture, including Thursday finals
@@ -55,6 +59,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   due:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.window.outputs.run }}
@@ -69,7 +74,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = "schedule" ] && [ "${{ github.event.schedule }}" != "35 3,9,13,17,21 * 9-12,1-2 *" ]; then
+          if [[ "$EVENT" = "workflow_run" || "$EVENT" = "schedule" ]] && [ "${{ github.event.schedule }}" != "35 3,9,13,17,21 * 9-12,1-2 *" ]; then
             echo "run=$(python scripts/nfl_postgame_due.py)" >> "$GITHUB_OUTPUT"
           else
             echo 'run=true' >> "$GITHUB_OUTPUT"

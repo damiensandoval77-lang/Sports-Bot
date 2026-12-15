@@ -204,6 +204,22 @@ def safe_name_token(identity):
     token=normalized_name(last)
     return token if len(token)>=3 else None
 
+def distinguish_compounds(identity,book,weekly):
+    proof=[]
+    token=safe_name_token(identity)
+    for team,side in book["lineups"].items():
+        for entry in side["starters"]+side["substitutions"]:
+            label=entry["name"]
+            if not token or "-" not in label or token not in normalized_name(label):continue
+            matches=[r for r in weekly if r.get("team")==team and r.get("status")=="ACT"
+                     and integer(r.get("jersey_number"))==entry["number"]]
+            if len(matches)!=1:continue
+            row=matches[0]
+            proof.append(dict(team=team,number=entry["number"],label=label,gsis_id=row.get("gsis_id"),
+                              full_name=row.get("full_name"),status=row["status"]))
+    return {**identity,"other_roster_players":proof}
+
+
 def no_participation(book,identity):
     token=safe_name_token(identity)
     if not token or not lineups_valid(book):return False
@@ -211,12 +227,24 @@ def no_participation(book,identity):
     # potential collision when its initial matches or cannot be established.
     # Never dismiss a collision in an unrecognized or ambiguous name format.
     first=normalized_name(str(identity.get("display_name","")).split(" ",1)[0])
-    for side in book["lineups"].values():
+    for team,side in book["lineups"].items():
         for x in side["starters"]+side["substitutions"]:
             label=x["name"]
             if token not in normalized_name(label):continue
             m=re.fullmatch(r"([A-Za-z]{1,3})\.\s*(.+)",label)
-            if not m or not first or not normalized_name(m.group(2)).startswith(token):return False
+            if not m or not first:return False
+            surname=m.group(2)
+            if not normalized_name(surname).startswith(token):
+                # A hyphenated surname with a different first initial and
+                # a distinct roster identity is not an ambiguous substring.
+                if not re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)+",surname):return False
+                if token not in [normalized_name(part) for part in surname.split("-")]:return False
+                if not any(a.get("team")==team and a.get("number")==x["number"]
+                           and a.get("label")==label and a.get("status")=="ACT"
+                           and a.get("gsis_id") and a["gsis_id"]!=identity.get("gsis_id")
+                           and a.get("full_name","")[:1].lower()==label[0].lower()
+                           and normalized_name(a["full_name"].partition(" ")[2])==normalized_name(surname)
+                           for a in identity.get("other_roster_players",[])):return False
             if m.group(1)[0].lower()==first[0]:return False
     return True
 
@@ -301,6 +329,9 @@ def run(root=ROOT):
                 except (ValueError,OSError) as exc:
                     books[gid]=None;source_errors.append({"game_id":gid,"error":str(exc)[:180]})
             book=books[gid]
+            if book:
+                ident=[distinguish_compounds(ident[0],book,[r for (week,_),rows in roster.items()
+                        if week==game["week"] for r in rows])]
             if not book:item["status"]="OFFICIAL_COMPLETE_GAMEBOOK_UNAVAILABLE"
             elif not no_participation(book,ident[0]):item["status"]="PARTICIPATION_OR_NAME_AMBIGUITY"
             else:
@@ -308,7 +339,7 @@ def run(root=ROOT):
                         if scope_key(r) not in existing and r.get("team")==team and r.get("player")==first["player"]]
                 if scoped:
                     record={"game_id":gid,"player_id":pid,"player":first["player"],"team":team,"observed_at":datetime.now(timezone.utc).isoformat(),
-                            "identity":{k:ident[0].get(k) for k in ("gsis_id","pfr_id","display_name","last_name")},
+                            "identity":{k:ident[0].get(k) for k in ("gsis_id","pfr_id","display_name","last_name","other_roster_players")},
                             "weekly_roster":{k:rs[0].get(k) for k in ("season","week","game_type","gsis_id","team","full_name","status")},
                             "gamebook":book,"sources":hashes,"snap_records_for_player_game":0,"standard_markets":scoped}
                     record["receipt_sha256"]=digest(record)

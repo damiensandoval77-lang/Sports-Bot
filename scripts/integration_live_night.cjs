@@ -30,12 +30,12 @@ function verifyLiveObservation(score,observed,row){
 module.exports={validateActivation,verifyLiveObservation};
 if(require.main===module)(async()=>{
  const now=Date.now();
- const [html,feeds,liveCode,ledger,form,legacy,schedule,oldScores,indep]=await Promise.all([
- "dames-picks/index.html","dames-picks/feeds.js","dames-picks/live_direct.js"
+ const [html,feeds,liveCode,ledger,form,legacy,schedule,oldScores,indep,shared]=await Promise.all([
+ "dames-picks/classic.html","dames-picks/feeds.js","dames-picks/live_direct.js"
  ].map(fetchText).concat([
  "lagged_matchup_all_market_ledger.json","current_form.json",
  "live_player_tracking.json","nba_schedule.json","nba_scoreboard_independent.json",
- "nba_player_tracking_independent.json"
+ "nba_player_tracking_independent.json","nba_odds_github_board.json"
  ].map(fetchJSON)));
  validateActivation(html);
  const ctx={Intl,Date,AbortController,setTimeout,clearTimeout,fetch};
@@ -47,7 +47,7 @@ if(require.main===module)(async()=>{
  const snapshot=m.preferredNBALiveFeed(legacy,indep,now);
  const direct=await L.fetchNBA({fetch,now});
  if(!direct)throw Error("ESPN direct scoreboard unavailable; browser may also be blocked");
- const picks=m.nba(ledger,form);
+ const picks=[...m.nba(ledger,form),...m.nbaStandardQuotes(shared,schedule,now)];
  const before={games:m.gameCatalog(snapshot,null,schedule,null,now,oldScores),
                picks:m.attachLive(picks,snapshot,null,now)};
  const withDirect=L.mergeFeeds(snapshot,direct.feed,now);
@@ -65,7 +65,7 @@ if(require.main===module)(async()=>{
  for(const score of live){
   const observed=direct.feed.games.find(g=>g.game===score.game);
   const livePlayers=new Set((observed?.player_rows||[]).map(p=>m.nbaTeam(p.team)+"|"+normalize(p.player)));
-  const pending=arr=>arr.filter(p=>p.game===score.game&&p.grade==="PENDING");
+  const pending=arr=>arr.filter(p=>p.game===score.game&&Date.parse(p.start)===Date.parse(score.start)&&(p.grade==="PENDING"||p.quoteOnly===true));
   const eligible=pending(after.picks).filter(p=>livePlayers.has(m.nbaTeam(p.team)+"|"+normalize(p.player)));
   const first=before.games.find(x=>x.game===score.game),newest=after.games.find(x=>x.game===score.game);
   const scoreValue=g=>g&&g.awayScore!=null&&g.homeScore!=null?g.awayScore+"-"+g.homeScore:"MISSING";
