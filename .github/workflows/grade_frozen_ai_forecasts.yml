@@ -1,6 +1,10 @@
 name: Grade frozen pretip AI forecasts against verified NBA finals
 
 on:
+  workflow_run:
+    workflows: ["Shared NBA standard prop collector"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '38 * * * *'
@@ -9,6 +13,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'iphone_bot/forecast_queue.py'
+      - 'iphone_bot/reviewed_participation.*'
+      - 'iphone_bot/recovered_pretip_originals.json'
+      - 'iphone_bot/tests/test_forecast_queue.py'
       - 'iphone_bot/grade_frozen_ai_forecasts.py'
       - 'iphone_bot/merge_ai_actual_publishing.py'
       - 'iphone_bot/tests/test_merge_ai_actual_publishing.py'
@@ -49,6 +57,10 @@ on:
       - 'iphone_bot/tests/test_archived_espn_game_ids.py'
       - 'iphone_bot/tests/test_fetch_final_boxscores.py'
       - 'iphone_bot/tests/test_direct_espn_final_recovery.py'
+      - 'iphone_bot/forecast_queue.py'
+      - 'iphone_bot/reviewed_participation.*'
+      - 'iphone_bot/recovered_pretip_originals.json'
+      - 'iphone_bot/tests/test_forecast_queue.py'
       - 'iphone_bot/grade_frozen_ai_forecasts.py'
       - 'iphone_bot/tests/test_grade_frozen_ai_forecasts.py'
       - 'iphone_bot/verified_pretip_trade.py'
@@ -66,11 +78,12 @@ permissions:
   actions: write
 
 concurrency:
-  group: frozen-ai-forecast-grades
+  group: ${{ github.event_name == 'pull_request' && format('grade-test-{0}', github.ref) || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && 'grade-skip' || 'frozen-ai-forecast-grades') }}
   cancel-in-progress: false
 
 jobs:
   grade-ai:
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event.workflow_run.event))))
     runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:
@@ -92,6 +105,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_direct_espn_final_recovery.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_archived_espn_game_ids.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_fetch_final_boxscores.py' -v
+          python -m unittest iphone_bot.tests.test_forecast_queue -v
           python -m py_compile iphone_bot/grade_frozen_ai_forecasts.py iphone_bot/verified_final_cache.py
           python -m unittest discover -s iphone_bot/tests -p 'test_verified_final_cache.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_verified_prizepicks_inactives.py' -v
@@ -134,6 +148,9 @@ jobs:
           PY
             cp "$RUNNER_TEMP/ai_forecast_grade_status.json" docs/ai_forecast_grade_status.json
             cp "$RUNNER_TEMP/ai_forecast_today_grade_status.json" docs/ai_forecast_today_grade_status.json
+            python -m iphone_bot.forecast_queue
+            python -m iphone_bot.grading_overdue_watchdog || test "$?" -eq 1
+            git add docs/nba_forecast_accountability.json docs/grading_overdue_health.json
             git add docs/ai_forecast_actual_ledger.json docs/ai_forecast_grade_status.json docs/ai_forecast_today_grade_status.json docs/verified_final_player_cache.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Grade original locked NBA AI forecasts against verified final player results'
@@ -151,3 +168,13 @@ jobs:
         run: |
           echo "::error::Frozen AI forecast grader failed; no outcomes may be inferred"
           exit 1
+      - name: Surface historical overdue originals after publishing evidence
+        if: github.event_name != 'pull_request' && steps.grade.outcome == 'success'
+        run: |
+          python - <<'PY'
+          import json
+          for name in ('nba_forecast_accountability','grading_overdue_health'):
+              data=json.load(open('docs/'+name+'.json'))
+              if data['status']!='NO_OVERDUE_PENDING':
+                  raise SystemExit(name+' '+data['status'])
+          PY
