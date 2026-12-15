@@ -100,6 +100,11 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
                "last_claim_at":latest.get("claimed_at"),
                "requested_markets":latest.get("requested_markets",[])}
         if saved:
+            models=[q["model_attachment"] for q in saved if isinstance(q.get("model_attachment"),dict)]
+            entry["comparison_count"]=len(models)
+            entry["probability_count"]=sum(isinstance(x.get("probability"),dict) for x in models)
+            entry["unavailable_injury_count"]=sum((x.get("availability") or {}).get("status")=="unavailable" for x in models)
+            entry["newest_quote_at"]=max(when(q["observed_at"]) for q in saved).isoformat()
             entry["captured_markets"]=sorted({q["market_key"] for q in saved})
         history=list(old.get("history",[]))
         # Preserve transitions and first/last observed timestamps; do not fill

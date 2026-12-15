@@ -145,6 +145,7 @@ def evaluate(documents, now=None, not_before=None):
             reasons.append('GRADING_EVIDENCE_STALE_OR_UNDATED:' + name)
     counts = [grades.get(key) for key in ('recorded_pregame_forecasts', 'graded',
               'verified_dnp_exclusions', 'verified_pretip_transfer_exclusions', 'ungraded')]
+    counts.append(grades.get("verified_gamebook_nonparticipants",0))
     if (any(type(value) is not int or value < 0 for value in counts)
             or counts[0] != sum(counts[1:])):
         reasons.append('FROZEN_FORECAST_COUNTS_DO_NOT_RECONCILE')

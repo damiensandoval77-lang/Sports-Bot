@@ -43,10 +43,11 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nba-tonight-capture-gradeability
+  group: ${{ github.event_name == 'pull_request' && format('capture-pr-{0}', github.ref) || 'nba-tonight-capture-gradeability' }}
   cancel-in-progress: false
 jobs:
   audit:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && contains(fromJSON('["failure","success"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:

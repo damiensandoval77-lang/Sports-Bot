@@ -1,5 +1,9 @@
 name: Refresh immutable NBA AI grading coverage for merged Dame's Picks
 on:
+  workflow_run:
+    workflows: ["Grade frozen pretip AI forecasts against verified NBA finals"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '10,40 * * * *'
@@ -17,10 +21,11 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: immutable-nba-forecast-coverage-audit
+  group: ${{ github.event_name == 'pull_request' && format('forecast-test-{0}-{1}', github.workflow, github.ref) || 'nba-independent-ai-grading-audit' }}
   cancel-in-progress: false
 jobs:
   audit:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && contains(fromJSON('["schedule","workflow_dispatch","workflow_run","push"]'), github.event.workflow_run.event) && contains(fromJSON('["failure","success"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:

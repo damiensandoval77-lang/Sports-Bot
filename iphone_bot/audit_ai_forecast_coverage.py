@@ -69,6 +69,11 @@ def audit(archive,ledger,previous=None,today=None,now=None):
                   "void_dnp":report.get("verified_dnp_exclusions"),
                   "excluded_nonparticipant":report.get("verified_pretip_transfer_exclusions"),
                   "pending":report.get("ungraded")}
+        if "verified_gamebook_nonparticipants" in report:
+            n=report["verified_gamebook_nonparticipants"]
+            if type(n) is not int or n<0 or type(declared["excluded_nonparticipant"]) is not int:
+                raise ValueError("INVALID_GAMEBOOK_COUNT")
+            declared["excluded_nonparticipant"]+=n
         actual={k:counted[k] for k in declared}
         # A persisted day summary is an as-of snapshot. Newly tipped games
         # become eligible after its timestamp without being overdue grades.

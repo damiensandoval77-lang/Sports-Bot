@@ -18,7 +18,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nba-independent-ai-grading-audit
+  group: ${{ github.event_name == 'pull_request' && format('forecast-test-{0}-{1}', github.workflow, github.ref) || 'nba-independent-ai-grading-audit' }}
   cancel-in-progress: false
 jobs:
   audit:
