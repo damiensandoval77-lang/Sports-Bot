@@ -12,6 +12,10 @@ on:
     paths:
       - 'scripts/fetch_nfl_live.py'
       - '.github/workflows/nfl-live-tracker.yml'
+  workflow_run:
+    workflows: ["Shared NBA standard prop collector"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     # UTC windows cover all 272 published fixtures, including Thursday-night
@@ -23,10 +27,11 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nfl-live-snapshots
+  group: nfl-live-snapshots-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   live:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -43,11 +48,23 @@ jobs:
       - name: Smoke-test actual ESPN live provider during PR
         if: github.event_name == 'pull_request'
         run: python scripts/fetch_nfl_live.py
+      - name: Check verified NFL kickoff windows for independent clock
+        id: window
+        if: github.event_name == 'workflow_run'
+        run: |
+          python - <<'PY'
+          from datetime import datetime,timezone
+          import json,os
+          now=datetime.now(timezone.utc)
+          games=json.load(open('docs/nfl/data/schedule_2026.json'))['games']
+          active=any(-1800 <= (now-datetime.fromisoformat(g['kickoff_utc'])).total_seconds() <= 21600 for g in games)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:print('active='+str(active).lower(),file=out)
+          PY
       - name: Fetch current ESPN NFL live summary and player stats
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.window.outputs.active != 'false'
         run: python scripts/fetch_nfl_live.py
       - name: Publish only the separate live-stat JSON
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.window.outputs.active != 'false'
         run: |
           set -euo pipefail
           git config user.name nfl-live-tracker
