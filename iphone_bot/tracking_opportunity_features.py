@@ -14,7 +14,7 @@ from statistics import mean
 
 ROOT=Path(__file__).resolve().parents[1]
 DEFAULT_CSV=ROOT/"data/nba/tracking/authorized_tracking_games.csv"
-TRACKING_FIELDS=("potential_assists","passes_made","touches",
+TRACKING_FIELDS=("potential_assists","passes_made","touches","time_of_possession","drives","catch_shoot_fga",
                  "assist_points_created","rebound_chances",
                  "rebound_chance_pct","contested_rebounds",
                  "uncontested_rebounds","offensive_rebound_chances",

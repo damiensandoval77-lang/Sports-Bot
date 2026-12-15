@@ -1,0 +1,92 @@
+name: Learn from verified sports finals
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    branches: [main]
+    paths: ['learning/**', 'tests/test_model_learning*.py', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+  pull_request:
+    paths: ['learning/**', 'tests/test_model_learning*.py', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+  workflow_run:
+    workflows:
+      - "Shared NBA standard prop collector"
+      - "Publish daily NBA AI player projections without paid prop lines"
+      - "Grade frozen pretip AI forecasts against verified NBA finals"
+      - "Sync private NFL lines for public grading"
+      - "NFL frozen-pick grading and accuracy ledger"
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy==2.4.2' 'pyarrow==23.0.1'
+      - run: python -m unittest discover -s tests -p 'test_model_learning*.py' -v
+  publish:
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: verified-sports-model-learning
+      cancel-in-progress: false
+    env:
+      BASELINE_ONLY: ${{ vars.MODEL_BASELINE_ONLY }}
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy==2.4.2' 'pyarrow==23.0.1'
+      - run: python -m unittest discover -s tests -p 'test_model_learning*.py' -v
+      - name: Refresh public statistics without any pricing requests
+        run: |
+          python -m learning.feeds
+          cp data/model_lab/feeds.json "$RUNNER_TEMP/observations"
+      - name: Freeze predictions and score verified results
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5 6; do
+            git fetch --no-tags origin main
+            git reset --hard origin/main
+            mkdir -p data/model_lab/frozen
+            cp "$RUNNER_TEMP/observations" data/model_lab/feeds.json
+            python -m learning.pipeline
+            git add data/model_lab/feeds.json data/model_lab/frozen docs/model_learning.json
+            git diff --cached --quiet && break
+            git commit -m 'Score paired forecasts and freeze upcoming model comparisons'
+            if git push origin HEAD:main; then break; fi
+            if [ "$attempt" -eq 6 ]; then exit 1; fi
+            sleep "$((attempt + RANDOM % 4))"
+          done
+      - name: Verify both observation sources and prospective grading
+        run: |
+          python - <<'PY'
+          import json
+          d=json.load(open('docs/model_learning.json'))
+          print(d['issues'],d['coverage'],d['counts'])
+          if d['counts'].get('overdue') or any('expired' in x for x in d['issues']):
+              raise SystemExit('Inspect missing observation source or overdue research records')
+          PY
