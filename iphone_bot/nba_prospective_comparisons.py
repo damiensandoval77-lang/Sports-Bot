@@ -145,16 +145,15 @@ def valid_comparison(quote, frozen_at):
         if not isinstance(a, dict):
             return False
         observed = moment(a.get("observed_at"))
-        if (strict_player_name(quote["player"]) != "derrickjones"
-                or strict_player_name(x.get("forecast_player")) != "derrickjonesjr"
-                or x.get("player_id") != "1627884" or x.get("team") != "LAC"
-                or a.get("player_id") != x["player_id"] or a.get("team") != x["team"]
-                or strict_player_name(a.get("player")) != "derrickjonesjr"
-                or observed != moment("2026-12-14T00:16:31Z") or observed > attached
-                or not isinstance(a.get("sources"), list)
-                or not {"https://www.nba.com/player/1627884/derrick-jones-jr",
-                        "https://www.nba.com/clippers/player/1627884/derrick-jones-jr"}.issubset(a["sources"])
-                or (x.get("probability") is not None and observed > captured)):
+        from iphone_bot.nba_market_projection_join import PLAYER_ALIASES
+        label = strict_player_name(quote["player"])
+        verified = PLAYER_ALIASES.get(label)
+        if (not verified or not observed or observed > attached
+                or observed != moment(verified["observed_at"])
+                or (observed > captured and (label != "derrickjones" or x.get("probability") is not None))
+                or strict_player_name(x.get("forecast_player")) != strict_player_name(verified["player"])
+                or any(a.get(k) != verified[k] for k in ("player_id", "team", "player", "sources"))
+                or any(x.get(k) != verified[k] for k in ("player_id", "team"))):
             return False
     else:
         return False

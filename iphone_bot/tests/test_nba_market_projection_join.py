@@ -155,3 +155,38 @@ class ProjectionJoinTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewedAliases(unittest.TestCase):
+    def test_prospective_labels_require_exact_team_id_and_pretip_proof(self):
+        from iphone_bot.nba_prospective_comparisons import valid_comparison
+        for label, team, city, pid, official in [
+                ("Bobby Portis","MIA","Miami Heat","1626171","Bobby Portis Jr."),
+                ("Herb Jones","NOP","New Orleans Pelicans","1630529","Herbert Jones")]:
+            fixture=ProjectionJoinTests()
+            fixture.setUp()
+            q, game, p = fixture.quote, fixture.game, fixture.prediction
+            for obj in [q,game,p]:
+                for k,v in obj.items():
+                    if isinstance(v,str):
+                        obj[k]=v.replace("2026-12-14T","2026-12-16T").replace("New Orleans Pelicans",city)
+            game.update(away_abbreviation=team)
+            q.update(player=label)
+            p.update(player=official,player_id=pid,team=team)
+            fixture.now=join.when(q["captured_at"])
+            x=fixture.attach()
+            self.assertIsNotNone(x)
+            self.assertTrue(valid_comparison(dict(q,model_attachment=x),fixture.now))
+            forged=deepcopy(x)
+            forged["identity_alias"]["team"]="SAC"
+            self.assertFalse(valid_comparison(dict(q,model_attachment=forged),fixture.now))
+            p["player_id"]="123"
+            self.assertIsNone(fixture.attach())
+            p.update(player_id=pid,team="SAC")
+            self.assertIsNone(fixture.attach())
+            p.update(team=team)
+            for obj in [q,game,p]:
+                for k,v in obj.items():
+                    if isinstance(v,str):
+                        obj[k]=v.replace("2026-12-16T","2026-12-14T")
+            self.assertIsNone(fixture.attach())

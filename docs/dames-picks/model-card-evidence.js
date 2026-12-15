@@ -69,15 +69,47 @@
   })();
   return rosterPromise;
  }
+ const verifiedAliases=new Map(Object.entries({
+  "derrickjones": {
+    "player_id": "1627884",
+    "player": "Derrick Jones Jr.",
+    "team": "LAC",
+    "observed_at": "2026-12-14T00:16:31+00:00",
+    "sources": [
+      "https://www.nba.com/player/1627884/derrick-jones-jr",
+      "https://www.nba.com/clippers/player/1627884/derrick-jones-jr"
+    ]
+  },
+  "herbjones": {
+    "player_id": "1630529",
+    "player": "Herbert Jones",
+    "team": "NOP",
+    "observed_at": "2026-12-15T02:29:00+00:00",
+    "sources": [
+      "https://www.nba.com/player/1630529",
+      "https://www.nba.com/player/1630529/herbert_jones"
+    ]
+  },
+  "bobbyportis": {
+    "player_id": "1626171",
+    "player": "Bobby Portis Jr.",
+    "team": "MIA",
+    "observed_at": "2026-12-15T02:29:00+00:00",
+    "sources": [
+      "https://www.nba.com/player/1626171",
+      "https://www.nba.com/player/1626171/bobby-portis"
+    ]
+  }
+}));
  function identity(q,x){
   if(x.identity_method==="UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT")return norm(q.player)===norm(x.forecast_player);
-  const a=x.identity_alias;
-  return x.identity_method==="EXPLICIT_OFFICIAL_PLAYER_ALIAS"&&norm(q.player)==="derrickjones"&&
-   norm(x.forecast_player)==="derrickjonesjr"&&x.player_id==="1627884"&&x.team==="LAC"&&
-   a?.player_id===x.player_id&&a.team===x.team&&norm(a.player)==="derrickjonesjr"&&
-   t(a.observed_at)===Date.parse("2026-12-14T00:16:31Z")&&t(a.observed_at)<=t(x.attached_at)&&
-   Array.isArray(a.sources)&&a.sources.includes("https://www.nba.com/player/1627884/derrick-jones-jr")&&
-   a.sources.includes("https://www.nba.com/clippers/player/1627884/derrick-jones-jr");
+  const a=x.identity_alias,label=norm(q.player),ref=verifiedAliases.get(label);
+  return x.identity_method==="EXPLICIT_OFFICIAL_PLAYER_ALIAS"&&!!ref&&
+   norm(x.forecast_player)===norm(ref.player)&&x.player_id===ref.player_id&&x.team===ref.team&&
+   a?.player_id===ref.player_id&&a.team===ref.team&&a.player===ref.player&&
+   t(a.observed_at)===t(ref.observed_at)&&t(a.observed_at)<=t(x.attached_at)&&
+   (label==="derrickjones"||t(a.observed_at)<=t(q.captured_at))&&
+   Array.isArray(a.sources)&&a.sources.length===ref.sources.length&&ref.sources.every((url,i)=>a.sources[i]===url);
  }
  function lean(line,projection){
   if(!finite(line)||!finite(projection))return {text:"No projection",color:"neutral",side:null};

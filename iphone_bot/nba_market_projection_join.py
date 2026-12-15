@@ -28,6 +28,19 @@ PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jo
         "https://www.nba.com/clippers/player/1627884/derrick-jones-jr"]}}
 
 
+# Verified full player profiles. Apply these provider spellings prospectively.
+PLAYER_ALIASES.update({
+    "herbjones": {"player_id": "1630529", "player": "Herbert Jones", "team": "NOP",
+        "observed_at": "2026-12-15T02:29:00+00:00", "sources": [
+            "https://www.nba.com/player/1630529",
+            "https://www.nba.com/player/1630529/herbert_jones"]},
+    "bobbyportis": {"player_id": "1626171", "player": "Bobby Portis Jr.", "team": "MIA",
+        "observed_at": "2026-12-15T02:29:00+00:00", "sources": [
+            "https://www.nba.com/player/1626171",
+            "https://www.nba.com/player/1626171/bobby-portis"]},
+})
+
+
 def when(value):
     if not isinstance(value, str):
         return None
@@ -168,7 +181,10 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
     valid = []
     exact_names=exact_fixtures=prequote=0
     departed=0
-    alias = PLAYER_ALIASES.get(name(quote.get("player")))
+    label = name(quote.get("player"))
+    alias = PLAYER_ALIASES.get(label)
+    if alias and label != "derrickjones" and when(alias["observed_at"]) > captured:
+        alias = None
     for p, stamp, ref in candidates(reports):
         prior = when(p.get("latest_prior_game"))
         exact_name = name(p.get("player")) == name(quote["player"])
