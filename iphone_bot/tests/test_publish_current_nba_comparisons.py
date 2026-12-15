@@ -178,6 +178,15 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertIn("Shared NBA standard prop collector", shared)
         self.assertLess(shared.index("git reset --hard origin/main"),
             shared.index("python -m iphone_bot.publish_current_nba_comparisons --publish"))
+        publish = shared.index("python -m iphone_bot.publish_current_nba_comparisons --publish")
+        audit = shared.index("python -m iphone_bot.nba_prospective_comparisons --audit")
+        stage = shared.index("git add ")
+        self.assertLess(publish, audit)
+        self.assertLess(audit, stage)
+        self.assertLess(stage, shared.index("git commit "))
+        staged = shared[stage:].splitlines()[0].split()
+        self.assertIn(str(prospective.ARCHIVE), staged)
+        self.assertIn(str(prospective.REPORT), staged)
         self.assertNotIn("ODDS_API_KEY", shared)
         self.assertNotIn("compare_live_models", shared)
 
