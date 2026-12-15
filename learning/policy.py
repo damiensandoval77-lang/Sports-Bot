@@ -213,3 +213,36 @@ def assess(q, now, ctx, models, selected, prior, scale, apply):
     elif estimate < 0.56:
         reasons.append("low confidence")
     return dict(side=side, p=p, calibrated=estimate, reasons=reasons)
+
+
+def breakdown(rows):
+    """Diagnose recurrent mistakes using only information known at forecast time."""
+    groups = defaultdict(list)
+    for r in rows:
+        ctx = r.get("context", {})
+        bins = list(ctx.get("flags", []))
+        if r.get("sport") == "NBA":
+            bins.append("starter" if ctx.get("starter", 0) >= 0.5 else "bench")
+            if ctx.get("back_to_back"):
+                bins.append("back to back")
+            if ctx.get("vacated_minutes", 0) >= 25:
+                bins.append("absent teammates")
+            if ctx.get("return_after_gap"):
+                bins.append("return from absence")
+        else:
+            bins.append(ctx.get("roof") or "unknown")
+            if (ctx.get("wind_mph") or 0) > 12:
+                bins.append("wind above 12 mph")
+        for name in set(bins):
+            groups[name].append(r)
+    return {
+        name: dict(
+            samples=len(items),
+            mae=mae(items),
+            average_miss=round(
+                avg(r["actual"] - r["models"][r["chosen"]] for r in items), 4
+            ),
+        )
+        for name, items in groups.items()
+        if len(items) >= 10
+    }

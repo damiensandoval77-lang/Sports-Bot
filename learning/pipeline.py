@@ -100,6 +100,7 @@ def labels(games, groups, now):
     residuals = {}
     cohorts = defaultdict(list)
     actuals = {}
+    inactive = set()
     for r in read(DOCS / "ai_forecast_actual_ledger.json")["records"]:
         capture, start = stamp(r["captured_at"]), stamp(r["start"])
         if not (
@@ -141,6 +142,22 @@ def labels(games, groups, now):
                 r["player_id"],
                 r["target"],
             )
+            # Respect existing independently verified void scopes, never infer a zero.
+            if (
+                r["odds_type"] == "standard"
+                and g.get("status") == "final"
+                and {r["team"], r["opponent"]} == {g["home"], g["away"]}
+                and stamp(r["captured_at"])
+                and stamp(r["captured_at"]) < k[2]
+                and r.get("grade_status")
+                in ("void_verified_inactive", "void_verified_no_offensive_snap")
+                and r.get("result") == "Void"
+                and not r["actual"]
+                and not r["won"]
+            ):
+                final[k] = "excluded"
+                inactive.add(k[:-1])
+                continue
             x, reason = observation(r, games)
             if reason:
                 # Point-only models have no probability. Accept verified actuals only
@@ -186,6 +203,10 @@ def labels(games, groups, now):
                 ):
                     continue
                 actuals["NFL", p["game"], stamp(p["kick"]), team, pid, stat] = p[field]
+    for row in inactive:
+        for stat in ("Longest Rush", "Longest Reception", "Longest Completion"):
+            if (*row, stat) not in actuals:
+                final[*row, stat] = "excluded"
     final.update(actuals)
     prior = defaultdict(list)
     personal = defaultdict(list)
@@ -290,6 +311,7 @@ def build(now, state, store, enabled=True):
                 yield q, nfl.project(q, groups, defense, state, now)
 
     forecasts = {}
+    conflicted = set()
     coverage = defaultdict(Counter)
     for q, result in stream():
         m = market(q)
@@ -299,6 +321,8 @@ def build(now, state, store, enabled=True):
         if not result:
             continue
         uid = identity(q)
+        if uid in conflicted:
+            continue
         if uid in forecasts:
             old = forecasts[uid][0]
             if old["line"] is not None and q["line"] is None:
@@ -310,17 +334,38 @@ def build(now, state, store, enabled=True):
                     old["line"],
                     old.get("base"),
                 ) != (q["line"], q.get("base")):
-                    raise ValueError("ambiguous snapshot")
+                    conflicted.add(uid)
+                    forecasts.pop(uid)
+                    coverage[m]["conflicts"] += 1
+                    continue
         forecasts[uid] = (q, result)
+    nba.allocate(forecasts)
     for m in sorted(set(scored) | set(coverage) | set(prior)):
+        # Markets with no upstream forecast have their own historical-mean reference.
+        if not prior[m] and scored[m]:
+            for r in sorted(scored[m], key=lambda r: stamp(r["start"])):
+                error = r["actual"] - r["models"]["A"]
+                prior[m].append(error)
+                personal[m, r["team"], r["pid"]].append(error)
         rules[m] = dict(
             policy.select(scored[m], enabled),
             comparison=policy.compare(lines[m]),
             errors=len(prior[m]),
+            bias=round(nba.avg(prior[m][-600:]), 4) if prior[m] else None,
+            breakdown=policy.breakdown(scored[m]),
         )
     cards = []
     for q, (values, ctx) in forecasts.values():
         m = market(q)
+        prev = store.get(identity(q), {}).get("quotes", [])
+        if prev and q["line"] is not None:
+            last = prev[-1]
+            if stamp(q["capture"]) < stamp(last["capture"]) or (
+                stamp(q["capture"]) == stamp(last["capture"])
+                and last["line"] != q["line"]
+            ):
+                coverage[m]["conflicts"] += 1
+                continue
         rule = rules[m]
         chosen = rule["selected"]
         history = prior[m]
@@ -343,12 +388,23 @@ def build(now, state, store, enabled=True):
         verdict = policy.assess(
             q, now, ctx, models, chosen, history, scale, functions.get(cohort)
         )
+        if prev and q["line"] is not None:
+            movement = (q["line"] - prev[0]["line"]) * verdict["side"]
+            if movement > 0 and movement >= 0.5 * scale:
+                verdict["reasons"].append("line moved against projection")
+        if (
+            q["line"] is not None
+            and q["sport"] == "NBA"
+            and ctx["script_low"] < q["line"] < ctx["script_high"]
+        ):
+            verdict["reasons"].append("game script changes lean")
         item = {
             k: v
             for k, v in q.items()
             if k not in ("raw", "direction", "uncertain", "last", "base")
         }
         item.update(
+            revision="rotation_2",
             saved=now.isoformat(),
             models=models,
             chosen=chosen,
@@ -370,6 +426,7 @@ def build(now, state, store, enabled=True):
     counts["upcoming"] = sum(stamp(r["first"]["start"]) > now for r in store.values())
     return dict(
         schema="DAMES_LEARNING_V1",
+        revision="rotation_2",
         generated=now.isoformat(),
         sources={
             k: state.get(k, {}).get("observed")
@@ -379,6 +436,18 @@ def build(now, state, store, enabled=True):
         + ([] if context else ["NBA feed expired"])
         + ([] if nh else ["NFL feed expired"]),
         minutes=context[3] if context else None,
+        held=[
+            dict(
+                sport=r["first"]["sport"],
+                game=r["first"]["game"],
+                start=r["first"]["start"],
+                pid=r["first"]["pid"],
+                team=r["first"]["team"],
+                stat=r["first"]["stat"],
+            )
+            for r in store.values()
+            if stamp(r["first"]["start"]) <= now and key(r["first"]) not in final
+        ],
         coverage=coverage,
         markets=rules,
         calibration=cal,
@@ -411,10 +480,10 @@ def persist(store, folder):
 
 if __name__ == "__main__":
     state = read(CACHE / "feeds.json")
-    store = restore(dt.datetime.now(UTC), CACHE / "frozen")
+    store = restore(dt.datetime.now(UTC), CACHE / "frozen_v2")
     result = build(
         dt.datetime.now(UTC), state, store, os.getenv("BASELINE_ONLY") != "true"
     )
-    persist(store, CACHE / "frozen")
+    persist(store, CACHE / "frozen_v2")
     save(DOCS / "model_learning.json", result)
     print(result["issues"], result["counts"], len(result["cards"]), result["minutes"])

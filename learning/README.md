@@ -1,0 +1,24 @@
+# Learning from verified games
+
+The workflow runs at minutes 17 and 47 UTC, and after the listed successful production publishers. It uses existing standard price receipts. It holds no provider keys and makes no sportsbook requests. No classification in this folder can rewrite a source quote, a published pick, an upstream forecast or an official grade.
+
+## Evidence
+
+- A is the source forecast. For experimental longest-play and kicker markets it is the historical game average, which stays separate from the production picks.
+- B uses recent appearances. C estimates opponent and environment effects. D estimates opportunities from rotation, availability, prior workloads and game scripts. E is a regularized inverse-error blend with bounded team-player and market error correction.
+- NBA minutes validation compares the initial regression with a trailing five-game reference on later dates before upcoming lineup adjustments and team allocation. It measures error among players who appeared. The 240-minute constraint runs separately on close and blowout scenarios. Partial rosters can have unassigned minutes. Estimated starting roles come from previous starts. Five identified pregame starters from the exact ESPN event are necessary for a confirmed label. Absence splits compare games played with and without teammates.
+- The NFL model samples recent opportunity volumes and defensive game scripts. Second-half pass rates use the observed pre-play margin. Blitz and first-read rates use charted plays from FTN. Direction and depth of passes measure defensive tendencies. They do not identify man or zone assignments. Longest-play simulations are conditional on recorded opportunities. Experimental markets abstain from picks.
+- [hoopR](https://github.com/sportsdataverse/hoopR-nba-data) supplies ESPN historical box scores, play-by-play and the player crosswalk. [nflverse](https://github.com/nflverse/nflverse-data) supplies weekly players, plays and [FTN charting](https://ftnfantasy.com/). The [nflverse schedule](https://github.com/nflverse/nfldata) identifies venues. Outdoor forecasts use [NWS](https://www.weather.gov/) and [Open-Meteo](https://open-meteo.com/) where available. Dates are Eastern on the site.
+- Optional optical observations follow the existing authorized tracking CSV contract. NFL route input fields are game_id, team, player_id, observed_at, source, routes and dropbacks. Only authorized observations may be used. Leave restricted inputs absent. The public repository and website cannot store confidential data.
+
+## Validation and rollback
+
+One first observation per event, team, player, stat and scheduled start contributes to model selection. The first actual line has its own comparison. Later price observations measure movement and never multiply the sample size. Rebuilds reuse the first vector. The initial unconstrained rotation remains archived under data/model_lab/frozen. The budgeted version starts its own forward test under data/model_lab/frozen_v2. Every entry is saved before tip. The latest displayed context can change. The original comparison cannot.
+
+The rolling window reads 90 days of forward records. A challenger needs 200 earlier results over 20 games and at least 50 later results over 8 games. Both splits must improve mean absolute error by 2% or more, with a positive game-level margin above 2.6 standard errors on the later games and positive gain over the latest four start times. The selection is recomputed each run. A failed check restores the reference. Set the repository variable MODEL_BASELINE_ONLY to true for an explicit override. No model is guaranteed to improve.
+
+Calibration groups separate markets and probability sources. Its fit uses earlier games and its validation uses later games. Unsupported bins are withheld. Pushes are non-wins for unconditional Brier scoring and separate for hit rates. A passing selection requires a validated estimate of at least 56%, model agreement, a current quote and adequate edge. The unfiltered and filtered reports use the same pool of prospective real lines. These are research criteria, not a payout or return forecast.
+
+## Operations
+
+Run python -m unittest discover -s tests -p 'test_model_learning*.py' offline. In a clean production checkout run python -m learning.feeds followed by python -m learning.pipeline. Only the workflow publishes the resulting forecasts and receipts. Inspect issues, coverage, held and counts in the [public results](https://damiensandoval77-lang.github.io/Sports-Bot/model_learning.json). A missing or late final stays pending. The workflow raises an alert on research rows more than 12 hours past start without evidence. A failed source refresh retains the previous observation time. The UI drops comparisons after 90 minutes without a current report. Never advance a time stamp by hand.

@@ -201,6 +201,20 @@ def project(q, groups, defense, feeds, now):
             0.96,
             1.04,
         )
+    blitz = (
+        opp["blitzes"] / opp["charted_passes"] if opp["charted_passes"] >= 80 else None
+    )
+    if blitz is not None and q["stat"] in (
+        "PASS_YDS",
+        "PASS_CMP",
+        "Longest Completion",
+    ):
+        multiplier *= clamp(1 - 0.15 * (blitz - 0.25), 0.96, 1.04)
+    scripts = {
+        k: round((opp[k + "_pass"] + pass_share * 25) / (opp[k] + 25), 4)
+        for k in ("leading", "trailing", "close")
+        if opp[k] >= 15
+    }
     runs = [p for p in recent if "routes" in p and p["routes"] >= p["targets"]]
     routes_n = sum(p["routes"] for p in runs)
     tgt = total("targets")
@@ -220,6 +234,8 @@ def project(q, groups, defense, feeds, now):
         opponent_deep_rate=round(deep, 3),
         opponent_middle_rate=round(opp["middle"] / passes, 3),
         opponent_pass_share=round(pass_share, 3),
+        opponent_blitz_rate=round(blitz, 3) if blitz is not None else None,
+        second_half_pass_rates=scripts,
         opponent_explosive_rate=round(explosive, 3),
         route_participation=round(routes_n / sum(p["dropbacks"] for p in runs), 3)
         if len(runs) >= 3
@@ -328,16 +344,19 @@ def project(q, groups, defense, feeds, now):
         # Simulate volume variation using observed defensive game scripts and recent roles.
         rng = random.Random(q["game"] + q["pid"] + market)
         opportunities = [g.get("runs" if rush else "passes", 0) for g in defensive]
-        sims = [
-            max(
-                0,
-                d
-                * (0.5 + 0.5 * rng.choice(opportunities) / max(1, avg(opportunities)))
-                * (0.9 + 0.2 * rng.random())
-                * multiplier,
+        mixes = [scripts[k] for k in scripts for _ in range(opp[k])]
+        sims = []
+        for _ in range(400):
+            rate = rng.choice(mixes) if mixes else pass_share
+            script = clamp(
+                1 + 0.5 * (rate - pass_share) * (-1 if rush else 1), 0.85, 1.15
             )
-            for _ in range(400)
-        ]
+            volume = 0.5 + 0.5 * rng.choice(opportunities) / max(1, avg(opportunities))
+            sims.append(
+                max(0, d * volume * script * (0.9 + 0.2 * rng.random()) * multiplier)
+            )
+        ctx["simulated_p10"] = round(sorted(sims)[39], 2)
+        ctx["simulated_p90"] = round(sorted(sims)[359], 2)
         d = avg(sims)
         ctx["simulation_draws"] = len(sims)
         if q.get("uncertain"):

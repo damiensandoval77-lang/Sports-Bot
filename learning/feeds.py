@@ -177,15 +177,14 @@ def num(x):
 
 def football(weekly, plays, chart, games):
     # FTN charting supplied via nflverse. Never treat an uncharted play as a non-first read.
-    reads = (
-        {
-            (r["nflverse_game_id"], r["nflverse_play_id"]): r["read_thrown"]
-            for r in rows(chart)
-            if r["read_thrown"] in ("1", "2", "SD", "DES", "CHK")
-        }
-        if chart
-        else {}
-    )
+    reads = {}
+    pressure = {}
+    for row in rows(chart) if chart else []:
+        key = row["nflverse_game_id"], row["nflverse_play_id"]
+        if row["read_thrown"] in ("1", "2", "SD", "DES", "CHK"):
+            reads[key] = row["read_thrown"]
+        if row.get("n_blitzers", "").isdigit() and num(row.get("n_pass_rushers")) > 0:
+            pressure[key] = int(row["n_blitzers"]) > 0
     context = defaultdict(Counter)
     defenses = defaultdict(Counter)
     for r in rows(gzip.decompress(plays)):
@@ -194,7 +193,18 @@ def football(weekly, plays, chart, games):
             continue
         team = r["posteam"]
         d = defenses[gid, r["defteam"]]
+        if r.get("score_differential") and num(r["qtr"]) >= 3:
+            margin = num(r["score_differential"])
+            script = (
+                "trailing" if margin <= -7 else "leading" if margin >= 7 else "close"
+            )
+            d[script] += 1
+            d[script + "_pass"] += int(r["play_type"] == "pass")
         if r["play_type"] == "pass":
+            if (gid, r["play_id"]) in pressure:
+                d["charted_passes"] += 1
+                d["blitzes"] += int(pressure[gid, r["play_id"]])
+
             d["passes"] += 1
             d["deep"] += int(num(r["air_yards"]) >= 20)
             d["explosive"] += int(num(r["receiving_yards"]) >= 20)
@@ -209,16 +219,16 @@ def football(weekly, plays, chart, games):
             if read_type:
                 c["charted"] += 1
                 c["first"] += int(read_type == "1")
-            c["rz_targets"] += int(num(r["yardline_100"]) <= 20)
+            c["rz_targets"] += int(0 < num(r["yardline_100"]) <= 20)
             c["deep_targets"] += int(num(r["air_yards"]) >= 20)
-            if r["complete_pass"] == "1":
+            if r["complete_pass"] == "1" and r.get("receiving_yards") not in (None, ""):
                 yards = num(r["receiving_yards"])
                 c["long_rec"] = max(c.get("long_rec", yards), yards)
                 q = context[gid, team, r["passer_player_id"]]
                 q["long_cmp"] = max(q.get("long_cmp", yards), yards)
-        if r["rusher_player_id"]:
+        if r["rusher_player_id"] and r.get("rushing_yards") not in (None, ""):
             c = context[gid, team, r["rusher_player_id"]]
-            c["rz_rushes"] += int(num(r["yardline_100"]) <= 20)
+            c["rz_rushes"] += int(0 < num(r["yardline_100"]) <= 20)
             v = num(r["rushing_yards"])
             c["long_rush"] = max(c.get("long_rush", v), v)
     fields = "receiving_air_yards receiving_yards_after_catch air_yards_share target_share targets receptions receiving_yards carries rushing_yards attempts completions passing_yards fg_att fg_made pat_att pat_made".split()
@@ -246,7 +256,9 @@ def football(weekly, plays, chart, games):
     if len(out) < 100:
         raise ValueError("incomplete player file")
     return dict(
-        weeks=out, defense={g + "|" + t: dict(v) for (g, t), v in defenses.items() if t}
+        script_version=2,
+        weeks=out,
+        defense={g + "|" + t: dict(v) for (g, t), v in defenses.items() if t},
     )
 
 
@@ -293,7 +305,13 @@ def refresh(now, fetch=get):
             games,
         )
 
-    update("football", 12, nfl)
+    update(
+        "football",
+        12
+        if state.get("football", {}).get("data", {}).get("script_version") == 2
+        else 0,
+        nfl,
+    )
     update(
         "stadiums",
         24,
