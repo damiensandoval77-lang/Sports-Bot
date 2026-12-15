@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-15T04:33:21.840727+00:00",
+  "checked_at": "2026-12-15T04:47:01.428001+00:00",
   "game_date_eastern": "2026-12-14",
-  "status": "DEGRADED",
+  "status": "BLOCKED",
   "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
@@ -12,34 +12,38 @@
   "next_tip_at": null,
   "components": {
     "schedule": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 109.1
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 122.7
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 302.4
+      "age_minutes": 316.1
     },
     "ai_forecasts": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": false,
-      "reasons": [],
-      "age_minutes": 109.0
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 122.7
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.4
+      "age_minutes": 14.0
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 14.2
+      "age_minutes": 12.1
     },
     "scoreboard": {
       "state": "READY",
@@ -59,13 +63,13 @@
       "reasons": [
         "PREVIOUS_DAY_MISSING_PAPER_AND_PRIZEPICKS_CAPTURES"
       ],
-      "age_minutes": 0.7
+      "age_minutes": 14.4
     },
     "prizepicks_lines": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 2.0,
+      "age_minutes": 0.5,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -73,7 +77,7 @@
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 14.9
+      "age_minutes": 13.2
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -86,7 +90,9 @@
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [],
+  "blocking_components": [
+    "schedule"
+  ],
   "degraded_components": [
     "nightly_grades"
   ],
@@ -94,7 +100,7 @@
   "active_standard_source": {
     "status": "NO_UPCOMING_GAMES",
     "errors": [],
-    "observed_at": "2026-12-15T04:31:24.744168+00:00",
+    "observed_at": "2026-12-15T04:46:33.024685+00:00",
     "games": [],
     "missing_due_games": 0,
     "waiting_games": 0,
@@ -113,25 +119,25 @@
         "STALE_SOURCE",
         "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE"
       ],
-      "age_minutes": 42158.0
+      "age_minutes": 42171.7
     },
     "pregame_capture": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 14.9
+      "age_minutes": 13.2
     },
     "current_primary_model_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 14.9
+      "age_minutes": 13.2
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 14.9
+      "age_minutes": 13.2
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -141,7 +147,7 @@
         "PUBLISHED_PICK_BOARD_STALE",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 53561.1
+      "age_minutes": 53574.8
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -154,10 +160,10 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 1280.8
+      "age_minutes": 1294.4
     }
   },
   "required_checks": 7,
-  "passing_required_checks": 6,
+  "passing_required_checks": 5,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance."
 }
