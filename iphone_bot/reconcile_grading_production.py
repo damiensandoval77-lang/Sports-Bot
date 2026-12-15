@@ -356,6 +356,24 @@ def reconcile(no_line_archive, actuals, standard, ai_report=None, published_repo
         "notice":"A clean job is not a complete grading night. Missing final player rows remain pending, never losses or inferred DNPs. Each original standard line is a separate quote."
     }
 
+def reconciliation_dates(yesterday, docs):
+    """Fill gaps even if a workflow missed a complete Eastern date."""
+    reports = {p.stem[-10:]: json.loads(p.read_text()) for p in
+               docs.glob("production_grading_reconciliation_*.json")}
+    dates = {day for day, r in reports.items() if day <= yesterday and (
+        r.get("status") != "READY" or r.get("game_date_eastern") != day
+        or any(r.get(kind, {}).get("unresolved") != 0 for kind in ("ai_only", "standard_line")))}
+    # Start at the first retained original forecast. Include zero-slate days
+    # so a complete outage is visible even without a single outcome row.
+    current = datetime.fromisoformat(yesterday).date()
+    first = datetime(2026, 11, 8).date()
+    while current >= first:
+        if current.isoformat() not in reports:
+            dates.add(current.isoformat())
+        current -= timedelta(days=1)
+    return sorted(dates | {"2026-11-10", yesterday})
+
+
 def historical_status(day, archive, actuals, now):
     """Rebuild a dated summary from original captures and retained final records.
 

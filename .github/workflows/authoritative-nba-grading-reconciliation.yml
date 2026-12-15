@@ -58,10 +58,8 @@ jobs:
           import sys
           yesterday=(dt.datetime.now(dt.timezone.utc).astimezone(
             ZoneInfo("America/New_York")).date()-dt.timedelta(days=1)).isoformat()
-          import json
-          blocked={p.stem[-10:] for p in Path('docs').glob('production_grading_reconciliation_*.json')
-                   if json.loads(p.read_text())['status']!='READY'}
-          for day in sorted(blocked | {"2026-11-10",yesterday}):
+          from iphone_bot.reconcile_grading_production import reconciliation_dates
+          for day in reconciliation_dates(yesterday, Path("docs")):
               sys.argv=["reconcile","--date",day,
                         "--output","docs/production_grading_reconciliation_"+day+".json"]
               main()
@@ -94,10 +92,8 @@ jobs:
           import sys
           yesterday=(dt.datetime.now(dt.timezone.utc).astimezone(
             ZoneInfo("America/New_York")).date()-dt.timedelta(days=1)).isoformat()
-          import json
-          blocked={p.stem[-10:] for p in Path('docs').glob('production_grading_reconciliation_*.json')
-                   if json.loads(p.read_text())['status']!='READY'}
-          for day in sorted(blocked | {"2026-11-10",yesterday}):
+          from iphone_bot.reconcile_grading_production import reconciliation_dates
+          for day in reconciliation_dates(yesterday, Path("docs")):
               sys.argv=["reconcile","--date",day,
                         "--output","docs/production_grading_reconciliation_"+day+".json"]
               main()
