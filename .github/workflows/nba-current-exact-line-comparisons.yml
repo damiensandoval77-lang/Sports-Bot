@@ -66,7 +66,11 @@ jobs:
             git reset --hard origin/main
             result=0
             python -m iphone_bot.publish_current_nba_comparisons --publish || result=$?
-            git add docs/nba_odds_github_board.json docs/nba_current_comparison_status.json data/nba/research/exact_line_model_comparisons.json
+            # The overnight check verifies the entire comparison ledger by
+            # digest. Publish its matching audit in the same commit, including
+            # on a retry after another producer has advanced the ledger.
+            python -m iphone_bot.nba_prospective_comparisons --audit
+            git add docs/nba_odds_github_board.json docs/nba_current_comparison_status.json data/nba/research/exact_line_model_comparisons.json docs/nba_prospective_comparison_audit.json
             if git diff --cached --quiet; then exit "$result"; fi
             git commit -m 'Publish current exact-line NBA research comparisons from saved sources'
             if git push origin HEAD:main; then exit "$result"; fi
