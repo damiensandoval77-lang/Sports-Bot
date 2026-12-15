@@ -197,6 +197,44 @@ async function getMatchupResearch(){
  }
  throw Error("Matchup research estimates unavailable");
 }
+function nbaCaptureSummary(report,schedule,quotes,now=Date.now()){
+ const failed={error:"NBA published capture incomplete",text:"NBA capture unverified"};
+ if(!report)return {error:"NBA capture report unavailable",text:failed.text};
+ if(report.schema!=="SHARED_NBA_CAPTURE_GRADEABILITY_V1"){
+  const gaps=report.issues;
+  if(report.status!=="CAPTURE_VERIFIED"&&!(Array.isArray(gaps)&&gaps.length&&
+    gaps.every(x=>typeof x==="string"&&x.endsWith(": STANDARD_MARKETS_WITHOUT_FROZEN_MODEL"))))return failed;
+  return {text:(report.summary?.total_standard_markets_without_frozen_model??"—")+" provider standard markets withheld from AI picks"};
+ }
+ const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+ const checked=Date.parse(report.checked_at),s=report.summary,rows=report.games;
+ const empty=x=>Array.isArray(x)&&!x.length;
+ if(!(checked<=now&&now-checked<=90*60000)||report.game_date_eastern!==day||
+    report.scope!=="CURRENT_EASTERN_NBA_SLATE"||report.is_a_simulated_outcome!==false||
+    report.ready_for_trustworthy_picks!==false||report.primary_pick_certification!=="NOT_CERTIFIED_SHARED_RESEARCH"||
+    report.historical_capture_status!=="VERIFIED"||!empty(report.historical_capture_gaps)||!empty(report.issues)||
+    !Array.isArray(rows)||s?.schedule_games!==rows.length||!Array.isArray(schedule?.games)||
+    schedule.coverage_complete!==true||!schedule.dates_eastern?.includes(day)||!Array.isArray(quotes))return failed;
+ const games=schedule.games.filter(g=>g?.date_eastern===day&&!["cancelled","postponed"].includes(g.game_state));
+ if(games.length!==rows.length||new Set(rows.map(r=>r?.game_id)).size!==rows.length)return failed;
+ let total=0,models=0,waiting=0;
+ for(const r of rows){
+  const game=games.find(g=>String(g.id)===r?.game_id);
+  if(!r||!game||game.game!==r.game||Date.parse(game.start)!==Date.parse(r.start)||!empty(r.issues))return failed;
+  const count=quotes.filter(q=>q.gameId===r.game_id&&Date.parse(q.start)===Date.parse(r.start)).length;
+  if(count!==r.source_quotes||!Number.isInteger(r.frozen_research_comparisons)||r.frozen_research_comparisons<0)return failed;
+  if(r.status==="WAITING_FOR_CAPTURE"&&!count&&Date.parse(r.start)>now+30*60000)waiting++;
+  else if(r.status!=="OBSERVED_SOURCE_CAPTURE"||!count||!Number.isInteger(r.originally_saved_pretip_quotes)||
+          r.originally_saved_pretip_quotes<count||!Number.isInteger(r.frozen_ai_only)||r.frozen_ai_only<1)return failed;
+  total+=count;models+=r.frozen_research_comparisons;
+ }
+ const expected=waiting?"WAITING_FOR_CAPTURE":rows.length?"OBSERVED_SOURCE_CAPTURE":"NO_UPCOMING_GAMES";
+ if(report.status!==expected||report.current_operational_status!==expected||s.waiting_games!==waiting||
+    s.total_standard_source_quotes!==total||s.total_frozen_research_comparisons!==models)return failed;
+ const countText=(n,label)=>n+" "+label+(n===1?"":"s");
+ return {text:rows.length?countText(total,"saved NBA line")+" · "+countText(models,"frozen research comparison")+
+   (waiting?" · "+countText(waiting,"game")+" awaiting capture":""):"No NBA games scheduled today"};
+}
 async function refresh(){
  if(state.loading)return;state.loading=true;$("status").textContent="Loading actual NBA and NFL bot outputs…";
  const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,matchupResearch,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
@@ -245,8 +283,9 @@ async function refresh(){
  if(injury.status==="fulfilled")state.nba=m.attachInjuries(state.nba,injury.value);
  if(quoteArchive.status==="fulfilled")state.nba=m.includeArchivedStandard(state.nba,quoteArchive.value);
  else errors.push("NBA standard quote archive unavailable");
- if(nbaSharedQuotes.status==="fulfilled"&&nbaSchedule.status==="fulfilled")
-  state.nba=[...state.nba,...m.nbaStandardQuotes(nbaSharedQuotes.value,nbaSchedule.value)];
+ const sharedRows=nbaSharedQuotes.status==="fulfilled"&&nbaSchedule.status==="fulfilled"?
+  m.nbaStandardQuotes(nbaSharedQuotes.value,nbaSchedule.value):null;
+ if(sharedRows)state.nba=[...state.nba,...sharedRows];
  if(matchupResearch.status==="fulfilled")state.nba=m.attachMatchupPreview(state.nba,matchupResearch.value);
  if(nbaConfidence.status==="fulfilled")state.nba=m.attachNBAConfidence(state.nba,nbaConfidence.value);
  state.nfl=m.attachLive(state.nfl,nb,nf);
@@ -256,12 +295,9 @@ async function refresh(){
  savedPicks:pickSettlement.status==="fulfilled"?pickSettlement.value:null};
  if(!state.health.savedPicks)errors.push("NBA saved-pick grading health unavailable");
  else if(state.health.savedPicks.status!=="READY")errors.push("NBA published picks awaiting verified settlement");
- if(capture.status==="fulfilled"&&capture.value.status!=="CAPTURE_VERIFIED"){
-  const gaps=capture.value.issues;
-  if(!Array.isArray(gaps)||!gaps.length||
-     gaps.some(x=>typeof x!=="string"||!x.endsWith(": STANDARD_MARKETS_WITHOUT_FROZEN_MODEL")))
-   errors.push("NBA published capture incomplete");
- }
+ const captureSummary=nbaCaptureSummary(state.health.capture,state.nbaScheduleData,sharedRows);
+ state.health.captureText=captureSummary.text;
+ if(captureSummary.error)errors.push(captureSummary.error);
  if(!state.health.gradeCoverage)errors.push("NBA historical grade audit unavailable");
  else if(state.health.gradeCoverage.stale)errors.push("NBA grading audit stale");
  if(health.status==="fulfilled"&&health.value.standard_settled===0)errors.push("NFL final-grade coverage unverified");
@@ -351,7 +387,7 @@ function render(){
  $("section-title").textContent=state.mode==="board"?"Pregame board"+(passCount?" · "+passCount+" passed":""):state.mode==="live"?(state.league==="NBA"?"Today’s games":"Live and upcoming games"):state.mode==="tracker"?"Frozen pick tracker":"Saved props";
  $("status").textContent=(state.updated?"Checked "+state.updated.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"")+
  (state.errors.length?" · ISSUES: "+state.errors.join(" · "):"")+
- " · "+(state.health?.capture?.summary?.total_standard_markets_without_frozen_model??"—")+" provider standard markets withheld from AI picks"+
+ " · "+(state.health?.captureText||"NBA capture pending")+
  " · "+(state.health?.gradeCoverage?state.health.gradeCoverage.day+
  " NBA AI-only: "+state.health.gradeCoverage.graded+" graded, "+
  state.health.gradeCoverage.pending+" pending, "+state.health.gradeCoverage.voided+
