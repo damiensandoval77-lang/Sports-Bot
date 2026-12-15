@@ -884,3 +884,25 @@ test("Official same-boxscore pair requires exact NBA source and game ID",()=>{
  const board={is_live_score_source:true,generated_at:"2026-11-15T00:55:00Z",games:[{id,game:g.game,game_state:"in",away_score:13,home_score:9}]};
  assert.equal(m.gameCatalog({games:[g]},null,null,null,now,board)[0].awayScore,36);
 });
+
+test("NFL provider franchise aliases preserve exact live totals and schedule kickoff",()=>{
+ const now=Date.parse("2026-12-13T22:00:00Z"),id="2026_14_LA_SF",at=new Date(now-60000).toISOString();
+ const row={sport:"NFL",player:"Test Player",team:"LA",opponent:"SF",gameId:id,target:"REC_YDS",projection:60,line:45.5};
+ const snap={status:"ok",checked_at:at,games:[{game_id:id,status:"in",away:"LAR",home:"SF",players:[{player:"Test Player",team:"LAR",stats:{REC_YDS:50}}]}]};
+ const scheduled={games:[{game_id:id,status:"in",away:"LA",home:"SF",kickoff_utc:"2026-12-13T21:25:00Z"}]};
+ assert.equal(m.attachLive([row],null,snap,now)[0].live.actual,50);
+ const catalog=m.gameCatalog(null,snap,null,scheduled,now);
+ assert.equal(catalog.length,1);assert.equal(catalog[0].start,scheduled.games[0].kickoff_utc);
+ assert.equal(catalog[0].players[0].team,"LA");
+ const conflicting={...snap,games:[{...snap.games[0],away:"LAC"}]};
+ const rejected=m.gameCatalog(null,conflicting,null,scheduled,now);
+ assert.equal(rejected[0].players.length,0);assert.equal(rejected[0].start,scheduled.games[0].kickoff_utc);
+ assert.equal(m.attachLive([row],null,conflicting,now)[0].live,null);
+ const duplicate={...snap,games:[{...snap.games[0],players:[...snap.games[0].players,{player:"Test Player",team:"LA",stats:{REC_YDS:999}}]}]};
+ assert.equal(m.attachLive([row],null,duplicate,now)[0].live,null);
+ assert.equal(m.sameTeam("NFL","JAX","JAC"),true);
+ assert.equal(m.sameTeam("NFL","WAS","WSH"),true);
+ assert.equal(m.sameTeam("NFL","LA","LAC"),false);
+ assert.equal(m.sameTeam("NFL","",""),false);
+ assert.equal(m.sameTeam("NBA","LA","LAR"),false);
+});

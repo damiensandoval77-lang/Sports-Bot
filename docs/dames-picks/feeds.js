@@ -12,6 +12,15 @@ const nbaTeamCode=v=>{
  return NBA_TEAM_ALIASES[code]||code;
 };
 
+// nflverse and ESPN use different codes for the same current franchise.
+const NFL_TEAM_ALIASES=Object.freeze({LAR:"LA",WSH:"WAS",JAC:"JAX"});
+const nflTeamCode=v=>{
+ const code=String(v||"").trim().toUpperCase();
+ return NFL_TEAM_ALIASES[code]||code;
+};
+const teamCode=(sport,v)=>sport==="NFL"?nflTeamCode(v):nbaTeamCode(v);
+const sameTeam=(sport,a,b)=>Boolean(teamCode(sport,a)&&teamCode(sport,a)===teamCode(sport,b));
+
 const key=p=>[p.sport,p.playerId||norm(p.player),p.gameId||p.game,p.start,p.stat,p.line,p.captured].join("|");
 /* Rank the same probability shown on pick cards, never an unrelated legacy
    field. Missing estimates remain last; ties are stable by start then identity. */
@@ -422,7 +431,7 @@ function livePace(actual,sport,period,clock){
 }
 function sortByTeamPosition(rows){
  const order={PG:0,G:0,SG:1,SF:2,F:2,PF:3,C:4,QB:0,RB:1,FB:1,WR:2,TE:3,K:4};
- return [...(rows||[])].sort((a,b)=>nbaTeamCode(a.team).localeCompare(nbaTeamCode(b.team))||
+ return [...(rows||[])].sort((a,b)=>teamCode(a.sport||b.sport,a.team).localeCompare(teamCode(b.sport||a.sport,b.team))||
   (order[a.position]??99)-(order[b.position]??99)||String(a.player||"").localeCompare(String(b.player||""))||String(a.stat||"").localeCompare(String(b.stat||"")));
 }
 function attachLive(rows,nbaFeed,nflFeed,now=Date.now()){
@@ -447,7 +456,11 @@ function attachLive(rows,nbaFeed,nflFeed,now=Date.now()){
     period:game.period,observedAt:game.observed_at||nbaFeed.captured_at,source:game.source_label||"ESPN player snapshot"}};
   }
   const game=nflGames.get(p.gameId);
-  const hits=(game?.players||[]).filter(x=>x.team===p.team&&norm(x.player)===norm(p.player));
+  if(!game||!p.team||!norm(p.player))return {...p,live:null};
+  if(game.away&&game.home&&p.opponent&&
+     !((sameTeam("NFL",game.away,p.team)&&sameTeam("NFL",game.home,p.opponent))||
+       (sameTeam("NFL",game.home,p.team)&&sameTeam("NFL",game.away,p.opponent))))return {...p,live:null};
+  const hits=(game.players||[]).filter(x=>sameTeam("NFL",x.team,p.team)&&norm(x.player)===norm(p.player));
   if(hits.length!==1||!p.target)return {...p,live:null};
   const actual=n(hits[0].stats?.[p.target]);
   return {...p,live:actual===null?null:{actual,pace:livePace(actual,"NFL",game.period,game.clock),gameStatus:game.status_text||"In progress",
@@ -825,7 +838,7 @@ function liveGames(nbaFeed,nflFeed,now=Date.now()){
     sourceState:state,fresh:isCurrent,
     statusText:isCurrent?(g.status_text||state):(state==="final"?"Final · last snapshot":"Last observed · refresh pending"),
     away:g.away||"",home:g.home||"",awayScore:n(g.away_score),homeScore:n(g.home_score),
-    players:(Array.isArray(g.players)?g.players:[]).map(p=>({player:p.player,team:p.team,position:p.position||"",stats:p.stats||{}}))});
+    players:(Array.isArray(g.players)?g.players:[]).map(p=>({player:p.player,team:nflTeamCode(p.team),position:p.position||"",stats:p.stats||{}}))});
   }
  }
  return result;
@@ -912,8 +925,12 @@ function gameCatalog(nbaFeed,nflFeed,nbaSchedule,nflSchedule,now=Date.now(),nbaS
     // ESPN's compact player snapshot intentionally has no kickoff field.
     // Attach the schedule time only for the exact same fixture; otherwise an
     // observed Monday game sorts behind every schedule-only future game.
-    if(existing.away===g.away&&existing.home===g.home)existing.start=g.kickoff_utc;
-    continue;
+    if(sameTeam("NFL",existing.away,g.away)&&sameTeam("NFL",existing.home,g.home)){
+      existing.start=g.kickoff_utc;
+      continue;
+    }
+    // Contradictory feed sides cannot override the verified schedule.
+    result.delete(id);
    }
    const verifiedFinal=g.status==="final"&&
      numberOrNull(g.away_score)!==null&&numberOrNull(g.home_score)!==null;
@@ -970,7 +987,7 @@ function gradingAuditSummary(payload,now=Date.now()){
   pending:d.pending,voided:d.void_dnp+d.excluded_nonparticipant,
   stale:now-checked>4*3600000||now-checked< -120000,checkedAt:payload.checked_at};
 }
-root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
+root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
@@ -997,7 +1014,7 @@ function message(c,formatTime){
 }
 root.DamesPicksCoverage={tonight,message};
 })(typeof window!=="undefined"?window:globalThis);
-globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r57";
+globalThis.__damesRunningAssets["feeds.js"]="dp-nba-nfl-only-20261214-r58";
 
 /* Snapshot freshness is separate from immutable saved forecast validity. */
 (function(root){
