@@ -27,15 +27,28 @@ NO_COST = ("verify_unified_dames_browser.yml", "nba-schedule.yml", "nba-no-line-
            "grade_frozen_ai_forecasts.yml", "nba-prizepicks-research-ledger.yml")
 
 def recovery_targets(report):
-    if report.get("status") == "READY":
-        return []
     components = report.get("components")
     if not isinstance(components, dict):
         return []
+    shared = isinstance(report.get("active_standard_source"), dict)
+    # A delayed hourly cron can miss the 120-minute freshness limit. Start
+    # the existing free producer early. It refreshes fixtures as well as
+    # forecasts and still passes through the workflow's dedup and cooldown.
+    expiring = set()
+    if shared and report.get("upcoming_games", 0) > 0:
+        for key in ("schedule", "ai_forecasts"):
+            row = components.get(key)
+            if (isinstance(row, dict) and row.get("required") is True and row.get("state") == "READY"
+                    and type(row.get("age_minutes")) in (int, float) and row["age_minutes"] >= 90):
+                expiring.add(key)
+        if "ai_forecasts" in expiring:
+            expiring.discard("schedule")
+    if report.get("status") == "READY":
+        return [RECOVERABLE[key] for key in sorted(expiring)]
     failed = {key for key, value in components.items()
               if isinstance(value, dict) and value.get("required") is True
               and value.get("state") in ("BLOCKED", "DEGRADED")}
-    shared = isinstance(report.get("active_standard_source"), dict)
+    failed.update(expiring)
     out = []
     # These required inputs previously went red without any recovery route.
     # Refresh real fixtures at any time; no-line generation is pretip only.
