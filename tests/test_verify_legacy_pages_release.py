@@ -250,3 +250,14 @@ class PagesArtifactInventoryTests(unittest.TestCase):
         self.assertLess(workflow.index("name: Package existing NBA and NFL site"),workflow.index("python scripts/wait_for_pages_artifact.py"))
         self.assertLess(workflow.index("python scripts/wait_for_pages_artifact.py"),workflow.index("name: Publish snapshot to Pages"))
         self.assertIn("actions: read",workflow)
+
+    def test_deployment_checks_runtime_not_only_rest(self):
+        workflow=(ROOT/".github/workflows/pages-controlled.yml").read_text()
+        guard=workflow.split("run: python scripts/wait_for_pages_artifact.py",1)[1].split("name: Publish snapshot to Pages",1)[0]
+        self.assertEqual(guard.count("actions/download-artifact@"),2)
+        self.assertEqual(guard.count("pattern: ${{ env.PAGES_ARTIFACT_NAME }}"),2)
+        self.assertNotIn("github-token:",guard)
+        self.assertIn("steps.inventory.outputs.ready == 'false'",guard)
+        self.assertIn('test -s "$package"',guard)
+        self.assertIn('cmp - docs/dames-picks/index.html',guard)
+        self.assertNotIn("deploy-pages@",guard)
