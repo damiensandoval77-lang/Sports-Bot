@@ -16,6 +16,8 @@ FILES=["prizepicks.json","prizepicks_site.json","lagged_matchup_all_market_ledge
        "nightly_grade_health.json", "nba_odds_github_board.json", "automatic_line_coverage.json"]
 from iphone_bot.nfl_grading_heartbeat import FILES as NFL_FILES, evaluate as nfl_grading_health
 FILES.extend(NFL_FILES)
+FILES.extend(["current_form.json","verified_final_player_cache.json","ai_projection_fallback.json",
+              "ai_no_line_pregame_archive.json","verified_nba_roster_departures.json"])
 REPAIR={"lines_publish":"nba-prizepicks-site-publish.yml",
         "picks_frozen":"nba-new-ai-all-markets.yml",
         "live_scores":"independent_scoreboard_refresh.yml",
@@ -241,7 +243,7 @@ def evaluate(now,site,espn=None):
     if "nba_odds_github_board.json" in site:
         from iphone_bot.current_standard_source_health import check as check_shared
         receipt=site.get("automatic_line_coverage.json") or {}
-        shared=check_shared(site.get("nba_odds_github_board.json"),schedule,receipt,now)
+        shared=check_shared(site.get("nba_odds_github_board.json"),schedule,receipt,now,inputs=site)
         replaced={"lines_publish","lines_fresh","lines_coverage","picks_frozen","capture_integrity","next_slate"}
         legacy_source_diagnostics=[row for row in out if row["stage"] in replaced]
         out=[row for row in out if row["stage"] not in replaced]
@@ -256,10 +258,14 @@ def evaluate(now,site,espn=None):
             source_quotes=shared["source_quotes"], provider_board_complete=False))
         count=shared["source_quotes"]
         models=shared["frozen_research_comparisons"]
-        out.append(check("picks_frozen","FAIL" if shared["errors"] or count>models else
+        excluded=shared.get("verified_history_exclusions",0)
+        gap=count!=models+excluded or any(g["source_quotes"] and not g["frozen_research_comparisons"]
+                                         for g in shared["games"])
+        out.append(check("picks_frozen","FAIL" if shared["errors"] or gap else
                          "WARN" if shared["waiting_games"] else "OK",
             "Exact frozen research comparisons for observed quotes; not primary pick certification",
-            recovery_workflow="nba-current-exact-line-comparisons.yml" if count>models else None,
+            recovery_workflow="nba-current-exact-line-comparisons.yml" if gap else None,
+            verified_history_exclusions=excluded, unresolved_quotes=count-models-excluded,
             source_quotes=count, frozen_research_comparisons=models, calibrated=False))
         past_gaps=[{"game":row.get("game"),"start":row.get("start"),
                     "missing_reasons":row.get("missing_reasons",[])}
@@ -283,7 +289,8 @@ def fetch(url):
     with urllib.request.urlopen(req,timeout=20) as response:return json.load(response)
 def main():
     site={}
-    for name in FILES:
+    day=dt.datetime.now(ET).date()
+    for name in dict.fromkeys([*FILES,f"nba/standard-quotes/{day}.json"]):
         try:site[name]=fetch(f"{SITE}/{name}")
         except Exception as exc:
             print("Unreadable deployed feed",name,str(exc),file=sys.stderr)

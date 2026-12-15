@@ -35,7 +35,7 @@ const board=read();
 const zion=board.groups.find(g=>g.player==="Zion Williamson");
 assert(zion);assert.equal(zion.playerId,"1629627");
 assert.equal(zion.records[0].stat,"AST");assert.equal(zion.records[0].line,3.5);assert.equal(zion.records[0].projection,4);
-assert.equal(Math.round(zion.records[0].estimate*100),57);assert.equal(zion.records[0].signal.text,"Over");
+assert.equal(Math.round(zion.records[0].estimate*100),57);assert.equal(zion.records[0].signal.text,"PASS");
 const jalen=board.groups.find(g=>g.player==="Jalen Green");
 assert(jalen);assert.equal(jalen.playerId,null);assert.equal(jalen.records[0].line,14.5);
 assert.equal(jalen.records[0].projection,null);assert.equal(jalen.records[0].estimate,null);assert.equal(jalen.records[0].signal.text,"Quote only");

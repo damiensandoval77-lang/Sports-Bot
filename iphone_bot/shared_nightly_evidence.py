@@ -3,6 +3,7 @@ from collections import Counter
 import datetime as dt
 from . import nba_prospective_comparisons as models
 from . import nba_standard_quote_archive as archive
+from .nba_market_projection_join import reviewed_match
 
 
 def verify(files, day, now):
@@ -62,6 +63,18 @@ def verify(files, day, now):
             raise ValueError("quote fixture mismatch")
         counts[gid] += 1
         if q.get("model_attachment") is None:
+            # A separately frozen identity review may add a pre-existing
+            # forecast before tip. Never amend the original price receipt.
+            additions = [row for row in comparisons.values()
+                         if archive.identity(row["quote"]) == item["quote_id"]]
+            if additions:
+                if len(additions) != 1 or not reviewed_match(additions[0]["quote"]):
+                    raise ValueError("unverified late attachment")
+                saved = additions[0]
+                if models.moment(saved["quote"]["model_attachment"]["attached_at"]) < models.moment(item["archived_at"]):
+                    raise ValueError("review predates archive")
+                matched.add(saved["comparison_id"])
+                continue
             unmodeled += 1
             continue
         if not models.valid_comparison(q,models.moment(item["archived_at"])):
@@ -76,7 +89,10 @@ def verify(files, day, now):
     statuses = Counter()
     for k in scoped:
         saved = comparisons[k]
-        if archive.identity(saved["quote"]) not in quotes or quotes[archive.identity(saved["quote"])]["quote"] != saved["quote"]:
+        original = quotes.get(archive.identity(saved["quote"]), {}).get("quote")
+        if not original or (original != saved["quote"] and not (
+                reviewed_match(saved["quote"]) and
+                original == {k:v for k,v in saved["quote"].items() if k != "model_attachment"})):
             raise ValueError("comparison lacks original receipt")
         result = models.resolve_final(saved,verified,games,now)
         if result != outcomes[k] or result["status"] not in ("GRADED_RESEARCH","VOID_VERIFIED_DNP"):

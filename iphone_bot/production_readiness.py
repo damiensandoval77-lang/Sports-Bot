@@ -475,7 +475,7 @@ def check(now,files):
         # historical-provider diagnostics without treating their retired feed
         # timestamps as evidence that the current collection path is broken.
         shared = check_shared_source(load("nba_odds_github_board.json"), {**schedule, "games": todays},
-                                     load("automatic_line_coverage.json"), now)
+                                     load("automatic_line_coverage.json"), now, inputs=files)
         for name in ("prizepicks_lines", "pregame_capture", "current_primary_model_coverage",
                      "unmodeled_provider_market_coverage", "published_pick_cards", "prizepicks_research_cards"):
             legacy_source_diagnostics[name] = components.pop(name)
@@ -494,14 +494,48 @@ def check(now,files):
             shared["errors"] + (["CURRENT_SOURCE_ARCHIVE_PROOF_MISSING"] if archive_missing else source_issues),
             capture_age, required=bool(upcoming))
         count, modeled = shared["source_quotes"], shared["frozen_research_comparisons"]
-        model_state = ("BLOCKED" if shared["errors"] else "DEGRADED" if count > modeled
+        excluded = shared.get("verified_history_exclusions", 0)
+        unresolved = count - modeled - excluded
+        proof_errors = []
+        if modeled and "comparison_archive" in files:
+            from iphone_bot import nba_prospective_comparisons as models
+            from iphone_bot import nba_standard_quote_archive as source
+            from iphone_bot.nba_market_projection_join import reviewed_match
+            try:
+                frozen = models.validate_archive(files["comparison_archive"])
+                originals = source.validate_archive(load(f"nba/standard-quotes/{day}.json"),day)
+                ids = {g["game_id"] for g in shared["games"]}
+                checked = set()
+                for q in load("nba_odds_github_board.json")["quotes"]:
+                    if q["canonical_game_id"] not in ids or not q.get("model_attachment"):
+                        continue
+                    key = models.identity(q)
+                    saved = frozen[key]
+                    original = originals[source.identity(q)]
+                    if (key in checked or saved["quote"] != q or parse_time(saved["frozen_at"]) > now
+                            or parse_time(original["archived_at"]) > now or (original["quote"] != q and
+                            not (reviewed_match(q) and original["quote"] == {k:v for k,v in q.items() if k != "model_attachment"}))):
+                        raise ValueError("conflicting or unverified pregame archive")
+                    checked.add(key)
+                if len(checked) != modeled:
+                    raise ValueError("missing frozen evidence")
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                proof_errors.append("CURRENT_COMPARISON_ARCHIVE_UNVERIFIED")
+        # Verify a real frozen model for each covered fixture even when
+        # every remaining quote has a documented minimum-history exclusion.
+        gap = unresolved != 0 or any(g["source_quotes"] and not g["frozen_research_comparisons"]
+                                     for g in shared["games"])
+        model_state = ("BLOCKED" if shared["errors"] or proof_errors else "DEGRADED" if gap
                        else "WAITING" if not count and shared["waiting_games"] else "READY")
         add("current_standard_model_comparisons", model_state,
-            shared["errors"] + (["STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"] if count > modeled else
+            shared["errors"] + proof_errors + (["STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"] if gap else
                                 ["WAITING_FOR_SOURCE_QUOTES"] if model_state == "WAITING" else []),
             required=bool(upcoming))
         components["current_standard_model_comparisons"].update(
             source_quotes=count, frozen_research_comparisons=modeled,
+            reviewed_after_capture=shared.get("reviewed_after_capture",0),
+            quotes_without_forecast=count-modeled, verified_history_exclusions=excluded,
+            eligible_quotes=count-excluded, unresolved_quotes=unresolved,
             calibrated_probability_verified=False, scope="Exact saved research comparisons; not certified primary picks.")
     blocked=[name for name,x in components.items() if x["required"] and x["state"]=="BLOCKED"]
     degraded=[name for name,x in components.items() if x["required"] and x["state"]=="DEGRADED"]
@@ -539,6 +573,8 @@ def main():
            "nba_schedule_horizon_audit.json"]
     names.extend(["nba_odds_github_board.json", "automatic_line_coverage.json"])
     now = dt.datetime.now(dt.timezone.utc)
+    names.extend(["current_form.json","ai_no_line_pregame_archive.json",
+                  "verified_nba_roster_departures.json",f"nba/standard-quotes/{now.astimezone(ET).date()}.json"])
     yesterday = (now.astimezone(ET).date()-dt.timedelta(days=1)).isoformat()
     names.extend(["production_grading_reconciliation.json","official_nba_game_ids.json",
                   "nba_prospective_comparison_audit.json","verified_final_player_cache.json",

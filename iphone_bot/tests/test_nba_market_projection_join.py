@@ -158,10 +158,38 @@ if __name__ == "__main__":
 
 
 class ReviewedAliases(unittest.TestCase):
+    def test_late_review_requires_original_price_prequote_prediction_and_live_clearance(self):
+        from iphone_bot.nba_prospective_comparisons import valid_comparison
+        evidence=json.loads((join.ROOT/"docs/nba/reviewed_prequote_forecasts.json").read_text())
+        now=join.when("2026-12-15T23:30:00Z")
+        for row in evidence["forecasts"]:
+            q=row["quote"]
+            game=dict(id=q["canonical_game_id"],start=q["event_start"],away="Denver Nuggets",
+                      home="Portland Trail Blazers",away_abbreviation="DEN",home_abbreviation="POR")
+            schedule=dict(games=[game],coverage_complete=True)
+            injuries=dict(status="OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified=True,
+                source_pdf="https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-15_06_00PM.pdf",
+                report_issued_at="2026-12-15T23:00:00Z",players=[dict(player_id="1",team="POR",
+                    game_date="2026-12-15",status="OUT")])
+            x=join.attachment(q,schedule,[],injuries,now)
+            self.assertTrue(valid_comparison(dict(q,model_attachment=x),now))
+            self.assertEqual(x["projection"],row["prediction"]["projection"])
+            self.assertEqual(x["attached_at"],now.isoformat())
+            self.assertIsNone(x["probability"])
+            self.assertFalse(x["eligible_for_top_picks"])
+            self.assertIsNone(join.attachment(q,schedule,[],injuries,join.when(q["event_start"])))
+            self.assertIsNone(join.attachment(q,schedule,[],injuries,join.when(q["captured_at"])))
+            self.assertIsNone(join.attachment(dict(q,line=q["line"]+1),schedule,[],injuries,now))
+            for patch in [dict(prequote_review={}),dict(projection=x["projection"]+1),dict(probability={})]:
+                self.assertFalse(valid_comparison(dict(q,model_attachment={**x,**patch}),now))
+            injuries["players"][0]["player_id"]="1629057"
+            self.assertIsNone(join.attachment(q,schedule,[],injuries,now))
+
     def test_prospective_labels_require_exact_team_id_and_pretip_proof(self):
         from iphone_bot.nba_prospective_comparisons import valid_comparison
         for label, team, city, pid, official in [
                 ("Bobby Portis","MIA","Miami Heat","1626171","Bobby Portis Jr."),
+                ("Robert Williams","POR","Portland Trail Blazers","1629057","Robert Williams III"),
                 ("Herb Jones","NOP","New Orleans Pelicans","1630529","Herbert Jones")]:
             fixture=ProjectionJoinTests()
             fixture.setUp()

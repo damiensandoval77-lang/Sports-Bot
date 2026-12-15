@@ -70,6 +70,12 @@
   return rosterPromise;
  }
  const verifiedAliases=new Map(Object.entries({
+  "robertwilliams": {
+    "player_id":"1629057", "player":"Robert Williams III", "team":"POR",
+    "observed_at":"2026-12-15T23:21:38+00:00",
+    "sources":["https://www.nba.com/player/1629057",
+      "https://www.nba.com/blazers/news/portland-trail-blazers-sign-robert-williams-iii-to-multi-year-contract-extension"]
+  },
   "derrickjones": {
     "player_id": "1627884",
     "player": "Derrick Jones Jr.",
@@ -108,8 +114,31 @@
    norm(x.forecast_player)===norm(ref.player)&&x.player_id===ref.player_id&&x.team===ref.team&&
    a?.player_id===ref.player_id&&a.team===ref.team&&a.player===ref.player&&
    t(a.observed_at)===t(ref.observed_at)&&t(a.observed_at)<=t(x.attached_at)&&
-   (label==="derrickjones"||t(a.observed_at)<=t(q.captured_at))&&
+   (t(a.observed_at)<=t(q.captured_at)||(x.probability===null&&
+     (label==="derrickjones"||reviewedBeforeTip(q,x))))&&
    Array.isArray(a.sources)&&a.sources.length===ref.sources.length&&ref.sources.every((url,i)=>a.sources[i]===url);
+ }
+ let reviews=null;
+ async function loadReviews(){
+  if(reviews)return;
+  try{
+   const response=await fetch(new URL("../nba/reviewed_prequote_forecasts.json",root.location.href),
+    {cache:"no-store",signal:AbortSignal.timeout(6000)});
+   if(response.ok)reviews=await response.json();
+  }catch(_){/* A missing review withholds only that comparison. */}
+ }
+ function reviewedBeforeTip(q,x){
+  const r=x.prequote_review;
+  if(!r||!sha(r.source_sha256)||!Array.isArray(reviews?.forecasts)||
+   r.source_commit!==reviews.source_commit||r.quote_commit!==reviews.quote_commit||
+   !(t(x.attached_at)<t(q.event_start)&&t(x.availability?.observed_at)<=t(q.captured_at)))return false;
+  const matches=reviews.forecasts.filter(row=>row.source_sha256===r.source_sha256);
+  const row=matches[0],p=row?.prediction;
+  return matches.length===1&&!!p&&!!row.quote&&Object.keys(q).length===Object.keys(row.quote).length+1&&
+   Object.entries(row.quote).every(([k,v])=>q[k]===v)&&p.captured_at===x.forecast_captured_at&&
+   p.player===x.forecast_player&&p.start===x.forecast_start&&p.game===x.forecast_game&&
+   ["player_id","team","stat","projection","model_reference","error_reference_id"].every(k=>p[k]===x[k])&&
+   ["status","observed_at","source"].every(k=>reviews.availability?.[k]===x.availability[k]);
  }
  function lean(line,projection){
   if(!finite(line)||!finite(projection))return {text:"No projection",color:"neutral",side:null};
@@ -160,8 +189,14 @@
    ["not_listed","PROBABLE","AVAILABLE"].includes(x.availability?.status)&&
    t(x.availability.observed_at)<=received&&received-t(x.availability.observed_at)<=8*3600000;
   const estimate=probabilityOK&&signal.side?(signal.side==="MORE"?p.more:p.less):null;
-  return {projection:x.projection,signal,estimate,estimateLabel:probabilityOK?"Model estimate":"Hit estimate",
-   unknown:signal.side?"Unavailable":"No lean",estimateNote:probabilityOK?note(x.forecast_captured_at,p.push):"Projection captured "+x.forecast_captured_at+". No compatible pregame probability reference.",
+  // Preserve the probability on the projection's side, without promoting
+  // a research comparison to an actionable direction on any card surface.
+  const reason=now>=tip?"Archived":now-seen>=30*60000?"Old line":"Research only";
+  const detail=probabilityOK?note(x.forecast_captured_at,p.push).replace("the displayed side","the projected side"):
+   "Projection captured "+x.forecast_captured_at+". No compatible pregame probability reference.";
+  return {projection:x.projection,signal:{text:"PASS",color:"neutral",side:null},estimate,
+   researchOnly:true,estimateLabel:"Model estimate",
+   unknown:signal.side?"Unavailable":"No lean",estimateNote:reason+". "+detail,
    forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:now>=tip,playerId:x.player_id,team:x.team};
  }
  function nfl(p,model=root.DamesPicksModel){
@@ -181,7 +216,7 @@
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",
    estimateNote:note(x.asOf,x.pushRate)};
  }
- const api={nba,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,
+ const api={nba,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
   rosterStatus:()=>rosterState,rosterReports:()=>[{roster_departures:[...rosterDepartures]}]};
  root.DS5ModelCards=api;
  if(root.document){loadRoster();root.document.addEventListener("ds5:recheck-published-lines",()=>loadRoster(true));}

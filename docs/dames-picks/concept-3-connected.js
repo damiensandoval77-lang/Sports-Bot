@@ -468,25 +468,26 @@ function renderProp(){
  text($("prop-line"),p?mode+" "+fmt(p.line)+" · "+snapshot+" standard line · "+savedFixture(p):"No captured standard line");
  text($("model-proj"),has?fmt(p.projection):"—");
  text($("focus-proj"),has?fmt(p.projection):"—");
- const edge=has&&n(p.line)!==null?((side==="LESS"?p.line-p.projection:p.projection-p.line)):null;
+ const edge=has&&!model?.researchOnly&&n(p.line)!==null?((side==="LESS"?p.line-p.projection:p.projection-p.line)):null;
  text($("model-edge"),edge===null?"—":(edge>=0?"+":"")+fmt(edge));
  text($("focus-edge"),edge===null?"—":(edge>=0?"+":"")+fmt(edge));
  const rate=model?model.estimate:cert?.opponentAwareVerified===true?cert.rate:null;
- const good=!pass&&n(rate)!==null&&rate>=0&&rate<=1;
+ const good=(!pass||model?.researchOnly)&&n(rate)!==null&&rate>=0&&rate<=1;
  const displayed=good?Math.round(rate*100)+"%":"—";
- const estimateLabel=good?(model?.estimateLabel||"Hit estimate"):"Hit estimate";
+ const estimateLabel=good||model?.researchOnly?(model?.estimateLabel||"Hit estimate"):"Hit estimate";
  const proofNote=model?.estimateNote||"";
  const modelNote=model?proofNote.replace(model.forecastCapturedAt,savedTime(model.forecastCapturedAt)):"";
- const savedNote=projectionOnly?snapshot+" pregame projection captured "+savedTime(p.captured)+". No line or hit estimate is attached to this forecast.":model?snapshot+" line captured "+savedTime(p.captured)+". "+(pass?
+ const savedNote=projectionOnly?snapshot+" pregame projection captured "+savedTime(p.captured)+". No line or hit estimate is attached to this forecast.":model?snapshot+" line captured "+savedTime(p.captured)+". "+(model.researchOnly?modelNote:pass?
   "No lean: the projection is within 0.25 of the saved line.":good?modelNote:
   "No compatible frozen probability reference for this saved line.")+" Current line availability is unverified.":null;
  text($("detail-fixture"),p?savedFixture(p):"No saved line for this stat yet");
  text($("detail-status"),p?(projectionOnly?(archived?"Archived projection only":"Projection only"):snapshot)+" · captured "+savedTime(p.captured):"Projection pending");
- text($("detail-lean"),has?(pass?"No lean":mode==="Over"?"Leans over":mode==="Under"?"Leans under":"Direction unavailable"):"No projection");
+ text($("detail-lean"),model?.researchOnly?"PASS":has?(pass?"No lean":mode==="Over"?"Leans over":mode==="Under"?"Leans under":"Direction unavailable"):"No projection");
  $("detail-lean").dataset.side=!pass&&has&&["MORE","LESS"].includes(side)?side:"";
  text($("detail-line"),p?fmt(p.line):"—");
  text(one(".detail-line small"),snapshot+" line");
- text($("detail-estimate-context"),projectionOnly?"No saved line is attached. A lean and hit estimate need a matching line.":good?
+ text($("detail-estimate-context"),model?.researchOnly?(good?"Uncalibrated estimate for the projected side · research only":"Research only · no qualifying estimate"):
+  projectionOnly?"No saved line is attached. A lean and hit estimate need a matching line.":good?
   "Chance of going "+(side==="LESS"?"under":"over")+" the saved line"+(estimateLabel==="Model estimate"?" · not yet calibrated":""):
   has?(pass?"Projection is close to the saved line; no lean.":"A matching probability is not available for this saved line."):"A projection has not been published for this stat and game.");
  // Push is displayed only alongside an estimate accepted by the shared proof
@@ -530,7 +531,7 @@ function answer(mode="stats"){
  if(mode==="compare"){
   const model=detailModel(p);
   if(model){
-   const estimate=n(model.estimate)!==null&&model.signal.side?" "+model.signal.text+" model estimate "+
+   const estimate=n(model.estimate)!==null&&(model.researchOnly||model.signal.side)?" "+model.signal.text+" model estimate "+
     Math.round(model.estimate*100)+"%. "+model.estimateNote:" Model estimate unavailable for this saved line.";
    text($("aianswer"),(p.researchComparison?"PrizePicks standard ":"Standard ")+state.stat+" line "+fmt(p.line)+
     ", pregame frozen projection "+fmt(p.projection)+". "+savedFixture(p)+". Line captured "+p.captured+

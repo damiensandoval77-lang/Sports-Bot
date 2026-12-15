@@ -54,7 +54,7 @@
     const comparison=line.comparison, modeled=finite(comparison?.projection);
     const r={game,player:line.player,playerId:comparison?.playerId||line.playerId||null,team:comparison?.team||line.team||"",
      stat:statKey(line.stat||line.market),market:line.market,line:line.line,
-     projection:modeled?comparison.projection:null,
+     projection:modeled?comparison.projection:null,researchOnly:comparison?.researchOnly===true,
      signal:modeled&&comparison.signal?comparison.signal:{text:"Quote only",color:"neutral",side:null},
      estimate:modeled&&finite(comparison.estimate)?comparison.estimate:null,
      estimateLabel:comparison?.estimateLabel||"Model estimate",estimateNote:comparison?.estimateNote||"",
@@ -157,7 +157,7 @@
     const q=root.DS5Learning?.resolve(r,league);
     const market={market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
      estimateLabel:r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown};
-    if(!q)return market;
+    if(!q||r.researchOnly)return market;
     if(q.chosen!=="A"&&finite(r.projection)){
      market.projection=q.models[q.chosen];market.estimate=null;market.estimateNote="Selected from verified results";
      market.estimateLabel="Hit estimate";market.unknown="Calibration pending";
@@ -195,7 +195,7 @@
      tile.querySelector(".ds5-nfl-hit-estimate")?.remove();
     }
     const model=root.DS5Learning?.resolve(r,league);
-    if(model&&model.chosen!=="A"&&finite(r.projection))tile.append(node("p","simple-card-meta","Selected model · original "+r.projection.toFixed(2)));
+    if(!r.researchOnly&&model&&model.chosen!=="A"&&finite(r.projection))tile.append(node("p","simple-card-meta","Selected model · original "+r.projection.toFixed(2)));
     if(model&&r.kind==="quote"&&finite(r.projection)){
      const verdict=root.DS5Learning.decision(model,Date.now());
      const badge=tile.querySelector(".ds5-nfl-lean");
