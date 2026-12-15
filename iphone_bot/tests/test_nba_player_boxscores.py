@@ -225,3 +225,25 @@ class PlayerCollectorCadenceTests(unittest.TestCase):
             ordered=sorted(minutes)
             self.assertTrue(ordered)
             self.assertLessEqual(max(b-a for a,b in zip(ordered,ordered[1:]+[ordered[0]+60])),5)
+
+
+class DelayedStartTests(unittest.TestCase):
+    def test_lagged_scoreboard_uses_exact_live_box(self):
+        from iphone_bot.refresh_independent_scoreboard import nba_live_scoreboard
+        for status in [1,2]:
+            raw=game(status)
+            raw.update(period=1,gameClock="PT12M000.00S")
+            raw["homeTeam"]["score"]=raw["awayTeam"]["score"]=0
+            data=box()
+            data["game"]["homeTeam"]["score"]=13
+            data["game"]["awayTeam"]["score"]=12
+            def fetch(url):
+                return {"scoreboard":{"games":[raw]}} if url in NBA_LIVE_URLS else data
+            result=collect_boxscores(DAY,fetch=fetch,now=NOW)
+            self.assertEqual(result["coverage"]["active_or_final_count"],1)
+            row=nba_live_scoreboard([DAY],requester=fetch,check_boxes_at=NOW)["events"][0]
+            self.assertEqual((row["game_state"],row["away_score"],row["home_score"]),("in",12,13))
+            data["game"]["gameId"]="0022600201"
+            row=nba_live_scoreboard([DAY],requester=fetch,check_boxes_at=NOW)["events"][0]
+            self.assertNotIn("source_url",row)
+            self.assertEqual(collect_boxscores(DAY,fetch=fetch,now=NOW)["games"],[])
