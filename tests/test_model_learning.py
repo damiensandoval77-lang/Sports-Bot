@@ -226,3 +226,96 @@ class FeatureTests(unittest.TestCase):
         self.assertGreater(len(prior["NBA PTS"]), 1000)
         self.assertGreater(len(prior["NFL REC_YDS"]), 100)
         self.assertIn("excluded", final.values())
+
+
+class RotationTests(unittest.TestCase):
+    def test_minutes_are_not_counted_once_per_stat_or_across_games(self):
+        forecasts = {}
+        for g in ("1", "2"):
+            for i in range(12 if g == "1" else 7):
+                for stat in ("PTS", "PRA"):
+                    q = dict(sport="NBA", team="A", game=g, pid=str(i), stat=stat)
+                    ctx = dict(
+                        close_minutes=30.0,
+                        blowout_minutes=25.0,
+                        minutes=29.0,
+                        blowout_frequency=0.2,
+                        starter=0.8 if i < 5 else 0.1,
+                        appearance_rate=0.95,
+                    )
+                    forecasts[g, i, stat] = (q, ([1.0, 1.0, 1.0, 29.0], ctx))
+        nba.allocate(forecasts)
+        for scenario in ("close_minutes", "blowout_minutes", "minutes"):
+            self.assertLessEqual(
+                sum(forecasts["1", i, "PTS"][1][1][scenario] for i in range(12)),
+                240.001,
+            )
+            self.assertEqual(
+                forecasts["1", 3, "PTS"][1][1][scenario],
+                forecasts["1", 3, "PRA"][1][1][scenario],
+            )
+        self.assertEqual(forecasts["2", 2, "PTS"][1][1]["minutes"], 29.0)
+        self.assertLess(forecasts["1", 3, "PTS"][1][0][3], 29.0)
+        self.assertEqual(forecasts["1", 3, "PTS"][1][0][0], 1.0)
+
+    def test_miss_diagnostics_only_use_sufficient_slices(self):
+        rows = [
+            dict(
+                fixture(),
+                actual=10,
+                chosen="A",
+                context=dict(flags=["availability"], starter=0.6),
+            )
+        ] * 10
+        self.assertEqual(policy.breakdown(rows)["starter"]["average_miss"], -1.0)
+        self.assertFalse(policy.breakdown(rows[:9]))
+
+    def test_verified_void_is_excluded_from_error_history(self):
+        games = {
+            r["game_id"]: r
+            for r in feeds.read(nfl.NFLDIR / "schedule_2026.json")["games"]
+        }
+        final, _, _, _ = lab.labels(games, {}, stamp("2027-09-01T00:00:00Z"))
+        k = (
+            "NFL",
+            "2026_09_BUF_MIN",
+            stamp(games["2026_09_BUF_MIN"]["kickoff_utc"]),
+            "BUF",
+            "00-0041443",
+            "REC",
+        )
+        self.assertEqual(final[k], "excluded")
+        self.assertEqual(final[(*k[:-1], "Longest Reception")], "excluded")
+
+    def test_live_holdout_excludes_future(self):
+        games = (
+            feeds.read(feeds.CACHE / "feeds.json", {}).get("hoops", {}).get("data", {})
+        )
+        if len(games) < 100:
+            self.skipTest("Needs public completed-game history")
+        latest = max(stamp(g["start"]) for g in games.values())
+        players, teams, model, score = nba.fit_minutes(games, latest)
+        self.assertGreater(score["samples"], 100)
+        self.assertTrue(
+            all(
+                p["t"] + dt.timedelta(hours=6) < latest
+                for records in players.values()
+                for p in records
+            )
+        )
+
+    def test_only_verified_real_snapshots(self):
+        path = feeds.CACHE / "frozen_v2"
+        for day in sorted(path.glob("*.json"))[-7:]:
+            data = feeds.read(day)
+            for uid, entry in data.items():
+                self.assertEqual(lab.identity(entry["first"]), uid)
+                self.assertTrue(
+                    all(
+                        stamp(r["capture"]) <= stamp(r["saved"]) < stamp(r["start"])
+                        for r in [entry["first"]] + entry["quotes"]
+                    )
+                )
+                self.assertEqual(
+                    len({r["capture"] for r in entry["quotes"]}), len(entry["quotes"])
+                )

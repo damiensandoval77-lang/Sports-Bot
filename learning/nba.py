@@ -356,6 +356,7 @@ def make(row, game, context):
         back_to_back=bool(x[8]),
         foul_risk=round(x[11], 2),
         bench_share=round(x[14], 3),
+        appearance_rate=round(avg(pid in g["roster"] for g in club[-10:]), 2),
         prior_stint=round(x[13] * 10, 1) if any("stint" in r for r in prior) else None,
         vacated_minutes=round(vacant, 1),
         on_off_pairs=n,
@@ -376,3 +377,58 @@ def make(row, game, context):
             usage - avg((p["fg"] + 0.44 * p["ft"] + p["to"]) / p["m"] for p in hist), 4
         ),
     )
+
+
+def allocate(forecasts):
+    """Budget each team's regulation rotation once per fixture and player, across all markets."""
+    rotations = defaultdict(dict)
+    for q, (_, ctx) in forecasts.values():
+        if q["sport"] == "NBA":
+            rotations[q["game"], q["team"]].setdefault(q["pid"], ctx)
+    assignments = {}
+    for key, group in rotations.items():
+        versions = defaultdict(dict)
+        for field in ("close_minutes", "blowout_minutes"):
+            total = sum(x[field] for x in group.values())
+            # Leave spare minutes unassigned if part of the roster is unavailable.
+            # Apply the largest reductions to less established rotation players.
+            weights = {
+                i: x[field]
+                * (1.35 - 0.65 * x["starter"])
+                * (2 - x.get("appearance_rate", 1))
+                for i, x in group.items()
+            }
+            excess = max(0, total - 240)
+            for i, x in group.items():
+                versions[i][field] = max(
+                    0, x[field] - excess * weights[i] / max(1, sum(weights.values()))
+                )
+            scale = min(1, 240 / max(1, sum(v[field] for v in versions.values())))
+            for v in versions.values():
+                v[field] *= scale
+        for pid, v in versions.items():
+            chance = group[pid]["blowout_frequency"]
+            v["minutes"] = (
+                v["close_minutes"] * (1 - chance) + v["blowout_minutes"] * chance
+            )
+            assignments[*key, pid] = v
+    for q, (values, ctx) in forecasts.values():
+        if q["sport"] != "NBA":
+            continue
+        v = assignments[q["game"], q["team"], q["pid"]]
+        scale = v["minutes"] / max(0.1, ctx["minutes"])
+        values[3] *= scale
+        ctx["pre_allocation_minutes"] = ctx["minutes"]
+        ctx.update({k: int(x * 10 + 1e-6) / 10 for k, x in v.items()})
+        ctx["script_low"] = round(
+            min(v["close_minutes"], v["blowout_minutes"])
+            * values[3]
+            / max(0.1, v["minutes"]),
+            2,
+        )
+        ctx["script_high"] = round(
+            max(v["close_minutes"], v["blowout_minutes"])
+            * values[3]
+            / max(0.1, v["minutes"]),
+            2,
+        )
