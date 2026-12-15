@@ -1,0 +1,88 @@
+"""Reconcile the actual standard collector against its pregame receipts and verified finals."""
+from collections import Counter
+import datetime as dt
+from . import nba_prospective_comparisons as models
+from . import nba_standard_quote_archive as archive
+
+
+def verify(files, day, now):
+    """Research comparisons never count as official paper picks or missing player forecasts."""
+    health = files["nightly_grade_health.json"]
+    report = files["production_grading_reconciliation.json"]
+    coverage = files["automatic_line_coverage.json"]
+    checked = models.moment(report["checked_at"])
+    received = models.moment(coverage["generated_at"])
+    ai = report["ai_only"]
+    if (report["status"] != "READY" or report["game_date_eastern"] != day
+            or report["blockers"] or not report["uses_real_verified_final_sources_only"]
+            or not checked or not dt.timedelta() <= now-checked <= dt.timedelta(minutes=150)
+            or not received or not dt.timedelta() <= now-received <= dt.timedelta(minutes=90)
+            or coverage["schema"] != "AUTOMATIC_STANDARD_LINE_COVERAGE_V1" or coverage["input_errors"]
+            or health["game_date_eastern"] != day or health["ai_forecasts_fully_accounted_for"] is not True
+            or ai["unresolved"] or ai["overdue"] or not ai["frozen"]
+            or ai["frozen"] != ai["graded"] + ai["verified_exclusion"]
+            or ai["frozen"] != health["ai_forecasts_recorded"] or ai["graded"] != health["ai_forecasts_graded"]):
+        raise ValueError("unverified nightly reports")
+
+    games = files["official_nba_game_ids.json"]["games"]
+    expected = Counter((g["away"], g["home"]) for g in games if g["date"] == day)
+    observed = {}
+    for row in coverage["games"]:
+        if row["sport"] != "NBA" or row["date_eastern"] != day:
+            continue
+        gid = str(row["game_id"])
+        if (gid in observed or row["game_has_capture_proof"] is not True
+                or row["originally_saved_pretip_quotes"] <= 0 or set(row["missing_reasons"])-{"MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"}):
+            raise ValueError("missing scheduled game evidence")
+        observed[gid] = row
+    pairs = Counter((models.TEAM_ABBREVIATIONS[r["away"]],models.TEAM_ABBREVIATIONS[r["home"]])
+                    for r in observed.values())
+    if not expected or expected != pairs or max(expected.values()) != 1:
+        raise ValueError("schedule mismatch")
+    quotes = archive.validate_archive(files[f"nba/standard-quotes/{day}.json"],day)
+    frozen = files["comparison_archive"]
+    comparisons = models.validate_archive(frozen)
+    audit = files["nba_prospective_comparison_audit.json"]
+    if (audit["schema"] != "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1" or audit["archive_sha256"] != models.digest(frozen)
+            or audit["research_only"] is not True or not models.moment(audit["generated_at"])
+            or models.moment(audit["generated_at"]) > now):
+        raise ValueError("stale comparison report")
+    outcomes = {o["comparison_id"]:o for o in audit["outcomes"]}
+    if len(outcomes) != len(audit["outcomes"]) or outcomes.keys() != comparisons.keys():
+        raise ValueError("missing or duplicate comparison outcome")
+    counts, matched = Counter(), set()
+    unmodeled = 0
+    for item in quotes.values():
+        q = item["quote"]
+        gid = str(q["canonical_game_id"])
+        game = observed[gid]
+        lag = models.moment(game["start"])-models.moment(q["event_start"])
+        if (q["matchup"] != game["away"]+" @ "+game["home"] or not dt.timedelta() <= lag <= dt.timedelta(minutes=15)
+                or models.moment(game["start"]) >= now):
+            raise ValueError("quote fixture mismatch")
+        counts[gid] += 1
+        if q.get("model_attachment") is None:
+            unmodeled += 1
+            continue
+        if not models.valid_comparison(q,models.moment(item["archived_at"])):
+            raise ValueError("invalid dated comparison")
+        matched.add(models.identity(q))
+    if counts != Counter({gid:g["originally_saved_pretip_quotes"] for gid,g in observed.items()}):
+        raise ValueError("incomplete pregame archive")
+    scoped = {k for k,r in comparisons.items() if models.moment(r["quote"]["event_start"]).astimezone(models.ET).date().isoformat()==day}
+    if matched != scoped or {comparisons[k]["quote"]["canonical_game_id"] for k in scoped} != set(observed):
+        raise ValueError("missing game comparisons")
+    verified = files["verified_final_player_cache.json"]["rows"]
+    statuses = Counter()
+    for k in scoped:
+        saved = comparisons[k]
+        if archive.identity(saved["quote"]) not in quotes or quotes[archive.identity(saved["quote"])]["quote"] != saved["quote"]:
+            raise ValueError("comparison lacks original receipt")
+        result = models.resolve_final(saved,verified,games,now)
+        if result != outcomes[k] or result["status"] not in ("GRADED_RESEARCH","VOID_VERIFIED_DNP"):
+            raise ValueError("unverified result")
+        statuses[result["status"]] += 1
+    return dict(date_eastern=day, games=len(observed), original_quotes=len(quotes), quotes_without_forecast=unmodeled,
+                comparisons=len(scoped), graded=statuses["GRADED_RESEARCH"], verified_dnp=statuses["VOID_VERIFIED_DNP"],
+                ai_graded=ai["graded"], ai_excluded=ai["verified_exclusion"], research_only=True,
+                provider_board_complete=False, legacy_capture_missing=health["capture_missing"])
