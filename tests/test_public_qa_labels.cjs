@@ -19,3 +19,31 @@ test('old pregame snapshots cannot claim game has not begun',()=>{
  const html=fs.readFileSync('docs/dames-picks/classic.html','utf8');
  assert.ok(html.includes('g.state==="scheduled"&&timestamp(g.start)>Date.now()?"Scheduled game'));
 });
+
+test('shared NBA receipts require a current slate, observed rows and original pregame evidence',()=>{
+ const html=fs.readFileSync('docs/dames-picks/classic.html','utf8');
+ const status=vm.runInNewContext('('+html.slice(html.indexOf('function nbaCaptureSummary('),html.indexOf('async function refresh()'))+')');
+ const now=Date.parse("2026-12-15T23:35:00Z"),day="2026-12-15",start="2026-12-16T01:00:00Z";
+ const schedule={coverage_complete:true,dates_eastern:[day],games:[{date_eastern:day,game:"SAS @ CLE",id:"101",start}]};
+ const rows=[{gameId:"101",start}];
+ const receipt={schema:"SHARED_NBA_CAPTURE_GRADEABILITY_V1",checked_at:new Date(now).toISOString(),
+  scope:"CURRENT_EASTERN_NBA_SLATE",game_date_eastern:day,is_a_simulated_outcome:false,
+  primary_pick_certification:"NOT_CERTIFIED_SHARED_RESEARCH",ready_for_trustworthy_picks:false,
+  historical_capture_status:"VERIFIED",historical_capture_gaps:[],issues:[],status:"OBSERVED_SOURCE_CAPTURE",
+  current_operational_status:"OBSERVED_SOURCE_CAPTURE",summary:{schedule_games:1,waiting_games:0,
+   total_standard_source_quotes:1,total_frozen_research_comparisons:1},
+  games:[{game_id:"101",game:"SAS @ CLE",start,issues:[],status:"OBSERVED_SOURCE_CAPTURE",
+    source_quotes:1,originally_saved_pretip_quotes:1,frozen_ai_only:4,frozen_research_comparisons:1}]};
+ assert.equal(status(receipt,schedule,rows,now).text,"1 saved NBA line · 1 frozen research comparison");
+ for(const edit of [{ready_for_trustworthy_picks:true},{issues:["missing"]},{historical_capture_gaps:[{}]},
+  {games:[{...receipt.games[0],originally_saved_pretip_quotes:0}]},{games:[]},{checked_at:"2026-12-15T22:00:00Z"}])
+  assert.ok(status({...receipt,...edit},schedule,rows,now).error);
+ assert.ok(status(receipt,schedule,[],now).error);
+ const waiting="WAITING_FOR_CAPTURE";
+ const early={...receipt,status:waiting,current_operational_status:waiting,
+  summary:{...receipt.summary,total_standard_source_quotes:0,total_frozen_research_comparisons:0,waiting_games:1},
+  games:[{...receipt.games[0],status:waiting,source_quotes:0,originally_saved_pretip_quotes:0,frozen_research_comparisons:0}]};
+ assert.match(status(early,schedule,[],now).text,/awaiting capture/);
+ assert.ok(status(early,schedule,[],Date.parse(start)-30*60000).error);
+ assert.ok(status(null,schedule,[],now).error);
+});
