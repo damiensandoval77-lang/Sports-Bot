@@ -102,6 +102,14 @@ class PublicationDataTests(unittest.TestCase):
 
 
 class WorkflowHandoffTests(unittest.TestCase):
+    def test_free_live_publishers_wake_deployment(self):
+        workflows=ROOT/".github/workflows"
+        triggers=(workflows/"pages-controlled.yml").read_text().split("  workflow_run:",1)[1].split("    types:",1)[0]
+        for source in ("independent_scoreboard_refresh.yml","independent_nba_player_boxscores.yml",
+                       "nba-live-tracker-backup.yml","nfl-live-tracker.yml"):
+            name=(workflows/source).read_text().splitlines()[0].removeprefix("name: ")
+            self.assertIn(f'      - "{name}"',triggers)
+
     def test_rejected_deploy_and_browser_completion_cannot_occupy_production_lock(self):
         for name,job,prefix in (("pages-controlled.yml","deploy","sports-bot-pages-ignored-"),
                                 ("live-site-e2e.yml","deployed-iphone","live-site-e2e-ignored-")):
