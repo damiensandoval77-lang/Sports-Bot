@@ -2,6 +2,20 @@ import unittest
 from iphone_bot.readiness_recovery import recovery_targets
 
 class RecoveryRoutingTests(unittest.TestCase):
+    def test_delayed_cron_only_wakes_free_producer_before_expiry(self):
+        report = dict(status="READY", upcoming_games=2, active_standard_source={},
+                      components={key:dict(required=True,state="READY",age_minutes=89)
+                                  for key in ("schedule","ai_forecasts")})
+        self.assertEqual(recovery_targets(report), [])
+        report["components"]["schedule"]["age_minutes"]=90
+        self.assertEqual(recovery_targets(report), ["nba-schedule.yml"])
+        report["components"]["ai_forecasts"]["age_minutes"]=91
+        for status in ("READY","WAITING_FOR_CAPTURE","DEGRADED"):
+            report["status"]=status
+            self.assertEqual(recovery_targets(report), ["nba-no-line-daily-projections.yml"])
+        report["upcoming_games"]=0
+        self.assertEqual(recovery_targets(report), [])
+
     def test_shared_source_waiting_does_not_wake_retired_or_paid_collectors(self):
         report={"status":"WAITING_FOR_CAPTURE","upcoming_games":11,
                 "active_standard_source":{"source_quotes":0},"components":{
