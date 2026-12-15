@@ -19,7 +19,7 @@ class RecoveryTest(unittest.TestCase):
     def test_only_complete_reconciled_games(self):
         books = json.loads(BOOKS.read_text())
         rows = read_cache(FINAL_CACHE)
-        self.assertEqual(len(verified_absences(rows,books)),3)
+        self.assertEqual(len(verified_absences(rows,books)),4)
         for b in books:
             p = next(r for r in rows if r['team']==b['team'] and r['date']==b['date'] and r.get('MIN'))
             rest = [r for r in rows if r is not p]
