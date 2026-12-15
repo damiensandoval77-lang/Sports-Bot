@@ -452,13 +452,22 @@ def check(now,files):
         issues.append("WRONG_GRADING_DATE")
     if health.get("prizepicks_overdue",0)>0 or health.get("paper_overdue",0)>0:
         issues.append("OVERDUE_GRADING")
-    if health.get("capture_missing") is True:
+    evidence = None
+    if "nba_odds_github_board.json" in files and health.get("capture_missing") is True:
+        from iphone_bot.shared_nightly_evidence import verify
+        try:
+            evidence = verify(files, yesterday, now)
+        except (KeyError, ValueError, TypeError, AttributeError, IndexError, OverflowError):
+            issues.append("SHARED_NIGHTLY_EVIDENCE_UNVERIFIED")
+    elif health.get("capture_missing") is True:
         issues.append("PREVIOUS_DAY_MISSING_PAPER_AND_PRIZEPICKS_CAPTURES")
     if health.get("ai_forecasts_ungraded") not in (None,0):
         issues.append("PREVIOUS_DAY_AI_GRADING_INCOMPLETE")
     if health.get("ai_forecast_accuracy_status")=="AI_FORECAST_GRADE_REPORT_NOT_PUBLISHED_FOR_DAY":
         issues.append("MISSING_PREVIOUS_DAY_AI_GRADE_REPORT")
     add("nightly_grades","READY" if not issues else "DEGRADED",issues,age)
+    if evidence:
+        components["nightly_grades"]["shared_evidence"] = evidence
     shared = None
     legacy_source_diagnostics = {}
     if "nba_odds_github_board.json" in files:
@@ -529,7 +538,16 @@ def main():
            "dames-picks/published_pick_settlement.json",
            "nba_schedule_horizon_audit.json"]
     names.extend(["nba_odds_github_board.json", "automatic_line_coverage.json"])
+    now = dt.datetime.now(dt.timezone.utc)
+    yesterday = (now.astimezone(ET).date()-dt.timedelta(days=1)).isoformat()
+    names.extend(["production_grading_reconciliation.json","official_nba_game_ids.json",
+                  "nba_prospective_comparison_audit.json","verified_final_player_cache.json",
+                  f"nba/standard-quotes/{yesterday}.json"])
     inputs={}
+    try:
+        inputs["comparison_archive"]=json.loads((ROOT/"data/nba/research/exact_line_model_comparisons.json").read_text())
+    except (OSError, ValueError):
+        inputs["comparison_archive"]={}
     for name in names:
         path=ROOT/"docs"/name
         try:
@@ -540,7 +558,7 @@ def main():
         inputs["dashboard_html"]=(ROOT/"docs/dames-picks/index.html").read_text()
     except OSError:
         inputs["dashboard_html"]=""
-    result=check(dt.datetime.now(dt.timezone.utc),inputs)
+    result=check(now,inputs)
     OUTPUT.write_text(json.dumps(result,indent=2)+"\n")
     print("PRODUCTION READINESS:",json.dumps({"status":result["status"],
          "passing":result["passing_required_checks"],"required":result["required_checks"],

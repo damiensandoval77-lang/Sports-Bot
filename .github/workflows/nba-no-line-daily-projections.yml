@@ -46,7 +46,7 @@ on:
       - '.github/workflows/nba-no-line-daily-projections.yml'
   schedule:
     # Every two hours during Eastern late morning/evening, including weekends.
-    - cron: '17 13,15,17,19,21,23,1 * * *'
+    - cron: '17 * * * *'
 permissions:
   contents: write
 concurrency:
