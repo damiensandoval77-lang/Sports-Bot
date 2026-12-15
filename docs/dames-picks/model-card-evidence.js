@@ -109,6 +109,9 @@
   if(now<tip&&(rosterState!=="ready"||departedBefore(x.player_id,x.team,x.forecast_start,[{roster_departures:rosterDepartures}],now)))return null;
   if(now<tip&&root.DS5OfficialAvailability?.out({player_id:x.player_id,team:x.team},
     {start:x.forecast_start,away_code:x.away_team,home_code:x.home_team},now))return null;
+  if(now<tip&&typeof document!=="undefined"&&
+    (!root.DS5OfficialAvailability?.permits?.(x.player_id,x.team,x.forecast_start,now)||
+     !["AVAILABLE","PROBABLE","not_listed"].includes(x.availability?.status)))return null;
   const signal=lean(q.line,x.projection),p=x.probability,counts=p?.counts;
   const countOK=counts&&["more","less","push"].every(k=>Number.isInteger(counts[k])&&counts[k]>=0&&counts[k]<=p.sample_size&&
     finite(p[k])&&Math.abs(p[k]-counts[k]/p.sample_size)<1e-10)&&counts.more+counts.less+counts.push===p.sample_size;

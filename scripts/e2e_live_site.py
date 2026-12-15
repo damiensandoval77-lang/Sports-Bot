@@ -1,5 +1,6 @@
 """Verify the deployed Dame's Picks app with a real mobile-size browser."""
 import datetime as dt
+from zoneinfo import ZoneInfo
 import hashlib
 import json
 import os
@@ -83,8 +84,8 @@ def main():
         delta=(start-now).total_seconds()/60
         if -240<=delta<=180:
             nearby.append({"game":game.get("game"),"minutes_to_tip":round(delta),
-                           "has_pick":(game.get("game"),start) in recorded})
-    missing=[r for r in nearby if not r["has_pick"]]
+                           "has_capture":(game.get("game"),start) in recorded})
+    missing=[r for r in nearby if not r["has_capture"]]
     report={"browser":engine,"timezone":"America/New_York","checked_at":now.isoformat(),"deployed_release":release,"expected_repository_release":expected_release,"nearby_games":nearby,"checks":[]}
     def check(name,ok,details):
         report["checks"].append({"name":name,"status":"PASS" if ok else "FAIL","details":details})
@@ -118,6 +119,27 @@ def main():
             assert_simple_shell(host)
             for destination in ("players","results","today"):
                 open_view(host,destination)
+            host.wait_for_function("""()=>document.querySelector('#app-props-status')?.dataset.sport==='NBA'""",timeout=15000)
+            host.wait_for_timeout(3500)
+            display=host.evaluate("""()=>{
+              const el=document.querySelector('#app-props-status');
+              const cards=[...document.querySelectorAll('#app-props-list [data-record-kind]')].filter(n=>n.getClientRects().length);
+              return {...el.dataset,visible:cards.length,visibleQuotes:cards.filter(n=>n.dataset.recordKind==='quote').length,
+                fresh:window.DS5OfficialAvailability?.fresh?.()===true,notice:el.textContent};
+            }""")
+            quotes,comparisons,estimates,forecasts=[int(display[k]) for k in ('quotes','comparisons','estimates','forecasts')]
+            check("today_line_and_model_counts",0<=estimates<=comparisons<=quotes and
+                  (not quotes+forecasts or 0<display["visible"]<=quotes+forecasts) and
+                  (not quotes or (str(quotes)+" saved lines") in display["notice"]),display)
+            today=[q for q in shared_quotes.get("quotes",[]) if valid_quote(q,moment(q.get("captured_at")))
+                   and moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==display["day"]]
+            check("verified_lines_reach_today",not today or quotes>0,
+                  {"verified_quotes":len(today),"board_lines":quotes,"comparisons":comparisons,
+                   "estimates":estimates,"settled_standard_picks":sum(r.get("grade")=="GRADED"
+                   and r.get("pickem_tier")=="standard" and r.get("standard_line_two_sided_verified") is True
+                   and r.get("start") and stamp(r["start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==display["day"] for r in saved)})
+            if any(moment(q["event_start"])>now for q in today):
+                check("current_official_injuries",display["fresh"],display["notice"])
             open_live_frame(host)
             parent_ok="Dame’s Picks" in host.title() and not parent_errors
         except Exception as error:

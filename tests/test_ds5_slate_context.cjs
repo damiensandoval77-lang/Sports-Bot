@@ -145,3 +145,14 @@ test("full NFL board keeps upcoming first and shows only exact archived pregame 
  assert.equal(expired.archivedCount,2);
  assert.equal(frozenNFLBoard({...data,nflFrozenCapture:null},checkTime,{includeStarted:true}).rows.length,1);
 });
+test("current availability fails closed for stale, future or unverified reports",()=>{
+ const {currentReport}=require("../docs/dames-picks/slate-context.js");
+ const proof={report_issued_at:new Date(now-900000).toISOString(),status:"OFFICIAL_NBA_REPORT_VERIFIED",
+  source_pdf:"https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_10_10AM.pdf",
+  injury_data_verified:true,players:[{team:"MIL",status:"Out"}]};
+ assert.equal(currentReport(proof,now),true);
+ assert.equal(currentReport(proof,now+80*60000),false);
+ assert.equal(currentReport(proof,now-900001),false);
+ assert.equal(currentReport({...proof,players:[]},now),false);
+ assert.equal(currentReport({...proof,source_pdf:""},now),false);
+});

@@ -234,6 +234,15 @@
    const filtered=filterGroups(slate.groups,{search:search.value,stat:stat.value,game:game.value}),visible=filtered.slice(0,limit);
    reset.hidden=!search.value&&!stat.value&&!game.value;
    const count=filtered.reduce((total,g)=>total+g.records.length,0),notes=[];
+   const quoted=slate.records.filter(r=>r.kind==="quote");
+   const paired=quoted.filter(r=>finite(r.projection)),estimates=paired.filter(r=>finite(r.estimate));
+   Object.assign(status.dataset,{sport:source.league,day,quotes:quoted.length,comparisons:paired.length,estimates:estimates.length,forecasts:slate.records.length-quoted.length});
+   if(source.league==="NBA"&&slate.games.length){
+    if(slate.games.some(g=>!started(g,now))&&!root.DS5OfficialAvailability?.fresh?.(now))
+     notes.push("Waiting for a current NBA injury report. Upcoming leans are paused.");
+    notes.push(quoted.length+" saved lines · "+paired.length+" comparisons · "+estimates.length+" estimates · "+(slate.records.length-quoted.length)+" projections without a line.");
+    if(quoted.length&&quoted.every(r=>r.stat==="PTS"))notes.push("Only points lines were captured.");
+   }
    if(slate.forecastState==="loading")notes.push("Checking saved projections…");
    if(slate.rosterWaiting)notes.push("Checking roster evidence for upcoming projections…");
    status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" player cards · "+count+" stat"+(count===1?"":"s"):
@@ -256,6 +265,7 @@
   reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
   more.addEventListener("click",()=>{const previous=limit;limit+=12;render();const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
   for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
+  setInterval(()=>{if(!doc.hidden)schedule();},30000);
   doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)schedule();});
   const result={render};installed.set(host,result);active=result;render();return result;
  }
