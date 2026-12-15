@@ -1,0 +1,170 @@
+/* Attach only to the same player, event and captured threshold. Never edit saved grades. */
+((root)=>{
+"use strict";
+const labels={A:"Base",B:"Form",C:"Matchup",D:"Role",E:"Blend"};
+const valid=Number.isFinite,when=Date.parse;
+const norm=s=>String(s||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+const num=n=>valid(n)?Number(n.toFixed(2)).toString():"—";
+const pct=n=>valid(n)?Math.round(100*n)+"%":"—";
+const stamp=s=>new Date(s).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York"})+" ET";
+function ok(q,now){
+ return q&&labels[q.chosen]&&q.context&&Array.isArray(q.reasons)&&Object.keys(labels).every(k=>valid(q.models?.[k]))
+  &&when(q.capture)<=when(q.saved)&&when(q.saved)<=now&&now<when(q.start)&&now<when(q.provider_start||q.start);
+}
+function matches(q,r,league,now){
+ return ok(q,now)&&q.sport===league&&String(q.game)===String(r.game.id)&&when(q.start)===when(r.game.start)&&
+ !["live","final"].includes(r.game.state)&&q.team===r.team&&
+ (r.playerId?String(q.pid)===String(r.playerId):league==="NFL"&&!q.source_model&&norm(r.player)&&norm(r.player)===norm(q.player))&&
+ [q.stat,q.label].includes(r.stat)&&r.line===q.line&&
+ (r.line==null?valid(r.projection)&&Math.abs(r.projection-q.models.A)<.0001:when(r.capturedAt)===when(q.capture));
+}
+function decision(q,now){
+ if(q.line==null)return "Projection only";
+ if(now-when(q.capture)>(q.sport==="NBA"?2:12)*3600000)return "PASS · old line";
+ if(q.reasons.length)return "PASS · "+q.reasons.join(" · ");
+ if(!valid(q.calibrated)||q.calibrated<.56||q.calibrated>1||![1,-1].includes(q.side))return "PASS · calibration pending";
+ return (q.side===1?"More":"Less")+" · "+pct(q.calibrated)+" calibrated";
+}
+const api={ok,matches,decision};
+if(typeof module==="object"&&module.exports)module.exports=api;
+if(!root.document)return;
+const doc=root.document;
+const make=(tag,text,cls)=>{const el=doc.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;};
+const p=t=>make("p",t);
+let data=null,seen="",busy=false,requested=0;
+const byGame=new Map();
+const current=()=>data&&when(data.generated)<=Date.now()&&Date.now()-when(data.generated)<90*60000;
+const version=()=>current()?data.generated:"";
+function metrics(values,chosen){
+ const row=make("div",null,"learn-grid");
+ for(const [k,label] of Object.entries(labels)){
+  const cell=make("div",null,chosen===k?"learn-active":"");
+  cell.append(make("span",label),make("strong",num(values?.[k])));row.append(cell);
+ }
+ return row;
+}
+function context(q){
+ const c=q.context,items=[];
+ if(q.sport==="NBA"){
+  items.push(num(c.minutes)+" min",c.lineup==="confirmed"?(c.starter?"Confirmed starter":"Confirmed bench"):pct(c.starter)+" weighted recent start rate",
+   num(c.projected_possessions)+" possessions",num(c.close_minutes)+" min in close games vs "+num(c.blowout_minutes)+" in blowouts");
+  if(c.vacated_minutes>0)items.push(num(c.vacated_minutes)+" teammate minutes out");
+  if(c.back_to_back)items.push("Back-to-back");
+  if(c.return_after_gap)items.push("Returning after a break");
+  if(c.foul_risk>0)items.push("4+ fouls in "+pct(c.foul_risk)+" of recent games");
+  for(const [key,v] of Object.entries(c.tracking||{}))items.push(num(v)+" "+key.replaceAll("_"," "));
+ }else{
+  if(valid(c.adot))items.push(num(c.adot)+" avg target depth",pct(c.air_share)+" air yard share",num(c.yards_after_catch)+" yards after catch per reception");
+  if(valid(c.first_read_share))items.push(pct(c.first_read_share)+" first reads on charted targets");
+  if(valid(c.route_participation))items.push(pct(c.route_participation)+" route participation",num(c.targets_per_route)+" targets per route");
+  if(c.expected_carries>0)items.push(num(c.expected_carries)+" expected carries");
+  if(c.red_zone_touches)items.push(c.red_zone_touches+" recent red zone carries and targets");
+  if(valid(c.field_goal_attempt_probability))items.push(pct(c.field_goal_attempt_probability)+" estimated chance of an FG attempt");
+  if(valid(c.explosive_probability))items.push(pct(c.explosive_probability)+" of qualifying simulations reached 20 yards");
+  if(c.stadium)items.push(c.stadium);
+  if(valid(c.wind_mph))items.push(num(c.wind_mph)+" mph wind",num(c.temperature_f)+" °F");
+  else if(c.roof==="outdoors")items.push("No current weather");
+ }
+ return p(items.join(" · "));
+}
+function forecast(q,full=false){
+ const block=make("section",null,"learn-forecast");
+ const title=full?q.player+" · "+q.team+" · "+stamp(q.start):q.label||root.DamesToday?.displayMarket(q.stat)||q.stat;
+ block.append(make("strong",title),metrics(q.models,q.chosen));
+ if(q.line!=null){
+  const move=q.movement;
+  block.append(p("Line "+num(q.line)+" · "+decision(q,Date.now())));
+  if(move?.snapshots>1)block.append(p("First saved "+num(move.open)+" → "+num(move.latest)+" across "+move.snapshots+" captures"));
+  if(q.context.flags.includes("experimental market"))block.append(p("Experimental projection. Base uses historical results."));
+ }
+ if(full)block.append(context(q));
+ return block;
+}
+function resolve(r,league){
+ if(!current())return;
+ const match=(byGame.get(String(r.game.id))||[]).filter(q=>matches(q,r,league,Date.now()));
+ if(match.length===1)return match[0];
+}
+function attach(el,group,league){
+ const rows=group.records.map(r=>resolve(r,league)).filter(Boolean);
+ if(!rows.length)return;
+ const section=make("details",null,"learn-panel");
+ section.append(make("summary","Compare forecasts"),context(rows[0]));
+ for(const q of rows)section.append(forecast(q));
+ section.append(p("The highlighted model is in use. The blend learns from past errors."));
+ el.append(section);
+}
+function render(){
+ const anchor=doc.querySelector("#app-results #ds5-official-results");
+ const league=root.DS5DashboardSource?.()?.league;
+ if(!anchor||!["NBA","NFL"].includes(league))return;
+ const key=league+version()+":"+data?.cards.filter(q=>q.sport===league&&ok(q,Date.now())).length;
+ let area=doc.getElementById("learning-results");
+ if(area&&seen===key)return;
+ seen=key;
+ if(!area){area=make("section",null,"learn-panel learn-results");area.id="learning-results";anchor.after(area);}
+ const previous=area.querySelector("select")?.value;
+ area.replaceChildren(make("h2",league+" model comparison"));
+ if(!current()){area.append(p("Awaiting a current model update. Saved results are unchanged."));return;}
+ const rows=data.cards.filter(q=>q.sport===league&&ok(q,Date.now()));
+ const markets=Object.keys(data.markets).filter(k=>k.startsWith(league+" ")).sort();
+ const keys=markets.filter(k=>rows.some(q=>k===league+" "+q.stat));
+ const count=rows.filter(q=>q.line!=null).length;
+ const calibrated=rows.filter(q=>valid(q.calibrated)).length;
+ area.append(p(rows.length+" upcoming forecasts · "+count+" with lines · "+calibrated+" calibrated"));
+ const skipped=Object.entries(data.coverage||{}).filter(([k])=>k.startsWith(league+" ")).reduce((n,[,c])=>n+c.inputs-(c.forecasts||0),0);
+ if(skipped)area.append(p(skipped+" inputs lacked enough compatible history for a comparison."));
+ if(data.issues.length||data.counts.overdue)area.append(p("Some observations or finals are delayed. Missing evidence stays out of training."));
+ if(league==="NBA"&&data.minutes){const m=data.minutes;
+  area.append(p("Minutes test across "+m.samples+" later player games. Average miss was "+num(m.mae)+" minutes vs "+num(m.prior_five_mae)+" for the five-game average."));
+ }
+ if(!markets.length)return;
+ area.append(p("Base is the reference projection. Form uses recent games, Matchup adjusts for the opponent, Role estimates opportunities and Blend combines the four."));
+ const sel=make("select");sel.setAttribute("aria-label","Compare models by market");
+ for(const key of [...keys,...markets.filter(k=>!keys.includes(k))]){
+  const text=key.slice(4),sample=rows.find(r=>r.stat===text);
+  sel.add(new Option(sample?.label||root.DamesToday?.displayMarket(text)||text,key));
+ }
+ const preferred=markets.includes(previous)?previous:league==="NBA"?"NBA PTS":"NFL REC_YDS";
+ if(keys.includes(preferred))sel.value=preferred;
+ const body=make("div");
+ area.append(sel,body);
+ function draw(){
+  const s=data.markets[sel.value],c=s.comparison;
+  body.replaceChildren(p("Selected model · "+labels[s.selected]+" · "+s.reason));
+  if(s.errors)body.append(p(s.errors+" earlier verified errors inform this market’s blend."));
+  if(s.samples)body.append(p("Average error across "+s.samples+" frozen forecasts in "+s.games+" games. Lower is better."),metrics(s.mae,s.selected));
+  else body.append(p("Awaiting the first verified finals. New models need at least 200 training examples and 50 later results across separate games."));
+  const score=v=>v.wins+" wins, "+v.losses+" losses, "+v.pushes+" pushes, "+v.skipped+" skipped";
+  if(c.lines)body.append(p("All leans · "+score(c.unfiltered)),p("With PASS · "+score(c.filtered)));
+  const picks=rows.filter(q=>league+" "+q.stat===sel.value).sort((a,b)=>when(a.start)-when(b.start)||a.player.localeCompare(b.player));
+  if(!picks.length)return;
+  const more=make("details");more.append(make("summary","Upcoming players ("+picks.length+")"));
+  more.addEventListener("toggle",()=>{if(more.open&&more.childElementCount===1)for(const q of picks)if(ok(q,Date.now()))more.append(forecast(q,true));});
+  body.append(more);
+ }
+ sel.addEventListener("change",draw);draw();
+ area.append(p("Updated "+stamp(data.generated)+" · Game data from hoopR, ESPN, nflverse and FTN. Weather from NWS or Open-Meteo when available."));
+}
+async function refresh(){
+ if(busy||doc.hidden||Date.now()-requested<240000)return;
+ requested=Date.now();busy=true;
+ try{
+  const res=await fetch("../model_learning.json",{cache:"no-cache",signal:AbortSignal.timeout(16000)});
+  if(!res.ok)throw Error("unavailable");
+  const d=await res.json();
+  if(d?.schema!=="DAMES_LEARNING_V1"||!Array.isArray(d.cards)||!d.markets||!d.counts||!Array.isArray(d.issues)||!Number.isFinite(when(d.generated)))return;
+  if(data&&when(d.generated)<=when(data.generated))return;
+  const rows=d.cards.filter(q=>ok(q,Date.now()));
+  byGame.clear();
+  for(const q of rows){const k=String(q.game);if(!byGame.has(k))byGame.set(k,[]);byGame.get(k).push(q);}
+  data={...d,cards:rows};
+  root.DamesToday?.refresh();
+ }catch{if(!data)requested=0;}finally{busy=false;render();}
+}
+root.DS5Learning={attach,resolve,decision,version};
+for(const event of ["ds5:data-updated","ds5:view-changed"])doc.addEventListener(event,()=>queueMicrotask(render));
+doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
+setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);
+refresh();
+})(typeof window!=="undefined"?window:globalThis);
