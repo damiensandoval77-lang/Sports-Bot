@@ -120,7 +120,23 @@ def main():
             for destination in ("players","results","today"):
                 open_view(host,destination)
             host.wait_for_function("""()=>document.querySelector('#app-props-status')?.dataset.sport==='NBA'""",timeout=15000)
-            host.wait_for_timeout(3500)
+            day=now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+            today=[q for q in shared_quotes.get("quotes",[]) if isinstance(q,dict)
+                   and valid_quote(q,moment(q.get("captured_at"))) and moment(q["captured_at"])<=now
+                   and moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==day]
+            expected_lines=len({(q["canonical_game_id"],q["player"],q["market_key"]) for q in today})
+            if today:
+                # The archive and quote board arrive independently. Poll for
+                # the actual rendered receipt, then keep the failure evidence.
+                from playwright.sync_api import TimeoutError as BrowserTimeout
+                try:
+                    host.wait_for_function("""([day,expected])=>{
+                      const d=document.querySelector('#app-props-status')?.dataset;
+                      return d?.sport==='NBA'&&d.day===day&&Number(d.quotes)>=expected&&
+                       document.querySelector('#app-props-list [data-record-kind]');
+                    }""",arg=[day,expected_lines],timeout=25000)
+                except BrowserTimeout:
+                    pass
             display=host.evaluate("""()=>{
               const el=document.querySelector('#app-props-status');
               const cards=[...document.querySelectorAll('#app-props-list [data-record-kind]')].filter(n=>n.getClientRects().length);
@@ -131,10 +147,8 @@ def main():
             check("today_line_and_model_counts",0<=estimates<=comparisons<=quotes and
                   (not quotes+forecasts or 0<display["visible"]<=quotes+forecasts) and
                   (not quotes or (str(quotes)+" saved lines") in display["notice"]),display)
-            today=[q for q in shared_quotes.get("quotes",[]) if valid_quote(q,moment(q.get("captured_at")))
-                   and moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==display["day"]]
-            check("verified_lines_reach_today",not today or quotes>0,
-                  {"verified_quotes":len(today),"board_lines":quotes,"comparisons":comparisons,
+            check("verified_lines_reach_today",not today or (display["day"]==day and quotes>=expected_lines),
+                  {"verified_quotes":len(today),"distinct_player_markets":expected_lines,"board_lines":quotes,"comparisons":comparisons,
                    "estimates":estimates,"settled_standard_picks":sum(r.get("grade")=="GRADED"
                    and r.get("pickem_tier")=="standard" and r.get("standard_line_two_sided_verified") is True
                    and r.get("start") and stamp(r["start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==display["day"] for r in saved)})

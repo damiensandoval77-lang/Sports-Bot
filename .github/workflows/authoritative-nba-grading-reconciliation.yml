@@ -107,8 +107,23 @@ jobs:
             git add docs/production_grading_reconciliation*.json docs/ai_forecast_grade_status_*.json docs/dames-picks/published_pick_settlement.json
             if git diff --cached --quiet; then break; fi
             git commit -m 'Publish independent NBA grading reconciliations including blockers'
-            if git push origin HEAD:main; then break; fi
+            # A scoreboard push should not force an expensive seven-date replay.
+            # Never carry results across a change to a source, output or grader.
+            for retry in 1 2 3 4; do
+              if git push origin HEAD:main; then break 2; fi
+              git fetch origin main
+              if ! git diff --quiet HEAD^ origin/main -- iphone_bot/ \
+                .github/workflows/authoritative-nba-grading-reconciliation.yml \
+                docs/ai_no_line_pregame_archive.json docs/ai_forecast_actual_ledger.json \
+                docs/verified_final_player_cache.json docs/lagged_matchup_all_market_ledger.json \
+                docs/ai_forecast_today_grade_status.json 'docs/ai_forecast_grade_status*.json' \
+                'docs/production_grading_reconciliation*.json' docs/dames-picks/published_pick_settlement.json; then
+                break
+              fi
+              if ! git rebase origin/main; then git rebase --abort; break; fi
+            done
             if [ "$attempt" -eq 5 ]; then exit 1; fi
+            sleep "$((attempt + RANDOM % 4))"
           done
       - name: Fail when any audited night is not fully reconciled
         if: github.event_name != 'pull_request'
