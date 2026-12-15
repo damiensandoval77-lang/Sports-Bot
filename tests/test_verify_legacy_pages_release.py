@@ -102,6 +102,21 @@ class PublicationDataTests(unittest.TestCase):
 
 
 class WorkflowHandoffTests(unittest.TestCase):
+    def test_rejected_deploy_and_browser_completion_cannot_occupy_production_lock(self):
+        for name,job,prefix in (("pages-controlled.yml","deploy","sports-bot-pages-ignored-"),
+                                ("live-site-e2e.yml","deployed-iphone","live-site-e2e-ignored-")):
+            workflow=(ROOT/".github/workflows"/name).read_text()
+            group=next(line for line in workflow.splitlines() if line.startswith("  group:"))
+            self.assertIn(prefix,group)
+            self.assertIn("github.run_id",group)
+            self.assertIn("github.event.workflow_run.conclusion != 'success'",group)
+            guard=next(line for line in workflow.split("  "+job+":",1)[1].splitlines() if line.startswith("    if:"))
+            self.assertIn("github.event.workflow_run.conclusion == 'success'",guard)
+            self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository",guard)
+            self.assertIn("github.event.workflow_run.event != 'pull_request_target'",guard)
+            self.assertIn("  cancel-in-progress: false",workflow)
+            self.assertIn("  schedule:",workflow)
+
     def test_pages_handoff_filters_untrusted_or_failed_runs(self):
         workflow=(ROOT/".github/workflows/pages-controlled.yml").read_text()
         for name in ("Sync private NFL lines for public grading",
