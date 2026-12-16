@@ -4,6 +4,17 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 class ProductionLiveRecoveryContract(unittest.TestCase):
+    def test_whole_app_receipt_rechecked_and_staged_on_every_publish_retry(self):
+        text=(ROOT/".github/workflows/production_readiness.yml").read_text()
+        segment=text.split("for attempt in 1 2 3 4 5; do",1)[1]
+        nba=segment.index("python -u -m iphone_bot.production_readiness")
+        release=segment.index('python -m iphone_bot.app_release_gate || test "$?" -eq 2')
+        stage=segment.index("git add docs/dames-picks/app_release_gate.json")
+        self.assertLess(segment.index("git reset --hard origin/main"),nba)
+        self.assertLess(nba,release)
+        self.assertLess(release,stage)
+        self.assertLess(stage,segment.index("git push origin HEAD:main"))
+
     def test_live_player_refresh_runs_before_readiness(self):
         text=(ROOT/".github/workflows/production_readiness.yml").read_text()
         self.assertIn("python -m iphone_bot.refresh_nba_player_boxscores",text)

@@ -5,6 +5,7 @@ A successful page load is not sufficient to certify app readiness.
 """
 import datetime as dt
 import json
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -88,10 +89,22 @@ def evaluate(inputs, now=None, previous=None):
         errors.append("MERGED_BROWSER_NOT_VERIFIED")
     if not str(browser.get("site_url","")).rstrip("/").endswith("/Sports-Bot/dames-picks"):
         errors.append("BROWSER_TARGET_NOT_UNIFIED")
+    withholding=set()
     for sport in ("NBA","NFL"):
         item=browser.get(sport)
-        if not isinstance(item,dict) or item.get("selected")!=sport or item.get("loaded") is not True or not isinstance(item.get("rendered"),int) or item["rendered"]<=0:
+        if not isinstance(item,dict) or item.get("selected")!=sport or item.get("loaded") is not True or type(item.get("rendered")) is not int or item["rendered"]<=0:
             errors.append(sport+"_BROWSER_MISSING_CARDS")
+            continue
+        notices=item.get("errors",[])
+        if not isinstance(notices,list):
+            errors.append(sport+"_BROWSER_INVALID_DIAGNOSTICS")
+            continue
+        for notice in notices:
+            match=re.fullmatch(r"NFL: (\d+) historical grades withheld because pregame provenance is unverified",str(notice))
+            if match:
+                withholding.add(int(match[1]))
+            elif sport+"_BROWSER_REPORTED_ISSUES" not in errors:
+                errors.append(sport+"_BROWSER_REPORTED_ISSUES")
 
     nba,errors=check("nba_production",inputs.get("nba_production"),55)
     if nba.get("status")!="READY" or nba.get("ready_for_trustworthy_picks") is not True:
@@ -176,6 +189,18 @@ def evaluate(inputs, now=None, previous=None):
         errors.append("NFL_STANDARD_PENDING_COUNT_INVALID")
     elif pending>0:
         errors.append("NFL_PENDING_GRADES_UNRESOLVED")
+    if len(withholding)>1:
+        errors.append("NFL_BROWSER_COVERAGE_DISAGREES")
+    if any(withholding):
+        errors.append("NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING")
+    if "standard_expected_final_picks" in nfl:
+        expected=nfl["standard_expected_final_picks"]
+        parts=[nfl.get(k) for k in ("standard_graded_picks_including_pushes","standard_void_picks","standard_pending_picks")]
+        if (type(expected) is not int or any(type(x) is not int or x<0 for x in parts)
+                or sum(parts)!=expected or type(nfl.get("standard_settled")) is not int
+                or nfl["standard_settled"]>parts[0] or nfl.get("source_snapshot_status")!="verified"
+                or nfl.get("invalid_boxscore_games")):
+            errors.append("NFL_STANDARD_LEDGER_NOT_RECONCILED")
 
     failing=[key for key,issues in reasons.items() if issues]
     pass_now=not failing
@@ -183,10 +208,17 @@ def evaluate(inputs, now=None, previous=None):
     previous_at=parse_stamp(previous.get("checked_at"))
     prev_start=parse_stamp(previous.get("healthy_streak_started_at"))
     continuous=(previous.get("checks_passing") is True and previous_at and prev_start and
+                prev_start<=previous_at and not previous.get("blocking_checks") and
                 0 <= (now-previous_at).total_seconds()/60 <= MAX_GAP_MINUTES)
     start=prev_start if pass_now and continuous else now if pass_now else None
     healthy_minutes=(now-start).total_seconds()/60 if start else 0
     certified=pass_now and healthy_minutes>=REQUIRED_HOURS*60
+    coverage=capture.get("current_upcoming_coverage")
+    coverage=coverage if isinstance(coverage,dict) else {}
+    totals=capture.get("summary")
+    totals=totals if isinstance(totals,dict) else {}
+    components=nba.get("components") or {}
+    comparison=components.get("current_standard_model_comparisons") or {}
     return {
         "checked_at":now.isoformat(),
         "status":"CERTIFIED" if certified else "MONITORING" if pass_now else "DEGRADED",
@@ -195,6 +227,22 @@ def evaluate(inputs, now=None, previous=None):
         "healthy_streak_started_at":start.isoformat() if start else None,
         "healthy_streak_hours":round(healthy_minutes/60,2),
         "required_consecutive_hours":REQUIRED_HOURS,
+        "maximum_check_gap_minutes":MAX_GAP_MINUTES,
+        "source_checks":{k:obj.get("checked_at") for k,obj in inputs.items()
+                         if isinstance(obj,dict) and obj.get("checked_at")},
+        "evidence":{
+            "nba_operational":nba.get("operationally_ready"),
+            "nba_primary_certified":nba.get("ready_for_trustworthy_picks") is True,
+            "nba_slate":capture.get("game_date_eastern"),
+            "nba_saved_lines":totals.get("total_standard_source_quotes"),
+            "nba_frozen_comparisons":totals.get("total_frozen_research_comparisons"),
+            "nba_verified_history_exclusions_upcoming":comparison.get("verified_history_exclusions"),
+            "nba_missing_due_games":coverage.get("missing_due_games"),
+            "nba_waiting_games":coverage.get("waiting_games"),
+            "nfl_pending_standard":pending,
+            "nfl_conflicts":nfl.get("standard_quarantined_team_conflicts"),
+            "nfl_retryable":nfl.get("standard_retryable_pending"),
+            "nfl_missing_provenance_reported":max(withholding,default=0)},
         "blocking_checks":failing,
         "checks":{key:{"state":"READY" if not issues else "DEGRADED","issues":issues}
                   for key,issues in reasons.items()},

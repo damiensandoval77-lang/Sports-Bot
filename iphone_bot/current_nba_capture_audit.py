@@ -31,7 +31,7 @@ def read(root, relative):
 
 
 def evaluate(schedule, board, coverage, forecasts, comparisons, grades=None,
-             now=None, day=None, upcoming_only=False):
+             now=None, day=None, upcoming_only=False, *, eligibility=None):
     now = now or dt.datetime.now(UTC)
     if now.tzinfo is None:
         raise ValueError("Timezone-aware audit time required")
@@ -46,7 +46,7 @@ def evaluate(schedule, board, coverage, forecasts, comparisons, grades=None,
         fixture_state(schedule, now)
     except (ValueError, TypeError, KeyError) as exc:
         issues.append(str(exc))
-    health = source_health(board, schedule, coverage, now)
+    health = source_health(board, schedule, coverage, now, inputs=eligibility)
     issues.extend(health["errors"])
     try:
         frozen = list(validate_archive(comparisons).values())
@@ -202,7 +202,15 @@ def from_root(root, now=None, upcoming_only=False):
     now = now or dt.datetime.now(UTC)
     # Derive receipts from the latest saved sources and independent calendar.
     # This does not refresh original observations or request provider data.
+    archive = read(root, "docs/ai_no_line_pregame_archive.json")
+    day = now.astimezone(ET).date()
+    evidence = {k:read(root, "docs/"+k) for k in ("current_form.json",
+        "verified_nba_roster_departures.json", "verified_final_player_cache.json",
+        "ai_projection_fallback.json", f"nba/standard-quotes/{day}.json",
+        f"nba/standard-quotes/{day+dt.timedelta(days=1)}.json")}
+    evidence["ai_no_line_pregame_archive.json"] = archive
     return evaluate(read(root, "docs/nba_schedule.json"), read(root, "docs/nba_odds_github_board.json"),
-        load_inputs(root, now), read(root, "docs/ai_no_line_pregame_archive.json"),
+        load_inputs(root, now), archive,
         read(root, "data/nba/research/exact_line_model_comparisons.json"),
-        read(root, "docs/ai_forecast_actual_ledger.json"), now=now, upcoming_only=upcoming_only)
+        read(root, "docs/ai_forecast_actual_ledger.json"), now=now,
+        upcoming_only=upcoming_only, eligibility=evidence)

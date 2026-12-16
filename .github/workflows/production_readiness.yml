@@ -89,6 +89,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_merge_scoreboard_snapshot.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_readiness_recovery.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_production_live_recovery_workflow.py' -v
+          python -m unittest iphone_bot.tests.test_app_release_gate -v
       - name: Recover independent scoreboard before readiness evaluation
         id: scoreboard_repair
         if: github.event_name != 'pull_request'
@@ -145,10 +146,17 @@ jobs:
             # Classify the exact inputs we will publish after each latest-main
             # merge. Exit 2 is an honest degraded report, not a script crash.
             python -u -m iphone_bot.production_readiness || test "$?" -eq 2
+            # Check both sports from the same revision. A degraded release is
+            # recorded separately from the NBA result and never starts a streak.
+            python -m iphone_bot.app_release_gate || test "$?" -eq 2
             git add docs/production_readiness.json docs/nba_scoreboard_independent.json docs/nba_player_tracking_independent.json
+            git add docs/dames-picks/app_release_gate.json
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m 'Record honest NBA production feed readiness'
-            if git push origin HEAD:main; then exit 0; fi
+            git commit -m 'Verify NBA feeds and combined NBA/NFL release status'
+            if git push origin HEAD:main; then
+              jq -r '"Whole app release " + .status + " · " + (.healthy_streak_hours|tostring) + "/" + (.required_consecutive_hours|tostring) + " hours", (.blocking_checks[] | "- " + .)' docs/dames-picks/app_release_gate.json >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
           done
           exit 1
       - name: Route degraded components to bounded automatic recovery

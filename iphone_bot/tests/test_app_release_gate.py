@@ -21,6 +21,31 @@ def fixture():
     }
 
 class AppReleaseGateTests(unittest.TestCase):
+    def test_browser_provenance_warning_counts_once_and_blocks_certification(self):
+        data=fixture()
+        for sport in ("NBA","NFL"):
+            data["public_unified_browser"][sport]["errors"]=[
+                "NFL: 400 historical grades withheld because pregame provenance is unverified"]
+        r=evaluate(data,NOW)
+        self.assertEqual(r["evidence"]["nfl_missing_provenance_reported"],400)
+        self.assertEqual(r["blocking_checks"],["nfl_grading"])
+        self.assertIsNone(r["healthy_streak_started_at"])
+        data["public_unified_browser"]["NBA"]["errors"]=["NBA published capture incomplete"]
+        self.assertIn("public_unified_browser",evaluate(data,NOW)["blocking_checks"])
+
+    def test_zero_pending_alone_cannot_conceal_unbalanced_grades(self):
+        data=fixture()
+        data["nfl_grading"].update(standard_expected_final_picks=66,
+            standard_graded_picks_including_pushes=62,standard_void_picks=3,source_snapshot_status="verified")
+        self.assertIn("nfl_grading",evaluate(data,NOW)["blocking_checks"])
+        data["nfl_grading"]["standard_void_picks"]=4
+        self.assertTrue(evaluate(data,NOW)["checks_passing"])
+
+    def test_failed_prior_checks_cannot_donate_a_streak(self):
+        prior=dict(checks_passing=True,checked_at=STAMP,blocking_checks=["nba_capture"],
+                   healthy_streak_started_at=(NOW-dt.timedelta(hours=80)).isoformat())
+        self.assertEqual(evaluate(fixture(),NOW,prior)["status"],"MONITORING")
+
     def test_all_green_starts_monitoring_not_certification(self):
         r=evaluate(fixture(),NOW)
         self.assertEqual(r["status"],"MONITORING")
