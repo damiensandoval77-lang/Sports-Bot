@@ -83,6 +83,19 @@ class EvidenceTests(unittest.TestCase):
         data=verify(f,DAY,AFTER)
         self.assertEqual((data["graded"],data["quotes_without_forecast"]),(1,1))
 
+    def test_second_observation_of_same_line_keeps_both_receipts_and_one_grade(self):
+        f=fixtures()
+        key="nba/standard-quotes/"+DAY+".json"
+        q=quote()
+        q.update(observed_at="2026-12-14T01:44:00Z",captured_at="2026-12-14T01:45:00Z")
+        q["model_attachment"].update(quote_observed_at=q["observed_at"],
+            attached_at=q["captured_at"],quote_captured_at=q["captured_at"])
+        stamp=pc.moment(q["captured_at"])
+        f[key]=archive.freeze([q],DAY,stamp,previous=f[key])
+        f["comparison_archive"]=pc.freeze([q],f["comparison_archive"],stamp)
+        result=verify(f,DAY,AFTER)
+        self.assertEqual((result["source_observations"],result["original_quotes"],result["graded"]),(2,1,1))
+
     def test_missing_game_final_and_corruption_are_failures(self):
         for change in (
             lambda d:d["official_nba_game_ids.json"]["games"].append(dict(date=DAY,away="UTA",home="PHX")),
