@@ -177,6 +177,11 @@ class ReviewedAliases(unittest.TestCase):
                 injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
                 injuries["players"][0].update(team="CHA",game_date="2026-12-16")
                 self.assertIsNone(join.attachment(dict(q,provider_player_id="999"),schedule,[],injuries,now))
+            elif q["player"]=="Ron Holland":
+                now=join.when("2026-12-16T23:37:00Z")
+                game.update(away="Phoenix Suns",home="Detroit Pistons",away_abbreviation="PHX",home_abbreviation="DET")
+                injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
+                injuries["players"][0].update(team="DET",game_date="2026-12-16")
             else:
                 now=join.when("2026-12-15T23:30:00Z")
             x=join.attachment(q,schedule,[],injuries,now)
