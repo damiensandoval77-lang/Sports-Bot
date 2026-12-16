@@ -755,7 +755,7 @@ def main():
            "nba_schedule_horizon_audit.json"]
     names.extend(["nba_odds_github_board.json", "automatic_line_coverage.json", "injury_context.json"])
     now = dt.datetime.now(dt.timezone.utc)
-    names.extend(["current_form.json","ai_no_line_pregame_archive.json",
+    names.extend(["current_form.json","ai_projection_form_evidence.json","ai_no_line_pregame_archive.json",
                   "verified_nba_roster_departures.json",f"nba/standard-quotes/{now.astimezone(ET).date()}.json"])
     yesterday = (now.astimezone(ET).date()-dt.timedelta(days=1)).isoformat()
     names.extend(["production_grading_reconciliation.json","official_nba_game_ids.json",

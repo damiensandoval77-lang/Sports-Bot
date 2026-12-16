@@ -138,7 +138,7 @@ jobs:
             python -u iphone_bot/projection_delivery_health.py
             python -u iphone_bot/pra_coherence_challenger.py
             python -u iphone_bot/check_models.py
-            git add docs/model_status.json docs/pra_coherence_shadow.json docs/ai_projection_fallback.json docs/projection_delivery_health.json docs/ai_no_line_pregame_archive.json docs/nba_schedule.json docs/nba_schedule_status.json docs/current_form.json
+            git add docs/model_status.json docs/pra_coherence_shadow.json docs/ai_projection_fallback.json docs/projection_delivery_health.json docs/ai_no_line_pregame_archive.json docs/nba_schedule.json docs/nba_schedule_status.json docs/current_form.json docs/ai_projection_form_evidence.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Publish fresh NBA pregame player model projections without paid prop lines'
             # An unrelated scoreboard write should not restart validation.
@@ -150,7 +150,7 @@ jobs:
                 .github/workflows/nba-no-line-daily-projections.yml \
                 docs/model_status.json docs/pra_coherence_shadow.json docs/ai_projection_fallback.json \
                 docs/projection_delivery_health.json docs/ai_no_line_pregame_archive.json \
-                docs/nba_schedule.json docs/nba_schedule_status.json docs/current_form.json \
+                docs/nba_schedule.json docs/nba_schedule_status.json docs/current_form.json docs/ai_projection_form_evidence.json \
                 docs/injury_context.json docs/verified_nba_roster_departures.json; then break; fi
               if ! git rebase origin/main; then git rebase --abort; break; fi
             done

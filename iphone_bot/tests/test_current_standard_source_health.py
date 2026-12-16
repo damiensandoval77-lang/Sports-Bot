@@ -75,6 +75,25 @@ class CurrentStandardSourceTests(unittest.TestCase):
         self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
         traded["ai_projection_fallback.json"].update(generated_at=NOW.isoformat(),history_exclusions=[proof])
         self.assertEqual(evaluate(traded)["verified_history_exclusions"],1)
+        # A later refresh with identical player evidence must not invalidate
+        # the recorded as-of hold; a changed player or missing snapshot must.
+        refreshed=copy.deepcopy(traded)
+        old_time=(NOW-dt.timedelta(minutes=20)).isoformat()
+        refreshed["ai_projection_fallback.json"]["history_exclusions"][0]["form_at"]=old_time
+        refreshed["ai_projection_form_evidence.json"]=copy.deepcopy(refreshed["current_form.json"])
+        refreshed["ai_projection_form_evidence.json"]["updated_at"]=old_time
+        self.assertEqual(evaluate(refreshed)["verified_history_exclusions"],1)
+        for mutate in (
+            lambda d:d.pop("ai_projection_form_evidence.json"),
+            lambda d:d["ai_projection_form_evidence.json"].update(updated_at=(NOW-dt.timedelta(minutes=21)).isoformat()),
+            lambda d:d["current_form.json"]["players"][0].update(games=7),
+            lambda d:d["current_form.json"]["players"][0].update(team="MIA"),
+            lambda d:d["ai_projection_form_evidence.json"]["players"][0]["log"][0].__setitem__(2,99),
+            lambda d:d["current_form.json"].update(source_version="2026-12-13"),
+        ):
+            bad=copy.deepcopy(refreshed)
+            mutate(bad)
+            self.assertEqual(evaluate(bad)["unresolved_quotes"],1)
         for change in (dict(team="MIA"),dict(game_id="401999999"),
                        dict(same_team_dates=["2026-12-10","2026-12-12"]),dict(reason="GAP_OVER_NINE_DAYS")):
             with patch.dict(proof,change):

@@ -30,13 +30,38 @@ def _proof(q, game, inputs, now):
     if original["quote"] != q or moment(original["archived_at"]) > now:
         return None
     form = inputs["current_form.json"]
-    if (not dt.timedelta() <= now-moment(form["updated_at"]) <= dt.timedelta(hours=12)
-            or form["season"] != f"{season}-{str(season+1)[-2:]}"
-            or form["failed_game_count"] != 0 or form["player_count"] != len(form["players"])
-            or form["log_fields"] != ["date","opponent","PTS","REB","AST","PRA","MIN"]
-            or not day-dt.timedelta(days=1) <= dt.date.fromisoformat(form["source_version"]) <= day):
+    def valid_form(snapshot):
+        at = moment(snapshot["updated_at"])
+        return (at is not None and dt.timedelta() <= now-at <= dt.timedelta(hours=12)
+                and snapshot["season"] == f"{season}-{str(season+1)[-2:]}"
+                and snapshot["failed_game_count"] == 0
+                and snapshot["player_count"] == len(snapshot["players"])
+                and snapshot["log_fields"] == ["date","opponent","PTS","REB","AST","PRA","MIN"]
+                and day-dt.timedelta(days=1) <= dt.date.fromisoformat(snapshot["source_version"]) <= day)
+    if not valid_form(form):
         return None
     player, = [p for p in form["players"] if name(p["player"]) == name(q["player"])]
+    # A stats-only refresh can replace the timestamp without changing the
+    # observations. Preserve the original model input, not a relabeled copy.
+    # Refuse the old hold if the latest independent form disagrees about this
+    # player, or if the paired snapshot is missing or does not match the hold.
+    fresh = inputs["ai_projection_fallback.json"]
+    if fresh.get("history_exclusions"):
+        holds = [r for r in fresh["history_exclusions"]
+                 if r["player_id"] == player["player_id"] and moment(r["start"]) == tip]
+        if len(holds) == 1 and moment(holds[0]["form_at"]) != moment(form["updated_at"]):
+            pinned = inputs.get("ai_projection_form_evidence.json")
+            if (not isinstance(pinned, dict) or not valid_form(pinned)
+                    or moment(pinned["updated_at"]) != moment(holds[0]["form_at"])
+                    or moment(pinned["updated_at"]) > moment(form["updated_at"])
+                    or pinned["source_version"] != form["source_version"]):
+                return None
+            original_player, = [p for p in pinned["players"]
+                                 if name(p["player"]) == name(q["player"])]
+            if (original_player != player
+                    or sum(p["player_id"] == player["player_id"] for p in pinned["players"]) != 1):
+                return None
+            form, player = pinned, original_player
     pid, team, count = player["player_id"], player["team"], player["games"]
     if (inputs["verified_nba_roster_departures.json"]["status"] != "OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED"
             or not pid.isdecimal() or team not in (game["away_abbreviation"],game["home_abbreviation"])
@@ -46,7 +71,6 @@ def _proof(q, game, inputs, now):
             or sum(p["player_id"] == pid for p in form["players"]) != 1
             or departed_before(pid, team, game["start"], [inputs["verified_nba_roster_departures.json"]], now)):
         return None
-    fresh = inputs["ai_projection_fallback.json"]
     archive = inputs["ai_no_line_pregame_archive.json"]
     if (fresh["status"] != "PREGAME_PROJECTIONS_NO_LINES" or not fresh["predictions"]
             or archive["status"] != "IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE" or not archive["predictions"]):
