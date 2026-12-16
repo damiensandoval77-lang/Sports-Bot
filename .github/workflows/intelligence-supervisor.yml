@@ -5,11 +5,15 @@ on:
     paths:
       - 'research/intelligence_supervisor.py'
       - 'tests/test_intelligence_supervisor.py'
+      - 'research/intelligence_team.py'
+      - 'tests/test_intelligence_team.py'
       - '.github/workflows/intelligence-supervisor.yml'
   pull_request:
     paths:
       - 'research/intelligence_supervisor.py'
       - 'tests/test_intelligence_supervisor.py'
+      - 'research/intelligence_team.py'
+      - 'tests/test_intelligence_team.py'
       - '.github/workflows/intelligence-supervisor.yml'
   schedule:
     - cron: '17 */2 * * *'
@@ -21,33 +25,36 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: '3.12'
-      - run: python tests/test_intelligence_supervisor.py
-      - run: python research/intelligence_supervisor.py --output "$RUNNER_TEMP/intelligence-test"
-      - uses: actions/upload-artifact@v4
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p "test_intelligence*.py" -v
+      - run: python -m research.intelligence_supervisor --output "$RUNNER_TEMP/intelligence-test"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: supervisor-validation
           path: ${{ runner.temp }}/intelligence-test/
   persist:
     needs: validate
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: '3.12'
+          python-version: '3.11'
       - name: Read current evidence and persist separate memory branch
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -64,11 +71,11 @@ jobs:
           else
             exit "$rc"
           fi
-          python research/intelligence_supervisor.py --output "$mem"
+          python -m research.intelligence_supervisor --output "$mem" --recover
           git -C "$mem" add -- memory.json latest.json
           git -C "$mem" commit -m "Persist intelligence evidence and incident history"
           git -C "$mem" push origin HEAD:refs/heads/intelligence-memory
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: intelligence-memory
           path: |

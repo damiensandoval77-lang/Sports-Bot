@@ -6,12 +6,16 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 import math
+from research.intelligence_team import handoff_plan, bounded_recovery, management_report
 
 SOURCES = {
     "learning": "docs/model_learning.json",
     "production": "docs/production_readiness.json",
     "release": "docs/dames-picks/app_release_gate.json",
     "capture": "docs/tonight_capture_gradeability.json",
+    "browser": "docs/dames-picks/browser_readiness.json",
+    "injury": "docs/free_nba_injury_watch.json",
+    "comparison": "docs/nba_current_comparison_status.json",
 }
 REMEDIES = {
     "calibration pending": "Collect independent frozen outcomes; retain calibration gate.",
@@ -33,12 +37,12 @@ def read_sources(root, now):
         try:
             raw = (root / path).read_bytes()
             obj = json.loads(raw)
-            stamp = obj["generated" if key == "learning" else "checked_at"]
+            stamp = obj[{"learning":"generated","injury":"last_checked_at"}.get(key,"checked_at")]
             time = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
             age = (now - time).total_seconds() / 60
-            if not -5 <= age <= 180:
+            if not -5 <= age <= {"learning":90,"production":50,"release":50,"capture":90,"browser":60,"injury":90,"comparison":90}[key]:
                 raise ValueError("source stale or future-dated")
-            fields = {"learning": {"cards": list, "calibration": dict, "markets": dict}, "production": {"components": dict}, "release": {"checks": dict}, "capture": {"games": list}}[key]
+            fields = {"learning": {"cards": list, "calibration": dict, "markets": dict}, "production": {"components": dict}, "release": {"checks": dict}, "capture": {"games": list}, "browser":{"NBA":dict,"NFL":dict}, "injury":{"official_confirmed":bool}, "comparison":{"status":str}}[key]
             if not all(isinstance(obj.get(k), t) for k,t in fields.items()):
                 raise ValueError("invalid source schema")
             data[key] = obj
@@ -87,6 +91,11 @@ def detect(data,meta):
     for g in data.get("capture",{}).get("games",[]):
         if isinstance(g,dict) and g.get("game_id") and g.get("capture_due") is True and g.get("standard_source_quotes")==0:
             active["capture:"+str(g["game_id"])]={"source":"capture","evidence":{"game":g.get("game"),"status":g.get("status"),"issues":g.get("issues",[])},"action":"Check deadline and archived source; never fabricate pre-tip lines."}
+    board = data.get("production",{}).get("active_standard_source",{})
+    if isinstance(board,dict):
+        for g in board.get("games",[]):
+            if isinstance(g,dict) and g.get("game_id") and type(g.get("unresolved_quotes")) is int and g["unresolved_quotes"]>0:
+                active["comparison:"+str(g["game_id"])]={"source":"production","evidence":{"game":g.get("game"),"unresolved_quotes":g["unresolved_quotes"],"capture_due":g.get("capture_due"),"source_quotes":g.get("source_quotes")},"action":"Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts."}
     return active
 
 def remember(previous, active, data, meta, now):
@@ -100,6 +109,9 @@ def remember(previous, active, data, meta, now):
         cleared = False
         if key.startswith("source:"):
             cleared = meta.get(source,{}).get("ok",False)
+        elif key.startswith("comparison:") and meta.get("production",{}).get("ok"):
+            board=data["production"].get("active_standard_source") or {}
+            cleared=any(isinstance(g,dict) and str(g.get("game_id"))==key.split(":",1)[1] and g.get("unresolved_quotes")==0 for g in board.get("games",[])) if isinstance(board,dict) else False
         elif source in ("production","release") and meta.get(source,{}).get("ok"):
             field = "components" if source=="production" else "checks"
             component = data[source][field].get(key.split(":",1)[1],{})
@@ -117,6 +129,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--root",type=Path,default=Path("."))
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--recover",action="store_true",help="Enable bounded existing workflow handoffs on trusted main only")
     args=p.parse_args()
     now=datetime.now(timezone.utc)
     args.output.mkdir(parents=True,exist_ok=True)
@@ -125,7 +138,12 @@ def main():
     data,meta=read_sources(args.root,now)
     active=detect(data,meta)
     memory=remember(previous,active,data,meta,now)
-    report={"schema":1,"checked_at":now.isoformat(),"status":"DEGRADED" if active else "NO_OBSERVED_BLOCKERS","source_evidence":meta,"prediction_intelligence":predictions(data["learning"]) if "learning" in data else None,"open_incidents":active,"recurring_incidents":[k for k,v in memory["incidents"].items() if v["state"]=="OPEN" and v["distinct_observations"]>1],"provider_requests":0,"production_predictions_changed":False,"automatic_recovery_performed":False,"note":"Read-only supervisor; no automatic model promotion or upstream recovery. Source readiness is not predictive accuracy."}
+    plan=handoff_plan(args.root,data,meta,now)
+    recovery,history=bounded_recovery(plan,previous.get("recovery_history",[]),now,enabled=args.recover)
+    memory["recovery_history"]=history
+    prediction=predictions(data["learning"]) if "learning" in data else None
+    team=management_report(data,meta,prediction,memory,plan)
+    report={"schema":1,"checked_at":now.isoformat(),"status":team["chief"]["state"],"source_evidence":meta,"prediction_intelligence":prediction,"management":team,"recovery_plan":plan,"recovery_dispatch":recovery,"open_incidents":active,"recurring_incidents":[k for k,v in memory["incidents"].items() if v["state"]=="OPEN" and v["distinct_observations"]>1],"provider_requests":0,"production_predictions_changed":False,"automatic_recovery_performed":False,"note":"Management supervisor; bounded existing free workflow handoffs only. A dispatch is not verified recovery. No automatic model promotion. Source readiness is not predictive accuracy."}
     for p,obj in ((path,memory),(args.output/"latest.json",report)):
         temp=p.with_suffix(".tmp")
         temp.write_text(json.dumps(obj,indent=2,sort_keys=True,allow_nan=False)+"\n")
