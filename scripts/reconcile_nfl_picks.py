@@ -436,6 +436,45 @@ def conflict_scopes(root,schedule):
     return scopes
 
 
+def confirmed_misassignments(pending, scopes, schedule, boxes, invalid):
+    """Close only identity investigations. Never move a pick or import another game's stats."""
+    from nfl_reviewed_dnp import scope_key
+    confirmed=[]
+    seen=set()
+    for row in pending:
+        key=scope_key(row)
+        proof=scopes.get(key)
+        if row.get("grade_status")!=CONFLICT or row.get("odds_type")!="standard" or not proof:
+            continue
+        gid,pid,team,target,line,pick,at=key
+        game=schedule.get(gid,{})
+        player,actual_team=proof
+        if key in seen or any(row.get(k) for k in ("actual","result","won")):
+            raise ValueError("Duplicate or settled identity conflict")
+        seen.add(key)
+        if (gid not in boxes or gid in invalid or pid in boxes[gid] or player!=row.get("player")
+                or game.get("status")!="final" or str(game.get("week"))!=str(row.get("week"))
+                or {team,row.get("opponent")}!={game.get("home"),game.get("away")}
+                or actual_team in (team,row.get("opponent")) or not utc(at) or not utc(game.get("kickoff_utc"))
+                or utc(at)>=utc(game["kickoff_utc"])):
+            continue
+        appearances=[(other,players[pid]) for other,players in boxes.items() if pid in players
+                     and schedule.get(other,{}).get("week")==game["week"]]
+        if len(appearances)!=1:
+            continue
+        other,box=appearances[0]
+        alt=schedule[other]
+        if (other==gid or other in invalid or alt.get("status")!="final"
+                or None in (alt.get("home_score"),alt.get("away_score"))
+                or box.get("player_id")!=pid or box.get("player")!=player or box.get("team")!=actual_team
+                or actual_team not in (alt.get("home"),alt.get("away"))):
+            continue
+        confirmed.append(dict(game_id=gid,player_id=pid,player=player,team=team,week=game["week"],
+            target=target,line=line,pick=pick,captured_at=at,weekly_team=actual_team,verified_game_id=other,
+            decision="EXCLUDE_INVALID_FIXTURE"))
+    return confirmed
+
+
 def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=None,full_scoring=None,scoped_zero_snaps=None,no_offense_dnp=None,pbp_actuals=None,conflicts=None):
     from nfl_reviewed_dnp import scope_key
     finals={g for g,s in schedule.items() if s.get("status")=="final" and
@@ -648,7 +687,8 @@ def run(root=ROOT,recovery_ref=None):
     reviewed_dnps |= load_lineup_dnps(root,schedule)
     from recover_nfl_pbp_actuals import load as load_pbp_actuals
     pbp_actuals=load_pbp_actuals(root,schedule)
-    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps,pbp_actuals,conflict_scopes(root,schedule))
+    scopes=conflict_scopes(root,schedule)
+    graded,pending,expected=grade_finals(history,schedule,boxscores,invalid,verified_inactives(root),legacy_zeros,verified_full_game_scoring(root),reviewed_zeros,reviewed_dnps,pbp_actuals,scopes)
     if expected!=expected_independent or expected!=len(graded)+len(pending):
         raise ValueError("NFL_FINAL_GRADE_COVERAGE_MISMATCH: no records written")
     # Only original frozen standard quotes enter official model hit rates.
@@ -669,7 +709,11 @@ def run(root=ROOT,recovery_ref=None):
     retryable=[p for p in std_pending if p["grade_status"]!=CONFLICT]
     overdue=[p for p in retryable if (tip:=utc(schedule[p["game_id"]].get("kickoff_utc"))) and
              (now-tip).total_seconds()>=12*3600]
-    metrics={"season":2026,"archived_pregame_lines":len(history),
+    exclusions=confirmed_misassignments(quarantined,scopes,schedule,boxscores,invalid)
+    metrics={"standard_invalid_fixture_records":exclusions,
+             "standard_invalid_fixtures":len(exclusions),
+             "standard_unresolved_excluding_invalid":len(std_pending)-len(exclusions),
+             "season":2026,"archived_pregame_lines":len(history),
              "standard_expected_final_picks":len(official_standard)+std_void+len(std_pending),
              "standard_void_picks":std_void,
              "standard_final_pick_game_ids":sorted({r["game_id"] for r in graded+pending if r["odds_type"]=="standard"}),

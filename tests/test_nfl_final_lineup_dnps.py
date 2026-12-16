@@ -56,3 +56,29 @@ class LineupTests(unittest.TestCase):
         self.assertEqual(pending[0]["grade_status"],"quarantined_team_conflict")
         self.assertFalse(pending[0]["result"])
 if __name__=="__main__":unittest.main()
+
+class ConfirmedInvalidFixtures(unittest.TestCase):
+    def test_each_confirmation_requires_matching_final_and_reviewed_scope(self):
+        import json
+        from reconcile_nfl_picks import (conflict_scopes,verified_boxscores,confirmed_misassignments,
+                                         read_csv,CONFLICT)
+        root=Path(__file__).resolve().parents[1]/"docs/nfl/data"
+        schedule={g["game_id"]:g for g in json.loads((root/"schedule_2026.json").read_text())["games"]}
+        pending=[r for r in read_csv(root/"pp_grading_pending_2026.csv") if r["grade_status"]==CONFLICT]
+        scopes=conflict_scopes(root,schedule)
+        boxes,invalid=verified_boxscores(schedule,root/"boxscores")
+        review=lambda rows:confirmed_misassignments(rows,scopes,schedule,boxes,invalid)
+        result=review(pending)
+        self.assertEqual(len(result),24)
+        self.assertEqual(len({(r["player_id"],r["game_id"]) for r in result}),6)
+        self.assertTrue(all(r["game_id"]!=r["verified_game_id"] for r in result))
+        self.assertTrue(all(not r["result"] and not r["won"] and not r["actual"] for r in pending))
+        row=pending[0]
+        item=review([row])[0]
+        self.assertFalse(review([dict(row,line="979")]))
+        with self.assertRaises(ValueError):review([row,row])
+        with self.assertRaises(ValueError):review([dict(row,won="1")])
+        actual=boxes[item["verified_game_id"]].pop(item["player_id"])
+        self.assertFalse(review([row]))
+        boxes[item["verified_game_id"]][item["player_id"]]=dict(actual,team=row["team"])
+        self.assertFalse(review([row]))
