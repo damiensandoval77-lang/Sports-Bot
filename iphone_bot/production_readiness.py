@@ -72,6 +72,54 @@ def provider_confirms_pregame(game, scoreboard, now, player_feeds=()):
             return False
     return True
 
+def forecast_evidence(predictions, upcoming, now):
+    """Use the original per-row timestamp, including for retained projections."""
+    fixtures = {(g.get("game"),parse_time(g.get("start"))): g for g in upcoming}
+    stats = ("PTS","REB","AST","PRA")
+    seen, covered, errors = set(), set(), set()
+    oldest = None
+    for p in predictions:
+        if not isinstance(p,dict) or not isinstance(p.get("game"),str):
+            errors.add("INVALID_FORECAST_ROW")
+            continue
+        key = (p["game"],parse_time(p.get("start")))
+        if key not in fixtures:
+            # The board also contains tomorrow's forecasts and games already started.
+            if any(p["game"]==name for name,_ in fixtures):
+                errors.add("FORECAST_FIXTURE_TIME_MISMATCH")
+            continue
+        game, tip = fixtures[key], key[1]
+        captured = parse_time(p.get("captured_at"))
+        if not captured or captured>now or captured>=tip:
+            errors.add("INVALID_FORECAST_CAPTURE")
+            continue
+        oldest = min(oldest or captured,captured)
+        if now-captured>dt.timedelta(minutes=MAX_AGE_MIN["ai_forecasts"]):
+            errors.add("STALE_FORECAST_ROWS")
+            continue
+        if (p.get("is_pregame_prediction") is not True or p.get("line") is not None
+                or p.get("direction") is not None or p.get("calibrated_probability") is not None
+                or not str(p.get("player_id","")).isdecimal()
+                or not p.get("team") or p["team"] not in (game.get("away_abbreviation"),game.get("home_abbreviation"))
+                or p.get("stat") not in stats or type(p.get("projection")) not in (int,float)
+                or not 0<=p["projection"]<200):
+            errors.add("INVALID_FORECAST_ROW")
+            continue
+        identity = (key,str(p["player_id"]),p["stat"])
+        if identity in seen:
+            errors.add("DUPLICATE_FORECAST_IDENTITY")
+            continue
+        seen.add(identity)
+        covered.add((key,p["team"],p["stat"]))
+    expected = {(key,g.get(side),stat) for key,g in fixtures.items()
+                for side in ("away_abbreviation","home_abbreviation") for stat in stats}
+    if expected-covered:
+        errors.add("UPCOMING_TEAM_OR_STAT_MISSING_AI")
+    if set(fixtures)-{key for key,_,_ in covered}:
+        errors.add("UPCOMING_MATCHUPS_MISSING_AI")
+    return sorted(errors), oldest, len(seen)
+
+
 def check(now,files):
     if now.tzinfo is None:raise ValueError("Timezone-aware current time required")
     now=now.astimezone(dt.timezone.utc)
@@ -160,14 +208,18 @@ def check(now,files):
     if ai.get("status")!="PREGAME_PROJECTIONS_NO_LINES" or not isinstance(preds,list) or not preds:
         issues.append("NO_VALID_AI_FORECAST_BOARD")
         preds=[]
-    relevant={p.get("game") for p in preds if isinstance(p,dict) and
-              p.get("is_pregame_prediction") is True and
-              p.get("game") in {g.get("game") for g in upcoming}}
-    missing={g.get("game") for g in upcoming}-relevant
-    if missing:issues.append("UPCOMING_MATCHUPS_MISSING_AI")
+    row_errors,oldest,verified=forecast_evidence(preds,upcoming,now)
+    issues.extend(row_errors)
+    oldest_age=round((now-oldest).total_seconds()/60,1) if oldest else None
+    artifact_age=age
+    if oldest_age is not None and age is not None:
+        age=max(age,oldest_age)
     if schedule.get("coverage_complete") is not True:issues.append("SCHEDULE_DEPENDENCY_NOT_READY")
     add("ai_forecasts","READY" if not issues else "BLOCKED",issues,age,
         required=bool(upcoming))
+    components["ai_forecasts"].update(artifact_generated_at=ai.get("generated_at"),
+        artifact_age_minutes=artifact_age, oldest_upcoming_capture=oldest.isoformat() if oldest else None,
+        oldest_row_age_minutes=oldest_age, verified_upcoming_rows=verified)
 
     pp=inputs["prizepicks_lines"][0]
     age,issues=common("prizepicks_lines")

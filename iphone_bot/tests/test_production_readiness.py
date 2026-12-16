@@ -4,7 +4,7 @@ from iphone_bot.production_readiness import check, provider_confirms_pregame
 
 NOW=dt.datetime(2026,11,9,18,0,tzinfo=dt.timezone.utc)
 STAMP="2026-11-09T17:50:00+00:00"
-GAME={"game":"Away @ Home","date_eastern":"2026-11-09",
+GAME={"game":"Away @ Home","date_eastern":"2026-11-09","away_abbreviation":"AAA","home_abbreviation":"HHH",
       "start":"2026-11-10T00:00:00+00:00","game_state":"pre"}
 def fixtures(now=NOW):
     return {
@@ -12,7 +12,9 @@ def fixtures(now=NOW):
          "total_games":1,"games":[dict(GAME)]},
      "ai_projection_fallback.json":{"generated_at":STAMP,
          "status":"PREGAME_PROJECTIONS_NO_LINES",
-         "predictions":[{"game":GAME["game"],"is_pregame_prediction":True}]},
+         "predictions":[dict(game=GAME["game"],is_pregame_prediction=True,team=team,
+                             player_id=pid,stat=stat,projection=6.25,captured_at=STAMP,start=GAME["start"])
+                        for team,pid in (("AAA","1"),("HHH","2")) for stat in ("PTS","REB","AST","PRA")]},
      "nba_scoreboard_independent.json":{"generated_at":STAMP,
          "status":"NBA_CDN_SCHEDULE_FALLBACK_NOT_CONFIRMED_LIVE",
          "is_live_score_source":False,"games":[dict(GAME)]},
@@ -61,6 +63,25 @@ def fixtures(now=NOW):
                              "comparisons":[{"game":GAME["game"],"projection":19}]}
     }
 class StrictProductionReadinessTests(unittest.TestCase):
+    def test_row_age_not_reset_by_regenerated_envelope(self):
+        d=fixtures()
+        rows=d["ai_projection_fallback.json"]["predictions"]
+        rows[0].update(captured_at="2026-11-09T16:22:00Z",retained_verified_pretip=True)
+        result=check(NOW,d)["components"]["ai_forecasts"]
+        self.assertEqual((result["artifact_age_minutes"],result["age_minutes"]),(10,98))
+        self.assertEqual(result["verified_upcoming_rows"],8)
+        rows[0]["captured_at"]="2026-11-09T15:59:59Z"
+        result=check(NOW,d)["components"]["ai_forecasts"]
+        self.assertEqual(result["state"],"BLOCKED")
+        self.assertIn("STALE_FORECAST_ROWS",result["reasons"])
+
+    def test_unverified_forecasts_never_count_as_complete(self):
+        for change in ({"captured_at":None},{"captured_at":"2026-11-09T18:00:01Z"},
+                       {"start":"2026-11-10T00:05:00Z"},{"stat":"REB"},{"projection":None},
+                       {"projection":float("nan")},{"team":"ZZZ"},{"direction":"MORE"}):
+            d=fixtures()
+            d["ai_projection_fallback.json"]["predictions"][0].update(change)
+            self.assertEqual(check(NOW,d)["components"]["ai_forecasts"]["state"],"BLOCKED",change)
     def delayed_tip_fixture(self):
         data=fixtures()
         game=data["nba_schedule.json"]["games"][0]
