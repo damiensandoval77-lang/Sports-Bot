@@ -20,7 +20,70 @@ def age_ok(value, now, minutes):
     parsed = parse_time(value)
     return parsed is not None and 0 <= (now - parsed).total_seconds() <= minutes * 60
 
-def evaluate(schedule, health, production, grades, now=None, season=None, capture=None):
+def shared_evidence(schedule, board, coverage, inputs, now):
+    """Audit upcoming board observations and durable pretip evidence separately."""
+    from iphone_bot.current_standard_source_health import check
+    from iphone_bot.nba_standard_quote_archive import validate_archive, STANDARD_MARKETS
+    from iphone_bot.nba_prospective_comparisons import valid_comparison
+    from iphone_bot.nba_market_projection_join import pair, name
+
+    day = now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    games = [g for g in schedule.get("games", []) if g.get("date_eastern") == day]
+    active = check(board, {"games": games}, coverage, now, inputs=inputs)
+    errors = list(active["errors"])
+    matched = {}
+    audit = {}
+    if active["missing_due_games"]:
+        errors.append("DUE_SHARED_STANDARD_CAPTURES_MISSING")
+    for row in active["games"]:
+        label = row["game"]
+        matched[label] = row["frozen_research_comparisons"]
+        audit[label] = {k: row[k] for k in ("status", "source_quotes", "unresolved_quotes", "capture_due")}
+        if row["source_quotes"] and not row["original_pretip_archive_proof"]:
+            errors.append("BOARD_LINE_MISSING_ORIGINAL_RECEIPT")
+        if row["capture_due"] and (not matched[label] or row["unresolved_quotes"]):
+            errors.append("DUE_COMPARISONS_INCOMPLETE")
+    started = [g for g in games if parse_time(g.get("start")) and parse_time(g["start"]) <= now]
+    records = {}
+    if started:
+        try:
+            records = validate_archive(inputs.get(f"nba/standard-quotes/{day}.json"), day)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            errors.append("INVALID_STANDARD_LINE_ARCHIVE")
+    for g in started:
+        label, tip = g["game"], parse_time(g["start"])
+        markets, thresholds, comparisons = set(), set(), set()
+        for record in records.values():
+            q = record["quote"]
+            if str(q["canonical_game_id"]) != str(g.get("id")):
+                continue
+            stamp = parse_time(record["archived_at"])
+            if (parse_time(q["event_start"]) != tip or not pair(label)
+                    or pair(q["matchup"]) != pair(label) or not stamp < tip <= now):
+                errors.append("ARCHIVE_FIXTURE_MISMATCH")
+                continue
+            key = (name(q["player"]), q["market_key"], float(q["line"]))
+            thresholds.add(key)
+            markets.add(q["market_key"])
+            if valid_comparison(q, stamp):
+                comparisons.add(key)
+        matched[label] = len(comparisons)
+        audit[label] = {"status": "PRETIP_ARCHIVE", "source_thresholds": len(thresholds),
+                        "unresolved_thresholds": len(thresholds-comparisons),
+                        "markets_missing": sorted(set(STANDARD_MARKETS)-markets)}
+        if not comparisons:
+            errors.append("STARTED_GAMES_WITHOUT_FROZEN_MODELS")
+        if thresholds-comparisons:
+            errors.append("ARCHIVED_STANDARD_THRESHOLDS_WITHOUT_PRIMARY_MODEL")
+        if audit[label]["markets_missing"]:
+            errors.append("ARCHIVED_STANDARD_MARKETS_MISSING")
+    return {"source": "nba_odds_github_board.json", "matched_by_game": matched,
+            "provider_observed_at": active["observed_at"], "games": audit,
+            "waiting_games": active["waiting_games"], "errors": sorted(set(errors)),
+            "provider_board_complete": False, "research_only": True}
+
+
+def evaluate(schedule, health, production, grades, now=None, season=None, capture=None, shared=None):
     now = now or dt.datetime.now(UTC)
     day = now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
     games = [g for g in schedule.get("games", []) if g.get("date_eastern") == day]
@@ -43,6 +106,8 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
             reference = "INVALID_SEASON_BASELINE"
     upcoming = {g.get("game") for g in games if g.get("game") and
                 (parse_time(g.get("start")) is None or parse_time(g.get("start")) > now)}
+    if shared is not None:
+        health = shared
     matched = health.get("matched_by_game", {})
     observed = {game: int(matched.get(game, 0)) for game in names}
     failures = []
@@ -52,7 +117,11 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
     require(bool(official.get("complete")) and official.get("official_expected") == len(names)
             and len(games) == len(names), "INCOMPLETE_VERIFIED_SLATE")
     require(age_ok(schedule.get("generated_at"), now, 180), "STALE_SCHEDULE")
-    if upcoming:
+    if shared is not None:
+        failures.extend(shared["errors"])
+        failures.extend(production.get("components", {}).get("player_market_capture", {}).get("issues", []))
+        require(production.get("operationally_ready") is True, "PRODUCTION_OPERATIONS_DEGRADED")
+    elif upcoming:
         require(age_ok(health.get("generated_at"), now, 90), "STALE_COMPARISON_REPORT")
         require(age_ok(health.get("provider_generated_at"), now, 90), "STALE_PRIZEPICKS_SOURCE")
         require(age_ok(health.get("model_generated_at"), now, 180), "STALE_AI_MODEL")
@@ -62,7 +131,7 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
         require(not health.get("partial_provider_board") and health.get("source_coverage_complete") is True,
                 "PARTIAL_PRIZEPICKS_BOARD")
     started = names - upcoming
-    if started:
+    if started and shared is None:
         capture = capture or {}
         require(capture.get("game_date_eastern") == day and age_ok(capture.get("checked_at"),now,60),
                 "STALE_OR_MISSING_CAPTURE_AUDIT")
@@ -89,7 +158,9 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
         "matches_by_today_game": dict(sorted(observed.items())),
         "other_day_game_labels": sorted(set(matched) - names),
         "research_only_not_actionable": health.get("research_only", True),
-        "failures": failures,
+        "shared_evidence": shared,
+        "pick_certified": production.get("ready_for_trustworthy_picks") is True,
+        "failures": sorted(set(failures)),
         "note": "Snapshot readiness only. No live API calls, no credit use, and no claim about betting accuracy."
     }
 
@@ -100,12 +171,18 @@ def load(path):
         return {}
 
 def main():
-    report = evaluate(load("docs/nba_schedule.json"),
-                      load("docs/ai_prizepicks_quick_join_health.json"),
-                      load("docs/production_readiness.json"),
-                      load("docs/ai_forecast_grade_status.json"),
-                      season=load("docs/nba_season_schedule_2026_27.json"),
-                      capture=load("docs/tonight_capture_gradeability.json"))
+    now = dt.datetime.now(UTC)
+    day = now.astimezone(ZoneInfo("America/New_York")).date()
+    schedule = load("docs/nba_schedule.json")
+    inputs = {path: load("docs/"+path) for path in (
+        "current_form.json", "ai_no_line_pregame_archive.json", "ai_projection_fallback.json",
+        "verified_final_player_cache.json", "verified_nba_roster_departures.json",
+        f"nba/standard-quotes/{day}.json")}
+    evidence = shared_evidence(schedule, load("docs/nba_odds_github_board.json"),
+                               load("docs/automatic_line_coverage.json"), inputs, now)
+    report = evaluate(schedule, {}, load("docs/production_readiness.json"),
+                      load("docs/ai_forecast_grade_status.json"), now=now, shared=evidence,
+                      season=load("docs/nba_season_schedule_2026_27.json"))
     out=ROOT/"out/end-to-end-readiness.json"
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,indent=2)+"\n")
