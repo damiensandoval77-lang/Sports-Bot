@@ -204,7 +204,7 @@ def from_root(root, now=None, upcoming_only=False):
     # This does not refresh original observations or request provider data.
     archive = read(root, "docs/ai_no_line_pregame_archive.json")
     day = now.astimezone(ET).date()
-    evidence = {k:read(root, "docs/"+k) for k in ("current_form.json",
+    evidence = {k:read(root, "docs/"+k) for k in ("current_form.json","ai_projection_form_evidence.json",
         "verified_nba_roster_departures.json", "verified_final_player_cache.json",
         "ai_projection_fallback.json", f"nba/standard-quotes/{day}.json",
         f"nba/standard-quotes/{day+dt.timedelta(days=1)}.json")}

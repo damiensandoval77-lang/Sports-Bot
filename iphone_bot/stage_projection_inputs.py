@@ -50,6 +50,17 @@ def stage(temp, docs, now):
             and injury.get("injury_data_verified") is True):
         from iphone_bot.daily_projection_fallback import apply_official_out
         candidate = apply_official_out(candidate, injury, now)
+    # Publish the exact form used by this forecast alongside its eligibility
+    # exclusions even when a newer independent current_form has won the race.
+    holds = candidate.get("history_exclusions") or []
+    if holds:
+        form_at = when(form.get("updated_at"))
+        generated = when(candidate.get("generated_at"))
+        if (not form_at or not generated or form_at > generated
+                or not form.get("players")
+                or any(when(h.get("form_at")) != form_at for h in holds)):
+            raise ValueError("Forecast history exclusions lack their original form input")
+        shutil.copyfile(temp / "nba-form.json", docs / "ai_projection_form_evidence.json")
     target.write_text(json.dumps(candidate, separators=(",", ":")) + "\n")
 
 

@@ -38,3 +38,27 @@ class TestPublication(unittest.TestCase):
             self.assertEqual(view["generated_at"], recent)
             self.assertEqual(view["official_out_rows_withheld"],1)
             self.assertEqual(view["predictions"],[])
+
+    def test_history_evidence_survives_newer_form_publication(self):
+        with tempfile.TemporaryDirectory() as path:
+            root=Path(path)
+            now=datetime(2026,12,15,20,tzinfo=timezone.utc)
+            old="2026-12-15T18:00:00Z"
+            latest="2026-12-15T19:00:00Z"
+            def save(name, **values):
+                (root/name).write_text(json.dumps(values))
+            save("nba-form.json",updated_at=old,latest_game_date="2026-12-14",players=[{"id":"7"}])
+            save("current_form.json",updated_at=latest,latest_game_date="2026-12-14",players=[{"id":"7"}])
+            save("nba-schedule.json",generated_at=old,coverage_complete=True,games=[1])
+            save("nba_schedule.json",generated_at=latest)
+            save("ai_projection_fallback.json",generated_at=old)
+            save("no-line-ai.json",generated_at=latest,status="PREGAME_PROJECTIONS_NO_LINES",
+                 predictions=[{"player_id":"7"}],history_exclusions=[{"form_at":old}])
+            stage(root,root,now)
+            self.assertEqual(json.loads((root/"current_form.json").read_text())["updated_at"],latest)
+            self.assertEqual(json.loads((root/"ai_projection_form_evidence.json").read_text())["updated_at"],old)
+            save("ai_projection_fallback.json",generated_at=old)
+            save("no-line-ai.json",generated_at=latest,status="PREGAME_PROJECTIONS_NO_LINES",
+                 predictions=[{"player_id":"7"}],history_exclusions=[{"form_at":latest}])
+            with self.assertRaises(ValueError):
+                stage(root,root,now)
