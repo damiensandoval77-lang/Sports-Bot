@@ -31,6 +31,10 @@ PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jo
 
 # Verified full player profiles. Apply these provider spellings prospectively.
 PLAYER_ALIASES.update({
+    "ronholland": {"player_id": "1641842", "player": "Ronald Holland II", "team": "DET",
+        "observed_at": "2026-12-16T23:36:28+00:00", "sources": [
+            "https://www.nba.com/player/1641842/ron-holland",
+            "https://www.nba.com/pistons/player/1641842/ronald-holland-ii"]},
     "christianandersonjr": {"player_id": "1643515", "player": "Christian Anderson", "team": "CHA", "observed_at": "2026-12-16T19:07:02.865000+00:00", "sources": ["https://www.nba.com/player/1643515", "https://www.nba.com/hornets/news/hornets-select-christian-anderson-jr-18th-overall-in-2026-nba-draft"]},
     "robertwilliams": {"player_id": "1629057", "player": "Robert Williams III", "team": "POR",
         "observed_at": "2026-12-15T23:21:38+00:00", "sources": [
