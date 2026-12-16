@@ -166,6 +166,8 @@ class Partner(TestCase):
             with patch.dict(receipt,change):
                 self.assertFalse(c.early_gaps(r.state,r.schedule,r.now))
         gap=receipt["games"][r.fixture["id"]]
+        with patch.dict(gap,empty_since=(r.now-2*c.MIN).isoformat()):
+            self.assertEqual(c.early_gaps(r.state,r.schedule,r.now),{r.fixture["id"]})
         for change in [dict(teams=["BOS"]),dict(empty_since=r.now.isoformat()),dict(markets={}),
                        dict(start=(r.tip+c.MIN).isoformat())]:
             with patch.dict(gap,change):

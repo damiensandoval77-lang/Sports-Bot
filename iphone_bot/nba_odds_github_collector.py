@@ -180,6 +180,8 @@ def early_gaps(state,schedule,now):
             or not number(board.get("pages")) or not 1<=board["pages"]<=6):
         return set()
     saved={q.get("canonical_game_id") for q in state["quotes"] if isinstance(q,dict)}
+    # The partner collector only carries empty_since across separate
+    # successful responses for the same tip. Replaying one receipt never counts twice.
     published=set()
     gaps={}
     for g in schedule.get("games",[]):
@@ -194,7 +196,7 @@ def early_gaps(state,schedule,now):
                 published.add(day)
             continue
         since=when(info.get("empty_since"))
-        if (COLLECTION_LOOKAHEAD+15*MIN<tip-now<=GAP_LOOKAHEAD and since and since<=stamp-10*MIN
+        if (COLLECTION_LOOKAHEAD+15*MIN<tip-now<=GAP_LOOKAHEAD and since and since<stamp
                 and info.get("teams")==[] and info.get("markets")==dict.fromkeys(STANDARD_MARKETS,0)
                 and not previous_claims(state["attempts"],None,gid)):
             gaps[gid]=day
