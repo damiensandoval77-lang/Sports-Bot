@@ -14,7 +14,8 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
     # Import here so the live collector retains one canonical matching policy.
     from iphone_bot.nba_odds_github_collector import (
         when, team_name, claim_blocks, previous_claims, MIN_REQUEST_LEAD,
-        COLLECTION_LOOKAHEAD, GAP_LOOKAHEAD, MIN, APPROVED_EXTRA_GAMES, match, early_gaps)
+        COLLECTION_LOOKAHEAD, GAP_LOOKAHEAD, MIN, APPROVED_EXTRA_GAMES, match, early_gaps,
+        STANDARD_MARKETS, early_market_gaps, partner_markets)
     from iphone_bot.nba_standard_quote_archive import valid_quote
     status=str(state.get("status","unknown"))
     # This is an intermediate checkpoint, not a claim or terminal outcome.
@@ -32,6 +33,8 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
     schedule_ok=bool(sched_at and sched_at<=now<=sched_at+12*60*MIN and
                      schedule.get("coverage_complete") is True)
     early=early_gaps(state,schedule,now) if schedule_ok else set()
+    targets=early_market_gaps(state,schedule,now,partner_markets(state,schedule,now)) if schedule_ok else {}
+    early.update(targets)
     accepted={gid for _,gid,_ in match(events,schedule,now,attempts,early)} if isinstance(events,list) else set()
     for game in schedule["games"]:
         if not isinstance(game,dict):continue
@@ -110,6 +113,22 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
             entry["unavailable_injury_count"]=sum((x.get("availability") or {}).get("status")=="unavailable" for x in models)
             entry["newest_quote_at"]=max(when(q["observed_at"]) for q in saved).isoformat()
             entry["captured_markets"]=sorted({q["market_key"] for q in saved})
+        # A game with points can still have no assists. Keep source and
+        # fallback evidence distinct for every standard market.
+        if now<start:
+            entry["market_coverage"]={}
+            for market in STANDARD_MARKETS:
+                lines=sum(q["market_key"]==market for q in saved)
+                claim=next((a for a in reversed(same) if market in a.get("requested_markets",[])
+                            and (t:=when(a.get("cutoff"))) and t<=start<=t+15*MIN),{})
+                state_code="not_requested"
+                if claim:
+                    state_code=claim.get("market_outcomes",{}).get(market,claim.get("outcome","unconfirmed"))
+                elif not lines and (status in ("internal_budget_blocked","legacy_budget_not_verified") or state.get("budget_halt")):
+                    state_code="budget_blocked"
+                elif market in targets.get(gid,()):
+                    state_code=("event_missing" if isinstance(events,list) and not matching else "targeted_retry_due")
+                entry["market_coverage"][market]={"saved":lines,"backup":state_code}
         history=list(old.get("history",[]))
         # Preserve transitions and first/last observed timestamps; do not fill
         # the history with identical heartbeat writes or erase the failure cause.

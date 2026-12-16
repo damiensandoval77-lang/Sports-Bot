@@ -223,7 +223,21 @@ def refresh_interval(games, previous, now):
     return 12 if active_days & empty_days else 55
 
 
-def select_observations(existing, observed, injuries, now):
+def partial_rechecks(rows, attempts, now):
+    """Keep evidence current through the first backup decision for a partial game."""
+    markets = defaultdict(set)
+    teams = defaultdict(set)
+    claimed = {a.get("canonical_id") for a in attempts}
+    for q in rows:
+        gid = q["canonical_game_id"]
+        tip = moment(q["event_start"])
+        if (gid not in claimed and collector.COLLECTION_LOOKAHEAD+15*MIN < tip-now <= collector.GAP_LOOKAHEAD):
+            markets[gid].add(q["market_key"])
+            teams[gid].add(q["provider_team"])
+    return {gid for gid in markets if len(teams[gid])==2 and markets[gid] < set(MARKETS)}
+
+
+def select_observations(existing, observed, injuries, now, rechecks=()):
     """Only a fresh partner quote can carry a new pretip comparison."""
     from iphone_bot.nba_market_projection_join import availability
     from iphone_bot.nba_prospective_comparisons import valid_comparison
@@ -236,7 +250,10 @@ def select_observations(existing, observed, injuries, now):
         if (not tip or not captured or not captured <= now < tip or not valid_quote(q, now)
                 or (old and captured <= moment(old["captured_at"]))):
             continue
-        normal = due(old, q, now)
+        # A distant unchanged offer normally waits three hours between saves.
+        # Backup decisions require observations no older than 90 minutes.
+        normal = due(old, q, now) or (q["canonical_game_id"] in rechecks
+                                      and now-moment(old["captured_at"]) >= 75*MIN)
         before = (old or {}).get("model_attachment") or {}
         after = q.get("model_attachment") or {}
         prior = before.get("availability") or {}
@@ -309,7 +326,8 @@ def run(publish=False, injury_refresh=False):
     from iphone_bot.nba_market_projection_join import published_injuries
     injuries = published_injuries(now)
     observed = collector.attach_published_models(rows, schedule, now, injuries=injuries)
-    changes, events = select_observations(existing, observed, injuries, now)
+    rechecks = partial_rechecks(rows, state["attempts"], now)
+    changes, events = select_observations(existing, observed, injuries, now, rechecks)
     receipt["availability_refresh"] = dict(report_issued_at=injuries.get("report_issued_at"),
                                            after_model_refresh=injury_refresh, events=events)
     if not publish:
