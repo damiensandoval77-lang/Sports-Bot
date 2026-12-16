@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from iphone_bot import nba_market_projection_join as join
 from iphone_bot import nba_prospective_comparisons as prospective
 from iphone_bot.nba_standard_quote_archive import valid_quote
+from iphone_bot import nba_standard_quote_archive as source_archive
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = Path("docs/nba_odds_github_board.json")
@@ -108,14 +109,70 @@ def current_state(board, schedule, now):
             if not g["capture_window_open"]), None)}
 
 
-def build(board, schedule, reports, injuries, previous, now):
+def coalesce_verified_aliases(rows, now, load_originals=None):
+    """One current market per proven player; never delete the original archive.
+
+    A newly verified alias can expose duplicate current observations that were
+    saved under distinct labels by two providers. Only combine rows with valid
+    frozen identities and different verified labels. Preserve the first frozen
+    research record separately, and require every original capture before
+    removing anything from the current view.
+    """
+    groups = {}
+    for i, quote in enumerate(rows):
+        attachment = quote.get("model_attachment") or {}
+        attached = join.when(attachment.get("attached_at"))
+        if not attached or attached > now or not prospective.valid_comparison(quote, attached):
+            continue
+        key = (quote["canonical_game_id"], join.when(quote["event_start"]),
+               attachment["player_id"], attachment["team"], attachment["stat"])
+        groups.setdefault(key, []).append(i)
+    removed, receipts, archives = set(), [], {}
+    for indexes in groups.values():
+        if len(indexes) < 2:
+            continue
+        items = [rows[i] for i in indexes]
+        labels = {join.name(q["player"]) for q in items}
+        canonical = {join.name(q["model_attachment"]["forecast_player"]) for q in items}
+        methods = {q["model_attachment"]["identity_method"] for q in items}
+        if (len(labels) < 2 or len(canonical) != 1
+                or methods != {"EXPLICIT_OFFICIAL_PLAYER_ALIAS", "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT"}):
+            continue
+        latest = max(join.when(q["observed_at"]) for q in items)
+        keep = [i for i in indexes if join.when(rows[i]["observed_at"]) == latest]
+        if len(keep) != 1:
+            continue  # Conflicting or tied observations require review.
+        if load_originals is None:
+            raise ValueError("ALIAS_DUPLICATE_ORIGINAL_ARCHIVE_REQUIRED")
+        day = join.when(items[0]["event_start"]).astimezone(ET).date().isoformat()
+        if day not in archives:
+            archives[day] = source_archive.validate_archive(load_originals(day), day)
+        for q in items:
+            original = archives[day].get(source_archive.identity(q))
+            if (not original or join.when(original["archived_at"]) > now
+                    or (original["quote"] != q and not (
+                        join.reviewed_match(q) and original["quote"] ==
+                        {k: v for k, v in q.items() if k != "model_attachment"}))):
+                raise ValueError("ALIAS_DUPLICATE_ORIGINAL_CAPTURE_UNVERIFIED")
+        for i in indexes:
+            if i == keep[0]:
+                continue
+            removed.add(i)
+            receipts.append({"retained_quote_id": source_archive.identity(rows[keep[0]]),
+                             "archived_quote_id": source_archive.identity(rows[i]),
+                             "reason": "VERIFIED_CROSS_LABEL_CURRENT_MARKET"})
+    return [q for i, q in enumerate(rows) if i not in removed], receipts
+
+
+def build(board, schedule, reports, injuries, previous, now, load_originals=None):
     prospective.validate_archive(previous)
     # Check every existing row and attachment before adding optional evidence.
     current_state(board, schedule, now)
     result = copy.deepcopy(board)
     index = join.forecast_index(reports)
-    result["quotes"] = [join.attach_rows([quote], schedule, reports, injuries, now, index=index)[0]
+    attached_rows = [join.attach_rows([quote], schedule, reports, injuries, now, index=index)[0]
         if join.when(quote["event_start"]) > now else copy.deepcopy(quote) for quote in board["quotes"]]
+    result["quotes"], coalesced = coalesce_verified_aliases(attached_rows, now, load_originals)
     archive = prospective.freeze(result["quotes"], previous, now)
     state = current_state(result, schedule, now)
     # Every unmodeled upcoming source quote gets an exact exclusion receipt.
@@ -140,7 +197,8 @@ def build(board, schedule, reports, injuries, previous, now):
         "research_only": True, "calibrated": False, "eligible_for_top_picks": False,
         "provider_requests": 0, "american_odds": None, "expected_value": None,
         "new_comparisons": sum(not old.get("model_attachment") and bool(new.get("model_attachment"))
-            for old, new in zip(board["quotes"], result["quotes"])),
+            for old, new in zip(board["quotes"], attached_rows)),
+        "coalesced_current_observations": coalesced,
         "new_prospective_records": len(archive["records"])-len(previous["records"]),
         "prospective_records": len(archive["records"]), **state}
     return result, archive, report
@@ -168,7 +226,8 @@ def publish(root=ROOT, now=None):
             [read(root/"docs"/name, {}) for name in ("ai_projection_fallback.json",
                 "ai_no_line_pregame_archive.json", "verified_nba_roster_departures.json")],
             read(root/"docs/injury_context.json", {}),
-            read(root/prospective.ARCHIVE, {"schema": prospective.SCHEMA, "records": []}), now)
+            read(root/prospective.ARCHIVE, {"schema": prospective.SCHEMA, "records": []}), now,
+            load_originals=lambda day: read(root/"docs/nba/standard-quotes"/(day+".json")))
     except (ValueError, KeyError, TypeError, OSError) as exc:
         report = {"schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1", "checked_at": now.isoformat(),
             "status": "BLOCKED", "reason": str(exc), "provider_requests": 0,

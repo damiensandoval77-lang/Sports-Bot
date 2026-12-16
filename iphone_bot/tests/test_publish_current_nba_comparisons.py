@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from iphone_bot import publish_current_nba_comparisons as publisher
@@ -45,6 +46,42 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertIsNone(report["american_odds"])
         self.assertIsNone(report["expected_value"])
         self.assertFalse(report["calibrated"])
+
+    def test_verified_cross_label_duplicate_preserves_both_originals_and_first_freeze(self):
+        from iphone_bot import nba_market_projection_join as join
+        from iphone_bot import nba_standard_quote_archive as source
+        earlier = copy.deepcopy(self.quote)
+        earlier.update(observed_at="2026-12-14T01:29:00Z",captured_at="2026-12-14T01:30:00Z")
+        alias = dict(self.quote,player="Zion")
+        receipt = {"player_id":"1629627","player":"Zion Williamson","team":"NOP",
+                   "observed_at":"2026-12-13T20:00:00Z","sources":["https://www.nba.com/player/1629627"]}
+        with patch.dict(join.PLAYER_ALIASES,{"zion":receipt}):
+            attached = join.attach_rows([earlier,alias],self.schedule,self.reports,self.injuries,self.now)
+            self.assertTrue(all(q.get("model_attachment") for q in attached))
+            originals = source.freeze(attached,"2026-12-13",self.now)
+            original_bytes = copy.deepcopy(originals)
+            first = prospective.freeze(attached[:1],self.archive,self.now)
+            board = dict(self.board,quotes=attached)
+            updated, frozen, report = publisher.build(board,self.schedule,self.reports,self.injuries,first,
+                self.now,load_originals=lambda day: originals)
+            self.assertEqual(updated["quotes"],[attached[1]])
+            self.assertEqual(frozen,first)
+            self.assertEqual(originals,original_bytes)
+            self.assertEqual(len(report["coalesced_current_observations"]),1)
+            self.assertEqual(report["coalesced_current_observations"][0]["archived_quote_id"],source.identity(attached[0]))
+            self.assertEqual(len(board["quotes"]),2)
+            with self.assertRaisesRegex(ValueError,"ALIAS_DUPLICATE_ORIGINAL_ARCHIVE_REQUIRED"):
+                publisher.build(board,self.schedule,self.reports,self.injuries,first,self.now)
+            missing = source.freeze(attached[1:],"2026-12-13",self.now)
+            with self.assertRaisesRegex(ValueError,"ALIAS_DUPLICATE_ORIGINAL_CAPTURE_UNVERIFIED"):
+                publisher.build(board,self.schedule,self.reports,self.injuries,first,self.now,
+                    load_originals=lambda day: missing)
+            # The live view can also drop a proven duplicate after tip, without
+            # creating a new comparison or changing either original record.
+            after = join.when(self.quote["event_start"])+dt.timedelta(minutes=1)
+            result, removals = publisher.coalesce_verified_aliases(attached,after,lambda day: originals)
+            self.assertEqual(result,[attached[1]])
+            self.assertEqual(len(removals),1)
 
     def test_later_forecast_cannot_fill_an_earlier_quote(self):
         self.reports[0]["predictions"][0]["captured_at"] = (self.now + dt.timedelta(seconds=1)).isoformat()
