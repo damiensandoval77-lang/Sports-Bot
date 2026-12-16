@@ -224,3 +224,14 @@ class Partner(TestCase):
         self.body["included"].clear()
         out,proof=board.collect(self.games,lambda page:self.body,lambda:self.now)
         self.assertNotIn(gid,proof["listed_games"])
+
+    def test_partial_tomorrow_board_keeps_quarter_hour_checks(self):
+        r=self.early_runner()
+        games={("NOP","SAC",r.tip):r.schedule["games"][0],
+               ("BOS","BKN",r.tip):r.schedule["games"][1]}
+        receipt=r.state["partner_coverage"]
+        self.assertEqual(board.refresh_interval(games,receipt,r.now),12)
+        self.assertEqual(board.refresh_interval(games,dict(receipt,status="unavailable"),r.now),55)
+        receipt["games"][r.fixture["id"]]["markets"]["player_points"]=1
+        self.assertEqual(board.refresh_interval(games,receipt,r.now),55)
+        self.assertEqual(board.refresh_interval(games,receipt,r.tip-30*c.MIN),12)

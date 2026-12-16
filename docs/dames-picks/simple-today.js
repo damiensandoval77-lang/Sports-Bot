@@ -325,11 +325,12 @@
    if(slate.rosterWaiting)notes.push("Checking roster evidence for upcoming projections…");
    status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" player cards · "+count+" stat"+(count===1?"":"s"):
     source.status==="loading"?"Loading published props…":waitingForGame?"Awaiting verified lines for this game":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(notes.length?" · "+notes.join(" "):"");
-   const signature=JSON.stringify([source.league,day,waitingForGame,visible,source.status,root.DS5Learning?.version(),reset.hidden,typeof root.DS5PlayerMarketCard]);
+   const reason=waitingForGame?root.DS5GameLines?.pendingReason?.(waitingGames[0],market.NBA,now):"";
+   const signature=JSON.stringify([source.league,day,waitingForGame,reason,visible,source.status,root.DS5Learning?.version(),reset.hidden,typeof root.DS5PlayerMarketCard]);
    if(signature!==lastCards){
     lastCards=signature;
     if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
-    else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":waitingForGame?"The bot will check again before tipoff. Select All projections to view forecasts.":linesOnly&&matches.length?
+    else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":waitingForGame?(reason?reason+" ":"")+"The bot will check again before tipoff. Select All projections to view forecasts.":linesOnly&&matches.length?
      "No saved line matches. Select All projections to see forecasts for this selection.":reset.hidden?
      "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
     else list.replaceChildren(...visible.map(group=>card(group,source.league)));

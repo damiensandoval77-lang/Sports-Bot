@@ -181,6 +181,26 @@ def due(old, q, now):
     return now-captured >= interval*MIN
 
 
+def refresh_interval(games, previous, now):
+    """Keep checking partial slates at the normal quarter-hour wakes."""
+    if min(key[2] for key in games)-now <= 360*MIN:
+        return 12
+    if previous.get("status") != "observed":
+        return 55
+    active_days = set()
+    empty_days = set()
+    for (_,_,tip), game in games.items():
+        if tip-now > collector.GAP_LOOKAHEAD:
+            continue
+        info = previous.get("games",{}).get(str(game["id"]),{})
+        day = tip.astimezone(collector.ET).date()
+        if moment(info.get("start")) == tip and any(info.get("markets",{}).values()):
+            active_days.add(day)
+        else:
+            empty_days.add(day)
+    return 12 if active_days & empty_days else 55
+
+
 def run(publish=False):
     state = collector.safe_state(json.loads(collector.BOARD.read_text()))
     schedule = json.loads(collector.SCHEDULE.read_text())
@@ -193,7 +213,7 @@ def run(publish=False):
             print("No upcoming NBA games in window")
             return
         nearest = min(k[2] for k in games)
-        interval = 12 if nearest-now <= 360*MIN else 55
+        interval = refresh_interval(games, previous, now)
         has_gap_proof = "listed_games" in previous or previous.get("status")=="unavailable"
         if publish and has_gap_proof and last and last > now-interval*MIN and not last < nearest-45*MIN <= now:
             print("Previous PrizePicks observation within collection interval")
@@ -227,6 +247,12 @@ def run(publish=False):
                                      listed=gid in receipt["listed_games"], raw=receipt["raw_games"].get(gid,0),
                                      missing_teams=sorted({away, home}-set(teams)))
         current = receipt["games"][gid]
+        # Preserve original observations, but identify anything not returned
+        # this time so the app cannot call a withdrawn line current.
+        returned = {collector.snapshot_key(q) for q in subset}
+        current["saved_only_ids"] = sorted(q["provider_projection_id"] for key,q in existing.items()
+            if q.get("source")==PARTNER and q.get("canonical_game_id")==gid
+            and moment(q["event_start"])==start and key not in returned)
         if not subset:
             current["reason"] = ("fixture_not_listed" if not current["listed"] else
                                  "no_offers_returned" if not current["raw"] else "no_eligible_standard_lines")

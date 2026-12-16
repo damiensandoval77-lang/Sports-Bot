@@ -39,6 +39,7 @@
     timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"
   }).format(new Date(d))+" ET":"time unavailable"};
  function valid(p,now){
+  if(p?.league==="NBA"&&window.DS5GameLines?.savedOnly?.(p,health.NBA,now))return false;
   return p&&p.is_standard===true&&["prizepicks","underdog","fanduel","draftkings"].includes(p.bookmaker)&&
     Number.isFinite(Number(p.line))&&p.line!==null&&typeof p.player==="string"&&
     typeof p.market_key==="string"&&Number.isFinite(Date.parse(p.event_start))&&
@@ -106,6 +107,7 @@
     const json=await response.json();
     if(sport==="NBA"){
      if(json?.schema!==1||!["the_odds_api","nba_standard_board"].includes(json.source)||!Array.isArray(json.quotes))throw Error("Invalid NBA published board");
+     health.NBA.partnerCoverage=json.partner_coverage||null;
      health.NBA.attempts=Array.isArray(json.attempts)?json.attempts:[];
      if(json.quotes.some(q=>q?.model_attachment?.prequote_review))await window.DS5ModelCards?.loadReviews?.();
      return json.quotes.filter(q=>q.league==="NBA"&&(q.source==="the_odds_api"||window.DS5ModelCards?.partnerQuote?.(q))&&q.bookmaker==="prizepicks"&&NBA_STANDARD_MARKETS.has(q.market_key)&&typeof q.canonical_game_id==="string"&&q.canonical_game_id.length>0&&typeof q.event_id==="string"&&q.event_id.length>0&&typeof q.matchup==="string"&&q.matchup.trim()&&typeof q.player==="string"&&q.player.trim()&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
