@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-12-16T21:35:18.605604+00:00",
+  "checked_at": "2026-12-16T21:38:31.440107+00:00",
   "game_date_eastern": "2026-12-16",
-  "status": "DEGRADED",
-  "operationally_ready": false,
+  "status": "READY",
+  "operationally_ready": true,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
   "readiness_is_not_model_accuracy": true,
@@ -15,42 +15,42 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 30.6
+      "age_minutes": 1.9
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 365.6
+      "age_minutes": 368.8
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 30.6,
-      "artifact_generated_at": "2026-12-16T21:04:45.042857+00:00",
-      "artifact_age_minutes": 30.6,
-      "oldest_upcoming_capture": "2026-12-16T21:04:45.042857+00:00",
-      "oldest_row_age_minutes": 30.6,
-      "verified_upcoming_rows": 1220
+      "age_minutes": 1.9,
+      "artifact_generated_at": "2026-12-16T21:36:38.832026+00:00",
+      "artifact_age_minutes": 1.9,
+      "oldest_upcoming_capture": "2026-12-16T21:36:38.832026+00:00",
+      "oldest_row_age_minutes": 1.9,
+      "verified_upcoming_rows": 1216
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.4
+      "age_minutes": 4.6
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.3
+      "age_minutes": 2.6
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.2
+      "age_minutes": 3.4
     },
     "live_player_stats": {
       "state": "READY",
@@ -62,7 +62,7 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.7,
+      "age_minutes": 4.9,
       "shared_evidence": {
         "date_eastern": "2026-12-15",
         "games": 2,
@@ -83,7 +83,7 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 3.0,
+      "age_minutes": 6.2,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -545,31 +545,27 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.5
+      "age_minutes": 3.7
     },
     "current_standard_model_comparisons": {
-      "state": "DEGRADED",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"
-      ],
+      "reasons": [],
       "age_minutes": null,
       "source_quotes": 543,
       "frozen_research_comparisons": 523,
       "older_verified_comparisons": 89,
       "reviewed_after_capture": 0,
       "quotes_without_forecast": 20,
-      "verified_history_exclusions": 0,
-      "eligible_quotes": 543,
-      "unresolved_quotes": 20,
+      "verified_history_exclusions": 20,
+      "eligible_quotes": 523,
+      "unresolved_quotes": 0,
       "calibrated_probability_verified": false,
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
   "blocking_components": [],
-  "degraded_components": [
-    "current_standard_model_comparisons"
-  ],
+  "degraded_components": [],
   "waiting_components": [],
   "active_standard_source": {
     "status": "OBSERVED_STANDARD_QUOTES",
@@ -616,9 +612,118 @@
         "source_quotes": 44,
         "frozen_research_comparisons": 38,
         "original_pretip_archive_proof": true,
-        "verified_abstentions": [],
+        "verified_abstentions": [
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "53e9c71174fa2315f189980459c3e689b810ec6322e418a70729dcce24beb37e",
+            "player": "Dejounte Murray",
+            "player_id": "1627749",
+            "team": "PHX",
+            "stat": "PRA",
+            "appearances": 3,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600346",
+              "0022600363",
+              "0022601222"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "846cdc69c4f044abe9a7bfb18e3d0ba0725ef9d9ef387125ffc241574dd2e37b",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "PRA",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 54,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600351",
+              "0022600356",
+              "0022601227"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "f885ae0b5fee887254fc09c0bfd9f5f81740b649dd5f96bede3cd07ae1e18c9c",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "PTS",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 54,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600351",
+              "0022600356",
+              "0022601227"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "49e5fef1ee830f6e5e2430b7ec12350992963ea5ba1b4998083382189c9ceb45",
+            "player": "Dejounte Murray",
+            "player_id": "1627749",
+            "team": "PHX",
+            "stat": "PTS",
+            "appearances": 3,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600346",
+              "0022600363",
+              "0022601222"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "30383b92aaf3c37de28001771729c3e90a4737e238fdf49c3d3b7544bbf42552",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "AST",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 54,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600351",
+              "0022600356",
+              "0022601227"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "fe63987da971b12e9be7cc021894be7c97a97d0caf618642ba3e219ef85eed72",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "REB",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 54,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600351",
+              "0022600356",
+              "0022601227"
+            ]
+          }
+        ],
         "reviewed_after_capture": 0,
-        "unresolved_quotes": 6,
+        "unresolved_quotes": 0,
         "status": "OBSERVED_STANDARD_QUOTES"
       },
       {
@@ -661,9 +766,92 @@
         "source_quotes": 38,
         "frozen_research_comparisons": 33,
         "original_pretip_archive_proof": true,
-        "verified_abstentions": [],
+        "verified_abstentions": [
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "a6c7bd8be20cc801fc52348cbaa1504e4cd7fda7f3eef35a952d17e9dfbcbf79",
+            "player": "Trey Murphy III",
+            "player_id": "1630530",
+            "team": "BKN",
+            "stat": "PRA",
+            "appearances": 1,
+            "required": 5,
+            "days_since_last_game": 3,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600349"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "336fc17d0c504b1534cc331efe7ebf4a5a6790e602b30469d8386b522b01fc43",
+            "player": "Trey Murphy III",
+            "player_id": "1630530",
+            "team": "BKN",
+            "stat": "PTS",
+            "appearances": 1,
+            "required": 5,
+            "days_since_last_game": 3,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600349"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "cd10fe3043007f37d1a2f51886b2fa38e667668092c463c38af9d9127a63b982",
+            "player": "Trey Murphy III",
+            "player_id": "1630530",
+            "team": "BKN",
+            "stat": "AST",
+            "appearances": 1,
+            "required": 5,
+            "days_since_last_game": 3,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600349"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "0969a807b5f511028b2f47644f2a606eb0814a5cd00e67841c4d4bc4e7e86de9",
+            "player": "Jordan Poole",
+            "player_id": "1629673",
+            "team": "BKN",
+            "stat": "PRA",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600349",
+              "0022600356"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "7cb224e52196992035817c8c7f2f52c007a9a3d0a34262b989234ec9a977b5c5",
+            "player": "Jordan Poole",
+            "player_id": "1629673",
+            "team": "BKN",
+            "stat": "PTS",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600349",
+              "0022600356"
+            ]
+          }
+        ],
         "reviewed_after_capture": 0,
-        "unresolved_quotes": 5,
+        "unresolved_quotes": 0,
         "status": "OBSERVED_STANDARD_QUOTES"
       },
       {
@@ -721,9 +909,118 @@
         "source_quotes": 40,
         "frozen_research_comparisons": 34,
         "original_pretip_archive_proof": true,
-        "verified_abstentions": [],
+        "verified_abstentions": [
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "aeea22b09806658f376435f95778146149a6eec3b9050aec680520c5aa404f51",
+            "player": "Michael Porter Jr.",
+            "player_id": "1629008",
+            "team": "NOP",
+            "stat": "PRA",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600354",
+              "0022600365"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "57987b145504974e37d1ba81ee8f9bf25fcd50c5cbaa77ed537f28d4fa3fa0b5",
+            "player": "Jalen Green",
+            "player_id": "1630224",
+            "team": "NOP",
+            "stat": "PRA",
+            "appearances": 4,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600354",
+              "0022600365",
+              "0022601215",
+              "0022601219"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "df362d12006b145dc366b1f364e27c97b6c02b0572a53a167fee85c0715364b7",
+            "player": "Michael Porter Jr.",
+            "player_id": "1629008",
+            "team": "NOP",
+            "stat": "PTS",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600354",
+              "0022600365"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "ce68a0ee3fdbe27b35711023e269f241e457ec50cb77e1b5af616cff6351132c",
+            "player": "Jalen Green",
+            "player_id": "1630224",
+            "team": "NOP",
+            "stat": "PTS",
+            "appearances": 4,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600354",
+              "0022600365",
+              "0022601215",
+              "0022601219"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "436c86f329eb297dab0304bdfba9350b898575770a84dc6b9cdf42ef7791600f",
+            "player": "Michael Porter Jr.",
+            "player_id": "1629008",
+            "team": "NOP",
+            "stat": "REB",
+            "appearances": 2,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600354",
+              "0022600365"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "16fc5a51c2744b8d6e04323510562ddb2a8d113fef44a5262ae8b2f341031619",
+            "player": "Jalen Green",
+            "player_id": "1630224",
+            "team": "NOP",
+            "stat": "REB",
+            "appearances": 4,
+            "required": 5,
+            "days_since_last_game": 2,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600354",
+              "0022600365",
+              "0022601215",
+              "0022601219"
+            ]
+          }
+        ],
         "reviewed_after_capture": 0,
-        "unresolved_quotes": 6,
+        "unresolved_quotes": 0,
         "status": "OBSERVED_STANDARD_QUOTES"
       },
       {
@@ -766,18 +1063,76 @@
         "source_quotes": 40,
         "frozen_research_comparisons": 37,
         "original_pretip_archive_proof": true,
-        "verified_abstentions": [],
+        "verified_abstentions": [
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "654239165138e19812f6bc3449b975c1d54310fde6621837af9be4ff7ffa0ca1",
+            "player": "Luka Don\u010di\u0107",
+            "player_id": "1629029",
+            "team": "LAL",
+            "stat": "PRA",
+            "appearances": 21,
+            "required": 5,
+            "days_since_last_game": 10,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [
+              "2026-11-17"
+            ],
+            "verified_game_ids": [
+              "0022600365",
+              "0022601224"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "23e38ad262433286be6dc99528125a75aad9c3a9490231c508cf8461a40c148e",
+            "player": "Luka Don\u010di\u0107",
+            "player_id": "1629029",
+            "team": "LAL",
+            "stat": "PTS",
+            "appearances": 21,
+            "required": 5,
+            "days_since_last_game": 10,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [
+              "2026-11-17"
+            ],
+            "verified_game_ids": [
+              "0022600365",
+              "0022601224"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "3b6b75f8faa6bdf8b9eb7edc65c3c71d559b1bfb13fc0c021961d8734bb113ce",
+            "player": "Luka Don\u010di\u0107",
+            "player_id": "1629029",
+            "team": "LAL",
+            "stat": "REB",
+            "appearances": 21,
+            "required": 5,
+            "days_since_last_game": 10,
+            "form_at": "2026-12-16T21:36:37.300986+00:00",
+            "earlier_stat_discrepancies": [
+              "2026-11-17"
+            ],
+            "verified_game_ids": [
+              "0022600365",
+              "0022601224"
+            ]
+          }
+        ],
         "reviewed_after_capture": 0,
-        "unresolved_quotes": 3,
+        "unresolved_quotes": 0,
         "status": "OBSERVED_STANDARD_QUOTES"
       }
     ],
     "missing_due_games": 0,
     "waiting_games": 0,
     "source_quotes": 543,
-    "verified_history_exclusions": 0,
+    "verified_history_exclusions": 20,
     "reviewed_after_capture": 0,
-    "unresolved_quotes": 20,
+    "unresolved_quotes": 0,
     "frozen_research_comparisons": 523,
     "rejected_quotes": {
       "UPCOMING_SAVED_QUOTE_TOO_OLD_FOR_CURRENT_COVERAGE": 91
@@ -796,7 +1151,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 44619.9
+      "age_minutes": 44623.2
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -807,7 +1162,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 0.5
+      "age_minutes": 3.7
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -815,13 +1170,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 0.5
+      "age_minutes": 3.7
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.5
+      "age_minutes": 3.7
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -832,7 +1187,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 56023.1
+      "age_minutes": 56026.3
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -846,10 +1201,10 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 3742.7
+      "age_minutes": 3745.9
     }
   },
   "required_checks": 11,
-  "passing_required_checks": 10,
+  "passing_required_checks": 11,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance."
 }
