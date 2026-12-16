@@ -77,3 +77,33 @@ class ReadinessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SharedReadinessTests(unittest.TestCase):
+    def test_archive_requires_original_exact_fixture_and_verified_comparison(self):
+        from iphone_bot.tests.test_nba_prospective_comparisons import quote, PRETIP, AFTER
+        from iphone_bot.nba_standard_quote_archive import freeze
+        from iphone_bot.end_to_end_readiness import shared_evidence
+        q = quote()
+        game = dict(id=q["canonical_game_id"], start=q["event_start"], date_eastern="2026-12-13",
+                    game=q["matchup"], away="New Orleans Pelicans", home="Sacramento Kings")
+        archive = freeze([q], game["date_eastern"], PRETIP)
+        def result():
+            return shared_evidence({"games":[game]}, {}, {},
+                {"nba/standard-quotes/2026-12-13.json": archive}, AFTER-dt.timedelta(minutes=1))
+        self.assertEqual(result()["matched_by_game"][game["game"]], 1)
+        self.assertIn("ARCHIVED_STANDARD_MARKETS_MISSING", result()["errors"])
+        game["start"]="2026-12-14T02:15:00Z"
+        self.assertIn("ARCHIVE_FIXTURE_MISMATCH", result()["errors"])
+        archive["records"][0]["quote"]["line"]=50
+        self.assertIn("INVALID_STANDARD_LINE_ARCHIVE", result()["errors"])
+
+    def test_shared_source_supersedes_retired_health_and_keeps_strict_pick_gate(self):
+        a = fixtures()
+        a[1].clear()
+        a[2].update(operationally_ready=True, ready_for_trustworthy_picks=False)
+        evidence={"matched_by_game":{GAME:8}, "errors":[]}
+        r=evaluate(*a, now=NOW, shared=evidence)
+        self.assertEqual(r["failures"], ["PUBLISHED_PICK_BOARD_NOT_READY"])
+        self.assertEqual(r["matched_offers_today"], 8)
+        evidence["errors"]=["SHARED_COLLECTOR_OBSERVATION_STALE_OR_INVALID"]
+        self.assertIn(evidence["errors"][0], evaluate(*a,now=NOW,shared=evidence)["failures"])
