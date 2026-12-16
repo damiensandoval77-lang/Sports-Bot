@@ -145,11 +145,12 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
         attached = moment((quote.get("model_attachment") or {}).get("attached_at"))
         has_model = bool(attached and attached <= now and valid_comparison(quote, attached))
         # Repeated observations are one displayed offer; quote changes remain distinct.
-        key = (quote["event_id"], quote["player"], quote["market_key"], float(quote["line"]))
+        from iphone_bot.nba_market_projection_join import player_key
+        key = (quote["canonical_game_id"], player_key(quote), quote["market_key"], float(quote["line"]))
         add(game, key, quote["player"], quote["market_key"], quote["line"], captured,
             saved, proof == "shared_board", has_model, proof)
 
-    if not isinstance(board, dict) or board.get("schema") != 1 or board.get("source") != "the_odds_api" or not isinstance(board.get("quotes"), list):
+    if not isinstance(board, dict) or board.get("schema") != 1 or board.get("source") not in ("the_odds_api", "nba_standard_board") or not isinstance(board.get("quotes"), list):
         errors.append("NBA_SHARED_BOARD_MISSING_OR_INVALID")
         board = {}
     for quote in board.get("quotes", []):

@@ -38,6 +38,29 @@ def digest(value):
                                      ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
+PARTNER = "prizepicks_partner"
+BOARD_SOURCE = "nba_standard_board"
+
+
+def valid_provider(q):
+    event = q.get("event_id")
+    if q.get("source") == "the_odds_api":
+        return bool(re.fullmatch(r"[a-f0-9]{32}", str(event)))
+    if q.get("source") != PARTNER:
+        return False
+    updated, seen, captured, start, lock = map(moment, (q.get(k) for k in
+        ("provider_updated_at", "observed_at", "captured_at", "event_start", "provider_start_time")))
+    return (bool(re.fullmatch(r"pp:[0-9]{1,16}", str(event)))
+            and all(re.fullmatch(r"[0-9]{1,20}", str(q.get(k))) for k in
+                    ("provider_projection_id", "provider_player_id"))
+            and all(re.fullmatch(r"[A-Z]{3}", str(q.get(k))) for k in ("provider_team", "provider_opponent"))
+            and q["provider_team"] != q["provider_opponent"]
+            and q.get("odds_type") == "standard" and q.get("allowed_wager_types") == "under_or_over"
+            and q.get("is_promo") is False and q.get("duration") == "Full"
+            and all((updated, seen, captured, start, lock))
+            and updated <= seen == captured < start <= lock <= start + dt.timedelta(minutes=15))
+
+
 def valid_quote(quote, archived_at):
     """Verify quote provenance without requiring a projection or model ID."""
     if not isinstance(quote, dict) or not isinstance(archived_at, dt.datetime):
@@ -47,11 +70,10 @@ def valid_quote(quote, archived_at):
     line = quote.get("line")
     matchup = quote.get("matchup")
     sides = matchup.split(" @ ") if isinstance(matchup, str) else []
-    return (quote.get("league") == "NBA" and quote.get("source") == "the_odds_api"
+    return (quote.get("league") == "NBA" and valid_provider(quote)
             and quote.get("bookmaker") == "prizepicks" and quote.get("is_standard") is True
             and quote.get("market_key") in STANDARD_MARKETS
             and isinstance(quote.get("player"), str) and bool(quote["player"].strip())
-            and bool(re.fullmatch(r"[a-f0-9]{32}", str(quote.get("event_id", ""))))
             and bool(re.fullmatch(r"(?:401\d{6}|002\d{7})", str(quote.get("canonical_game_id", ""))))
             and len(sides) == 2 and all(s.strip() for s in sides) and sides[0] != sides[1]
             and type(line) in (int, float) and math.isfinite(line) and 0 <= line < 200
@@ -105,7 +127,8 @@ def freeze(rows, day, now, previous=None):
     if len(records) == len(previous["records"]):
         return previous
     return {"schema": SCHEMA, "date_eastern": day,
-            "generated_at": now.isoformat(), "source": "the_odds_api",
+            "generated_at": now.isoformat(), "source": BOARD_SOURCE,
+            "quote_sources": sorted({r["quote"]["source"] for r in records.values()}),
             "records": sorted(records.values(), key=lambda r: (r["quote"]["event_start"], r["quote_id"])),
             "provider_board_complete": False,
             "note": "Original standard lines saved before tipoff, including quotes without model projections. "

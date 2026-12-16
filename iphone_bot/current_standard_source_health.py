@@ -73,7 +73,7 @@ def check(board, schedule, coverage, now, *, inputs=None):
     now = now.astimezone(UTC)
     errors = []
     if (not isinstance(board, dict) or board.get("schema") != 1
-            or board.get("source") != "the_odds_api" or not isinstance(board.get("quotes"), list)):
+            or board.get("source") not in ("the_odds_api", "nba_standard_board") or not isinstance(board.get("quotes"), list)):
         return {"status": "BLOCKED", "errors": ["SHARED_STANDARD_BOARD_INVALID"], "games": [],
                 "observed_at": None, "missing_due_games": 0, "waiting_games": 0,
                 "source_quotes": 0, "frozen_research_comparisons": 0,

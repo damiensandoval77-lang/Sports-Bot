@@ -1,0 +1,139 @@
+"""Partner fixture, transport, provenance, merge and credit fallback tests."""
+from copy import deepcopy
+from datetime import timedelta
+from unittest import TestCase
+from unittest.mock import patch
+
+from iphone_bot import nba_partner_board as board
+from iphone_bot import nba_odds_github_collector as c
+from iphone_bot import nba_market_projection_join as join
+from iphone_bot import nba_prospective_comparisons as compare
+from iphone_bot import nba_standard_quote_archive as archive
+from iphone_bot.tests import test_nba_market_projection_join as model
+from iphone_bot.tests import test_nba_odds_github_collector as paid
+
+
+def ref(kind, key):
+    return dict(data=dict(type=kind, id=key))
+
+
+class Partner(TestCase):
+    def setUp(self):
+        self.model = m = model.ProjectionJoinTests()
+        m.setUp()
+        self.now = m.now
+        m.game["game_state"] = "pre"
+        m.schedule["generated_at"] = self.now.isoformat()
+        self.games = board.fixtures(m.schedule, self.now)
+        self.row = dict(type="projection", id="1002", attributes=dict(
+            odds_type="standard", allowed_wager_types="under_or_over", stat_type="Points",
+            is_live=False, in_game=False, is_promo=False, status="pre_game", event_type="team",
+            projection_type="Single Stat", description="SAC", line_score=10,
+            start_time=m.game["start"], updated_at=m.quote["observed_at"]),
+            relationships=dict(game=ref("game", "501"), new_player=ref("new_player", "999"),
+                               duration=ref("duration", "11"), league=ref("league", "7")))
+        self.body = dict(data=[self.row], meta=dict(current_page=1, total_pages=1), included=[
+            dict(type="league", id="7"), dict(type="duration", id="11", attributes=dict(name="Full")),
+            dict(type="game", id="501", attributes=dict(is_live=False, status="scheduled", start_time=m.game["start"]),
+                 relationships=dict(away_team_data=ref("team","40"), home_team_data=ref("team","51"))),
+            dict(type="team", id="40", attributes=dict(abbreviation="NOP")),
+            dict(type="team", id="51", attributes=dict(abbreviation="SAC")),
+            dict(type="new_player", id="999", attributes=dict(combo=False, league="NBA", name="Zion Williamson", team="NOP"))])
+
+    def capture(self):
+        return board.collect(self.games, lambda n:self.body, lambda:self.now)[0]
+
+    def test_verified_offer_and_original_comparison(self):
+        m = self.model
+        q, = self.capture()
+        self.assertEqual(q["source"], "prizepicks_partner")
+        self.assertNotEqual(q["provider_updated_at"], q["observed_at"])
+        row, = join.attach_rows([q], m.schedule, [m.report], m.injuries, self.now)
+        self.assertTrue(compare.valid_comparison(row, self.now))
+        self.assertTrue(archive.valid_quote(row, self.now))
+        self.assertEqual(row["model_attachment"]["player_id"], "1629627")
+        self.assertFalse(row["model_attachment"]["eligible_for_top_picks"])
+        self.assertIsNone(join.attachment(dict(q,provider_team="SAC",provider_opponent="NOP"),
+                                          m.schedule, [m.report], m.injuries, self.now))
+        for change in (dict(source="the_odds_api"),dict(provider_projection_id=""),
+                       dict(allowed_wager_types="over"),dict(event_id="a"*32),dict(duration="Half")):
+            self.assertFalse(archive.valid_quote(dict(row,**change), self.now))
+            self.assertFalse(compare.valid_comparison(dict(row,**change), self.now))
+
+    def test_standard_only_full_game_never_started_or_mismatched(self):
+        for change in (dict(is_live=True),dict(in_game=True),dict(status="closed"),dict(is_promo=True),
+                       dict(discount_name="taco"),dict(odds_type="demon"),dict(allowed_wager_types=None),
+                       dict(allowed_wager_types="over"),dict(description="POR"),dict(stat_type="Fantasy Score"),
+                       dict(start_time=self.now.isoformat()),dict(line_score=float("nan"))):
+            with patch.dict(self.row["attributes"],change):
+                self.assertEqual(self.capture(), [], change)
+        self.body["included"][1]["attributes"]["name"]="Half"
+        self.assertFalse(self.capture())
+        self.body["included"][1]["attributes"]["name"]="Full"
+        self.body["included"][2]["attributes"]["start_time"]=self.now.isoformat()
+        self.assertFalse(self.capture())
+
+    def test_all_pages_or_nothing_and_conflicting_prices(self):
+        page = deepcopy(self.body)
+        self.body["meta"]["total_pages"]=2
+        page["meta"]=dict(current_page=2,total_pages=2)
+        fetch = lambda n: self.body if n==1 else page
+        with self.assertRaises(ValueError):
+            board.collect(self.games, fetch, lambda:self.now)
+        page["data"][0]["id"]="1003"
+        page["data"][0]["attributes"]["line_score"]=12.5
+        self.assertFalse(board.collect(self.games,fetch,lambda:self.now)[0])
+        page["data"][0]["attributes"]["stat_type"]="Assists"
+        self.assertEqual(len(board.collect(self.games,fetch,lambda:self.now)[0]),2)
+        page["meta"]["total_pages"]=3
+        with self.assertRaises(ValueError):
+            board.collect(self.games,fetch,lambda:self.now)
+
+    def test_refresh_preserves_original_on_partial_feed_and_deduplicates_cross_source(self):
+        q, = self.capture()
+        self.assertFalse(board.due(q,q,self.now+timedelta(minutes=12)))
+        self.assertTrue(board.due(q,dict(q,line=11),self.now))
+        paid_row = dict(self.model.quote, observed_at=(self.now-timedelta(minutes=3)).isoformat())
+        # Use the original provider's spelling of the same scheduled tip.
+        saved = archive.freeze([paid_row],"2026-12-13",self.now)
+        current = c.merge_snapshot([paid_row],[q],self.now)
+        self.assertEqual(current,[q])
+        self.assertEqual(c.merge_snapshot(current,[],self.now),[q])
+        result = archive.freeze(current,"2026-12-13",self.now,saved)
+        self.assertEqual(len(archive.validate_archive(result,"2026-12-13")),2)
+        self.assertEqual(len(saved["records"]),1)
+
+    def test_free_coverage_avoids_paid_requests_and_falls_back_for_gaps(self):
+        runner = paid.SharedCollectorTests()
+        runner.setUp()
+        fixture = runner.fixture
+        fixture.update(away_abbreviation="NOP",home_abbreviation="SAC")
+        tip = runner.tip.isoformat()
+        now = runner.now.isoformat()
+        first, = self.capture()
+        rows = [dict(first, canonical_game_id=fixture["id"],matchup="Away @ Home",event_start=tip,
+                     market_key=k,provider_start_time=tip,observed_at=now,captured_at=now,provider_updated_at=now)
+                for k in c.STANDARD_MARKETS]
+        rows[-1].update(provider_team="SAC",provider_opponent="NOP",player="Another Player")
+        detail = dict(start=tip,teams=["NOP","SAC"],markets={k:1 for k in c.STANDARD_MARKETS})
+        runner.state.update(quotes=rows,partner_coverage=dict(status="observed", checked_at=now,
+                            games={fixture["id"]:detail}))
+        self.assertEqual(runner.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(runner.calls,[])
+        detail["teams"]=["NOP"]
+        self.assertFalse(c.partner_markets(runner.state,runner.schedule,runner.now))
+        detail["teams"].append("SAC")
+        detail["markets"]["player_points"]=0
+        runner.run_once()
+        self.assertEqual(runner.state["attempts"][0]["requested_markets"],["player_points"])
+        self.assertEqual(runner.state["attempts"][0]["maximum_reserved"],1)
+
+    def test_tomorrow_and_strict_cutoff(self):
+        schedule=deepcopy(self.model.schedule)
+        game=schedule["games"][0]
+        for minutes,eligible in ((25*60,True),(31*60,False),(1,False),(0,False)):
+            game["start"]=(self.now+minutes*c.MIN).isoformat()
+            self.assertEqual(bool(board.fixtures(schedule,self.now)),eligible)
+        schedule["coverage_complete"]=False
+        with self.assertRaises(ValueError):
+            board.fixtures(schedule,self.now)

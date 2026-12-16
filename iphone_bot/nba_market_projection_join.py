@@ -12,6 +12,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
+from iphone_bot.nba_standard_quote_archive import PARTNER, valid_provider
 from zoneinfo import ZoneInfo
 from iphone_bot.verified_roster_departures import departed_before
 
@@ -198,16 +199,33 @@ def reviewed_match(quote):
             and all(x.get(k) == p[k] for k in ("stat","player_id","team","projection","model_reference","error_reference_id")))
 
 
-def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
+def forecast_index(reports):
+    """Keep every version and its original error reference, indexed once per board."""
+    index = {}
+    for row in candidates(reports):
+        prediction = row[0]
+        key = (name(prediction.get("player")), str(prediction.get("stat")))
+        index.setdefault(key, []).append(row)
+    return index
+
+
+def player_key(quote):
+    label = name(quote["player"])
+    alias = PLAYER_ALIASES.get(label)
+    if alias and quote.get("provider_team", alias["team"]) == alias["team"]:
+        return name(alias["player"])
+    return label
+
+
+def attachment(quote, schedule, reports, injuries, now, diagnostic=None, index=None):
     def withheld(reason):
         if diagnostic is not None:diagnostic["reason"]=reason
         return None
     tip, seen, captured = (when(quote.get(k)) for k in ("event_start", "observed_at", "captured_at"))
-    if (quote.get("league") != "NBA" or quote.get("source") != "the_odds_api"
+    if (quote.get("league") != "NBA" or not valid_provider(quote)
             or quote.get("bookmaker") != "prizepicks" or quote.get("is_standard") is not True
             or quote.get("market_key") not in MARKETS or not finite(quote.get("line"))
             or not 0 <= quote["line"] < 200 or not name(quote.get("player"))
-            or not re.fullmatch(r"[a-f0-9]{32}", str(quote.get("event_id", "")))
             or not all((tip, seen, captured)) or not seen <= captured <= now or captured >= tip
             or captured-seen > dt.timedelta(minutes=30) or schedule.get("coverage_complete") is not True):
         return withheld("INVALID_QUOTE_OR_SCHEDULE")
@@ -221,6 +239,9 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
     teams = [game.get("away_abbreviation"), game.get("home_abbreviation")]
     if not all(isinstance(t, str) and re.fullmatch(r"[A-Z]{2,3}", t) for t in teams) or len(set(teams)) != 2:
         return withheld("FIXTURE_TEAM_IDENTITY_INVALID")
+    if (quote["source"] == PARTNER and (tip != when(game["start"])
+            or {quote["provider_team"], quote["provider_opponent"]} != set(teams))):
+        return withheld("QUOTE_FIXTURE_IDENTITY_UNVERIFIED")
     valid = []
     exact_names=exact_fixtures=prequote=0
     departed=0
@@ -233,7 +254,12 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
             reports = [*reports, {"status": "PREGAME_PROJECTIONS_NO_LINES", "predictions": [review[0]]}]
         else:
             alias = None
-    for p, stamp, ref in candidates(reports):
+    if index is None or review:
+        rows = candidates(reports)
+    else:
+        labels = {label, name(alias["player"])} if alias else {label}
+        rows = (row for key in labels for row in index.get((key, MARKETS[quote["market_key"]]), ()))
+    for p, stamp, ref in rows:
         prior = when(p.get("latest_prior_game"))
         exact_name = name(p.get("player")) == name(quote["player"])
         alias_name = (alias and str(p.get("player_id")) == alias["player_id"]
@@ -251,6 +277,7 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
                 or any(p.get(key) is not None for key in ("line", "direction", "calibrated_probability"))
                 or captured-stamp > dt.timedelta(hours=12) or when(p.get("start")) != when(game["start"])
                 or pair(p.get("game")) != pair(quote["matchup"]) or p.get("team") not in teams
+                or (quote["source"] == PARTNER and p.get("team") != quote["provider_team"])
                 or not (exact_name or alias_name) or p.get("stat") != MARKETS[quote["market_key"]]
                 or not re.fullmatch(r"\d+", str(p.get("player_id", "")))
                 or not finite(p.get("projection")) or not 0 <= p["projection"] < 200
@@ -310,15 +337,17 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None):
         "probability": chance}
 
 
-def attach_rows(rows, schedule, reports, injuries, now):
+def attach_rows(rows, schedule, reports, injuries, now, index=None):
     output = []
+    if index is None:
+        index = forecast_index(reports)
     for quote in rows:
         row = dict(quote)
         # A frozen original comparison is never replaced by a newer forecast.
         if not row.get("model_attachment"):
             try:
                 evidence = attachment(row, schedule, reports,
-                    injuries if isinstance(injuries, dict) else {}, now)
+                    injuries if isinstance(injuries, dict) else {}, now, index=index)
             except (TypeError, ValueError, KeyError, IndexError, AttributeError, OverflowError):
                 # Optional local-model metadata must never discard a valid,
                 # already-paid source quote or affect its receipt/budget state.

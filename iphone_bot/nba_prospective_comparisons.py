@@ -13,6 +13,7 @@ import math
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+from iphone_bot.nba_standard_quote_archive import PARTNER, valid_provider
 from statistics import mean
 from zoneinfo import ZoneInfo
 
@@ -111,10 +112,9 @@ def valid_comparison(quote, frozen_at):
             or x.get("kind") != "FROZEN_PRETIP_COMPARISON"
             or x.get("calibrated") is not False or x.get("research_only") is not True
             or x.get("eligible_for_top_picks") is not False
-            or quote.get("league") != "NBA" or quote.get("source") != "the_odds_api"
+            or quote.get("league") != "NBA" or not valid_provider(quote)
             or quote.get("bookmaker") != "prizepicks" or quote.get("is_standard") is not True
             or quote.get("market_key") not in MARKETS
-            or not re.fullmatch(r"[a-f0-9]{32}", str(quote.get("event_id", "")))
             or not re.fullmatch(r"(?:401\d{6}|002\d{7})", str(quote.get("canonical_game_id", "")))
             or not re.fullmatch(r"\d+", str(x.get("player_id", "")))
             or not finite(quote.get("line")) or not 0 <= quote["line"] < 200
@@ -135,7 +135,9 @@ def valid_comparison(quote, frozen_at):
              for value in (x.get("matchup"), x.get("forecast_game"))]
     if (pairs[0] != pairs[1] or len(pairs[0]) != 2 or None in pairs[0]
             or pairs[0][0] == pairs[0][1] or pairs[0] != [x.get("away_team"), x.get("home_team")]
-            or x.get("team") not in pairs[0]):
+            or x.get("team") not in pairs[0]
+            or (quote.get("source") == PARTNER and (quote["provider_team"] != x.get("team")
+                or quote["provider_opponent"] not in pairs[0] or forecast_start != tip))):
         return False
     if x.get("identity_method") == "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT":
         if not strict_player_name(quote["player"]) or strict_player_name(quote["player"]) != strict_player_name(x.get("forecast_player")):
