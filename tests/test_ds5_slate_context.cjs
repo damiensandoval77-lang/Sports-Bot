@@ -55,6 +55,20 @@ test("official Out is exact across player, team and ET date; stale and conflicti
  assert.equal(officialOut({...r,report_issued_at:"2026-12-12T07:00:00Z"},{playerId:"7",team:"MIL"},game,now),false);
 });
 
+test("Today can use an updated post-tip report without changing the pregame decision",()=>{
+ const {listedStatus}=require("../docs/dames-picks/slate-context.js");
+ const t=Date.parse(game.start)+600000;
+ const p={playerId:"7",team:"MIL"};
+ const entry={player_id:"7",team:"MIL",game_date:"2026-12-12",status:"Out"};
+ const report={status:"OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified:true,
+  report_issued_at:new Date(t).toISOString(),players:[entry]};
+ assert.equal(officialOut(report,p,game,t),false);
+ assert.equal(listedStatus(report,p,game,t),"OUT");
+ assert.equal(listedStatus(report,p,game,t-60000),null);
+ assert.equal(listedStatus(report,p,game,t+9*3600000),null);
+ assert.equal(listedStatus({...report,players:[{...entry,game_date:"2026-12-13"}]},p,game,t),null);
+});
+
 test("archived model-only name matches canonical full names, exact tip, ordered teams and player team",()=>{
  const p={game:"Milwaukee Bucks @ Memphis Grizzlies",team:"MIL",start};
  assert.equal(modelOnlyMatches(p,{...game,away:"MIL",home:"MEM"}),true);

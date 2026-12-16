@@ -106,6 +106,7 @@
     const json=await response.json();
     if(sport==="NBA"){
      if(json?.schema!==1||json.source!=="the_odds_api"||!Array.isArray(json.quotes))throw Error("Invalid NBA published board");
+     health.NBA.attempts=Array.isArray(json.attempts)?json.attempts:[];
      if(json.quotes.some(q=>q?.model_attachment?.prequote_review))await window.DS5ModelCards?.loadReviews?.();
      return json.quotes.filter(q=>q.league==="NBA"&&q.source==="the_odds_api"&&q.bookmaker==="prizepicks"&&NBA_STANDARD_MARKETS.has(q.market_key)&&typeof q.canonical_game_id==="string"&&q.canonical_game_id.length>0&&typeof q.event_id==="string"&&q.event_id.length>0&&typeof q.matchup==="string"&&q.matchup.trim()&&typeof q.player==="string"&&q.player.trim()&&q.model_projection===null&&q.hit_estimate===null&&q.grade===null&&q.player_identity_verified===false&&Number.isFinite(Date.parse(q.captured_at))&&Date.parse(q.observed_at)<=Date.parse(q.captured_at)&&Date.parse(q.captured_at)<=Date.now()&&Date.parse(q.captured_at)<Date.parse(q.event_start));
     }
@@ -123,10 +124,11 @@
     state[sport]=all[i].value;succeeded=true;
     const rows=state[sport];
     const older=(health[sport].quotes||[]).filter(q=>Date.parse(q.observed_at)<=Date.now()-90*60000);
-    health[sport]={status:rows.length?"available":"empty",quotes:rows.length?rows:older};
+    health[sport]={...health[sport],status:rows.length?"available":"empty",quotes:rows.length?rows:older};
    }else{
     state[sport]=[];
-    health[sport]={status:"unavailable",quotes:[]};
+    // A cache failure cannot renew, revoke or replace an earlier NBA observation.
+    health[sport]=sport==="NBA"?{...health.NBA,status:"unavailable"}:{status:"unavailable",quotes:[]};
    }
   }
   state.lastFetch=succeeded?new Date().toISOString():state.lastFetch;

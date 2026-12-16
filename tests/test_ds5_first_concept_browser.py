@@ -134,6 +134,39 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(lab.locator("#detail-lean")).to_have_text("PASS")
         expect(proof).to_contain_text("Archived")
         assert page.locator("#ds5-top-cards article").count()==0
+
+        # The same identified player can have a saved line, an unpriced
+        # forecast, and a late availability change. Keep one player card.
+        open_view(page,"today")
+        page.evaluate("""() => {
+            window.fixtureLabClock=Date.parse('2026-12-14T01:42:00Z');
+            const q=window.DS5MarketCacheSnapshot().NBA.quotes.find(x=>x.player==='Zion Williamson');
+            const x=q.model_attachment;
+            const row={player:x.forecast_player,player_id:x.player_id,team:x.team,game:x.forecast_game,
+                start:x.forecast_start,captured_at:x.forecast_captured_at,projection:x.projection,
+                is_pregame_prediction:true,line:null,direction:null,stat:x.stat};
+            window.DS5ModelOnlySnapshot=()=>({status:"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
+                predictions:[row,{...row,stat:'REB',projection:7}]});
+            window.DS5OfficialAvailability={fresh:()=>true,listed:()=>'QUESTIONABLE',out:()=>false,permits:()=>false};
+            document.dispatchEvent(new Event('ds5:market-cache-updated'));
+        }""")
+        card=page.locator('#app-props-list article[data-player="Zion Williamson"]')
+        expect(card).to_have_count(1)
+        expect(card.locator("dd")).to_have_text(["3.5","4.0"])
+        expect(card).to_contain_text("Questionable")
+        expect(card).not_to_contain_text("57%")
+        page.get_by_role("button",name="All projections",exact=True).click()
+        expect(card).to_have_count(1)
+        expect(card.locator("h5")).to_have_text(["Rebounds","Assists"])
+        page.get_by_role("button",name="Saved lines",exact=True).click()
+        expect(card.locator("h5")).to_have_text("Assists")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.evaluate("""() => {
+            window.fixtureLabClock=Date.parse('2026-12-14T02:10:00Z');
+            window.DS5OfficialAvailability.listed=()=>'OUT';
+            document.dispatchEvent(new Event('ds5:data-updated'));
+        }""")
+        expect(card).to_have_count(0)
     finally:
         page.close()
 
