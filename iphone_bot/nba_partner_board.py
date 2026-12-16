@@ -223,7 +223,61 @@ def refresh_interval(games, previous, now):
     return 12 if active_days & empty_days else 55
 
 
-def run(publish=False):
+def select_observations(existing, observed, injuries, now):
+    """Only a fresh partner quote can carry a new pretip comparison."""
+    from iphone_bot.nba_market_projection_join import availability
+    from iphone_bot.nba_prospective_comparisons import valid_comparison
+    events = Counter()
+    changes = []
+    for q in observed:
+        old = existing.get(collector.snapshot_key(q))
+        captured = moment(q.get("captured_at"))
+        tip = moment(q.get("event_start"))
+        if (not tip or not captured or not captured <= now < tip or not valid_quote(q, now)
+                or (old and captured <= moment(old["captured_at"]))):
+            continue
+        normal = due(old, q, now)
+        before = (old or {}).get("model_attachment") or {}
+        after = q.get("model_attachment") or {}
+        prior = before.get("availability") or {}
+        current = after.get("availability") or {}
+        reason = None
+        if old and before and not after:
+            # OUT rows deliberately have no new model attachment.
+            current = availability(injuries, before, tip, captured)
+        issued = moment(current.get("observed_at"))
+        previous = moment(prior.get("observed_at"))
+        state = current.get("status")
+        identity = (not before or not after or
+                    (before["player_id"],before["team"])==(after["player_id"],after["team"]))
+        trusted = (old and identity and issued and issued <= captured and captured-issued <= 90*MIN
+                   and (not previous or issued >= previous)
+                   and (not after or valid_comparison(q, now)))
+        if trusted and state=="OUT" and before and not after:
+            reason = "out_withheld"
+        elif trusted and after and state in ("QUESTIONABLE","DOUBTFUL","conflicting"):
+            if prior.get("status") != state:
+                reason = "estimate_paused"
+        elif trusted and after and state in ("AVAILABLE","PROBABLE"):
+            if (not previous or issued > previous) and prior.get("status")!=state:
+                reason = "cleared" if prior.get("status") in ("QUESTIONABLE","DOUBTFUL") else "status_updated"
+            elif before:
+                first = moment(before.get("forecast_captured_at"))
+                latest = moment(after.get("forecast_captured_at"))
+                if first and latest and previous and first < previous <= latest:
+                    reason = "post_report_forecast"
+                elif not before.get("probability") and after.get("probability"):
+                    reason = "estimate_restored"
+        if normal or reason:
+            changes.append(q)
+            if reason:
+                events[reason] += 1
+                if after.get("probability"):
+                    events["with_estimate"] += 1
+    return changes, dict(events)
+
+
+def run(publish=False, injury_refresh=False):
     state = collector.safe_state(json.loads(collector.BOARD.read_text()))
     schedule = json.loads(collector.SCHEDULE.read_text())
     now = collector.clock()
@@ -237,7 +291,7 @@ def run(publish=False):
         nearest = min(k[2] for k in games)
         interval = refresh_interval(games, previous, now)
         has_gap_proof = "listed_games" in previous or previous.get("status")=="unavailable"
-        if publish and has_gap_proof and last and last > now-interval*MIN and not last < nearest-45*MIN <= now:
+        if publish and not injury_refresh and has_gap_proof and last and last > now-interval*MIN and not last < nearest-45*MIN <= now:
             print("Previous PrizePicks observation within collection interval")
             return
         rows, receipt = collect(games)
@@ -252,8 +306,12 @@ def run(publish=False):
         return
     now = collector.clock()
     existing = {collector.snapshot_key(q):q for q in state["quotes"]}
-    changes = [q for q in rows if due(existing.get(collector.snapshot_key(q)), q, now)]
-    changes = collector.attach_published_models(changes, schedule, now)
+    from iphone_bot.nba_market_projection_join import published_injuries
+    injuries = published_injuries(now)
+    observed = collector.attach_published_models(rows, schedule, now, injuries=injuries)
+    changes, events = select_observations(existing, observed, injuries, now)
+    receipt["availability_refresh"] = dict(report_issued_at=injuries.get("report_issued_at"),
+                                           after_model_refresh=injury_refresh, events=events)
     if not publish:
         missing = Counter((q["provider_team"], q["player"]) for q in changes if not q.get("model_attachment"))
         print("NBA_UNMATCHED", missing.most_common(30))
@@ -304,4 +362,6 @@ def run(publish=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true")
-    run(parser.parse_args().publish)
+    parser.add_argument("--injury-refresh", action="store_true")
+    args = parser.parse_args()
+    run(args.publish, args.injury_refresh)

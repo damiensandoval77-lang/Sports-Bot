@@ -371,22 +371,30 @@ def collection_context(published, candidate, now):
     return max(usable,key=lambda x:x[0])[1] if usable else {}
 
 
-def attach_published_models(rows, schedule, now, root=ROOT):
-    def read(filename):
-        try:
-            value = json.loads((root/"docs"/filename).read_text())
-            return value if isinstance(value, dict) else {}
-        except (OSError, ValueError):
-            return {}
+def published_injuries(now, root=ROOT):
+    try:
+        published = json.loads((root/"docs/injury_context.json").read_text())
+    except (OSError, ValueError):
+        published = {}
     candidate = {}
     if os.environ.get("NBA_PRECOLLECTION_REPORT"):
         try:
             candidate = json.loads(Path(os.environ["NBA_PRECOLLECTION_REPORT"]).read_text())
         except (OSError, ValueError):
             pass
+    return collection_context(published, candidate, now)
+
+
+def attach_published_models(rows, schedule, now, root=ROOT, *, injuries=None):
+    def read(filename):
+        try:
+            value = json.loads((root/"docs"/filename).read_text())
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
     return attach_rows(rows, schedule, [read("ai_projection_fallback.json"),
         read("ai_no_line_pregame_archive.json"), read("verified_nba_roster_departures.json")],
-        collection_context(read("injury_context.json"), candidate, now), now)
+        published_injuries(now, root) if injuries is None else injuries, now)
 
 
 if __name__ == "__main__":
