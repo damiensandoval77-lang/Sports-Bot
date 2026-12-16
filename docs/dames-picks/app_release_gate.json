@@ -1,16 +1,38 @@
 {
-  "checked_at": "2026-12-15T05:34:38.244037+00:00",
+  "checked_at": "2026-12-16T00:47:38.204298+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
   "healthy_streak_started_at": null,
   "healthy_streak_hours": 0.0,
   "required_consecutive_hours": 72,
+  "maximum_check_gap_minutes": 50,
+  "source_checks": {
+    "unified_artifacts": "2026-12-16T00:47:37.996187+00:00",
+    "public_unified_browser": "2026-12-16T00:34:25.067389+00:00",
+    "nba_production": "2026-12-16T00:47:37.343768+00:00",
+    "nba_capture": "2026-12-16T00:41:06.317519+00:00",
+    "nba_grading": "2026-12-16T00:47:37.210170+00:00",
+    "published_pick_settlement": "2026-12-16T00:47:26.259072+00:00"
+  },
+  "evidence": {
+    "nba_operational": true,
+    "nba_primary_certified": false,
+    "nba_slate": "2026-12-15",
+    "nba_saved_lines": 86,
+    "nba_frozen_comparisons": 83,
+    "nba_verified_history_exclusions_upcoming": 3,
+    "nba_missing_due_games": 0,
+    "nba_waiting_games": 13,
+    "nfl_pending_standard": 24,
+    "nfl_conflicts": 24,
+    "nfl_retryable": 0,
+    "nfl_missing_provenance_reported": 400
+  },
   "blocking_checks": [
     "unified_artifacts",
     "nba_production",
     "nba_capture",
-    "nba_grading",
     "nfl_grading"
   ],
   "checks": {
@@ -28,25 +50,18 @@
     "nba_production": {
       "state": "DEGRADED",
       "issues": [
-        "NBA_PRODUCTION_NOT_READY",
-        "NBA_FAILED_NIGHTLY_GRADES",
-        "NBA_FAILED_PRIZEPICKS_LINES",
-        "NBA_FAILED_PREGAME_CAPTURE",
-        "NBA_FAILED_CURRENT_STANDARD_MODEL_COMPARISONS"
+        "NBA_PRODUCTION_NOT_READY"
       ]
     },
     "nba_capture": {
       "state": "DEGRADED",
       "issues": [
-        "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS",
-        "CURRENT_SLATE_WAITING_FOR_CAPTURE"
+        "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
       ]
     },
     "nba_grading": {
-      "state": "DEGRADED",
-      "issues": [
-        "GRADING_INCOMPLETE:2026-12-14"
-      ]
+      "state": "READY",
+      "issues": []
     },
     "published_pick_settlement": {
       "state": "READY",
@@ -55,7 +70,8 @@
     "nfl_grading": {
       "state": "DEGRADED",
       "issues": [
-        "NFL_PENDING_GRADES_UNRESOLVED"
+        "NFL_PENDING_GRADES_UNRESOLVED",
+        "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
       ]
     }
   },
