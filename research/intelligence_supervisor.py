@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 import math
 from research.intelligence_team import handoff_plan, bounded_recovery, management_report
+from research.intelligence_accountability import accountability
 
 SOURCES = {
     "learning": "docs/model_learning.json",
@@ -90,7 +91,7 @@ def detect(data,meta):
                 active[source+":"+key]={"source":source,"evidence":{"state":state,"reasons":c.get("reasons",c.get("issues",[]))},"action":"Inspect existing collector/reconciliation workflow; preserve quota and evidence gates."}
     for g in data.get("capture",{}).get("games",[]):
         if isinstance(g,dict) and g.get("game_id") and g.get("capture_due") is True and g.get("standard_source_quotes")==0:
-            active["capture:"+str(g["game_id"])]={"source":"capture","evidence":{"game":g.get("game"),"status":g.get("status"),"issues":g.get("issues",[])},"action":"Check deadline and archived source; never fabricate pre-tip lines."}
+            active["capture:"+str(g["game_id"])]={"source":"capture","evidence":{"game":g.get("game"),"status":g.get("status"),"issues":g.get("issues",[]),"capture_due":True},"action":"Check deadline and archived source; never fabricate pre-tip lines."}
     board = data.get("production",{}).get("active_standard_source",{})
     if isinstance(board,dict):
         for g in board.get("games",[]):
@@ -143,7 +144,9 @@ def main():
     memory["recovery_history"]=history
     prediction=predictions(data["learning"]) if "learning" in data else None
     team=management_report(data,meta,prediction,memory,plan)
-    report={"schema":1,"checked_at":now.isoformat(),"status":team["chief"]["state"],"source_evidence":meta,"prediction_intelligence":prediction,"management":team,"recovery_plan":plan,"recovery_dispatch":recovery,"open_incidents":active,"recurring_incidents":[k for k,v in memory["incidents"].items() if v["state"]=="OPEN" and v["distinct_observations"]>1],"provider_requests":0,"production_predictions_changed":False,"automatic_recovery_performed":False,"note":"Management supervisor; bounded existing free workflow handoffs only. A dispatch is not verified recovery. No automatic model promotion. Source readiness is not predictive accuracy."}
+    reviews,review_memory=accountability(team,memory,previous.get("accountability",{}),now)
+    memory["accountability"]=review_memory
+    report={"schema":1,"accountability":reviews,"checked_at":now.isoformat(),"status":team["chief"]["state"],"source_evidence":meta,"prediction_intelligence":prediction,"management":team,"recovery_plan":plan,"recovery_dispatch":recovery,"open_incidents":active,"recurring_incidents":[k for k,v in memory["incidents"].items() if v["state"]=="OPEN" and v["distinct_observations"]>1],"provider_requests":0,"production_predictions_changed":False,"automatic_recovery_performed":False,"note":"Management supervisor; bounded existing free workflow handoffs only. A dispatch is not verified recovery. No automatic model promotion. Source readiness is not predictive accuracy."}
     for p,obj in ((path,memory),(args.output/"latest.json",report)):
         temp=p.with_suffix(".tmp")
         temp.write_text(json.dumps(obj,indent=2,sort_keys=True,allow_nan=False)+"\n")
