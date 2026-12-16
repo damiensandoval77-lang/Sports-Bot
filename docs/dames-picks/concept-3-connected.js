@@ -452,8 +452,28 @@ function historical(logs,p){
  const valid=logs.filter(x=>n(x.value)!==null);
  return valid.filter(x=>side==="MORE"?x.value>p.line:x.value<p.line).length+"/"+valid.length+" past games";
 }
+// A vendor label can explain an unlinked quote. It never becomes a player
+// record, comparison, probability or pick. Keep it outside displayPick().
+function unlinkedQuoteNotice(now=Date.now()){
+ const item=state.selected,market=labKeys[state.stat],collect=window.DS5GameLines?.collect;
+ if(state.league!=="NBA"||!market||!item?.team||!item.player||typeof collect!=="function")return null;
+ const games=gameRows(),game=state.detailGameId?games.find(g=>String(g.id)===state.detailGameId):selectedEvent(item);
+ if(!game||![game.away_code,game.home_code].includes(item.team))return null;
+ const raw=window.DS5MarketCacheSnapshot?.()?.NBA?.quotes;
+ if(!Array.isArray(raw))return null;
+ const quotes=raw.filter(q=>q?.canonical_game_id===String(game.id)&&q.market_key===market&&q.player===item.player);
+ if(quotes.length!==1)return null;
+ const q=quotes[0];
+ if(q.model_attachment!=null||q.player_identity_verified!==false||q.model_projection!==null||
+    q.grade!==null||q.hit_estimate!==null)return null;
+ const {lines}=collect({league:"NBA",games,picks:[]},{league:"NBA",gameId:game.id},now,{market:{NBA:{quotes}}});
+ if(lines.length!==1||lines[0].comparison||lines[0].stat!==state.stat)return null;
+ return {title:"Quote only · "+state.stat+" "+fmt(lines[0].line),
+  note:"PrizePicks listed this name for "+game.away_code+" @ "+game.home_code+". No verified player forecast is linked to the quote."};
+}
 function renderProp(){
  const p=displayPick(),dt=validDate(p?.start),has=!!p&&!p.quoteOnly&&n(p.projection)!==null,projectionOnly=p?.projectionOnly===true;
+ const unlinked=p?null:unlinkedQuoteNotice();
  const model=detailModel(p),cert=has&&!projectionOnly&&!model&&!p.researchComparison&&window.DamesPicksModel?.hitEstimate?.(p);
  // Saved model evidence can be displayed without qualifying as a fresh,
  // calibrated pick. The promotion policy still governs Top5 independently.
@@ -464,8 +484,8 @@ function renderProp(){
  const archived=projectionOnly?!p.upcoming:(model?.archived??(dt<=Date.now())),snapshot=archived?"Archived":"Saved";
  $("lab").classList.toggle("detail-no-record",!p);
  $("lab").classList.toggle("detail-projection-only",projectionOnly);
- text(one(".focus-line"),p?mode+" "+fmt(p.line)+" "+state.stat+" · "+snapshot.toLowerCase()+" · "+savedFixture(p):"Standard line unavailable");
- text($("prop-line"),p?mode+" "+fmt(p.line)+" · "+snapshot+" standard line · "+savedFixture(p):"No captured standard line");
+ text(one(".focus-line"),p?mode+" "+fmt(p.line)+" "+state.stat+" · "+snapshot.toLowerCase()+" · "+savedFixture(p):unlinked?.title||"No verified comparison");
+ text($("prop-line"),p?mode+" "+fmt(p.line)+" · "+snapshot+" standard line · "+savedFixture(p):unlinked?.title||"No verified comparison");
  text($("model-proj"),has?fmt(p.projection):"—");
  text($("focus-proj"),has?fmt(p.projection):"—");
  const edge=has&&!model?.researchOnly&&n(p.line)!==null?((side==="LESS"?p.line-p.projection:p.projection-p.line)):null;
@@ -480,16 +500,16 @@ function renderProp(){
  const savedNote=projectionOnly?snapshot+" pregame projection captured "+savedTime(p.captured)+". No line or hit estimate is attached to this forecast.":model?snapshot+" line captured "+savedTime(p.captured)+". "+(model.researchOnly?modelNote:pass?
   "No lean: the projection is within 0.25 of the saved line.":good?modelNote:
   "No compatible frozen probability reference for this saved line.")+" Current line availability is unverified.":null;
- text($("detail-fixture"),p?savedFixture(p):"No saved line for this stat yet");
+ text($("detail-fixture"),p?savedFixture(p):unlinked?.title||"No verified comparison for this stat");
  text($("detail-status"),p?(projectionOnly?(archived?"Archived projection only":"Projection only"):snapshot)+" · captured "+savedTime(p.captured):"Projection pending");
  text($("detail-lean"),model?.researchOnly?"PASS":has?(pass?"No lean":mode==="Over"?"Leans over":mode==="Under"?"Leans under":"Direction unavailable"):"No projection");
  $("detail-lean").dataset.side=!pass&&has&&["MORE","LESS"].includes(side)?side:"";
  text($("detail-line"),p?fmt(p.line):"—");
  text(one(".detail-line small"),snapshot+" line");
- text($("detail-estimate-context"),model?.researchOnly?(good?"Uncalibrated estimate for the projected side · research only":"Research only · no qualifying estimate"):
+ text($("detail-estimate-context"),unlinked?unlinked.note:model?.researchOnly?(good?"Uncalibrated estimate for the projected side · research only":"Research only · no qualifying estimate"):
   projectionOnly?"No saved line is attached. A lean and hit estimate need a matching line.":good?
   "Chance of going "+(side==="LESS"?"under":"over")+" the saved line"+(estimateLabel==="Model estimate"?" · not yet calibrated":""):
-  has?(pass?"Projection is close to the saved line; no lean.":"A matching probability is not available for this saved line."):"A projection has not been published for this stat and game.");
+  has?(pass?"Projection is close to the saved line; no lean.":"A matching probability is not available for this saved line."):"No verified projection is available here. Check Today for saved quotes.");
  // Push is displayed only alongside an estimate accepted by the shared proof
  // validator. It stays separate from the probability of the displayed side.
  const pushRate=good&&model?.estimateLabel==="Model estimate"?
