@@ -295,6 +295,17 @@ def main():
         except Exception as exc:
             print("Unreadable deployed feed",name,str(exc),file=sys.stderr)
             site[name]=None
+    # Early pregame quotes can already be archived on the next Eastern day.
+    # Fetch a shard only when an upcoming quote actually needs that proof.
+    for offset in (1,2):
+        target=day+dt.timedelta(days=offset)
+        path=f"nba/standard-quotes/{target}.json"
+        rows=(site.get("nba_odds_github_board.json") or {}).get("quotes",[])
+        if any(isinstance(q,dict) and not q.get("model_attachment") and (start:=ts(q.get("event_start")))
+               and start.astimezone(ET).date()==target for q in rows):
+            try:site[path]=fetch(f"{SITE}/{path}")
+            except Exception as exc:
+                print("Unreadable early quote archive",path,str(exc),file=sys.stderr)
     try:espn=fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard")
     except Exception:espn=None
     result=evaluate(dt.datetime.now(dt.timezone.utc),site,espn)

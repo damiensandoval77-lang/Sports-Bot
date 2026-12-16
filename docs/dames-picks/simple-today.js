@@ -303,6 +303,9 @@
    const quoted=slate.records.filter(r=>r.kind==="quote");
    const paired=quoted.filter(r=>finite(r.projection)),estimates=paired.filter(r=>finite(r.estimate));
    Object.assign(status.dataset,{sport:source.league,day,quotes:quoted.length,comparisons:paired.length,estimates:estimates.length,forecasts:slate.records.length-quoted.length});
+   const waitingGames=nba&&!loading&&market.NBA?.status!=="unavailable"?slate.games.filter(g=>
+    !started(g,now)&&(!game.value||game.value===String(g.id))&&!quoted.some(r=>r.game.id===g.id)):[];
+   const waitingForGame=linesOnly&&game.value&&waitingGames.length&&!search.value&&!stat.value;
    if(source.league==="NBA"&&slate.games.length){
     if(slate.games.some(g=>!started(g,now))&&!root.DS5OfficialAvailability?.fresh?.(now))
      notes.push("Waiting for a current NBA injury report. Upcoming leans are paused.");
@@ -313,18 +316,20 @@
     else if(!hasQuotes&&missing)notes.push("No verified lines saved yet. Showing projections only.");
     else if(missing)notes.push(saved+" saved lines · "+missing+" projections without a line.");
     else if(saved)notes.push(saved+" saved lines.");
+    if(waitingGames.length&&!game.value&&!search.value&&!stat.value&&hasQuotes)
+     notes.push("Awaiting lines for "+waitingGames.map(g=>g.away_code+" @ "+g.home_code).join(", ")+".");
     if(slate.excluded)notes.push("Players listed out are excluded.");
     if(quoted.length&&quoted.every(r=>r.stat==="PTS"))notes.push("Only points lines were captured.");
    }
    if(slate.forecastState==="loading")notes.push("Checking saved projections…");
    if(slate.rosterWaiting)notes.push("Checking roster evidence for upcoming projections…");
    status.textContent=(filtered.length?"Showing "+visible.length+" of "+filtered.length+" player cards · "+count+" stat"+(count===1?"":"s"):
-    source.status==="loading"?"Loading published props…":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(notes.length?" · "+notes.join(" "):"");
-   const signature=JSON.stringify([source.league,day,visible,source.status,root.DS5Learning?.version(),reset.hidden,typeof root.DS5PlayerMarketCard]);
+    source.status==="loading"?"Loading published props…":waitingForGame?"Awaiting verified lines for this game":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(notes.length?" · "+notes.join(" "):"");
+   const signature=JSON.stringify([source.league,day,waitingForGame,visible,source.status,root.DS5Learning?.version(),reset.hidden,typeof root.DS5PlayerMarketCard]);
    if(signature!==lastCards){
     lastCards=signature;
     if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
-    else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":linesOnly&&matches.length?
+    else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":waitingForGame?"The bot will check again before tipoff. Select All projections to view forecasts.":linesOnly&&matches.length?
      "No saved line matches. Select All projections to see forecasts for this selection.":reset.hidden?
      "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
     else list.replaceChildren(...visible.map(group=>card(group,source.league)));

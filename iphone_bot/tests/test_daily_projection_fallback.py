@@ -31,6 +31,24 @@ class ModelFallbackTests(unittest.TestCase):
   self.assertIsNone(report["predictions"][0]["line"])
   self.assertIsNone(report["predictions"][0]["direction"])
   self.assertFalse(report["has_calibrated_hit_percentages"])
+ def test_only_real_history_holds_get_dated_reasons(self):
+  games=history(self.now)
+  g=schedule(self.now)
+  g["games"][0]["id"]="401234567"
+  def evaluate(rows):
+   return build(g,form(self.now),rows,self.models,self.now)
+  team_change=[{**r,"team":"MIA"} if i>=3 else r for i,r in enumerate(games)]
+  result=evaluate(team_change)
+  self.assertFalse(result["predictions"])
+  hold,=result["history_exclusions"]
+  self.assertEqual(hold["reason"],"INSUFFICIENT_SAME_TEAM_HISTORY")
+  self.assertEqual(hold["same_team_dates"],sorted(r["date"] for r in games[:3]))
+  self.assertEqual(hold["game_id"],"401234567")
+  old=history(self.now-timedelta(days=9))
+  self.assertEqual(evaluate(old)["history_exclusions"][0]["reason"],"GAP_OVER_NINE_DAYS")
+  self.assertFalse(evaluate(history(self.now-timedelta(days=8)))["history_exclusions"])
+  self.assertFalse(evaluate([{**r,"TOV":None} for r in games])["history_exclusions"])
+  self.assertFalse(evaluate([])["history_exclusions"])
  def test_temporary_failure_keeps_real_upcoming_pretip_forecasts(self):
   old=build(schedule(self.now),form(self.now),history(self.now),self.models,self.now)
   failed={"status":"MODEL_OR_INPUT_UNAVAILABLE","generated_at":(self.now+timedelta(minutes=10)).isoformat(),

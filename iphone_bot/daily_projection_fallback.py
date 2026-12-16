@@ -50,7 +50,7 @@ def build(schedule,form,games,models,now=None):
    "is_live_sportsbook_or_prizepicks":False,
    "has_actual_prop_lines":False,
    "has_calibrated_hit_percentages":False,
-   "research_only":True,"predictions":[],"games_covered":0,
+   "research_only":True,"predictions":[],"games_covered":0,"history_exclusions":[],
    "source":"TRAINED_NBA_PLAYER_REGRESSORS_WITHOUT_MARKET_LINES",
    "message":"Player-stat projections only; no wagerable line or betting direction."}
  references={stat:build_reference_family(models.get(stat),stat,now) for stat in STATS}
@@ -88,9 +88,17 @@ def build(schedule,form,games,models,now=None):
    if team not in teams:continue
    local_day=tip.astimezone(ZoneInfo("America/New_York")).date()
    prior=[g for g in history if g.get("team")==team and g["date"]<local_day.isoformat()]
-   if len(prior)<5:continue
-   features=predict_features(prior,local_day,team==teams[1])
-   if features is None:continue
+   features=predict_features(prior,local_day,team==teams[1]) if len(prior)>=5 else None
+   if features is None:
+    # Explain existing eligibility rules using the exact same-team inputs.
+    # A feature failure alone is never evidence of an intentional hold.
+    dates=[r["date"] for r in prior]
+    if dates and (len(dates)<5 or (local_day-datetime.fromisoformat(dates[-1]).date()).days>9):
+     output["history_exclusions"].append({
+      "player_id":pid,"player":p.get("player"),"team":team,"game_id":str(fixture.get("id","")),
+      "start":tip.isoformat(),"same_team_dates":dates,"form_at":issued.isoformat(),
+      "reason":"INSUFFICIENT_SAME_TEAM_HISTORY" if len(dates)<5 else "GAP_OVER_NINE_DAYS"})
+    continue
    advanced_features=(advanced_predict_features(prior,local_day,team==teams[1],team,
        teams[0] if team==teams[1] else teams[1],advanced_context) if advanced_context is not None else None)
    for stat in STATS:
