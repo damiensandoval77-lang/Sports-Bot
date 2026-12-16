@@ -109,12 +109,12 @@ def build(schedule,form,games,models,now=None):
        # bin boundary. The card formatter alone rounds its displayed value.
        "projection":n,"source_recent_games":len(prior),
        "latest_prior_game":prior[-1]["date"],
-       "is_pregame_prediction":True,"line":None,"direction":None,
+       "is_pregame_prediction":True,"line":None,"direction":None,"captured_at":now.isoformat(),
        "calibrated_probability":None,"model_context":model_context}
      reference=select_reference(references.get(stat,[]),prediction["projection"])
      if reference:
       prediction.update({"model_reference":reference["model_reference"],
-       "error_reference_id":reference["reference_id"],"captured_at":now.isoformat()})
+       "error_reference_id":reference["reference_id"]})
      output["predictions"].append(prediction)
     except (ValueError,TypeError,KeyError):continue
  output["games_covered"]=len({r["game"] for r in output["predictions"]})
@@ -176,7 +176,8 @@ def retain_verified_upcoming(previous,generated,now):
  for old in previous.get("predictions",[]):
   tip=parsed(old.get("start"))
   captured=parsed(old.get("captured_at") or previous.get("generated_at"))
-  if not (tip and captured and captured<tip and now<tip<now+timedelta(hours=36)):
+  if not (tip and captured and captured<=old_time and now-captured<=timedelta(hours=12)
+          and now<tip<now+timedelta(hours=36)):
    continue
   if old.get("is_pregame_prediction") is not True or old.get("line") is not None:
    continue

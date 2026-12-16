@@ -26,6 +26,7 @@ class ModelFallbackTests(unittest.TestCase):
   self.assertEqual(report["status"],"PREGAME_PROJECTIONS_NO_LINES")
   self.assertEqual(report["games_covered"],1)
   self.assertEqual(len(report["predictions"]),4)
+  self.assertTrue(all(p["captured_at"]==self.now.isoformat() for p in report["predictions"]))
   self.assertEqual(report["predictions"][0]["projection"],7.5)
   self.assertIsNone(report["predictions"][0]["line"])
   self.assertIsNone(report["predictions"][0]["direction"])
@@ -40,6 +41,10 @@ class ModelFallbackTests(unittest.TestCase):
   self.assertTrue(all(p["captured_at"]==self.now.isoformat() for p in recovered["predictions"]))
   expired=retain_verified_upcoming(old,failed,self.now+timedelta(hours=13))
   self.assertEqual(expired["predictions"],[])
+  # A second successful file write must not extend the original row lifetime.
+  for row in recovered["predictions"]:
+   row["captured_at"]=(self.now-timedelta(hours=11)).isoformat()
+  self.assertEqual(retain_verified_upcoming(recovered,failed,self.now+timedelta(hours=2))["predictions"],[])
  def test_never_reuses_pretip_projection_after_game_starts(self):
   old=build(schedule(self.now),form(self.now),history(self.now),self.models,self.now)
   failed={"status":"MODEL_OR_INPUT_UNAVAILABLE","predictions":[]}

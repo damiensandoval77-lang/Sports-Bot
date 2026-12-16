@@ -194,6 +194,8 @@ class CurrentStandardSourceTests(unittest.TestCase):
         game = files["nba_schedule.json"]["games"][0]
         game.update(id="401910098", away="Away", home="Home",
                     start=(READY_NOW+dt.timedelta(hours=7)).isoformat())
+        for prediction in files["ai_projection_fallback.json"]["predictions"]:
+            prediction["start"]=game["start"]
         files["nba_odds_github_board.json"] = {"schema": 1, "source": "the_odds_api", "quotes": [],
             "handoff_observation": {"mode": "github-shared-nba-v1", "last_observed_at": READY_NOW.isoformat()},
             "credit_upper_bounds": {"monthly_cap": 450, "daily_cap": 12}}
