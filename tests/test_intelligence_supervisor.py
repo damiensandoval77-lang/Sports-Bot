@@ -1,0 +1,50 @@
+import importlib.util
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+import tempfile, json, unittest
+spec=importlib.util.spec_from_file_location("supervisor",Path(__file__).resolve().parents[1]/"research/intelligence_supervisor.py")
+s=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(s)
+class SupervisorTests(unittest.TestCase):
+    def test_separate_lines_and_missing(self):
+        data={"cards":[{"sport":"NBA","stat":"PTS","line":12.5,"models":{"A":13},"chosen":"A","reasons":["thin edge","calibration pending","thin edge"]},{"sport":"NBA","stat":"PTS","line":None},{"sport":"NFL","stat":"REC","line":3.5,"models":{},"chosen":"A","reasons":[]}],"calibration":{"a":{"validated":False},"b":{"validated":True}},"markets":{}}
+        r=s.predictions(data)
+        self.assertEqual(r["line_cards"],2)
+        self.assertEqual(r["no_line_cards"],1)
+        self.assertEqual(r["uncalibrated_cards"],2)
+        self.assertEqual(r["reason_counts"]["thin edge"],1)
+        self.assertEqual(r["groups"]["NFL REC"]["missing_projection"],1)
+        self.assertEqual(r["groups"]["NFL REC"]["unexplained_uncalibrated"],1)
+        self.assertEqual(r["validated_cohorts"],1)
+    def test_incident_memory_and_recovery(self):
+        now=datetime.now(timezone.utc)
+        d={"release":{"checks":{"capture":{"state":"DEGRADED","issues":["missing"]}}}}
+        m={"release":{"ok":True,"sha256":"1"}}
+        a=s.detect(d,m)
+        first=s.remember({},a,d,m,now)
+        repeated=s.remember(first,a,d,m,now+timedelta(minutes=1))
+        self.assertEqual(repeated["incidents"]["release:capture"]["distinct_observations"],1)
+        m["release"]["sha256"]="2"
+        second=s.remember(repeated,a,d,m,now)
+        self.assertEqual(second["incidents"]["release:capture"]["distinct_observations"],2)
+        missing=s.remember(second,{}, {},{"release":{"ok":False}},now)
+        self.assertEqual(missing["incidents"]["release:capture"]["state"],"UNVERIFIED")
+        ready={"release":{"checks":{"capture":{"state":"READY"}}}}
+        cleared=s.remember(second,{},ready,m,now)
+        self.assertEqual(cleared["incidents"]["release:capture"]["state"],"CLEARED_FROM_REPORT")
+        recur=s.remember(cleared,a,d,m,now)
+        self.assertEqual(recur["incidents"]["release:capture"]["episodes"],2)
+    def test_stale_inputs_and_capture_deadline(self):
+        now=datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as p:
+            root=Path(p)
+            target=root/s.SOURCES["learning"]
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({"generated":(now-timedelta(hours=4)).isoformat(),"cards":[],"calibration":{},"markets":{}}))
+            data,meta=s.read_sources(root,now)
+            self.assertFalse(meta["learning"]["ok"])
+            self.assertNotIn("learning",data)
+        a=s.detect({"capture":{"games":[{"game_id":"a","capture_due":False,"standard_source_quotes":0},{"game_id":"b","capture_due":True,"standard_source_quotes":0}]}},{})
+        self.assertNotIn("capture:a",a)
+        self.assertIn("capture:b",a)
+if __name__=="__main__": unittest.main()
