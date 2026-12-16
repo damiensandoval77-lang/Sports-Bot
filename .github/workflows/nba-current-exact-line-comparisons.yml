@@ -73,7 +73,7 @@ jobs:
             git add docs/nba_odds_github_board.json docs/nba_current_comparison_status.json data/nba/research/exact_line_model_comparisons.json docs/nba_prospective_comparison_audit.json
             if git diff --cached --quiet; then exit "$result"; fi
             git commit -m 'Publish current exact-line NBA research comparisons from saved sources'
-            if git push origin HEAD:main; then exit "$result"; fi
+            if python scripts/publish_sports_snapshot.py comparisons; then exit "$result"; fi
           done
           exit 1
       - name: Keep the observed status including any genuine blocker
