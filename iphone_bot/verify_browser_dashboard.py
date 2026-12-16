@@ -112,6 +112,20 @@ def probe():
             assert_simple_shell(page)
             select_sport(page,"NBA")
             page.wait_for_function("() => window.DS5DashboardSource?.().status==='complete' && !!window.DamesToday && !!window.DS5GameLines",timeout=60000)
+            page.wait_for_function("""() => window.DS5ModelCards?.rosterStatus?.()==='ready' &&
+                window.DS5ModelOnlySnapshot?.()?.status==='IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE' &&
+                ['available','empty'].includes(window.DS5MarketCacheSnapshot?.()?.NBA?.status)""",timeout=45000)
+            # Test both views. The default must only show priced tiles when
+            # prices exist. Check every forecast in the expanded view below.
+            default_error=page.evaluate("""()=>{
+              const summary=document.querySelector('#app-props-status').dataset;
+              return Number(summary.quotes)>0 && !!document.querySelector('#app-props-list [data-record-kind=forecast]');
+            }""")
+            expand=page.get_by_role("button",name="All projections",exact=True)
+            if expand.is_visible():
+                expand.click()
+                if expand.get_attribute("aria-pressed")!="true":
+                    raise RuntimeError("Cannot open complete forecast view")
             # Today is paginated by player. Read every visible page before
             # assessing coverage; the old classic button.pick selector was
             # permanently empty after cards became grouped market tiles.
@@ -127,7 +141,8 @@ def probe():
               const slate=window.DamesToday.buildSlate(source,now,{day,
                 market:window.DS5MarketCacheSnapshot?.()||{},archive:window.DS5ModelOnlySnapshot?.(),
                 collect:window.DS5GameLines.collect,modelOnlyMatches:window.DS5CurrentSlate?.modelOnlyMatches,
-                modelCards:window.DS5ModelCards,officialOut:(p,g,t)=>window.DS5OfficialAvailability?.out(p,g,t)===true});
+                modelCards:window.DS5ModelCards,officialOut:(p,g,t)=>window.DS5OfficialAvailability?.out(p,g,t)===true,
+                listed:(p,g,t)=>window.DS5OfficialAvailability?.listed?.(p,g,t)});
               const expected=slate.records,used=new Set(),perGame={},quotesByGame={},names=[],problems=[];
               const cards=[...document.querySelectorAll('#app-props-list .simple-player-card .ds5-nfl-market-tile')];
               let standard=0,chances=0,modeled=0,quoteOnly=0;
@@ -173,6 +188,7 @@ def probe():
             result['rendered_today_market_tiles']=obs['totalTiles']
             if not schedule_usable:
                 result['reasons'].append('OFFICIAL_SLATE_DIAGNOSTICS_MISSING')
+            if default_error:result['reasons'].append('TODAY_UNPRICED_TILE_IN_SAVED_LINES')
             if obs['problems']:result['reasons'].append('TODAY_ELIGIBLE_MARKET_RENDER_MISMATCH')
             if obs['overflow']>1:result['reasons'].append('TODAY_PHONE_HORIZONTAL_OVERFLOW')
             if result['reasons']:

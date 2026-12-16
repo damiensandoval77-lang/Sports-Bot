@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-from scripts.e2e_live_site import captured_game_keys
+from scripts.e2e_live_site import captured_game_keys, expected_today_markets
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
@@ -25,6 +25,24 @@ class CapturedSourceScopeTests(unittest.TestCase):
         self.board["quotes"] = [self.board["quotes"][0]]
         self.assertIsNone(self.board["quotes"][0]["model_projection"])
         self.assertEqual(self.keys(), {self.key})
+
+    def test_exclude_only_verified_exact_id_team_day_out_even_after_start(self):
+        quotes=self.board["quotes"]
+        row=dict(player_id="1629627",team="NOP",game_date="2026-12-13",status="Out")
+        report=dict(status="OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified=True,
+            report_issued_at=NOW.isoformat(),players=[row],
+            source_pdf="https://ak-static.cms.nba.com/referee/injury/Injury-Report_test.pdf")
+        def scope(r,when=NOW):
+            return expected_today_markets(quotes,r,when)
+        active,excluded=scope(report,NOW+dt.timedelta(hours=1))
+        self.assertEqual({x[1] for x in active},{"Jalen Green"})
+        self.assertEqual({x[1] for x in excluded},{"Zion Williamson"})
+        for change in (dict(team="SAC"),dict(status="Questionable"),dict(player_id="1"),
+                       dict(game_date="2026-12-14")):
+            self.assertEqual(len(scope(dict(report,players=[dict(row,**change)]))[0]),2)
+        self.assertFalse(scope(dict(report,players=[row,dict(row,status="Available")]))[1])
+        self.assertFalse(scope(dict(report,injury_data_verified=False))[1])
+        self.assertFalse(scope(report,NOW+dt.timedelta(hours=9))[1])
 
     def test_later_check_preserves_original_pretip_capture(self):
         self.assertEqual(self.keys(now=NOW + dt.timedelta(hours=8)), {self.key})

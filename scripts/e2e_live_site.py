@@ -28,6 +28,31 @@ def stamp(raw):
     value=dt.datetime.fromisoformat(str(raw).replace("Z","+00:00"))
     return value if value.tzinfo else value.replace(tzinfo=dt.timezone.utc)
 
+def expected_today_markets(quotes,report,now):
+    """Independently verify each exception. A name or a missing forecast cannot excuse a line."""
+    from iphone_bot.nba_prospective_comparisons import valid_comparison, MARKETS
+    issued=moment(report.get("report_issued_at"))
+    verified=(report.get("status")=="OFFICIAL_NBA_REPORT_VERIFIED" and report.get("injury_data_verified") is True
+              and re.fullmatch(r"https://ak-static\.cms\.nba\.com/referee/injury/Injury-Report_[A-Za-z0-9_.-]+\.pdf",
+                               str(report.get("source_pdf","")))
+              and issued and dt.timedelta()<=now-issued<=dt.timedelta(hours=8))
+    expected,excluded=set(),set()
+    for q in quotes:
+        x=q.get("model_attachment") or {}
+        attached=moment(x.get("attached_at"))
+        identified=attached and attached<=now and valid_comparison(q,attached)
+        day=moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+        player=x["forecast_player"] if identified else q["player"]
+        key=(str(q["canonical_game_id"]),player,MARKETS[q["market_key"]],float(q["line"]))
+        statuses={str(r.get("status","")).strip().upper() for r in report.get("players",[])
+                  if isinstance(r,dict) and identified and str(r.get("player_id"))==x["player_id"]
+                  and r.get("team")==x["team"] and r.get("game_date")==day}
+        if verified and statuses=={"OUT"}:
+            excluded.add(key)
+        else:
+            expected.add(key)
+    return expected,excluded
+
 def captured_game_keys(saved, board, schedule, now):
     """Count genuine pretip lines from both old and current collectors.
 
@@ -124,7 +149,8 @@ def main():
             today=[q for q in shared_quotes.get("quotes",[]) if isinstance(q,dict)
                    and valid_quote(q,moment(q.get("captured_at"))) and moment(q["captured_at"])<=now
                    and moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==day]
-            expected_lines=len({(q["canonical_game_id"],q["player"],q["market_key"]) for q in today})
+            expected,excluded=expected_today_markets(today,get("injury_context.json"),now)
+            expected_lines=len(expected)
             if today:
                 # The archive and quote board arrive independently. Poll for
                 # the actual rendered receipt, then keep the failure evidence.
@@ -133,22 +159,39 @@ def main():
                     host.wait_for_function("""([day,expected])=>{
                       const d=document.querySelector('#app-props-status')?.dataset;
                       return d?.sport==='NBA'&&d.day===day&&Number(d.quotes)>=expected&&
-                       document.querySelector('#app-props-list [data-record-kind]');
+                       window.DS5DashboardSource?.()?.status==='complete'&&
+                       window.DS5MarketCacheSnapshot?.()?.NBA?.status==='available'&&
+                       window.DS5ModelCards?.rosterStatus?.()==='ready'&&
+                       (!expected||document.querySelector('#app-props-list [data-record-kind]'));
                     }""",arg=[day,expected_lines],timeout=25000)
                 except BrowserTimeout:
                     pass
+            more=host.locator("#app-today .simple-more")
+            for _ in range(200):
+                if not more.is_visible():break
+                more.click(timeout=5000)
+            else:raise RuntimeError("Today pagination did not finish")
             display=host.evaluate("""()=>{
               const el=document.querySelector('#app-props-status');
               const cards=[...document.querySelectorAll('#app-props-list [data-record-kind]')].filter(n=>n.getClientRects().length);
+              const markets=cards.filter(n=>n.dataset.recordKind==='quote').map(n=>{
+                const group=n.closest('article');
+                const value=[...n.querySelectorAll('dt')].find(t=>t.textContent==='Line')?.nextElementSibling?.textContent;
+                return [group.dataset.gameId,group.querySelector('h4').textContent,n.dataset.stat,value?Number(value):null];
+              });
               return {...el.dataset,visible:cards.length,visibleQuotes:cards.filter(n=>n.dataset.recordKind==='quote').length,
-                fresh:window.DS5OfficialAvailability?.fresh?.()===true,notice:el.textContent};
+                markets,fresh:window.DS5OfficialAvailability?.fresh?.()===true,notice:el.textContent};
             }""")
+            visible={tuple(key) for key in display.pop("markets")}
             quotes,comparisons,estimates,forecasts=[int(display[k]) for k in ('quotes','comparisons','estimates','forecasts')]
             check("today_line_and_model_counts",0<=estimates<=comparisons<=quotes and
                   (not quotes+forecasts or 0<display["visible"]<=quotes+forecasts) and
                   (not quotes or (str(quotes)+" saved lines") in display["notice"]),display)
-            check("verified_lines_reach_today",not today or (display["day"]==day and quotes>=expected_lines),
-                  {"verified_quotes":len(today),"distinct_player_markets":expected_lines,"board_lines":quotes,"comparisons":comparisons,
+            check("verified_lines_reach_today",not today or (display["day"]==day and expected<=visible
+                  and not excluded.intersection(visible) and quotes==len(visible)==display["visibleQuotes"]==display["visible"]),
+                  {"verified_quotes":len(today),"distinct_player_markets":expected_lines+len(excluded),
+                   "verified_out_markets":sorted(excluded),"missing_eligible_lines":sorted(expected-visible),
+                   "board_lines":quotes,"comparisons":comparisons,
                    "estimates":estimates,"settled_standard_picks":sum(r.get("grade")=="GRADED"
                    and r.get("pickem_tier")=="standard" and r.get("standard_line_two_sided_verified") is True
                    and r.get("start") and stamp(r["start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==display["day"] for r in saved)})
