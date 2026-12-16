@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-16T07:33:27.663814+00:00",
+  "checked_at": "2026-12-16T07:35:05.807671+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -8,10 +8,10 @@
   "required_consecutive_hours": 72,
   "maximum_check_gap_minutes": 50,
   "source_checks": {
-    "unified_artifacts": "2026-12-16T07:28:40.837873+00:00",
-    "public_unified_browser": "2026-12-16T07:19:30.804919+00:00",
-    "nba_production": "2026-12-16T07:33:24.965884+00:00",
-    "nba_capture": "2026-12-16T07:33:00.270097+00:00",
+    "unified_artifacts": "2026-12-16T07:34:23.075060+00:00",
+    "public_unified_browser": "2026-12-16T07:33:23.342903+00:00",
+    "nba_production": "2026-12-16T07:35:03.858551+00:00",
+    "nba_capture": "2026-12-16T07:34:31.213045+00:00",
     "nba_grading": "2026-12-16T07:32:50.156833+00:00",
     "published_pick_settlement": "2026-12-16T07:33:20.516772+00:00"
   },
@@ -38,6 +38,7 @@
   },
   "blocking_checks": [
     "unified_artifacts",
+    "public_unified_browser",
     "nba_production",
     "nba_capture",
     "nfl_grading"
@@ -51,8 +52,11 @@
       ]
     },
     "public_unified_browser": {
-      "state": "READY",
-      "issues": []
+      "state": "DEGRADED",
+      "issues": [
+        "NBA_BROWSER_REPORTED_ISSUES",
+        "NFL_BROWSER_REPORTED_ISSUES"
+      ]
     },
     "nba_production": {
       "state": "DEGRADED",
