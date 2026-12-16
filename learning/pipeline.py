@@ -376,12 +376,15 @@ def build(now, state, store, enabled=True):
         if key(q) in final:
             raise ValueError("final leaked into pregame source")
         if not result:
+            coverage[m]["unavailable_inputs"] += 1
             continue
         uid = identity(q)
         if uid in conflicted:
             continue
         if uid in forecasts:
             old = forecasts[uid][0]
+            if (old["line"] is None) != (q["line"] is None):
+                coverage[m]["matched_line_and_forecast"] += 1
             if old["line"] is not None and q["line"] is None:
                 continue
             if (old["line"] is None) == (q["line"] is None):

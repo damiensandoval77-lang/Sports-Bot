@@ -123,8 +123,12 @@ function render(){
  const count=rows.filter(q=>q.line!=null).length;
  const calibrated=rows.filter(q=>!q.research_only&&!(q.sport==="NBA"&&q.provider_start)&&valid(q.calibrated)).length;
  area.append(p(rows.length+" upcoming forecasts · "+count+" with lines · "+calibrated+" calibrated"));
- const skipped=Object.entries(data.coverage||{}).filter(([k])=>k.startsWith(league+" ")).reduce((n,[,c])=>n+c.inputs-(c.forecasts||0),0);
- if(skipped)area.append(p(skipped+" inputs lacked enough compatible history for a comparison."));
+ const coverage=Object.entries(data.coverage||{}).filter(([k])=>k.startsWith(league+" "));
+ const total=field=>coverage.reduce((n,[,c])=>n+(c[field]||0),0);
+ const matched=total("matched_line_and_forecast"),unavailable=total("unavailable_inputs"),conflicts=total("conflicts");
+ if(matched)area.append(p(matched+" matching lines and player forecasts were combined."));
+ if(unavailable)area.append(p(unavailable+" inputs excluded by availability or model requirements."));
+ if(conflicts)area.append(p(conflicts+" conflicting observations withheld."));
  if(data.issues.length||data.counts.overdue)area.append(p("Some observations or finals are delayed. Missing evidence stays out of training."));
  if(league==="NBA"&&data.minutes){const m=data.minutes;
   area.append(p("Minutes test across "+m.samples+" later player games. Average miss was "+num(m.mae)+" minutes vs "+num(m.prior_five_mae)+" for the five-game average."));
