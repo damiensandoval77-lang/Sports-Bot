@@ -147,9 +147,9 @@ def valid_comparison(quote, frozen_at):
         if not isinstance(a, dict):
             return False
         observed = moment(a.get("observed_at"))
-        from iphone_bot.nba_market_projection_join import PLAYER_ALIASES, reviewed_match
+        from iphone_bot.nba_market_projection_join import verified_alias, reviewed_match
         label = strict_player_name(quote["player"])
-        verified = PLAYER_ALIASES.get(label)
+        verified = verified_alias(quote, label)
         if (not verified or not observed or observed > attached
                 or observed != moment(verified["observed_at"])
                 or (observed > captured and (x.get("probability") is not None

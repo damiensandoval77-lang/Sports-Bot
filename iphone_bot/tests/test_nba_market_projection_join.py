@@ -171,6 +171,14 @@ class ReviewedAliases(unittest.TestCase):
                 source_pdf="https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-15_06_00PM.pdf",
                 report_issued_at="2026-12-15T23:00:00Z",players=[dict(player_id="1",team="POR",
                     game_date="2026-12-15",status="OUT")])
+            if q["player"]=="Christian Anderson Jr.":
+                now=join.when("2026-12-16T19:08:00Z")
+                game.update(away="LA Clippers",home="Charlotte Hornets",away_abbreviation="LAC",home_abbreviation="CHA")
+                injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
+                injuries["players"][0].update(team="CHA",game_date="2026-12-16")
+                self.assertIsNone(join.attachment(dict(q,provider_player_id="999"),schedule,[],injuries,now))
+            else:
+                now=join.when("2026-12-15T23:30:00Z")
             x=join.attachment(q,schedule,[],injuries,now)
             self.assertTrue(valid_comparison(dict(q,model_attachment=x),now))
             self.assertEqual(x["projection"],row["prediction"]["projection"])
@@ -182,7 +190,7 @@ class ReviewedAliases(unittest.TestCase):
             self.assertIsNone(join.attachment(dict(q,line=q["line"]+1),schedule,[],injuries,now))
             for patch in [dict(prequote_review={}),dict(projection=x["projection"]+1),dict(probability={})]:
                 self.assertFalse(valid_comparison(dict(q,model_attachment={**x,**patch}),now))
-            injuries["players"][0]["player_id"]="1629057"
+            injuries["players"][0]["player_id"]=row["prediction"]["player_id"]
             self.assertIsNone(join.attachment(q,schedule,[],injuries,now))
 
     def test_prospective_labels_require_exact_team_id_and_pretip_proof(self):

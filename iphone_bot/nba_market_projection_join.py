@@ -213,11 +213,17 @@ def forecast_index(reports):
     return index
 
 
+def verified_alias(quote, label):
+    # Require the partner ID as well as the official name, team and fixture.
+    if label == "christianandersonjr" and (quote.get("source") != PARTNER
+            or quote.get("provider_player_id") != "363581" or quote.get("provider_team") != "CHA"):
+        return None
+    return PLAYER_ALIASES.get(label)
+
+
 def player_key(quote):
     label = name(quote["player"])
-    alias = PLAYER_ALIASES.get(label)
-    if label == "christianandersonjr" and (quote.get("provider_player_id") != "363581" or quote.get("provider_team") != "CHA"):
-        return label
+    alias = verified_alias(quote, label)
     if alias and quote.get("provider_team", alias["team"]) == alias["team"]:
         return name(alias["player"])
     return label
@@ -252,9 +258,7 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None, index=N
     exact_names=exact_fixtures=prequote=0
     departed=0
     label = name(quote.get("player"))
-    alias = PLAYER_ALIASES.get(label)
-    if label == "christianandersonjr" and (quote.get("provider_player_id") != "363581" or quote.get("provider_team") != "CHA"):
-        alias = None
+    alias = verified_alias(quote, label)
     review = None
     if alias and label != "derrickjones" and when(alias["observed_at"]) > captured:
         review = reviewed_input(quote) if when(alias["observed_at"]) <= now < tip else None
