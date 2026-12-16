@@ -94,6 +94,14 @@ class CurrentStandardSourceTests(unittest.TestCase):
         player["log"]=[["2026-11-30","LAL",4,3,2,9,18]]+player["log"][:-1]
         proof.update(same_team_dates=[r[0] for r in player["log"]])
         self.assertEqual(evaluate(traded)["verified_history_exclusions"],1)
+        older=dict(final,date="2026-12-01",opponent="LAL",source_game_id="0022600108")
+        finals.append(older)
+        result=evaluate(traded)["games"][0]["verified_abstentions"][0]
+        self.assertEqual(result["earlier_stat_discrepancies"],["2026-12-01"])
+        with patch.dict(older,opponent="DET"):
+            self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
+        with patch.dict(older,date="2026-12-04"):
+            self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
         with patch.dict(inactive,final_confirmed=False):
             self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
         # A game with no frozen comparisons can never be excused in full.

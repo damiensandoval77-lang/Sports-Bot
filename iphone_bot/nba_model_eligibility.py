@@ -101,10 +101,17 @@ def _recorded_hold(q, tip, day, player, form, report, finals, inactive, now):
             or any(dt.date.fromisoformat(d) >= day for d in dates)
             or set(finals)-set(dates) or set(inactive).intersection(dates)):
         return None
-    for d in set(log).intersection(finals):
-        if log[d][1:6] != [finals[d][k] for k in ("opponent","PTS","REB","AST","PRA")] or log[d][6] <= 0:
-            return None
     gap = (day-dt.date.fromisoformat(dates[-1])).days
+    discrepancies = []
+    for d in sorted(set(log).intersection(finals)):
+        if log[d][1] != finals[d]["opponent"] or log[d][6] <= 0:
+            return None
+        if log[d][2:6] != [finals[d][k] for k in ("PTS","REB","AST","PRA")]:
+            # An older stat correction cannot change days since the last
+            # appearance. Surface it separately and never use it for grading.
+            if gap <= 9 or d == dates[-1]:
+                return None
+            discrepancies.append(d)
     reason = "INSUFFICIENT_SAME_TEAM_HISTORY" if len(dates)<MIN_APPEARANCES else "GAP_OVER_NINE_DAYS"
     if proof["reason"] != reason or (len(dates)>=MIN_APPEARANCES and gap<=9):
         return None
@@ -123,4 +130,5 @@ def _recorded_hold(q, tip, day, player, form, report, finals, inactive, now):
     return dict(reason=reason, quote_id=identity(q), player=q["player"], player_id=pid,
                 team=player["team"], stat=MARKETS[q["market_key"]], appearances=len(dates),
                 required=MIN_APPEARANCES, days_since_last_game=gap, form_at=form["updated_at"],
+                earlier_stat_discrepancies=discrepancies,
                 verified_game_ids=sorted(r["source_game_id"] for r in evidence))
