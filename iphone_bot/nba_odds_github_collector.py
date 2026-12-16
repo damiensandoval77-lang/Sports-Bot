@@ -203,6 +203,33 @@ def early_gaps(state,schedule,now):
     return {gid for gid,day in gaps.items() if day in published}
 
 
+def early_market_gaps(state,schedule,now,covered):
+    """Only back up repeated zeros on a verified, two-team partial board."""
+    receipt=state.get("partner_coverage",{})
+    checked=when(receipt.get("checked_at"))
+    if (receipt.get("status")!="observed" or not checked or not now-35*MIN<=checked<=now
+            or not number(receipt.get("pages")) or not 1<=receipt["pages"]<=6):
+        return {}
+    targets={}
+    for game in schedule["games"]:
+        gid=str(game.get("id"))
+        tip=when(game.get("start"))
+        info=receipt.get("games",{}).get(gid,{})
+        counts=info.get("markets",{})
+        if (game.get("game_state")!="pre" or not tip or tip!=when(info.get("start"))
+                or not COLLECTION_LOOKAHEAD+15*MIN<tip-now<=GAP_LOOKAHEAD
+                or not covered.get(gid) or previous_claims(state["attempts"],None,gid)
+                or set(counts)!=set(STANDARD_MARKETS)
+                or any(type(n) is not int or n<0 for n in counts.values())
+                or {m for m,n in counts.items() if n}!=covered[gid]):
+            continue
+        missing=tuple(m for m in STANDARD_MARKETS if counts[m]==0
+                      and (since:=when(info.get("missing_market_since",{}).get(m))) and since<checked)
+        if missing:
+            targets[gid]=missing
+    return targets
+
+
 def match(events,schedule,now,attempts,early=()):
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
@@ -487,7 +514,9 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return save_status(state,"trusted_schedule_stale_or_invalid",persist)
     covered=partner_markets(state,schedule,now)
-    early=early_gaps(state,schedule,now)
+    whole=early_gaps(state,schedule,now)
+    targeted=early_market_gaps(state,schedule,now,covered)
+    early=whole | set(targeted)
     # A delayed runner has hours to cover the slate, rather than a 30m window.
     # Discovery is free. Allow for a provider start up to 15 minutes earlier.
     if not early and not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
@@ -550,7 +579,14 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         # one market for each other unserved game when possible.
         room=available-GAP_RESERVE
         if room<1:return save_status(state,"internal_budget_blocked",persist)
-        markets=STANDARD_MARKETS[:max(1,room-len(early)+1)]
+        if gid in targeted:
+            # Never let a partial-market probe consume the first chance
+            # for a game with no lines or the regular-window reserve.
+            room-=len(whole)
+            if room<1:return save_status(state,"internal_budget_blocked",persist)
+            markets=targeted[gid][:max(1,room-len(targeted)+1)]
+        else:
+            markets=STANDARD_MARKETS[:max(1,room-len(whole)+1)]
     elif refresh:
         markets=refresh_markets(schedule,state,now,available,gid,cutoff,covered)
         if not markets:return save_status(state,"internal_budget_blocked",persist)
@@ -564,6 +600,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         "provider_used_before":allowance[0]}
     if gid in early:
         claim["early_gap"]=True
+        if gid in targeted:
+            claim["early_market_gap"]=True
     if refresh:
         claim["late_refresh"]=True
     if extra_only:
