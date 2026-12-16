@@ -15,9 +15,9 @@ from pathlib import Path
 from urllib.request import Request, build_opener
 from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, evaluate
-from iphone_bot.nba_market_projection_join import attach_published_models
+from iphone_bot.nba_market_projection_join import attach_published_models, player_key
 from iphone_bot.nba_prospective_comparisons import freeze_board
-from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET
+from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET, PARTNER, BOARD_SOURCE
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -342,15 +342,17 @@ def refresh_markets(schedule,state,now,available,gid,cutoff):
     # Fill wholly absent markets first, then prioritize sparse markets.
     return tuple(sorted(STANDARD_MARKETS,key=lambda m:counts[m])[:max(0,available-len(reserved))])
 
+def snapshot_key(q):
+    return (q["canonical_game_id"],when(q["event_start"]),player_key(q),q["market_key"])
+
+
 def merge_snapshot(previous,rows,now):
-    """The board keeps the newest observation. The original pretip archive is append-only."""
-    def key(q):
-        return (q["event_id"],q["canonical_game_id"],q["event_start"],q["player"].strip().casefold(),q["market_key"])
-    merged={key(q):q for q in retain_for_public_board(previous,now)}
+    """Keep one current observation per player and market, even across feeds."""
+    merged={snapshot_key(q):q for q in retain_for_public_board(previous,now)}
     for row in rows:
-        old=merged.get(key(row))
+        old=merged.get(snapshot_key(row))
         if not old or when(row["observed_at"])>when(old["observed_at"]):
-            merged[key(row)]=row
+            merged[snapshot_key(row)]=row
     return list(merged.values())
 
 def safe_state(state):
@@ -540,6 +542,8 @@ def git(*args,check=True):
 
 def persist(state):
     now=clock()
+    state["quote_sources"]=sorted({q["source"] for q in state["quotes"]})
+    if PARTNER in state["quote_sources"]:state["source"]=BOARD_SOURCE
     archive_path=freeze_board(state["quotes"],now,root=ROOT)
     quote_paths=archive_quotes(state["quotes"],now,root=ROOT)
     BOARD.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")

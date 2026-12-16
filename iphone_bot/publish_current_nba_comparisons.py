@@ -65,7 +65,7 @@ def current_state(board, schedule, now):
     rows = board.get("quotes") if isinstance(board, dict) else None
     generated = join.when(board.get("generated_at")) if isinstance(board, dict) else None
     if (not isinstance(rows, list) or board.get("schema") != 1
-            or board.get("source") != "the_odds_api" or not generated or generated > now):
+            or board.get("source") not in ("the_odds_api", "nba_standard_board") or not generated or generated > now):
         raise ValueError("SHARED_QUOTE_SOURCE_MISSING_OR_MALFORMED")
     fixtures = {str(game["id"]): game for game in schedule["games"]}
     eligible = []
@@ -113,7 +113,8 @@ def build(board, schedule, reports, injuries, previous, now):
     # Check every existing row and attachment before adding optional evidence.
     current_state(board, schedule, now)
     result = copy.deepcopy(board)
-    result["quotes"] = [join.attach_rows([quote], schedule, reports, injuries, now)[0]
+    index = join.forecast_index(reports)
+    result["quotes"] = [join.attach_rows([quote], schedule, reports, injuries, now, index=index)[0]
         if join.when(quote["event_start"]) > now else copy.deepcopy(quote) for quote in board["quotes"]]
     archive = prospective.freeze(result["quotes"], previous, now)
     state = current_state(result, schedule, now)
@@ -124,7 +125,7 @@ def build(board, schedule, reports, injuries, previous, now):
         if join.when(quote["event_start"])<=now or quote.get("model_attachment"):continue
         reason={}
         try:
-            evidence=join.attachment(quote,schedule,reports,injuries if isinstance(injuries,dict) else {},now,reason)
+            evidence=join.attachment(quote,schedule,reports,injuries if isinstance(injuries,dict) else {},now,reason,index=index)
             if evidence:
                 reason["reason"]="ELIGIBLE_ATTACHMENT_NOT_PERSISTED"
         except (TypeError,ValueError,KeyError,IndexError,AttributeError,OverflowError) as exc:

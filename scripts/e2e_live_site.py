@@ -66,7 +66,7 @@ def captured_game_keys(saved, board, schedule, now):
         if (record.get("pickem_tier")=="standard" and record.get("standard_line_two_sided_verified") is True
                 and number(record.get("line")) and captured and start and captured<=now and captured<start):
             keys.add((record.get("game"),start))
-    if not isinstance(board,dict) or board.get("schema")!=1 or board.get("source")!="the_odds_api":return keys
+    if not isinstance(board,dict) or board.get("schema")!=1 or board.get("source") not in ("the_odds_api","nba_standard_board"):return keys
     games={}
     for game in schedule:
         gid=str(game.get("id") or "")

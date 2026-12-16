@@ -149,7 +149,7 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
         add(game, key, quote["player"], quote["market_key"], quote["line"], captured,
             saved, proof == "shared_board", has_model, proof)
 
-    if not isinstance(board, dict) or board.get("schema") != 1 or board.get("source") != "the_odds_api" or not isinstance(board.get("quotes"), list):
+    if not isinstance(board, dict) or board.get("schema") != 1 or board.get("source") not in ("the_odds_api", "nba_standard_board") or not isinstance(board.get("quotes"), list):
         errors.append("NBA_SHARED_BOARD_MISSING_OR_INVALID")
         board = {}
     for quote in board.get("quotes", []):
