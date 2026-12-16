@@ -23,13 +23,22 @@ def inspect():
     rows=result["data"]
     print("NBA_PARTNER_STATUS",len(rows),{k:result.get('meta',{}).get(k) for k in ('current_page','total_pages','total_count')})
     print("NBA_PARTNER_RELATED",Counter(r.get("type") for r in result.get("included",[])))
-    for field in ["odds_type","status","stat_type","allowed_wager_types","is_live","in_game","is_promo","duration","start_time"]:
-        print("NBA_PARTNER_COUNTS",field,Counter(str((r.get("attributes") or {}).get(field)) for r in rows).most_common(18))
-    if rows:
-        print("NBA_PARTNER_FIELDS",sorted(rows[0]["attributes"]),sorted(rows[0]["relationships"]))
-    for kind in ("new_player","player","duration","game","league"):
-        item=next((r for r in result.get("included",[]) if r["type"]==kind),None)
-        if item:print("NBA_PARTNER_SCHEMA",kind,sorted(item.get("attributes",{})),sorted(item.get("relationships",{})))
-        if kind=="duration":
-            print("NBA_PARTNER_DURATIONS",[(r["id"],r["attributes"].get("name")) for r in result.get("included",[]) if r["type"]==kind][:12])
+
+    by_key={(r['type'],str(r['id'])):r for r in result['included']}
+    def linked(row,k):
+        a=row["relationships"].get(k,{}).get("data") or {}
+        return by_key.get((a.get('type'),str(a.get('id'))),{})
+    standard=[r for r in rows if r["attributes"].get("odds_type")=="standard"
+              and r["attributes"].get("stat_type") in ("Points","Rebounds","Assists","Pts+Rebs+Asts","Fantasy Score")]
+    for field in ["allowed_wager_types","projection_type","adjusted_odds","discount_name","discount_percentage","flash_sale_line_score","event_type","is_promo"]:
+        print("NBA_SCHEMA",field,Counter(str(r['attributes'].get(field)) for r in standard).most_common(6))
+    print("NBA_SCHEMA flag",Counter((str(linked(r,"new_player").get("attributes",{}).get("combo")),str(linked(r,"new_player").get("attributes",{}).get("league")),str(linked(r,"league").get("id")),str(linked(r,"duration").get("attributes",{}).get("name"))) for r in standard))
+    print("NBA_SCHEMA games",Counter((str(linked(r,"game").get("type")),str(linked(r,"game").get('id'))==str(r["attributes"].get("game_id")),str(linked(r,"game").get("attributes",{}).get("status"))) for r in standard))
+    print("NBA_SCHEMA teams",Counter((linked(r,"new_player").get("attributes",{}).get('team'),str(r['attributes'].get('description'))[:16]) for r in standard).most_common(32))
+    print("NBA_SCHEMA fields",next((sorted(r["attributes"]) for r in result['included'] if r['type']=='team'),[]))
+    for g in result["included"]:
+        if g["type"]=="game":
+            t=linked(g,"away_team_data").get("attributes",{})
+            print("NBA_GAME",g["id"],g["attributes"].get("start_time"),{k:v for k,v in t.items() if "abbr" in k or k in ("name","short_name","market")})
+    print("NBA_SCHEMA stats",Counter(r['attributes'].get("stat_type") for r in standard if r["attributes"].get("allowed_wager_types")=="under_or_over"))
 if __name__=="__main__":inspect()
