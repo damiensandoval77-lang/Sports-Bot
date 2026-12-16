@@ -8,13 +8,11 @@ from iphone_bot.nba_market_projection_join import MARKETS
 import json
 from collections import Counter
 from urllib.request import Request, build_opener
-from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import NoRedirect
 
 URL="https://partner-api.prizepicks.com/projections"
-def read_page(page, single_stat=True):
-    scope = "&single_stat=true" if single_stat else ""
-    url=f"{URL}?per_page=1000{scope}&league_id=7&page={page}"
+def read_page(page):
+    url=f"{URL}?per_page=1000&single_stat=true&league_id=7&page={page}"
     req=Request(url,headers={"User-Agent":"DamesPicks-NBA-Research/1.0","Accept":"application/json"})
     with build_opener(NoRedirect()).open(req,timeout=25) as reply:
         data=reply.read(16000001)
@@ -95,9 +93,8 @@ def collect(games, fetch=read_page, clock=collector.clock):
     grouped = defaultdict(list)
     reasons = Counter()
     raw = Counter()
-    raw_by_team = Counter()
+    breakdown = defaultdict(Counter)
     listed = set()
-    raw_types = Counter()
     seen = set()
     page = 1
     while True:
@@ -137,9 +134,14 @@ def collect(games, fetch=read_page, clock=collector.clock):
             try:
                 ref = str(row["relationships"]["game"]["data"]["id"])
                 if ref in fixtures_by_id:
-                    raw[fixtures_by_id[ref]] += 1
-                raw_types[str(row["attributes"].get("allowed_wager_types"))] += 1
-                raw_by_team[str(row["attributes"].get("description"))] += 1
+                    gid = fixtures_by_id[ref]
+                    raw[gid] += 1
+                    a = row["attributes"]
+                    category = ("other_tier" if a.get("odds_type")!="standard" else
+                                "other_stat" if a.get("stat_type") not in STATS else
+                                "one_sided_or_unspecified" if a.get("allowed_wager_types")!="under_or_over" else
+                                "standard_candidate")
+                    breakdown[gid][category] += 1
             except (KeyError, TypeError, AttributeError):
                 pass
             try:
@@ -164,7 +166,7 @@ def collect(games, fetch=read_page, clock=collector.clock):
     return result, dict(checked_at=now.isoformat(), status="observed", pages=pages,
                         raw=len(seen), rejected=dict(reasons), accepted=len(result), provider_board_complete=False,
                         raw_games=dict(raw), listed_games=sorted(listed),
-                        raw_sides=dict(raw_types), opponents=dict(raw_by_team))
+                        offer_types={gid:dict(counts) for gid,counts in breakdown.items()})
 
 
 def due(old, q, now):
@@ -192,7 +194,8 @@ def run(publish=False):
             return
         nearest = min(k[2] for k in games)
         interval = 12 if nearest-now <= 360*MIN else 55
-        if publish and last and last > now-interval*MIN and not last < nearest-45*MIN <= now:
+        has_gap_proof = "listed_games" in previous or previous.get("status")=="unavailable"
+        if publish and has_gap_proof and last and last > now-interval*MIN and not last < nearest-45*MIN <= now:
             print("Previous PrizePicks observation within collection interval")
             return
         rows, receipt = collect(games)
@@ -212,8 +215,6 @@ def run(publish=False):
     if not publish:
         missing = Counter((q["provider_team"], q["player"]) for q in changes if not q.get("model_attachment"))
         print("NBA_UNMATCHED", missing.most_common(30))
-        unfiltered, diagnostic = collect(games,fetch=lambda page:read_page(page,False))
-        print("NBA_UNFILTERED", diagnostic, dict(Counter(q["canonical_game_id"] for q in unfiltered)))
     receipt.update(games={}, last_success=receipt["checked_at"], new_observations=len(changes))
     print("NBA_VALIDATION", receipt)
     for (away, home, start), g in games.items():
@@ -225,6 +226,18 @@ def run(publish=False):
         receipt["games"][gid] = dict(start=start.isoformat(), teams=teams, markets=markets,
                                      listed=gid in receipt["listed_games"], raw=receipt["raw_games"].get(gid,0),
                                      missing_teams=sorted({away, home}-set(teams)))
+        current = receipt["games"][gid]
+        if not subset:
+            current["reason"] = ("fixture_not_listed" if not current["listed"] else
+                                 "no_offers_returned" if not current["raw"] else "no_eligible_standard_lines")
+            last_game = previous.get("games",{}).get(gid,{})
+            if (previous.get("status")=="observed" and last and last<now<=last+120*MIN
+                    and moment(last_game.get("start"))==start and last_game.get("markets")==markets
+                    and last_game.get("teams")==[]):
+                current["empty_since"] = last_game.get("empty_since",last.isoformat())
+            else:
+                current["empty_since"] = receipt["checked_at"]
+            print("NBA_GAP",gid,current["reason"],receipt["offer_types"].get(gid,{}))
         models = sum(bool(q.get("model_attachment")) for q in changes if q["canonical_game_id"] == gid)
         print("NBA_GAME", gid, away, home, teams, list(markets.values()), "new matches", models)
     state["partner_coverage"] = receipt

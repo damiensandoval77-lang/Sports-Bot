@@ -137,3 +137,88 @@ class Partner(TestCase):
         schedule["coverage_complete"]=False
         with self.assertRaises(ValueError):
             board.fixtures(schedule,self.now)
+
+    def early_runner(self):
+        r=paid.SharedCollectorTests()
+        r.setUp()
+        r.tip=r.now+timedelta(hours=19)
+        start=r.tip.isoformat()
+        r.fixture.update(start=start)
+        r.event.update(commence_time=start)
+        r.data.update(commence_time=start)
+        r.schedule["games"].append(dict(r.fixture,id="401910099",away="Other",home="Opponent"))
+        q,=self.capture()
+        q.update(canonical_game_id="401910099",event_start=start,provider_start_time=start,
+            observed_at=r.now.isoformat(),captured_at=r.now.isoformat(),provider_updated_at=r.now.isoformat(),
+            matchup="Other @ Opponent")
+        r.state["quotes"]=[q]
+        r.state["partner_coverage"]=dict(status="observed",pages=1,checked_at=r.now.isoformat(),games={
+            "401910099":dict(start=start,teams=["NOP","SAC"],markets={"player_points":10}),
+            r.fixture["id"]:dict(start=start,teams=[],markets=dict.fromkeys(c.STANDARD_MARKETS,0),
+                                  empty_since=(r.now-timedelta(minutes=15)).isoformat())})
+        return r
+
+    def test_early_backup_only_for_repeat_zeros_in_a_published_slate(self):
+        r=self.early_runner()
+        self.assertEqual(c.early_gaps(r.state,r.schedule,r.now),{r.fixture["id"]})
+        receipt=r.state["partner_coverage"]
+        for change in [dict(status="unavailable"),dict(pages=0),dict(checked_at=(r.now-60*c.MIN).isoformat())]:
+            with patch.dict(receipt,change):
+                self.assertFalse(c.early_gaps(r.state,r.schedule,r.now))
+        gap=receipt["games"][r.fixture["id"]]
+        for change in [dict(teams=["BOS"]),dict(empty_since=r.now.isoformat()),dict(markets={}),
+                       dict(start=(r.tip+c.MIN).isoformat())]:
+            with patch.dict(gap,change):
+                self.assertFalse(c.early_gaps(r.state,r.schedule,r.now))
+        with patch.dict(r.state,quotes=[]):
+            self.assertFalse(c.early_gaps(r.state,r.schedule,r.now))
+        self.assertEqual(r.run_once(),"verified")
+        claim,=r.state["attempts"]
+        self.assertTrue(claim["early_gap"])
+        self.assertEqual(claim["requested_markets"],list(c.STANDARD_MARKETS))
+        self.assertEqual(claim["credits"],1)
+        self.assertEqual(len(r.state["quotes"]),2)
+        self.assertEqual(r.run_once(),"no_eligible_pregame_event")
+
+    def test_early_empty_preserves_normal_six_hour_attempt_only_after_verified_zero_charge(self):
+        r=self.early_runner()
+        def get(path,params,key):
+            if path=="/events":return r.get(path,params,key)
+            self.assertEqual(r.commits[-1]["attempts"][-1]["outcome"],"claimed")
+            return {**r.event,"bookmakers":[]},{"x-requests-last":"0","x-requests-used":"1","x-requests-remaining":"499"}
+        self.assertEqual(c.once("fixture",r.state,r.schedule,r.persist,get,r.worker,lambda:r.now),"no_verified_rows")
+        claims=r.state["attempts"]
+        self.assertEqual(r.run_once(),"no_eligible_pregame_event")
+        self.assertTrue(c.claim_blocks(claims,r.tip-timedelta(hours=7),r.tip))
+        six=r.tip-timedelta(hours=6)
+        self.assertFalse(c.claim_blocks(claims,six,r.tip))
+        self.assertEqual(len(c.match([r.event],dict(r.schedule,generated_at=six.isoformat()),six,claims)),1)
+        for updates in (dict(credits=1),dict(credits=None),dict(outcome="claimed")):
+            self.assertTrue(c.claim_blocks([dict(claims[0],**updates)],six,r.tip))
+        claims.append(dict(claims[0],early_gap=False,claimed_at=six.isoformat()))
+        self.assertTrue(c.claim_blocks(claims,r.tip-91*c.MIN,r.tip))
+        self.assertFalse(c.claim_blocks(claims,r.tip-90*c.MIN,r.tip))
+        claims.append(dict(claims[-1],claimed_at=(r.tip-90*c.MIN).isoformat()))
+        self.assertFalse(c.claim_blocks(claims,r.tip-20*c.MIN,r.tip))
+        claims.append(dict(claims[-1],claimed_at=(r.tip-20*c.MIN).isoformat()))
+        self.assertTrue(c.claim_blocks(claims,r.tip-3*c.MIN,r.tip))
+
+    def test_early_backup_leaves_four_credits_for_normal_games(self):
+        r=self.early_runner()
+        r.used=8
+        self.assertEqual(r.run_once(),"internal_budget_blocked")
+        self.assertEqual(r.calls,["/events"])
+        self.assertFalse(r.state["attempts"])
+
+    def test_provider_diagnostics_distinguish_missing_game_and_nonstandard_lines(self):
+        self.row["attributes"]["odds_type"]="demon"
+        out,proof=board.collect(self.games,lambda page:self.body,lambda:self.now)
+        self.assertFalse(out)
+        gid=self.model.game["id"]
+        self.assertEqual(proof["offer_types"][gid],{"other_tier":1})
+        self.assertIn(gid,proof["listed_games"])
+        self.assertEqual(proof["raw_games"][gid],1)
+        self.body["data"].clear()
+        self.body["included"].clear()
+        out,proof=board.collect(self.games,lambda page:self.body,lambda:self.now)
+        self.assertNotIn(gid,proof["listed_games"])

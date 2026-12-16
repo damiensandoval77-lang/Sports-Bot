@@ -42,6 +42,8 @@ WORKER_USER_AGENT="DamesPicksCollector/1.0 (+https://github.com/damiensandoval77
 TEAM_ALIASES={"LA Clippers":"Los Angeles Clippers"}
 HANDOFF_GRACE=20*MIN
 COLLECTION_LOOKAHEAD=6*60*MIN
+GAP_LOOKAHEAD=24*60*MIN
+GAP_RESERVE=4
 MIN_REQUEST_LEAD=2*MIN
 EMPTY_RETRY_COOLDOWN=15*MIN
 MAX_EMPTY_ATTEMPTS=3
@@ -115,9 +117,18 @@ def previous_claims(attempts,event_id,canonical_id):
     return [a for a in attempts if (event_id is not None and a.get("event_id")==event_id)
             or a.get("canonical_id")==canonical_id]
 
+def early_empty(previous):
+    # Only a metered, zero-credit empty response can leave the normal
+    # six-hour retry ladder intact. Never discard it from the actual ledger.
+    return bool(previous and previous[0].get("early_gap") is True
+                and previous[0].get("outcome")=="no_verified_rows"
+                and number(previous[0].get("credits")) and previous[0]["credits"]==0
+                and previous[0].get("rows")==0)
+
+
 def retryable_empty_claims(previous):
     # A positive or uncertain charge is never repurchased automatically.
-    return (0<len(previous)<MAX_EMPTY_ATTEMPTS and all(
+    return (0<len(previous)<MAX_EMPTY_ATTEMPTS+int(early_empty(previous)) and all(
         a.get("outcome")=="no_verified_rows" and a.get("credits")==0 for a in previous))
 
 def retryable_no_request_claims(previous):
@@ -157,10 +168,40 @@ def claim_blocks(previous,now,cutoff):
         return now<latest+2*MIN
     # Early empty responses get a later chance at 90m and then 20m before tip.
     # These are new, separately reserved calls, only after a verified zero bill.
-    next_window=90*MIN if len(previous)==1 else 20*MIN
+    regular=len(previous)-int(early_empty(previous))
+    next_window=COLLECTION_LOOKAHEAD if regular==0 else 90*MIN if regular==1 else 20*MIN
     return now<max(latest+EMPTY_RETRY_COOLDOWN,cutoff-next_window)
 
-def match(events,schedule,now,attempts):
+def early_gaps(state,schedule,now):
+    """An early check is for absent games on a partially published slate only."""
+    board=state.get("partner_coverage",{})
+    stamp=when(board.get("checked_at"))
+    if (board.get("status")!="observed" or not stamp or not now-35*MIN<=stamp<=now
+            or not number(board.get("pages")) or not 1<=board["pages"]<=6):
+        return set()
+    saved={q.get("canonical_game_id") for q in state["quotes"] if isinstance(q,dict)}
+    published=set()
+    gaps={}
+    for g in schedule.get("games",[]):
+        if not isinstance(g,dict) or g.get("game_state")!="pre":continue
+        gid=str(g.get("id",""))
+        tip=when(g.get("start"))
+        info=board.get("games",{}).get(gid,{})
+        if not tip or tip!=when(info.get("start")):continue
+        day=tip.astimezone(ET).date()
+        if gid in saved:
+            if len(info.get("teams",[]))==2 and any(info.get("markets",{}).values()):
+                published.add(day)
+            continue
+        since=when(info.get("empty_since"))
+        if (COLLECTION_LOOKAHEAD+15*MIN<tip-now<=GAP_LOOKAHEAD and since and since<=stamp-10*MIN
+                and info.get("teams")==[] and info.get("markets")==dict.fromkeys(STANDARD_MARKETS,0)
+                and not previous_claims(state["attempts"],None,gid)):
+            gaps[gid]=day
+    return {gid for gid,day in gaps.items() if day in published}
+
+
+def match(events,schedule,now,attempts,early=()):
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return []
@@ -192,7 +233,8 @@ def match(events,schedule,now,attempts):
         prior=previous_claims(attempts,eid,gid)
         refresh=late_refresh(prior,now,cutoff) and all(
             a.get("event_id")==eid and a.get("canonical_id")==gid for a in prior)
-        if (MIN_REQUEST_LEAD<=cutoff-now<=COLLECTION_LOOKAHEAD
+        horizon=GAP_LOOKAHEAD if gid in early and not prior else COLLECTION_LOOKAHEAD
+        if (MIN_REQUEST_LEAD<=cutoff-now<=horizon
                 and (refresh or not claim_blocks(prior,now,cutoff))):
             result.append((e,gid,cutoff))
     # First captures take priority, even when a refresh tips sooner.
@@ -443,9 +485,10 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return save_status(state,"trusted_schedule_stale_or_invalid",persist)
     covered=partner_markets(state,schedule,now)
+    early=early_gaps(state,schedule,now)
     # A delayed runner has hours to cover the slate, rather than a 30m window.
     # Discovery is free. Allow for a provider start up to 15 minutes earlier.
-    if not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
+    if not early and not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
         len(covered.get(str(g.get("id")),()))<len(STANDARD_MARKETS) and
         MIN_REQUEST_LEAD<=t-now<=COLLECTION_LOOKAHEAD+15*MIN
         and (not claim_blocks(prior:=previous_claims(state["attempts"],None,str(g.get("id",""))),now,t)
@@ -484,14 +527,14 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         state["status"]="internal_budget_blocked"
         persist(state)
         return state["status"]
-    candidates=match(events,schedule,now,attempts)
+    candidates=match(events,schedule,now,attempts,early)
     candidates=[c for c in candidates if len(covered.get(c[1],()))<len(STANDARD_MARKETS)]
     # Keep first captures ahead of refreshes and prioritize games with no coverage.
-    candidates.sort(key=lambda c:(late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2]),
+    candidates.sort(key=lambda c:(c[1] in early,late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2]),
                                   bool(covered.get(c[1]))))
     if extra_only:
         restricted=True
-        candidates=[c for c in candidates if c[1] in APPROVED_EXTRA_GAMES
+        candidates=[c for c in candidates if c[1] not in early and c[1] in APPROVED_EXTRA_GAMES
                     and not late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2])]
     if not candidates:
         state["status"]="no_eligible_pregame_event"
@@ -500,7 +543,13 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     event,gid,cutoff=candidates[0]
     selected=gid
     refresh=late_refresh(previous_claims(attempts,event["id"],gid),now,cutoff)
-    if refresh:
+    if gid in early:
+        # Keep one full four-market request for closer to tip, and at least
+        # one market for each other unserved game when possible.
+        room=available-GAP_RESERVE
+        if room<1:return save_status(state,"internal_budget_blocked",persist)
+        markets=STANDARD_MARKETS[:max(1,room-len(early)+1)]
+    elif refresh:
         markets=refresh_markets(schedule,state,now,available,gid,cutoff,covered)
         if not markets:return save_status(state,"internal_budget_blocked",persist)
     else:
@@ -511,6 +560,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":len(markets),
         "requested_markets":list(markets),
         "provider_used_before":allowance[0]}
+    if gid in early:
+        claim["early_gap"]=True
     if refresh:
         claim["late_refresh"]=True
     if extra_only:

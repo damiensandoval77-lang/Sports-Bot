@@ -14,7 +14,7 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
     # Import here so the live collector retains one canonical matching policy.
     from iphone_bot.nba_odds_github_collector import (
         when, team_name, claim_blocks, previous_claims, MIN_REQUEST_LEAD,
-        COLLECTION_LOOKAHEAD, MIN, APPROVED_EXTRA_GAMES, match)
+        COLLECTION_LOOKAHEAD, GAP_LOOKAHEAD, MIN, APPROVED_EXTRA_GAMES, match, early_gaps)
     from iphone_bot.nba_standard_quote_archive import valid_quote
     status=str(state.get("status","unknown"))
     # This is an intermediate checkpoint, not a claim or terminal outcome.
@@ -31,14 +31,15 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
     sched_at=when(schedule.get("generated_at"))
     schedule_ok=bool(sched_at and sched_at<=now<=sched_at+12*60*MIN and
                      schedule.get("coverage_complete") is True)
-    accepted={gid for _,gid,_ in match(events,schedule,now,attempts)} if isinstance(events,list) else set()
+    early=early_gaps(state,schedule,now) if schedule_ok else set()
+    accepted={gid for _,gid,_ in match(events,schedule,now,attempts,early)} if isinstance(events,list) else set()
     for game in schedule["games"]:
         if not isinstance(game,dict):continue
         gid=str(game.get("id",""))
         start=when(game.get("start"))
         if not re.fullmatch(r"(?:401\d{6}|002\d{7})",gid) or not start:
             continue
-        if not now-timedelta(hours=24)<=start<=now+timedelta(hours=6,minutes=15):
+        if not now-timedelta(hours=24)<=start<=now+GAP_LOOKAHEAD:
             continue
         old=games.get(gid,{})
         # Rescheduled fixture is a different decision history.
@@ -69,7 +70,10 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
             reason="SCHEDULE_STALE_OR_UNVERIFIED"
         elif game.get("game_state")!="pre":
             reason="SCHEDULE_NOT_PREGAME"
-        elif start-now>COLLECTION_LOOKAHEAD+15*MIN:
+        elif start-now>COLLECTION_LOOKAHEAD+15*MIN and latest.get("early_gap"):
+            reason="EARLY_BACKUP_EMPTY_RECHECK_AT_SIX_HOURS" if (latest.get("outcome")=="no_verified_rows"
+                and latest.get("credits")==0) else "EARLY_BACKUP_"+str(latest.get("outcome","unknown")).upper()
+        elif start-now>COLLECTION_LOOKAHEAD+15*MIN and gid not in early:
             reason="WINDOW_NOT_OPEN"
         elif claim_blocks(same,now,start):
             reason="EXISTING_CLAIM_OR_RETRY_COOLDOWN"
