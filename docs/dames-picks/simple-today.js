@@ -316,6 +316,12 @@
     else if(!hasQuotes&&missing)notes.push("No verified lines saved yet. Showing projections only.");
     else if(missing)notes.push(saved+" saved lines · "+missing+" projections without a line.");
     else if(saved)notes.push(saved+" saved lines.");
+    if(saved&&!loading){
+     const lines=matches.flatMap(g=>g.records).filter(r=>r.kind==="quote");
+     const recent=lines.filter(r=>!started(r.game,now)&&r.captureLabel==="Captured"&&stamp(r.capturedAt)<=now&&now-stamp(r.capturedAt)<=21600000).length;
+     const modeled=lines.filter(r=>finite(r.projection)).length;
+     notes.push(recent+" captured in the last 6h for upcoming games · "+modeled+" with projections. Saved lines can change.");
+    }
     if(waitingGames.length&&!game.value&&!search.value&&!stat.value&&hasQuotes)
      notes.push("Awaiting lines for "+waitingGames.map(g=>g.away_code+" @ "+g.home_code).join(", ")+".");
     if(slate.excluded)notes.push("Players listed out are excluded.");

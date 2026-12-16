@@ -70,6 +70,7 @@
   return rosterPromise;
  }
  const verifiedAliases=new Map(Object.entries({
+  "christianandersonjr": {"player_id": "1643515", "player": "Christian Anderson", "team": "CHA", "observed_at": "2026-12-16T19:07:02.865000+00:00", "sources": ["https://www.nba.com/player/1643515", "https://www.nba.com/hornets/news/hornets-select-christian-anderson-jr-18th-overall-in-2026-nba-draft"]},
   "robertwilliams": {
     "player_id":"1629057", "player":"Robert Williams III", "team":"POR",
     "observed_at":"2026-12-15T23:21:38+00:00",
@@ -110,6 +111,7 @@
  function identity(q,x){
   if(x.identity_method==="UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT")return norm(q.player)===norm(x.forecast_player);
   const a=x.identity_alias,label=norm(q.player),ref=verifiedAliases.get(label);
+  if(label==="christianandersonjr"&&(q.provider_player_id!=="363581"||q.provider_team!=="CHA"))return false;
   return x.identity_method==="EXPLICIT_OFFICIAL_PLAYER_ALIAS"&&!!ref&&
    norm(x.forecast_player)===norm(ref.player)&&x.player_id===ref.player_id&&x.team===ref.team&&
    a?.player_id===ref.player_id&&a.team===ref.team&&a.player===ref.player&&
@@ -130,15 +132,16 @@
  function reviewedBeforeTip(q,x){
   const r=x.prequote_review;
   if(!r||!sha(r.source_sha256)||!Array.isArray(reviews?.forecasts)||
-   r.source_commit!==reviews.source_commit||r.quote_commit!==reviews.quote_commit||
+   
    !(t(x.attached_at)<t(q.event_start)&&t(x.availability?.observed_at)<=t(q.captured_at)))return false;
   const matches=reviews.forecasts.filter(row=>row.source_sha256===r.source_sha256);
   const row=matches[0],p=row?.prediction;
-  return matches.length===1&&!!p&&!!row.quote&&Object.keys(q).length===Object.keys(row.quote).length+1&&
+  return matches.length===1&&!!p&&!!row.quote&&
+   r.source_commit===(row.source_commit??reviews.source_commit)&&r.quote_commit===(row.quote_commit??reviews.quote_commit)&&Object.keys(q).length===Object.keys(row.quote).length+1&&
    Object.entries(row.quote).every(([k,v])=>q[k]===v)&&p.captured_at===x.forecast_captured_at&&
    p.player===x.forecast_player&&p.start===x.forecast_start&&p.game===x.forecast_game&&
    ["player_id","team","stat","projection","model_reference","error_reference_id"].every(k=>p[k]===x[k])&&
-   ["status","observed_at","source"].every(k=>reviews.availability?.[k]===x.availability[k]);
+   ["status","observed_at","source"].every(k=>(row.availability??reviews.availability)?.[k]===x.availability[k]);
  }
  function lean(line,projection){
   if(!finite(line)||!finite(projection))return {text:"No projection",color:"neutral",side:null};

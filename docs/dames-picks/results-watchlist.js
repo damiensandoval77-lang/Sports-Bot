@@ -242,6 +242,14 @@ function context(sport,{rows,audit,queue,health}){
   const summary=audit?.summary,states=summary?.statuses;
   parts.push(audit?.research_only===true&&states&&Number.isFinite(date(audit.generated_at))?
    "Separate exact-line research through "+dateET(audit.generated_at)+" ET · "+(states.GRADED_RESEARCH||0)+" graded · "+(states.PENDING_VERIFIED_FINAL||0)+" awaiting finals":"Research grades unavailable");
+  const results=summary?.direction_results;
+  if(audit?.research_only===true&&Number.isFinite(date(audit.generated_at))&&results&&
+     [results.HIT,results.MISS,results.PUSH,results.PASS].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+     results.HIT+results.MISS+results.PASS+results.PUSH===states?.GRADED_RESEARCH){
+   const decisions=results.HIT+results.MISS;
+   if(decisions)parts.push("Research only · "+results.HIT+" wins / "+results.MISS+" losses ("+
+    (100*results.HIT/decisions).toFixed(1)+"%) · "+results.PASS+" passes · "+results.PUSH+" pushes. Separate from the main record. Multiple lines can cover the same player.");
+  }
   const t=queue?.totals;
   parts.push(Number.isInteger(t?.overdue)&&Number.isInteger(t?.open_started)?
    "Forecasts without lines · "+t.open_started+" open · "+t.overdue+" overdue as of "+dateET(queue.checked_at)+" ET":"Forecast status unavailable");

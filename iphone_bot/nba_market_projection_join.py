@@ -31,6 +31,7 @@ PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jo
 
 # Verified full player profiles. Apply these provider spellings prospectively.
 PLAYER_ALIASES.update({
+    "christianandersonjr": {"player_id": "1643515", "player": "Christian Anderson", "team": "CHA", "observed_at": "2026-12-16T19:07:02.865000+00:00", "sources": ["https://www.nba.com/player/1643515", "https://www.nba.com/hornets/news/hornets-select-christian-anderson-jr-18th-overall-in-2026-nba-draft"]},
     "robertwilliams": {"player_id": "1629057", "player": "Robert Williams III", "team": "POR",
         "observed_at": "2026-12-15T23:21:38+00:00", "sources": [
             "https://www.nba.com/player/1629057",
@@ -171,16 +172,19 @@ def reviewed_input(quote):
     source = digest({k:v for k,v in quote.items() if k != "model_attachment"})
     try:
         data = json.loads((ROOT/"docs/nba/reviewed_prequote_forecasts.json").read_text())
-        rows = [r["prediction"] for r in data["forecasts"]
+        rows = [r for r in data["forecasts"]
                 if r["source_sha256"] == source == digest(r["quote"])]
-        reference = {"source_commit":data["source_commit"],"quote_commit":data["quote_commit"],
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        reference = {"source_commit":row.get("source_commit",data["source_commit"]),
+                     "quote_commit":row.get("quote_commit",data["quote_commit"]),
                      "source_sha256":source}
-        clearance = data["availability"]
+        clearance = row.get("availability",data["availability"])
+        prediction = row["prediction"]
     except (OSError, KeyError, ValueError, TypeError):
         return None
-    if len(rows) != 1:
-        return None
-    return rows[0], clearance, reference
+    return prediction, clearance, reference
 
 
 def reviewed_match(quote):
@@ -212,6 +216,8 @@ def forecast_index(reports):
 def player_key(quote):
     label = name(quote["player"])
     alias = PLAYER_ALIASES.get(label)
+    if label == "christianandersonjr" and (quote.get("provider_player_id") != "363581" or quote.get("provider_team") != "CHA"):
+        return label
     if alias and quote.get("provider_team", alias["team"]) == alias["team"]:
         return name(alias["player"])
     return label
@@ -247,6 +253,8 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None, index=N
     departed=0
     label = name(quote.get("player"))
     alias = PLAYER_ALIASES.get(label)
+    if label == "christianandersonjr" and (quote.get("provider_player_id") != "363581" or quote.get("provider_team") != "CHA"):
+        alias = None
     review = None
     if alias and label != "derrickjones" and when(alias["observed_at"]) > captured:
         review = reviewed_input(quote) if when(alias["observed_at"]) <= now < tip else None
