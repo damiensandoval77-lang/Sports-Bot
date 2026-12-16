@@ -22,3 +22,45 @@ test('no post-tip recertification of missing historical row',()=>{const f=fixtur
 test('self-consistent quote evidence cannot override canonical game teams',()=>{const f=fixture();f.s.games[0].home='C';f.s.games[0].away='D';const r=run(f);assert.equal(r.status,'FAILED');assert.equal(r.verified_standard_lines,0);assert(r.problems.some(p=>p.includes('teams do not match')))});
 test('schedule without both teams fails closed',()=>{const f=fixture();delete f.s.games[0].away;assert.equal(run(f).status,'FAILED')});
 test('either home-away orientation is valid',()=>{const f=fixture();f.s.games[0].home='B';f.s.games[0].away='A';assert.equal(run(f).status,'HEALTHY')});
+
+function currentRoster(){
+ const f=fixture(),at="2026-12-15T18:00:00Z",tip="2026-12-15T19:00:00Z";
+ Object.assign(f.s.games[0],{season:2026,week:15,kickoff_utc:tip});
+ Object.assign(f.r,{season:"2026",week:"15",player:"Player One",captured_at:at});
+ f.m.captured_at=at;
+ Object.assign(f.e,{provider_start_time:tip,observed_at:at,captured_at:at,pregame_roster_guard:{
+  schema:"NFL_PREGAME_ROSTER_GUARD_V1",allowed:true,playing_time_verified:false,roster_status:"ACT",
+  game_id:"g",player_id:"p",roster_name:"Player One",roster_team:"A",team:"A",observed_at:at,
+  season:2026,target_week:15,roster_week:15,reason:"exact_week_active_roster",source_sha256:"d".repeat(64),
+  source_url:"https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv"}});
+ return f;
+}
+function currentCheck(f){
+ f.r.matchup_evidence=JSON.stringify(f.e);
+ return check([f.r],f.s,f.m,Date.parse(f.m.captured_at)+60000);
+}
+test("roster receipt is bound to the player, team, week, game and original source time",()=>{
+ const f=currentRoster();
+ assert.equal(currentCheck(f).status,"HEALTHY");
+ assert.equal(currentCheck(f).exact_week_roster_lines,1);
+ for(const patch of [{allowed:false},{playing_time_verified:true},{source_sha256:"bad"},
+  {source_url:"other"},{roster_week:14},{roster_status:"RES"},{roster_name:"Another Person"},
+  {roster_team:"B"},{target_week:16},{player_id:"other"},{game_id:"elsewhere"},
+  {observed_at:"2026-12-15T17:14:59Z"},{observed_at:"2026-12-15T18:00:01Z"}]){
+  const bad=currentRoster();Object.assign(bad.e.pregame_roster_guard,patch);
+  assert.equal(currentCheck(bad).verified_standard_lines,0);
+ }
+ delete f.e.pregame_roster_guard;
+ assert.equal(currentCheck(f).status,"FAILED");
+});
+test("previous week needs corroborating depth at capture and cannot attest participation",()=>{
+ const f=currentRoster(),p=f.e.pregame_roster_guard;
+ Object.assign(p,{roster_week:14,reason:"previous_week_active_with_fresh_depth"});
+ assert.equal(currentCheck(f).status,"FAILED");
+ p.depth_confirmed_asof="2026-12-12T18:00:00Z";
+ assert.equal(currentCheck(f).previous_week_with_depth_lines,1);
+ p.depth_confirmed_asof="2026-12-12T17:59:59Z";
+ assert.equal(currentCheck(f).status,"FAILED");
+ p.depth_confirmed_asof=f.m.captured_at;f.r.injury="Out";
+ assert.equal(currentCheck(f).status,"FAILED");
+});
