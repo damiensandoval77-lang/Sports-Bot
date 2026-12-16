@@ -27,8 +27,9 @@ function nbaRows(ledger) {
 }
 // Keep only the columns used by this view. The publisher's full CSV also
 // embeds scoring provenance on every row; retaining it costs phone memory.
-function parseCSV(csv) {
+function parseCSV(csv,withEvidence=false) {
  const needed=new Set(["grade_status","game_id","odds_type","target","line","player_id","captured_at","actual","result","won"]);
+ if(withEvidence)for(const field of ["team","position","matchup_evidence"])needed.add(field);
  const header=[],rows=[];
  let cols=null,column=0,row={},field="",quoted=false,started=false;
  const keep=()=>!cols||needed.has(cols[column]);
@@ -61,13 +62,13 @@ function parseCSV(csv) {
 }
 function unique(rows){
  const map=new Map();
- for(const row of rows){if(!map.has(row.key))map.set(row.key,row);else if(map.get(row.key)?.result!==row.result)map.set(row.key,null);}
+ for(const row of rows){if(!map.has(row.key))map.set(row.key,row);else if(map.get(row.key)?.result!==row.result||map.get(row.key)?.proof!==row.proof)map.set(row.key,null);}
  return [...map.values()].filter(Boolean);
 }
-function nflRows(graded, pending, schedule){
+function nflRows(graded, pending, schedule,checkEvidence=null){
  if(!Array.isArray(schedule?.games))throw Error("NFL schedule unavailable");
  const dates=new Map(schedule.games.map(g=>[g.game_id,g.kickoff_utc]));
- return unique([...parseCSV(graded).map(r=>[r,false]),...parseCSV(pending).map(r=>[r,true])].flatMap(([r,isPending])=>{
+ return unique([...parseCSV(graded,!!checkEvidence).map(r=>[r,false]),...parseCSV(pending).map(r=>[r,true])].flatMap(([r,isPending])=>{
   const kickoff=dates.get(r.game_id),day=dateET(kickoff);
   if(r.odds_type!=="standard" || !r.player_id || !r.target || !validNumber(r.line) || !day || !(date(r.captured_at)<date(kickoff)))return [];
   let result=isPending && r.grade_status&&!r.result&&!r.won?"pending":null;
@@ -78,7 +79,8 @@ function nflRows(graded, pending, schedule){
     if(["More","Less"].includes(r.result)&&["0","1"].includes(r.won))result=r.won==="1"?"win":"loss";
    }
   }
-  return result?[{key:JSON.stringify([r.game_id,r.player_id,r.target,Number(r.line)]),day,stat:r.target,result}]:[];
+  const proof=checkEvidence&&["win","loss"].includes(result)?{proof:checkEvidence(r,kickoff)}:{};
+  return result?[{key:JSON.stringify([r.game_id,r.player_id,r.target,Number(r.line)]),day,stat:r.target,result,...proof}]:[];
  }));
 }
 function nflGradeBuckets(snapshot,health){
@@ -94,8 +96,25 @@ function nflGradeBuckets(snapshot,health){
  }
  const t=summarize(snapshot.rows);
  if(t.win!==health.standard_wins||t.decisions!==health.standard_settled||t.decisions+t.push!==health.standard_graded_picks_including_pushes||
-   t.pending!==health.standard_pending_picks||t.voided>health.void_picks)throw Error("Published NFL result detail is out of sync");
+   t.pending!==health.standard_pending_picks||t.voided!==(health.standard_void_picks??t.voided)||t.voided>health.void_picks)throw Error("Published NFL result detail is out of sync");
  return snapshot.rows;
+}
+// Keep the published ledger intact. Split decisions by the original evidence
+// available to the player card, independently for each date and stat filter.
+function nflDecisionScope(rows,filters={}){
+ const groups={supported:[],withheld:[],legacy:[]};
+ for(const r of rows){
+  if(!["win","loss"].includes(r.result))continue;
+  let total=0;
+  for(const [group,subset] of Object.entries(groups)){
+   const count=r[group];
+   if(!Number.isSafeInteger(count)||count<0||count>r.count)return null;
+   total+=count;
+   if(count)subset.push({...r,count});
+  }
+  if(total!==r.count)return null;
+ }
+ return Object.fromEntries(Object.entries(groups).map(([key,subset])=>[key,summarize(subset,filters)]));
 }
 function summarize(rows,{stat="",from="",to=""}={}){
  let win=0,loss=0,push=0,voided=0,pending=0;
@@ -146,7 +165,7 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary};return;}
+if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary};return;}
 window.DS5PublishedResults={nbaSummary};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -241,8 +260,20 @@ function install(){
    market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=stat;
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
-   const a=summarize(rows,{stat,from:from.value,to:to.value});
-   count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
+   const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
+   count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
+   if(sport==="NFL"&&a.decisions){
+    const split=nflDecisionScope(rows,filters),note=h("p");
+    note.id="nfl-decision-scope";
+    if(!split)note.textContent="Pregame evidence breakdown unavailable. The full ledger may include grades withheld from player cards.";
+    else{
+     const {supported:s,withheld:w,legacy:l}=split;
+     note.textContent=(s.decisions?s.win+"/"+s.decisions+" ("+s.rate.toFixed(2)+"%) with provider and training evidence.":"No decisions with both provider and training evidence.")+
+      (w.decisions?" The full ledger includes "+w.decisions+" withheld from player cards for missing evidence.":"")+
+      (l.decisions?" "+l.decisions+" decisions predate these checks.":"");
+    }
+    count.append(note);
+   }
    const labels={win:"Wins",loss:"Losses",push:"Pushes",voided:"Voids",pending:"Pending"};
    const dl=h("dl");
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}

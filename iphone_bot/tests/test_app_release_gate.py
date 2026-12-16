@@ -15,7 +15,9 @@ def fixture():
         "nba_capture":{"checked_at":STAMP,"status":"CAPTURE_VERIFIED","summary":{"total_standard_markets_without_frozen_model":0}},
         "nba_grading":{"checked_at":STAMP,"status":"ALL_ARCHIVED_FORECASTS_ACCOUNTED_FOR",
                        "days":{"2026-11-09":{"pending":0,"captured":756,"accounted_for":756}}},
-        "nfl_grading":{"official_grading_scope":"FROZEN_STANDARD_LINE_ONLY","standard_settled":60,"pending_picks":0,"standard_pending_picks":0},
+        "nfl_grading":{"official_grading_scope":"FROZEN_STANDARD_LINE_ONLY","standard_settled":60,"standard_wins":60,"pending_picks":0,"standard_pending_picks":0},
+        "nfl_results":{"status":"verified","season":2026,"schema":"NFL_FROZEN_STANDARD_DAY_STAT_V1",
+                       "rows":[dict(day="2026-11-01",stat="REC",result="win",count=60,supported=60,withheld=0,legacy=0)]},
         "published_pick_settlement":{"checked_at":STAMP,"status":"READY",
                                      "counts":{"frozen_picks":120,"graded":30,"pending":90}}
     }
@@ -32,6 +34,33 @@ class AppReleaseGateTests(unittest.TestCase):
         self.assertIsNone(r["healthy_streak_started_at"])
         data["public_unified_browser"]["NBA"]["errors"]=["NBA published capture incomplete"]
         self.assertIn("public_unified_browser",evaluate(data,NOW)["blocking_checks"])
+
+    def test_browser_silence_does_not_erase_missing_pregame_evidence(self):
+        data=fixture()
+        data["nfl_results"]["rows"][0].update(supported=57,withheld=2,legacy=1)
+        report=evaluate(data,NOW)
+        self.assertEqual(report["evidence"]["nfl_decision_evidence"]["withheld"],2)
+        self.assertIn("NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING",report["checks"]["nfl_grading"]["issues"])
+        self.assertIn("NFL_BROWSER_LEDGER_EVIDENCE_DISAGREES",report["checks"]["nfl_grading"]["issues"])
+        for value in (None,-1,True,10):
+            data["nfl_results"]["rows"][0]["withheld"]=value
+            self.assertIn("NFL_DECISION_EVIDENCE_NOT_RECONCILED",evaluate(data,NOW)["checks"]["nfl_grading"]["issues"])
+
+    def test_detail_rejects_a_stale_input_digest(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from iphone_bot.app_release_gate import load_nfl_detail
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            hashes={}
+            for name in ("pp_graded_2026.csv","pp_grading_pending_2026.csv","schedule_2026.json","grading_health_2026.json"):
+                (root/name).write_bytes(b"first")
+                hashes[name]=hashlib.sha256(b"first").hexdigest()
+            detail={"input_sha256":hashes}
+            self.assertEqual(load_nfl_detail(detail,root),detail)
+            (root/"pp_graded_2026.csv").write_bytes(b"changed")
+            self.assertEqual(load_nfl_detail(detail,root),{})
 
     def test_zero_pending_alone_cannot_conceal_unbalanced_grades(self):
         data=fixture()

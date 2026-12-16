@@ -47,6 +47,10 @@ def main():
             expect(results.get_by_label("Stat").locator('option[value="FPTS"]')).to_have_count(1)
             results.get_by_label("From (ET)").fill("")
             expect(results.get_by_text(" hit rate · ", exact=False)).to_be_visible(timeout=25000)
+            expect(results.locator("#nfl-decision-scope")).to_contain_text("provider and training evidence")
+            results.get_by_label("From (ET)").fill("2099-01-01")
+            expect(results.locator("#nfl-decision-scope")).to_have_count(0)
+            results.get_by_label("From (ET)").fill("")
             watch=page.locator("#ds5-watchlist")
             fixture="""() => {
               const start=new Date(Date.now()-60000).toISOString();
