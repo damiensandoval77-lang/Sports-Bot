@@ -233,5 +233,48 @@ class Partner(TestCase):
         self.assertEqual(board.refresh_interval(games,receipt,r.now),12)
         self.assertEqual(board.refresh_interval(games,dict(receipt,status="unavailable"),r.now),55)
         receipt["games"][r.fixture["id"]]["markets"]["player_points"]=1
+        self.assertEqual(board.refresh_interval(games,receipt,r.now),12)
+        for d in receipt["games"].values():
+            d["markets"]=dict.fromkeys(c.STANDARD_MARKETS,1)
         self.assertEqual(board.refresh_interval(games,receipt,r.now),55)
         self.assertEqual(board.refresh_interval(games,receipt,r.tip-30*c.MIN),12)
+
+    def partial_runner(self):
+        r=self.early_runner()
+        gid=r.fixture["id"]
+        r.fixture.update(away_abbreviation="NOP",home_abbreviation="SAC")
+        prior=r.state["partner_coverage"]
+        q=r.state["quotes"][0]
+        for market in c.STANDARD_MARKETS:
+            if market=="player_assists":continue
+            r.state["quotes"].append(dict(q,market_key=market,canonical_game_id=gid,matchup="Away @ Home"))
+        r.state["quotes"][-1].update(provider_team="SAC",provider_opponent="NOP",player="Other Player")
+        detail=prior["games"][gid]
+        detail.update(teams=["NOP","SAC"],markets={k:int(k!="player_assists") for k in c.STANDARD_MARKETS})
+        previous=deepcopy(prior)
+        previous["checked_at"]=(r.now-15*c.MIN).isoformat()
+        detail["missing_market_since"]=board.missing_market_since(previous,gid,detail,r.now)
+        r.data["bookmakers"][0]["markets"][0]["key"]="player_assists"
+        return r,detail
+
+    def test_partial_probe_only_fetches_confirmed_missing_assists(self):
+        r, detail=self.partial_runner()
+        self.assertEqual(r.run_once(),"verified")
+        claim,=r.state["attempts"]
+        self.assertTrue(claim["early_market_gap"])
+        self.assertEqual(claim["requested_markets"],["player_assists"])
+        self.assertEqual(claim["maximum_reserved"],1)
+        r.run_once()
+        self.assertEqual(len(r.state["attempts"]),1)
+
+    def test_no_market_probe_on_single_zero_wrong_fixture_stale_or_thin_budget(self):
+        for mode in ("once","tip","stale","budget","team","prior"):
+            r, detail=self.partial_runner()
+            if mode=="once":detail["missing_market_since"]["player_assists"]=r.now.isoformat()
+            if mode=="tip":detail["start"]=(r.tip+c.MIN).isoformat()
+            if mode=="stale":r.state["partner_coverage"]["checked_at"]=(r.now-40*c.MIN).isoformat()
+            if mode=="budget":r.used=8
+            if mode=="team":detail["teams"]=["SAC"]
+            if mode=="prior":r.state["attempts"].append(dict(canonical_id=r.fixture["id"],outcome="claimed"))
+            r.run_once()
+            self.assertFalse(any(path.endswith("/odds") for path in r.calls),mode)

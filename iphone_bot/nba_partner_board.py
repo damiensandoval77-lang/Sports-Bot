@@ -181,6 +181,26 @@ def due(old, q, now):
     return now-captured >= interval*MIN
 
 
+def missing_market_since(previous, gid, current, checked):
+    """Only carry a zero through consecutive successful checks of the same game."""
+    last = moment(previous.get("checked_at"))
+    prior = previous.get("games", {}).get(gid, {})
+    start = moment(current.get("start"))
+    same = (previous.get("status")=="observed" and last and last < checked <= last+120*MIN
+            and start and moment(prior.get("start"))==start
+            and set(prior.get("teams", []))==set(current["teams"]) and len(current["teams"])==2)
+    gaps = {}
+    for m, n in current["markets"].items():
+        if n:
+            continue
+        since = checked
+        if same and prior.get("markets", {}).get(m)==0:
+            first = moment(prior.get("missing_market_since", {}).get(m))
+            since = first if first and first <= last else last
+        gaps[m] = since.isoformat()
+    return gaps
+
+
 def refresh_interval(games, previous, now):
     """Keep checking partial slates at the normal quarter-hour wakes."""
     if min(key[2] for key in games)-now <= 360*MIN:
@@ -196,6 +216,8 @@ def refresh_interval(games, previous, now):
         day = tip.astimezone(collector.ET).date()
         if moment(info.get("start")) == tip and any(info.get("markets",{}).values()):
             active_days.add(day)
+            if any(not info["markets"].get(key) for key in MARKETS):
+                return 12
         else:
             empty_days.add(day)
     return 12 if active_days & empty_days else 55
@@ -247,6 +269,7 @@ def run(publish=False):
                                      listed=gid in receipt["listed_games"], raw=receipt["raw_games"].get(gid,0),
                                      missing_teams=sorted({away, home}-set(teams)))
         current = receipt["games"][gid]
+        current["missing_market_since"] = missing_market_since(previous, gid, current, moment(receipt["checked_at"]))
         # Preserve original observations, but identify anything not returned
         # this time so the app cannot call a withdrawn line current.
         returned = {collector.snapshot_key(q) for q in subset}
