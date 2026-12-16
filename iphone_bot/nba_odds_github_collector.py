@@ -17,7 +17,7 @@ from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect, evaluate
 from iphone_bot.nba_market_projection_join import attach_published_models, player_key
 from iphone_bot.nba_prospective_comparisons import freeze_board
-from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET, PARTNER, BOARD_SOURCE
+from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET, PARTNER, BOARD_SOURCE, valid_quote
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -308,7 +308,37 @@ def credit_upper_bounds(state,used,now):
     return (legacy[0]+max(used+pending,claimed_month+prior_pending_month),
             legacy[1]+max(used-baseline+pending,claimed_day+prior_pending_day))
 
-def allocate_markets(schedule,attempts,now,available,target_start=None):
+def partner_markets(state,schedule,now):
+    """Only a recent complete page sequence with saved evidence can reduce fallback spend."""
+    receipt=state.get("partner_coverage",{})
+    stamp=when(receipt.get("checked_at"))
+    if receipt.get("status")!="observed" or not stamp or not now-35*MIN<=stamp<=now:
+        return {}
+    observed=defaultdict(set)
+    saved=defaultdict(set)
+    for q in state["quotes"]:
+        if q.get("source")!=PARTNER:continue
+        captured=when(q.get("captured_at"))
+        if not captured or not now-90*MIN<=captured<=now or not valid_quote(q,captured):continue
+        tip=when(q["event_start"])
+        if tip-now<=REFRESH_WINDOW and captured<tip-REFRESH_WINDOW:continue
+        key=(q["canonical_game_id"],tip)
+        saved[key].add(q["market_key"])
+        observed[key].add(q["provider_team"])
+    covered={}
+    for g in schedule["games"]:
+        if not isinstance(g,dict) or g.get("game_state")!="pre":continue
+        gid=str(g.get("id"))
+        tip=when(g.get("start"))
+        detail=receipt.get("games",{}).get(gid,{})
+        teams={g.get("away_abbreviation"),g.get("home_abbreviation")}
+        if (tip and tip==when(detail.get("start")) and len(teams)==2 and
+            set(detail.get("teams",[]))==teams==observed[gid,tip]):
+            covered[gid]={m for m in saved[gid,tip] if detail["markets"].get(m,0)>0}
+    return covered
+
+
+def allocate_markets(schedule,attempts,now,available,target_start=None,covered=None,gid=None):
     # A longer collection window crosses UTC midnight. Reserve a first market
     # for every still-unserved game on the selected Eastern slate, including
     # later tips, before using spare credits for additional categories.
@@ -320,10 +350,14 @@ def allocate_markets(schedule,attempts,now,available,target_start=None):
         and str(g["id"]) not in claimed and g.get("game_state")=="pre"
         and (tip:=when(g.get("start"))) and tip-now>=MIN_REQUEST_LEAD
         and tip.astimezone(ET).date()==target_day}
-    share=max(1,available//max(1,len(upcoming)))
-    return STANDARD_MARKETS[:min(available,share)]
+    covered=covered or {}
+    unserved=[game for game in upcoming if len(covered.get(game,()))<len(STANDARD_MARKETS)]
+    share=max(1,available//max(1,len(unserved)))
+    gaps=tuple(m for m in STANDARD_MARKETS if m not in covered.get(gid,()))
+    return gaps[:min(available,share)]
 
-def refresh_markets(schedule,state,now,available,gid,cutoff):
+def refresh_markets(schedule,state,now,available,gid,cutoff,covered=None):
+    covered=covered or {}
     # Leave at least one credit per unserved game on this slate and for
     # fixtures due before the next UTC reset plus a 45-minute runner buffer.
     reset=dt.datetime.combine(now.date()+dt.timedelta(days=1),dt.time(),UTC)
@@ -335,12 +369,12 @@ def refresh_markets(schedule,state,now,available,gid,cutoff):
         prior=previous_claims(state["attempts"],None,other)
         if (tip and tip-now>=MIN_REQUEST_LEAD and (not prior or retryable_claims(prior))
                 and (tip<=reset+REFRESH_WINDOW or tip.astimezone(ET).date()==cutoff.astimezone(ET).date())):
-            reserved.add(other)
+            if len(covered.get(other,()))<len(STANDARD_MARKETS):reserved.add(other)
     counts=Counter(q["market_key"] for q in state["quotes"]
                    if q.get("canonical_game_id")==gid and when(q.get("event_start"))==cutoff)
     if not counts:return ()
     # Fill wholly absent markets first, then prioritize sparse markets.
-    return tuple(sorted(STANDARD_MARKETS,key=lambda m:counts[m])[:max(0,available-len(reserved))])
+    return tuple(sorted((m for m in STANDARD_MARKETS if m not in covered.get(gid,())),key=lambda m:counts[m])[:max(0,available-len(reserved))])
 
 def snapshot_key(q):
     return (q["canonical_game_id"],when(q["event_start"]),player_key(q),q["market_key"])
@@ -408,9 +442,11 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return save_status(state,"trusted_schedule_stale_or_invalid",persist)
+    covered=partner_markets(state,schedule,now)
     # A delayed runner has hours to cover the slate, rather than a 30m window.
     # Discovery is free. Allow for a provider start up to 15 minutes earlier.
     if not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
+        len(covered.get(str(g.get("id")),()))<len(STANDARD_MARKETS) and
         MIN_REQUEST_LEAD<=t-now<=COLLECTION_LOOKAHEAD+15*MIN
         and (not claim_blocks(prior:=previous_claims(state["attempts"],None,str(g.get("id",""))),now,t)
              or (prior and (cutoff:=when(prior[-1].get("cutoff"))) and cutoff<=t<=cutoff+15*MIN
@@ -449,6 +485,10 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         persist(state)
         return state["status"]
     candidates=match(events,schedule,now,attempts)
+    candidates=[c for c in candidates if len(covered.get(c[1],()))<len(STANDARD_MARKETS)]
+    # Keep first captures ahead of refreshes and prioritize games with no coverage.
+    candidates.sort(key=lambda c:(late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2]),
+                                  bool(covered.get(c[1]))))
     if extra_only:
         restricted=True
         candidates=[c for c in candidates if c[1] in APPROVED_EXTRA_GAMES
@@ -461,10 +501,10 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     selected=gid
     refresh=late_refresh(previous_claims(attempts,event["id"],gid),now,cutoff)
     if refresh:
-        markets=refresh_markets(schedule,state,now,available,gid,cutoff)
+        markets=refresh_markets(schedule,state,now,available,gid,cutoff,covered)
         if not markets:return save_status(state,"internal_budget_blocked",persist)
     else:
-        markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff)
+        markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff,covered,gid)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),

@@ -95,3 +95,17 @@ test("NBA Live quote adapter rejects wrong games, post-tip capture, promotions a
  assert.deepEqual(nba([nbaQuote,{...nbaQuote,line:22.5}]),[]);
  assert.equal(nba([nbaQuote,{...nbaQuote,observed_at:"2026-12-13T21:00:30Z",line:22.5}])[0].line,22.5);
 });
+test("mixed board displays only genuine two-sided partner lines matched to the scheduled teams",()=>{
+ require("../docs/dames-picks/model-card-evidence.js");
+ const pp={...nbaQuote,source:"prizepicks_partner",event_id:"pp:205012",provider_projection_id:"12345",
+  provider_player_id:"222",odds_type:"standard",allowed_wager_types:"under_or_over",duration:"Full",
+  is_promo:false,provider_team:"DET",provider_opponent:"IND",provider_start_time:nbaQuote.event_start,
+  provider_updated_at:nbaQuote.observed_at,observed_at:nbaQuote.captured_at};
+ const quotes=[pp,{...nbaQuote,player:"Player B"},{...pp,player:"Player C",is_promo:true},
+               {...pp,player:"Player D",provider_team:"PHX"}];
+ const out=m.nbaStandardQuotes({schema:1,source:"nba_standard_board",quotes},{games:[nbaGame]},now);
+ assert.deepEqual(out.map(p=>p.player),["Player A","Player B"]);
+ const g={...nbaGame,away_code:"DET",home_code:"IND",state:"final"};
+ const detail=collect({league:"NBA",games:[g]},{league:"NBA",gameId:"401"},now,{market:{NBA:{quotes}}});
+ assert.deepEqual(detail.lines.map(p=>p.player),["Player A","Player B"]);
+});

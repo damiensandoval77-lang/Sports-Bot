@@ -327,7 +327,7 @@ function mergeNFLQuoteOnly(modeled,quotes){
 /* The shared collector supplies real quotes independently of model eligibility.
    Keep them available in Live without inferring player IDs or model results. */
 function nbaStandardQuotes(board,schedule,now=Date.now()){
- if(board?.schema!==1||board.source!=="the_odds_api"||!Array.isArray(board.quotes)||
+ if(board?.schema!==1||!["the_odds_api","nba_standard_board"].includes(board.source)||!Array.isArray(board.quotes)||
     !Array.isArray(schedule?.games)||board.quotes.length>100000)return [];
  const markets={player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"};
  const games=new Map(),found=new Map(),conflicts=new Set();
@@ -336,7 +336,7 @@ function nbaStandardQuotes(board,schedule,now=Date.now()){
  for(const q of board.quotes){
   const g=games.get(String(q?.canonical_game_id||"")),tip=stamp(g?.start),cutoff=stamp(q?.event_start);
   const seen=stamp(q?.observed_at),captured=stamp(q?.captured_at),sides=String(q?.matchup||"").split(" @ ").map(name);
-  if(!g||q.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
+  if(!g||q.league!=="NBA"||(q.source!=="the_odds_api"&&!(cutoff===tip&&root.DS5ModelCards?.partnerQuote?.(q,[g.away_abbreviation,g.home_abbreviation])))||q.bookmaker!=="prizepicks"||q.is_standard!==true||
      q.player_identity_verified!==false||q.model_projection!==null||q.hit_estimate!==null||q.grade!==null||
      !Object.hasOwn(markets,q.market_key)||typeof q.player!=="string"||!q.player.trim()||q.player.length>160||
      typeof q.event_id!=="string"||!q.event_id||typeof q.line!=="number"||!Number.isFinite(q.line)||q.line<0||

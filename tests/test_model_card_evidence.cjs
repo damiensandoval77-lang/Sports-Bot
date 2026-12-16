@@ -173,3 +173,17 @@ test('reviewed Herb Jones label binds to the exact NBA identity and observation 
  x.identity_alias.team='NOP';x.identity_alias.observed_at='2026-12-13T02:29:00Z';
  a.equal(cards.nba(q,stamp),null);
 });
+test('partner receipt requires the same two teams, observed two-sided standard price and exact frozen player',()=>{
+ const q=quote(),x=q.model_attachment;
+ Object.assign(q,{source:"prizepicks_partner",event_id:"pp:205012",provider_projection_id:"12345",
+  provider_player_id:"222",odds_type:"standard",allowed_wager_types:"under_or_over",duration:"Full",
+  is_promo:false,provider_team:"NOP",provider_opponent:"SAC",provider_start_time:q.event_start,
+  provider_updated_at:q.observed_at,observed_at:q.captured_at});
+ x.event_id=q.event_id;x.quote_observed_at=q.observed_at;
+ x.player_id="100001"; // Separate fixture from the permanent departure receipt above.
+ a.equal(cards.nba(q,now).projection,12);
+ for(const bad of [{provider_team:"SAC",provider_opponent:"NOP"},{provider_opponent:"PHX"},
+   {duration:"Half"},{is_promo:true},{allowed_wager_types:"over"},{provider_start_time:q.captured_at},
+   {provider_updated_at:q.event_start},{provider_player_id:""},{odds_type:"demon"},{event_id:"bad"}])
+   a.equal(cards.nba({...q,...bad},now),null);
+});

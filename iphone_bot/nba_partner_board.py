@@ -181,6 +181,9 @@ def run(publish=False):
     existing = {collector.snapshot_key(q):q for q in state["quotes"]}
     changes = [q for q in rows if due(existing.get(collector.snapshot_key(q)), q, now)]
     changes = collector.attach_published_models(changes, schedule, now)
+    if not publish:
+        missing = Counter((q["provider_team"], q["player"]) for q in changes if not q.get("model_attachment"))
+        print("NBA_UNMATCHED", missing.most_common(30))
     receipt.update(games={}, last_success=receipt["checked_at"], new_observations=len(changes))
     print("NBA_VALIDATION", receipt)
     for (away, home, start), g in games.items():

@@ -82,7 +82,7 @@
    }
    for(const q of market?.NBA?.quotes||[]){
     const cutoff=stamp(q?.event_start),seen=stamp(q?.observed_at),received=stamp(q?.captured_at);
-    if(q?.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
+    if(q?.league!=="NBA"||(q.source!=="the_odds_api"&&!(cutoff===tip&&root.DS5ModelCards?.partnerQuote?.(q,[game.away_code,game.home_code])))||q.bookmaker!=="prizepicks"||q.is_standard!==true||
      !marketKeys.has(q.market_key)||gameId(q.canonical_game_id)!==gameId(game.id)||
      !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
      !cutoffValid(seen,received,cutoff,now))continue;

@@ -149,12 +149,24 @@
   (push>0?"; "+(push*100).toFixed(1)+"% push chance is separate.":".");
  // Identity survives a pause in model display. Validate the whole attachment
  // before exposing even a player ID. Never group a bare quote by name.
+ function partnerQuote(q,teams=null){
+  const tip=t(q?.event_start),seen=t(q?.observed_at),lock=t(q?.provider_start_time);
+  return q?.source==="prizepicks_partner"&&q.league==="NBA"&&q.bookmaker==="prizepicks"&&
+   /^pp:[0-9]{1,16}$/.test(q.event_id)&&/^[0-9]{1,20}$/.test(q.provider_projection_id)&&
+   /^[0-9]{1,20}$/.test(q.provider_player_id)&&q.odds_type==="standard"&&q.is_standard===true&&
+   q.allowed_wager_types==="under_or_over"&&q.duration==="Full"&&q.is_promo===false&&
+   /^[A-Z]{3}$/.test(q.provider_team)&&/^[A-Z]{3}$/.test(q.provider_opponent)&&q.provider_team!==q.provider_opponent&&
+   (!teams||(teams.includes(q.provider_team)&&teams.includes(q.provider_opponent)))&&
+   finite(q.line)&&q.line>=0&&q.line<200&&t(q.provider_updated_at)<=seen&&seen===t(q.captured_at)&&
+   seen<tip&&tip<=lock&&lock-tip<=15*60000;
+ }
  function nbaIdentity(q,now=Date.now()){
   const x=q?.model_attachment,tip=t(q?.event_start),seen=t(q?.observed_at),received=t(q?.captured_at);
   if(!x||x.schema!=="NBA_EXACT_LINE_MODEL_COMPARISON_V1"||x.calibrated!==false||x.research_only!==true||
-   x.eligible_for_top_picks!==false||q.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||
+   x.eligible_for_top_picks!==false||q.league!=="NBA"||q.bookmaker!=="prizepicks"||
    q.is_standard!==true||!stats[q.market_key]||!finite(q.line)||q.line<0||q.line>=200||
-   !/^[a-f0-9]{32}$/.test(q.event_id)||!/^\d+$/.test(x.player_id||"")||
+   !(q.source==="the_odds_api"&&/^[a-f0-9]{32}$/.test(q.event_id)||
+     partnerQuote(q,[x.away_team,x.home_team])&&q.provider_team===x.team&&tip===t(x.forecast_start))||!/^\d+$/.test(x.player_id||"")||
    !["FROZEN_PRETIP_COMPARISON","ARCHIVED_PRETIP_COMPARISON"].includes(x.kind)||
    !identity(q,x)||
    !Number.isFinite(seen)||!Number.isFinite(received)||!Number.isFinite(tip)||!(seen<=received&&received<=now&&received<tip)||
@@ -238,7 +250,7 @@
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",
    estimateNote:note(x.asOf,x.pushRate)};
  }
- const api={nba,nbaIdentity,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
+ const api={nba,nbaIdentity,partnerQuote,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
   rosterStatus:()=>rosterState,rosterReports:()=>[{roster_departures:[...rosterDepartures]}]};
  root.DS5ModelCards=api;
  if(root.document){loadRoster();root.document.addEventListener("ds5:recheck-published-lines",()=>loadRoster(true));}

@@ -122,7 +122,7 @@ def forecast_evidence(predictions, upcoming, now):
 
 def player_line_coverage(board,games,forecasts,archive,injuries,now):
     """Report coverage in both directions. A projection does not prove an offer."""
-    from iphone_bot.nba_market_projection_join import MARKETS, pair, availability
+    from iphone_bot.nba_market_projection_join import MARKETS, pair, availability, player_key
     from iphone_bot.nba_standard_quote_archive import valid_quote, identity, validate_archive
     from iphone_bot.nba_prospective_comparisons import valid_comparison
     issues=set()
@@ -143,6 +143,12 @@ def player_line_coverage(board,games,forecasts,archive,injuries,now):
                   and parse_time(a.get("cutoff")) and dt.timedelta()<=tip-parse_time(a["cutoff"])<=dt.timedelta(minutes=15)]
         requested={k for a in attempts for k in a.get("requested_markets",[]) if k in MARKETS
                    and a.get("outcome") not in ("claimed","cutoff_or_handoff_changed_before_request")}
+        partner=board.get("partner_coverage",{})
+        receipt=partner.get("games",{}).get(gid,{})
+        checked=parse_time(partner.get("checked_at"))
+        queried=(partner.get("status")=="observed" and checked and checked<=now and
+                 checked<tip and parse_time(receipt.get("start"))==tip)
+        if queried:requested.update(MARKETS)
         by_market={m:set() for m in MARKETS}
         latest={}
         matched=set()
@@ -156,7 +162,7 @@ def player_line_coverage(board,games,forecasts,archive,injuries,now):
             if identity(q) not in history or parse_time(history[identity(q)]["archived_at"])>now:
                 issues.add("BOARD_LINE_MISSING_ORIGINAL_RECEIPT")
             m=q["market_key"]
-            label=q["player"].strip().casefold()
+            label=player_key(q)
             if label in by_market[m]:issues.add("DUPLICATE_PLAYER_MARKET")
             by_market[m].add(label)
             latest[m]=max(capture,latest.get(m,capture))
@@ -166,7 +172,7 @@ def player_line_coverage(board,games,forecasts,archive,injuries,now):
         for item in history.values():
             saved=item["quote"]
             if (saved["canonical_game_id"]==gid and parse_time(saved["event_start"])==tip
-                    and saved["player"].strip().casefold() not in by_market[saved["market_key"]]):
+                    and player_key(saved) not in by_market[saved["market_key"]]):
                 issues.add("ARCHIVED_PLAYER_MARKET_MISSING_FROM_BOARD")
         projected=set()
         for p in forecasts:
@@ -192,7 +198,7 @@ def player_line_coverage(board,games,forecasts,archive,injuries,now):
                 if returned is not None and returned>saved:issues.add("STANDARD_PAIRS_WITHHELD_FOR_REVIEW")
                 if saved>count:issues.add("SAVED_PLAYER_LINES_MISSING_FROM_BOARD")
             state=("saved" if count else "not_requested" if m not in requested else
-                   "no_verified_lines" if receipts else "request_unconfirmed")
+                   "no_verified_lines" if receipts or queried else "request_unconfirmed")
             if (due or settled) and not count:issues.add("MISSING_STANDARD_MARKET_"+stat)
             if tip-now<=dt.timedelta(minutes=10) and count and tip-latest[m]>dt.timedelta(minutes=90):
                 issues.add("NO_LATE_MARKET_CAPTURE_"+stat)
@@ -202,7 +208,8 @@ def player_line_coverage(board,games,forecasts,archive,injuries,now):
         output.append(dict(game_id=gid,game=g.get("game"),markets=markets,
             projected_players=len(players),players_without_verified_match=len(players-{k[:2] for k in matched}),
             players_with_saved_lines=len(set().union(*by_market.values())),
-            late_refresh_attempted=any(a.get("late_refresh") for a in attempts)))
+            late_refresh_attempted=any(a.get("late_refresh") for a in attempts) or
+                any(tip-capture<=dt.timedelta(minutes=45) for capture in latest.values())))
     return dict(games=output,issues=sorted(issues),provider_board_complete=False,
                 scope="Observed standard lines and verified player matches only. Missing projections or lines do not prove a provider omission.")
 
@@ -668,7 +675,7 @@ def check(now,files):
                     # A later observation of the exact same threshold is distinct
                     # evidence. Grading still uses only the first frozen comparison.
                     if (key in checked or parse_time(saved["frozen_at"]) > now or
-                            (first != q and (first["event_id"]!=q["event_id"] or
+                            (first != q and ((first["source"]==q["source"] and first["event_id"]!=q["event_id"]) or
                              parse_time(first["captured_at"])>=parse_time(q["captured_at"])))):
                         raise ValueError("conflicting or unverified pregame archive")
                     for receipt in (first,q):

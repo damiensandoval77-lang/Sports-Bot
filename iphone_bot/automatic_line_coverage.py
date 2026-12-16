@@ -145,7 +145,8 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
         attached = moment((quote.get("model_attachment") or {}).get("attached_at"))
         has_model = bool(attached and attached <= now and valid_comparison(quote, attached))
         # Repeated observations are one displayed offer; quote changes remain distinct.
-        key = (quote["event_id"], quote["player"], quote["market_key"], float(quote["line"]))
+        from iphone_bot.nba_market_projection_join import player_key
+        key = (quote["canonical_game_id"], player_key(quote), quote["market_key"], float(quote["line"]))
         add(game, key, quote["player"], quote["market_key"], quote["line"], captured,
             saved, proof == "shared_board", has_model, proof)
 

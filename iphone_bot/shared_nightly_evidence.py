@@ -62,7 +62,8 @@ def verify(files, day, now):
         if (q["matchup"] != game["away"]+" @ "+game["home"] or not dt.timedelta() <= lag <= dt.timedelta(minutes=15)
                 or models.moment(game["start"]) >= now):
             raise ValueError("quote fixture mismatch")
-        offer=(gid,q["event_id"],q["player"],q["market_key"],float(q["line"]))
+        from iphone_bot.nba_market_projection_join import player_key
+        offer=(gid,player_key(q),q["market_key"],float(q["line"]))
         offers.add(offer)
         if q.get("model_attachment") is None:
             # A separately frozen identity review may add a pre-existing
