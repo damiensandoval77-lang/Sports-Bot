@@ -1,0 +1,61 @@
+"""Replay one generated commit over unrelated changes, never over newer inputs."""
+import subprocess
+import sys
+from pathlib import Path
+
+COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
+               "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
+OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json"),
+           "comparisons": COMPARISONS}
+SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nba_schedule.json",
+          "docs/injury_context.json", "docs/ai_projection_fallback.json", "docs/verified_final_player_cache.json",
+          "docs/official_nba_game_ids.json", "docs/verified_nba_roster_departures.json",
+          "data/nba/research/exact_line_model_comparisons.json", "docs/nba_odds_github_board.json")
+EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "data/nfl/private/",
+                      "data/nba/tracking/", "data/model_lab/"),
+         "comparisons": ("docs/ai_no_line_pregame_archive.json", "docs/nba/standard-quotes/",
+                         "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json")}
+
+
+def matches(path, patterns):
+    return any(path.startswith(p) if p.endswith("/") else path == p for p in patterns)
+
+
+def publish(kind, repo=Path("."), retries=4):
+    def git(*args, check=True):
+        return subprocess.run(["git",*args],cwd=repo,capture_output=True,text=True,check=check)
+
+    def changed(before,after):
+        return set(git("diff","--name-only","--no-renames","-z",before,after).stdout.split("\0"))-{""}
+
+    outputs = OUTPUTS[kind]
+    if git("status","--porcelain","--untracked-files=no").stdout.strip():
+        return 75
+    if len(git("rev-list","--parents","-1","HEAD").stdout.split()) != 2:
+        return 75
+    files = changed("HEAD^","HEAD")
+    if not files or not all(matches(p,outputs) for p in files):
+        return 75
+    snapshot = git("rev-parse","HEAD").stdout.strip()
+    for attempt in range(retries+1):
+        if git("push","origin","HEAD:main",check=False).returncode == 0:
+            print("Published",kind,"after",attempt,"unrelated advances")
+            return 0
+        if attempt==retries:
+            break
+        git("fetch","--no-tags","origin","main")
+        # Compare exact trees. No history walk is needed in Actions shallow checkouts.
+        incoming = changed("HEAD^","FETCH_HEAD")
+        if not incoming or any(matches(p,SHARED+EXTRA[kind]+outputs) for p in incoming):
+            print("Publication requires recomputation from current main")
+            return 75
+        if git("-c","rerere.enabled=false","rebase","--onto","FETCH_HEAD","HEAD^",check=False).returncode:
+            git("rebase","--abort",check=False)
+            return 75
+        if changed("HEAD^","HEAD")!=files or changed(snapshot,"HEAD") & files:
+            return 75
+    return 75
+
+
+if __name__=="__main__":
+    sys.exit(publish(sys.argv[1]))
