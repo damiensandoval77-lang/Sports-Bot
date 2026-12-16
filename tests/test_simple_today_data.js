@@ -63,6 +63,30 @@ const jalens=combined.groups.filter(g=>g.player==="Jalen Green");
 assert.equal(jalens.length,2,"a display name cannot join the forecast to an unidentified quote");
 assert.equal(jalens.find(g=>!g.playerId).records[0].projection,null);
 assert.equal(jalens.find(g=>g.playerId).records[0].line,null);
+const priced=today.filterGroups(combined.groups,{linesOnly:true});
+assert.equal(priced.length,2);
+assert.equal(priced.flatMap(g=>g.records).length,2);
+assert.equal(today.filterGroups(combined.groups,{linesOnly:true,search:"Zion",stat:"PTS"}).length,0);
+assert.equal(today.filterGroups(combined.groups,{search:"Zion",stat:"PTS"}).length,1);
+assert.equal(today.filterGroups(combined.groups,{linesOnly:true,search:"Zion",stat:"AST"})[0].records[0].line,3.5);
+const uncertain=structuredClone(quotes);
+const held=uncertain.quotes.find(q=>q.player==="Zion Williamson");
+held.model_attachment.availability.status="QUESTIONABLE";
+held.model_attachment.probability=null;
+const pausedOptions={market:{NBA:uncertain},archive:archive([forecast(),forecast({stat:"AST"})])};
+globalThis.DS5OfficialAvailability={fresh:()=>true,listed:()=>"QUESTIONABLE",out:()=>false};
+try{
+ const questioned=read(pausedOptions).groups.filter(g=>g.player==="Zion Williamson");
+ assert.equal(questioned.length,1,"a questionable player gets a single card");
+ const ast=questioned[0].records.find(r=>r.stat==="AST");
+ assert.equal(ast.line,3.5);assert.equal(ast.projection,4);assert.equal(ast.estimate,null);
+ assert.equal(ast.paused,"Questionable");assert.equal(ast.signal.side,null);
+ const after=read({...pausedOptions,listed:()=>"OUT"},Date.parse(game.start)+60000);
+ assert.equal(after.groups.some(g=>g.player==="Zion Williamson"),false,"Out players stay off Today after tip");
+ assert.equal(held.line,3.5,"outcome does not alter the saved quote");
+ held.model_attachment.line=1;
+ assert.equal(model.nbaIdentity(held,now),null,"a mismatched quote cannot supply a roster ID");
+}finally{delete globalThis.DS5OfficialAvailability;}
 
 const forecastOnly=options=>read({market:{},archive:archive([forecast()]),...options});
 assert.equal(forecastOnly({officialOut:()=>true}).records.length,0,"official Out forecasts are hidden");

@@ -147,7 +147,9 @@
  }
  const note=(asOf,push)=>"Uncalibrated model estimate for the displayed side, conditional on the player playing. Frozen "+asOf+
   (push>0?"; "+(push*100).toFixed(1)+"% push chance is separate.":".");
- function nba(q,now=Date.now()){
+ // Identity survives a pause in model display. Validate the whole attachment
+ // before exposing even a player ID. Never group a bare quote by name.
+ function nbaIdentity(q,now=Date.now()){
   const x=q?.model_attachment,tip=t(q?.event_start),seen=t(q?.observed_at),received=t(q?.captured_at);
   if(!x||x.schema!=="NBA_EXACT_LINE_MODEL_COMPARISON_V1"||x.calibrated!==false||x.research_only!==true||
    x.eligible_for_top_picks!==false||q.league!=="NBA"||q.source!=="the_odds_api"||q.bookmaker!=="prizepicks"||
@@ -168,8 +170,27 @@
   // Current roster evidence can withdraw an upcoming comparison without
   // altering its immutable historical source or assigning a new team.
   if(now<tip&&(rosterState!=="ready"||departedBefore(x.player_id,x.team,x.forecast_start,[{roster_departures:rosterDepartures}],now)))return null;
+  return {playerId:x.player_id,team:x.team,forecastPlayer:x.forecast_player};
+ }
+ function nba(q,now=Date.now()){
+  const player=nbaIdentity(q,now);
+  if(!player)return null;
+  const x=q.model_attachment,tip=t(q.event_start),seen=t(q.observed_at),received=t(q.captured_at);
   if(now<tip&&root.DS5OfficialAvailability?.out({player_id:x.player_id,team:x.team},
     {start:x.forecast_start,away_code:x.away_team,home_code:x.home_team},now))return null;
+  if(now<tip&&root.DS5OfficialAvailability?.fresh?.(now)){
+   const report=root.DS5OfficialAvailability.listed?.(player,
+     {start:x.forecast_start,away_code:x.away_team,home_code:x.home_team},now);
+   // Suspend direction and probability independently of the original price and projection.
+   if(["QUESTIONABLE","DOUBTFUL"].includes(report)&&x.kind==="FROZEN_PRETIP_COMPARISON"&&
+      ["AVAILABLE","PROBABLE","not_listed","QUESTIONABLE","DOUBTFUL"].includes(x.availability?.status)){
+    const reason=report==="QUESTIONABLE"?"Questionable":"Doubtful";
+    return {...player,projection:x.projection,signal:{text:"PASS",color:"neutral",side:null},estimate:null,
+     researchOnly:true,paused:reason,estimateLabel:"Model estimate",unknown:"Paused",
+     estimateNote:reason+". The saved line and projection are shown without a lean or hit estimate.",
+     forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:false};
+   }
+  }
   if(now<tip&&typeof document!=="undefined"&&
     (!root.DS5OfficialAvailability?.permits?.(x.player_id,x.team,x.forecast_start,now)||
      !["AVAILABLE","PROBABLE","not_listed"].includes(x.availability?.status)))return null;
@@ -217,7 +238,7 @@
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",
    estimateNote:note(x.asOf,x.pushRate)};
  }
- const api={nba,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
+ const api={nba,nbaIdentity,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
   rosterStatus:()=>rosterState,rosterReports:()=>[{roster_departures:[...rosterDepartures]}]};
  root.DS5ModelCards=api;
  if(root.document){loadRoster();root.document.addEventListener("ds5:recheck-published-lines",()=>loadRoster(true));}

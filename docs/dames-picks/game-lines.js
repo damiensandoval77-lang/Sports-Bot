@@ -86,9 +86,15 @@
      !marketKeys.has(q.market_key)||gameId(q.canonical_game_id)!==gameId(game.id)||
      !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
      !cutoffValid(seen,received,cutoff,now))continue;
+    const comparison=root.DS5ModelCards?.nba(q,now)||null;
+    const verified=comparison||root.DS5ModelCards?.nbaIdentity?.(q,now);
+    const held=verified&&!comparison&&verified.team&&
+      [game.away_code,game.home_code].includes(verified.team)&&
+      q.model_attachment.away_team===game.away_code&&q.model_attachment.home_team===game.home_code;
     insert({player:q.player,stat:({player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"})[q.market_key],market:labels[q.market_key],line:q.line,book,seen,capturedAt:q.captured_at,
-     comparison:root.DS5ModelCards?.nba(q,now)||null,
-     status:isPast||now>=cutoff?"Archived pregame lines":now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
+      comparison,...(held?{playerId:verified.playerId,team:verified.team,rosterName:verified.forecastPlayer,
+        paused:true,availability:q.model_attachment.availability?.status}:{}),
+      status:isPast||now>=cutoff?"Archived pregame lines":market.NBA.status==="unavailable"||now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
    }
   }
   const lines=[...rows.values()].filter(row=>!row.ambiguous).sort((a,b)=>

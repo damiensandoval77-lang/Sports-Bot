@@ -104,15 +104,18 @@
    /^https:\/\/ak-static\.cms\.nba\.com\/referee\/injury\/Injury-Report_[A-Za-z0-9_.-]+\.pdf$/.test(report.source_pdf)?at:-Infinity;
  }
  function currentReport(report,now){return now-verifiedAt(report,now)<=ttl;}
- function officialOut(injuries,p,g,now){
+ function listedStatus(injuries,p,g,now){
   const issued=dateTime(injuries?.report_issued_at), tip=dateTime(g?.start);
   const id=String(p?.playerId??p?.player_id??"");
   if(injuries?.status!=="OFFICIAL_NBA_REPORT_VERIFIED"||injuries.injury_data_verified!==true||
-     !(issued<=now&&now-issued<=8*3600000&&issued<tip&&now<tip)||
-     !/^\d+$/.test(id)||!p.team||![g.away_code,g.home_code].includes(p.team))return false;
+     !(issued<=now&&now-issued<=8*3600000&&Number.isFinite(tip))||
+     !/^\d+$/.test(id)||!p.team||![g.away_code,g.home_code].includes(p.team))return null;
   const statuses=new Set((injuries.players||[]).filter(x=>String(x.player_id)===id&&x.team===p.team&&x.game_date===etDay(tip))
     .map(x=>String(x.status||"").trim().toUpperCase()));
-  return statuses.size===1&&statuses.has("OUT");
+  return statuses.size===1?[...statuses][0]:null;
+ }
+ function officialOut(injuries,p,g,now){
+  return now<dateTime(g?.start)&&listedStatus(injuries,p,g,now)==="OUT";
  }
  function modelOnlyMatches(p,g){
   if(!p||!g||!g.away_name||!g.home_name||!g.away_code||!g.home_code)return false;
@@ -157,7 +160,7 @@
   const old=dateTime(previous?.publishedAt);
   return !Number.isFinite(old)||t>old?incoming:previous;
  }
- if(typeof module!=="undefined"&&module.exports)module.exports={currentReport,lineCoverage,stories,slate,officialOut,modelOnlyMatches,publishedBackup,frozenNFLBoard};
+ if(typeof module!=="undefined"&&module.exports)module.exports={currentReport,lineCoverage,stories,slate,officialOut,listedStatus,modelOnlyMatches,publishedBackup,frozenNFLBoard};
  if(typeof document==="undefined")return;
  const box=root.document?.querySelector(".ds5-main"),side=document.querySelector(".ds5-sidebar"),top=document.querySelector("#ds5-top-five");
  if(!box||!side||!top)return;
@@ -172,6 +175,8 @@
  const state={market:null,backup:null,injuries:null,changes:null,native:null};
  root.DS5CurrentSlate={modelOnlyMatches,frozenNFLBoard};
  root.DS5OfficialAvailability={fresh:(now=Date.now())=>currentReport(state.injuries,now),
+  // For the Today list only. Never change original forecasts or infer a DNP.
+  listed:(p,g,now)=>listedStatus(state.injuries,p,g,now),
   permits:(player,team,start,now)=>{
    if(!currentReport(state.injuries,now))return false;
    const day=etDay(dateTime(start)),rows=state.injuries.players.filter(x=>x.game_date===day);
