@@ -278,3 +278,41 @@ class Partner(TestCase):
             if mode=="prior":r.state["attempts"].append(dict(canonical_id=r.fixture["id"],outcome="claimed"))
             r.run_once()
             self.assertFalse(any(path.endswith("/odds") for path in r.calls),mode)
+
+    def test_fresh_same_line_on_clearance_recomputes_and_keeps_original(self):
+        m=self.model
+        q,=self.capture()
+        def report(status,minutes):
+            return dict(m.injuries,report_issued_at=(self.now+minutes*c.MIN).isoformat(),
+                        players=[dict(player_id="1629627",team="NOP",game_date="2026-12-13",status=status)])
+        injury=report("QUESTIONABLE",-4)
+        original,=join.attach_rows([q],m.schedule,[m.report],injury,self.now)
+        self.assertIsNone(original["model_attachment"]["probability"])
+        first=compare.freeze([original],now=self.now)
+        old={c.snapshot_key(q):original}
+        later=self.now+5*c.MIN
+        updated=dict(q,observed_at=later.isoformat(),captured_at=later.isoformat())
+        m.report["prediction_versions"]=[dict(m.prediction,projection=11,
+            captured_at=(self.now+3*c.MIN).isoformat())]
+        available=report("AVAILABLE",2)
+        def select(injuries, prior=old):
+            rows=join.attach_rows([updated],m.schedule,[m.report],injuries,later)
+            return board.select_observations(prior,rows,injuries,later)
+        self.assertFalse(board.due(original,updated,later))
+        rows,events=select(available)
+        self.assertEqual(events,{"cleared":1,"with_estimate":1})
+        current,=rows
+        self.assertEqual(current["model_attachment"]["projection"],11)
+        self.assertEqual(current["model_attachment"]["probability"]["more"],.75)
+        self.assertEqual(compare.freeze(rows,first,now=later),first)
+        self.assertIsNone(first["records"][0]["quote"]["model_attachment"]["probability"])
+        self.assertEqual(board.select_observations(old,[],available,later),([],{}))
+        self.assertEqual(board.select_observations(old,rows,available,m.now+45*c.MIN),([],{}))
+        for source in (report("AVAILABLE",10),report("AVAILABLE",-15),report("AVAILABLE",-120),
+                       report("QUESTIONABLE",2),dict(available,players=[])):
+            self.assertEqual(select(source),([],{}))
+        rows,events=select(report("OUT",2))
+        self.assertEqual(events,{"out_withheld":1})
+        self.assertNotIn("model_attachment",rows[0])
+        prior={c.snapshot_key(q):current}
+        self.assertEqual(select(available,prior),([],{}))
