@@ -40,7 +40,9 @@ def _proof(q, game, inputs, now):
     pid, team, count = player["player_id"], player["team"], player["games"]
     if (inputs["verified_nba_roster_departures.json"]["status"] != "OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED"
             or not pid.isdecimal() or team not in (game["away_abbreviation"],game["home_abbreviation"])
-            or type(count) is not int or not 0 < count < MIN_APPEARANCES or count != len(player["log"])
+            or q.get("provider_team",team) != team
+            or type(count) is not int or count < 1 or not player["log"]
+            or min(count,form.get("log_games",count)) != len(player["log"])
             or sum(p["player_id"] == pid for p in form["players"]) != 1
             or departed_before(pid, team, game["start"], [inputs["verified_nba_roster_departures.json"]], now)):
         return None
@@ -53,7 +55,7 @@ def _proof(q, game, inputs, now):
         if moment(p["start"]) == tip and (str(p["player_id"]) == pid or name(p["player"]) == name(q["player"])):
             return None
     # Cross-check each appearance against official final box scores by ID.
-    finals = {}
+    finals, inactive = {}, {}
     for r in inputs["verified_final_player_cache.json"]["rows"]:
         if (r.get("source") != "NBA_CDN_FINAL" or r.get("team") != team
                 or not f"{season}-09-01" <= r["date"] < day.isoformat()
@@ -61,12 +63,15 @@ def _proof(q, game, inputs, now):
             continue
         if not verified_row(r) or str(r.get("nba_person_id")) != pid or name(r["player"]) != name(q["player"]):
             return None
-        if r.get("dnp_final_verified") is True:
-            continue
-        if r["date"] in finals:
+        if r["date"] in finals or r["date"] in inactive:
             return None
+        if r.get("dnp_final_verified") is True:
+            inactive[r["date"]] = r
+            continue
         finals[r["date"]] = r
-    if (len(finals) != count or set(finals) != {row[0] for row in player["log"]}
+    if fresh.get("history_exclusions"):
+        return _recorded_hold(q, tip, day, player, form, fresh, finals, inactive, now)
+    if (count >= MIN_APPEARANCES or len(finals) != count or set(finals) != {row[0] for row in player["log"]}
             or max(finals) != player["latest_game"]):
         return None
     for row in player["log"]:
@@ -77,3 +82,45 @@ def _proof(q, game, inputs, now):
                 player=q["player"], player_id=pid, team=team, stat=MARKETS[q["market_key"]],
                 appearances=count, required=MIN_APPEARANCES, form_at=form["updated_at"],
                 verified_game_ids=sorted(r["source_game_id"] for r in finals.values()))
+
+
+def _recorded_hold(q, tip, day, player, form, report, finals, inactive, now):
+    """Cross-check a real model hold with current form and independent NBA finals."""
+    pid = player["player_id"]
+    proof, = [r for r in report["history_exclusions"]
+              if r["player_id"] == pid and moment(r["start"]) == tip]
+    issued = moment(report["generated_at"])
+    if (not moment(form["updated_at"]) == moment(proof["form_at"]) <= issued <= now < tip
+            or proof["game_id"] != q["canonical_game_id"] or proof["team"] != player["team"]
+            or name(proof["player"]) != name(q["player"])):
+        return None
+    dates = proof["same_team_dates"]
+    log = {row[0]:row for row in player["log"]}
+    if (not dates or dates != sorted(set(dates)) or len(dates) > player["games"]
+            or len(log) != len(player["log"]) or max(log) != player["latest_game"] or max(log) != dates[-1]
+            or any(dt.date.fromisoformat(d) >= day for d in dates)
+            or set(finals)-set(dates) or set(inactive).intersection(dates)):
+        return None
+    for d in set(log).intersection(finals):
+        if log[d][1:6] != [finals[d][k] for k in ("opponent","PTS","REB","AST","PRA")] or log[d][6] <= 0:
+            return None
+    gap = (day-dt.date.fromisoformat(dates[-1])).days
+    reason = "INSUFFICIENT_SAME_TEAM_HISTORY" if len(dates)<MIN_APPEARANCES else "GAP_OVER_NINE_DAYS"
+    if proof["reason"] != reason or (len(dates)>=MIN_APPEARANCES and gap<=9):
+        return None
+    if gap > 9:
+        # Finals cache may not reach an early-season appearance. Verify the
+        # long gap with recent official DNPs, never from missing rows alone.
+        evidence = [r for d,r in inactive.items() if 0 < (day-dt.date.fromisoformat(d)).days <= 9]
+        if not evidence:
+            return None
+        reason = "GAP_OVER_NINE_DAYS"
+    else:
+        # All appearances on the new team must have exact official finals.
+        if set(dates) != set(finals) or set(dates)-set(log):
+            return None
+        evidence = list(finals.values())
+    return dict(reason=reason, quote_id=identity(q), player=q["player"], player_id=pid,
+                team=player["team"], stat=MARKETS[q["market_key"]], appearances=len(dates),
+                required=MIN_APPEARANCES, days_since_last_game=gap, form_at=form["updated_at"],
+                verified_game_ids=sorted(r["source_game_id"] for r in evidence))

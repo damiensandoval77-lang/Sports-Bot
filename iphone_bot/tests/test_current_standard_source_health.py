@@ -64,6 +64,38 @@ class CurrentStandardSourceTests(unittest.TestCase):
             bad=copy.deepcopy(inputs)
             mutate(bad)
             self.assertEqual(evaluate(bad)["unresolved_quotes"],1)
+        # Current-team sample and lifetime season totals differ after a trade.
+        traded=copy.deepcopy(inputs)
+        player=traded["current_form.json"]["players"][0]
+        player.update(games=6)
+        player["log"][:0]=[["2026-12-0"+str(d),"LAL",3,2,1,6,12] for d in range(1,6)]
+        proof=dict(player_id="111",player=q["player"],game_id=game["id"],team="BOS",
+                   start=game["start"],same_team_dates=["2026-12-12"],form_at=NOW.isoformat(),
+                   reason="INSUFFICIENT_SAME_TEAM_HISTORY")
+        self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
+        traded["ai_projection_fallback.json"].update(generated_at=NOW.isoformat(),history_exclusions=[proof])
+        self.assertEqual(evaluate(traded)["verified_history_exclusions"],1)
+        for change in (dict(team="MIA"),dict(game_id="401999999"),
+                       dict(same_team_dates=["2026-12-10","2026-12-12"]),dict(reason="GAP_OVER_NINE_DAYS")):
+            with patch.dict(proof,change):
+                self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
+        # A re-entry gap needs official inactive evidence, a complete fresh
+        # log and a source exclusion. Missing data cannot authorize a hold.
+        player["log"].pop()
+        player.update(games=5,latest_game="2026-12-05")
+        proof.update(reason="GAP_OVER_NINE_DAYS",same_team_dates=[r[0] for r in player["log"]])
+        finals=traded["verified_final_player_cache.json"]["rows"]
+        finals.clear()
+        self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
+        inactive=dict(final,dnp_final_verified=True,dnp_reason="Inactive")
+        finals.append(inactive)
+        self.assertEqual(evaluate(traded)["unresolved_quotes"],1)  # nine days is eligible
+        player.update(latest_game="2026-12-04")
+        player["log"]=[["2026-11-30","LAL",4,3,2,9,18]]+player["log"][:-1]
+        proof.update(same_team_dates=[r[0] for r in player["log"]])
+        self.assertEqual(evaluate(traded)["verified_history_exclusions"],1)
+        with patch.dict(inactive,final_confirmed=False):
+            self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
         # A game with no frozen comparisons can never be excused in full.
         files=readiness_fixtures()
         files["nba_odds_github_board.json"]=board
