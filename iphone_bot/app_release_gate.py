@@ -230,9 +230,17 @@ def evaluate(inputs, now=None, previous=None):
     if not isinstance(nfl.get("standard_settled"),int) or nfl["standard_settled"]<1:
         errors.append("NFL_STANDARD_SETTLEMENT_NOT_PRESENT")
     pending=nfl.get("standard_pending_picks")
+    invalid=0
+    if nfl.get("standard_invalid_fixtures"):
+        from iphone_bot import nfl_grading_heartbeat as grading
+        checks=grading.evaluate(now,{grading.HEALTH:nfl,grading.SCHEDULE:inputs.get("nfl_schedule"),
+                                    grading.BOX:inputs.get("nfl_box_health")})
+        proof=next((r["evidence"] for r in checks if r["stage"]=="nfl_invalid_fixtures"),{})
+        invalid=proof.get("confirmed_invalid",0)
+        errors.append("NFL_INVALID_FIXTURES_QUARANTINED" if invalid else "NFL_INVALID_FIXTURES_UNVERIFIED")
     if type(pending) is not int or pending<0:
         errors.append("NFL_STANDARD_PENDING_COUNT_INVALID")
-    elif pending>0:
+    elif pending>invalid:
         errors.append("NFL_PENDING_GRADES_UNRESOLVED")
     split=decision_evidence(inputs.get("nfl_results"),nfl)
     if split is None:
@@ -289,7 +297,9 @@ def evaluate(inputs, now=None, previous=None):
             "nba_verified_history_exclusions_upcoming":comparison.get("verified_history_exclusions"),
             "nba_missing_due_games":coverage.get("missing_due_games"),
             "nba_waiting_games":coverage.get("waiting_games"),
-            "nfl_pending_standard":pending,
+            "nfl_pending_standard":pending-invalid if type(pending) is int else None,
+            "nfl_invalid_fixtures":invalid,
+            "nfl_archived_ungraded":pending,
             "nfl_conflicts":nfl.get("standard_quarantined_team_conflicts"),
             "nfl_retryable":nfl.get("standard_retryable_pending"),
             "nfl_decision_evidence":split,
@@ -316,6 +326,8 @@ def main():
         "nba_grading":load("ai_forecast_coverage_audit.json"),
         "nba_scoreboard":load("nba_scoreboard_independent.json"),
         "nfl_grading":load("nfl/data/grading_health_2026.json"),
+        "nfl_schedule":load("nfl/data/schedule_2026.json"),
+        "nfl_box_health":load("nfl/data/boxscores/health.json"),
         "nfl_results":load_nfl_detail(load("nfl/data/standard_results_breakdown_2026.json"),DOCS/"nfl/data"),
         "published_pick_settlement":load("dames-picks/published_pick_settlement.json"),
     }

@@ -579,7 +579,8 @@
   if(![w,n,including,p].every(v=>Number.isInteger(v)&&v>=0)||w>n||including<n)return null;
   const percent=n?w/n*100:null;
   if(n&&(!Number.isFinite(x.standard_hit_rate)||Math.abs(x.standard_hit_rate-percent)>.011))return null;
-  return {wins:w,losses:n-w,decisions:n,pushes:including-n,pending:p,percent};
+  const invalid=globalThis.DS5PublishedResults?.invalidFixtures?.(x)||0;
+  return {wins:w,losses:n-w,decisions:n,pushes:including-n,pending:p-invalid,invalid,percent};
  }
  function renderGrades(s,rows){
   const title=grade.querySelector("h2"),btn=grade.querySelector("button");
@@ -592,7 +593,7 @@
    setBodyText("#ds5-grade-hits",pub?String(pub.wins):"—");
    setBodyText("#ds5-grade-misses",pub?String(pub.losses):"—");
    setBodyText("#ds5-grade-note",pub?("Published 2026 frozen standard lines · "+pub.pushes+
-      " pushes excluded · "+pub.pending+" pending, not counted as losses"):
+      " pushes excluded · "+(pub.invalid?pub.invalid+" wrong-game entries excluded · ":"")+pub.pending+" pending"):
       s.nflGradingStatus==="loading"?"Loading published NFL grades…":"Published NFL grading totals unavailable.");
    const ring=$("#ds5-grade-rate")?.parentElement;
    if(ring)ring.style.borderColor=pub&&pub.percent!==null?(pub.percent>=50?"#38e8a6":"#ff6687"):"#34273c";

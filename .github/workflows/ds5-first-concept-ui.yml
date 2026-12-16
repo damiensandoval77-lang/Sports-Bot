@@ -12,6 +12,8 @@ on:
       - 'docs/dames-picks/model-learning.js'
       - 'docs/dames-picks/model-learning.css'
       - 'tests/test_model_learning_ui.cjs'
+      - 'tests/test_nfl_fixture_display.cjs'
+      - 'docs/dames-picks/results-watchlist.js'
       - 'docs/dames-picks/player-detail.css'
       - 'docs/dames-picks/slate-context.js'
       - 'docs/dames-picks/slate-context.css'
@@ -43,6 +45,8 @@ on:
       - 'docs/dames-picks/model-learning.js'
       - 'docs/dames-picks/model-learning.css'
       - 'tests/test_model_learning_ui.cjs'
+      - 'tests/test_nfl_fixture_display.cjs'
+      - 'docs/dames-picks/results-watchlist.js'
       - 'docs/dames-picks/player-detail.css'
       - 'docs/dames-picks/slate-context.js'
       - 'docs/dames-picks/slate-context.css'
@@ -81,7 +85,7 @@ jobs:
           node --check docs/dames-picks/simple-app.js
           node --check docs/dames-picks/simple-today.js
           node tests/test_simple_today_data.js
-          node --test tests/test_model_learning_ui.cjs
+          node --test tests/test_model_learning_ui.cjs tests/test_nfl_fixture_display.cjs
           node --test tests/test_ds5_slate_context.cjs tests/test_standard_quote_adapters.cjs
           node --test tests/test_dames_forward_pass.cjs
           node --test tests/test_model_card_evidence.cjs tests/test_nfl_training_support.cjs tests/test_nfl_matchup_evidence.cjs tests/test_ds5_game_lines.cjs
