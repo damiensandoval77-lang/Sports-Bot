@@ -174,6 +174,7 @@
     if(info.nba_missing_due_games>0)parts.push(info.nba_missing_due_games+" NBA games missing due lines");
     if(info.nba_waiting_games>0)parts.push(info.nba_waiting_games+" upcoming NBA games awaiting collection");
     if(info.nba_primary_certified===false)parts.push("NBA estimates are research only");
+    if(info.nfl_invalid_fixtures>0)parts.push(info.nfl_invalid_fixtures+" wrong-game NFL entries excluded");
     if(info.nfl_pending_standard>0)parts.push(info.nfl_pending_standard+" unresolved NFL grades");
     if(info.nfl_missing_provenance_reported>0)parts.push(info.nfl_missing_provenance_reported+" older NFL grades withheld");
     release.textContent=parts.join(" · ");

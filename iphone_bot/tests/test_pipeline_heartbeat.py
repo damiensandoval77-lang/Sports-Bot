@@ -269,7 +269,15 @@ class NFLHeartbeat(unittest.TestCase):
         self.assertEqual(current()["evidence"]["pending_standard"],0)
         self.assertEqual(current()["evidence"]["confirmed_invalid"],2)
         self.assertEqual(current()["evidence"]["pending_by_market"],{})
+        from iphone_bot.app_release_gate import evaluate as release
+        from iphone_bot.nfl_grading_heartbeat import BOX
+        source=dict(nfl_grading=s[HEALTH],nfl_schedule=s[SCHEDULE],nfl_box_health=s[BOX])
+        report=release(source,NOW)
+        self.assertEqual(report["evidence"]["nfl_pending_standard"],0)
+        self.assertEqual(report["evidence"]["nfl_invalid_fixtures"],2)
+        self.assertIn("NFL_INVALID_FIXTURES_QUARANTINED",report["checks"]["nfl_grading"]["issues"])
         rows[1]["verified_game_id"]="g0"
+        self.assertEqual(release(source,NOW)["evidence"]["nfl_pending_standard"],2)
         self.assertEqual(current()["status"],"FAIL")
 
     def test_complete_valid_ledger_reports_zero_backlog(self):

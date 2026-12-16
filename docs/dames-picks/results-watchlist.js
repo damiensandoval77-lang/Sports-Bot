@@ -83,6 +83,39 @@ function nflRows(graded, pending, schedule,checkEvidence=null){
   return result?[{key:JSON.stringify([r.game_id,r.player_id,r.target,Number(r.line)]),day,stat:r.target,result,...proof}]:[];
  }));
 }
+function invalidFixtures(health){
+ const n=health?.standard_invalid_fixtures, rows=health?.standard_invalid_fixture_records;
+ if(!Number.isSafeInteger(n)||n<1||!Array.isArray(rows)||rows.length!==n||
+    health.source_snapshot_status!=="verified"||n>health.standard_quarantined_team_conflicts||
+    !Number.isSafeInteger(health.standard_quarantined_team_conflicts)||
+    health.standard_quarantined_team_conflicts>health.standard_pending_picks||
+    health.standard_unresolved_excluding_invalid!==health.standard_pending_picks-n)return 0;
+ const seen=new Set();
+ for(const r of rows){
+  const key=JSON.stringify([r?.game_id,r?.player_id,r?.target]);
+  if(!r?.game_id||!r.player_id||!r.target||seen.has(key)||r.decision!=="EXCLUDE_INVALID_FIXTURE"||
+     !r.verified_game_id||r.game_id===r.verified_game_id||!r.team||!r.weekly_team||r.team===r.weekly_team)return 0;
+  seen.add(key);
+ }
+ return n;
+}
+function fixtureBreakdown(rows,health,schedule){
+ const n=invalidFixtures(health);
+ if(!n)return [];
+ const games=new Map((schedule?.games||[]).map(g=>[g.game_id,g]));
+ const counts=new Map(rows.filter(r=>r.result==="pending").map(r=>[JSON.stringify([r.day,r.stat]),r.count]));
+ const excluded=[];
+ for(const r of health.standard_invalid_fixture_records){
+  const g=games.get(r.game_id), a=games.get(r.verified_game_id), day=dateET(g?.kickoff_utc);
+  const key=JSON.stringify([day,r.target]);
+  if(!day||!counts.get(key)||g.status!=="final"||a?.status!=="final"||g.week!==a.week||g.week!==r.week||
+    ![g.home,g.away].includes(r.team)||[g.home,g.away].includes(r.weekly_team)||
+    ![a.home,a.away].includes(r.weekly_team)||!(date(r.captured_at)<date(g.kickoff_utc)))return [];
+  counts.set(key,counts.get(key)-1);
+  excluded.push({day,stat:r.target,result:"pending",count:1});
+ }
+ return excluded;
+}
 function nflGradeBuckets(snapshot,health){
  if(snapshot?.schema!=="NFL_FROZEN_STANDARD_DAY_STAT_V1"||snapshot?.status!=="verified"||!Array.isArray(snapshot.rows)||
     health?.official_grading_scope!=="FROZEN_STANDARD_LINE_ONLY"||health.source_snapshot_status!=="verified"||
@@ -165,8 +198,8 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary};return;}
-window.DS5PublishedResults={nbaSummary};
+if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary};return;}
+window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const btn=(text,action)=>{const e=h("button",text);e.type="button";e.addEventListener("click",action);return e;};
@@ -186,7 +219,11 @@ function load(sport,force=false){
   get("nba_prospective_comparison_audit.json").catch(()=>null),get("nba_forecast_accountability.json").catch(()=>null)])
    .then(([rows,audit,queue])=>({rows,audit,queue})):
   Promise.all([get("nfl/data/standard_results_breakdown_2026.json"),get("nfl/data/grading_health_2026.json")])
-   .then(([detail,health])=>({rows:nflGradeBuckets(detail,health),health})))
+   .then(async ([detail,health])=>{
+     const rows=nflGradeBuckets(detail,health);
+     const schedule=invalidFixtures(health)?await get("nfl/data/schedule_2026.json").catch(()=>null):null;
+     return {rows,health,excluded:fixtureBreakdown(rows,health,schedule)};
+   }))
   .then(data=>{entry.done=Date.now();return data;}).catch(e=>{loads.delete(sport);throw e;});
  loads.set(sport,entry);
  return entry.promise;
@@ -196,7 +233,10 @@ function context(sport,{rows,audit,queue,health}){
  const parts=[dates.length?sport+" frozen standard lines · "+dates[0]+" to "+dates.at(-1)+" ET":"No verified standard lines"];
  if(sport==="NFL"){
   const held=health?.standard_quarantined_team_conflicts,retry=health?.standard_retryable_pending;
-  if(Number.isInteger(held)&&Number.isInteger(retry)&&held+retry===health.standard_pending_picks)
+  const invalid=invalidFixtures(health);
+  if(invalid)
+   parts.push("Season · "+invalid+" wrong-game entries excluded · "+health.standard_unresolved_excluding_invalid+" awaiting review or grading");
+  else if(Number.isInteger(held)&&Number.isInteger(retry)&&held+retry===health.standard_pending_picks)
    parts.push("Season pending · "+held+" held for conflicting teams · "+retry+" awaiting grading");
  }else{
   const summary=audit?.summary,states=summary?.statuses;
@@ -275,6 +315,11 @@ function install(){
     count.append(note);
    }
    const labels={win:"Wins",loss:"Losses",push:"Pushes",voided:"Voids",pending:"Pending"};
+   if(sport==="NFL"&&data.excluded?.length){
+    a.invalid=summarize(data.excluded,filters).pending;
+    a.pending-=a.invalid;
+    labels.invalid="Wrong game";
+   }else if(sport==="NFL"&&invalidFixtures(data.health))labels.pending="Ungraded incl. exclusions";
    const dl=h("dl");
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    count.append(dl);
