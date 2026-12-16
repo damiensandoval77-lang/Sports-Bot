@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-16T08:42:01.944207+00:00",
+  "checked_at": "2026-12-16T08:47:50.611559+00:00",
   "game_date_eastern": "2026-12-16",
-  "status": "WAITING_FOR_CAPTURE",
+  "status": "BLOCKED",
   "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
@@ -15,36 +15,36 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 75.8
+      "age_minutes": 81.6
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 171.8
+      "age_minutes": 177.7
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 75.8,
+      "age_minutes": 81.6,
       "artifact_generated_at": "2026-12-16T07:26:14.958574+00:00",
-      "artifact_age_minutes": 75.8,
+      "artifact_age_minutes": 81.6,
       "oldest_upcoming_capture": "2026-12-16T07:26:14.958574+00:00",
-      "oldest_row_age_minutes": 75.8,
+      "oldest_row_age_minutes": 81.6,
       "verified_upcoming_rows": 1248
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 8.5
+      "age_minutes": 14.3
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 6.9
+      "age_minutes": 12.7
     },
     "scoreboard": {
       "state": "READY",
@@ -62,7 +62,7 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 9.0,
+      "age_minutes": 14.8,
       "shared_evidence": {
         "date_eastern": "2026-12-15",
         "games": 2,
@@ -85,7 +85,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 10.3,
+      "age_minutes": 1.1,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -106,25 +106,29 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 1.8
+      "age_minutes": 1.7
     },
     "current_standard_model_comparisons": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
+      "reasons": [
+        "CURRENT_COMPARISON_ARCHIVE_UNVERIFIED"
+      ],
       "age_minutes": null,
-      "source_quotes": 528,
-      "frozen_research_comparisons": 509,
+      "source_quotes": 511,
+      "frozen_research_comparisons": 492,
       "reviewed_after_capture": 0,
       "quotes_without_forecast": 19,
       "verified_history_exclusions": 19,
-      "eligible_quotes": 509,
+      "eligible_quotes": 492,
       "unresolved_quotes": 0,
       "calibrated_probability_verified": false,
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [],
+  "blocking_components": [
+    "current_standard_model_comparisons"
+  ],
   "degraded_components": [],
   "waiting_components": [
     "prizepicks_lines",
@@ -133,7 +137,7 @@
   "active_standard_source": {
     "status": "WAITING_FOR_CAPTURE",
     "errors": [],
-    "observed_at": "2026-12-16T08:31:41.460006+00:00",
+    "observed_at": "2026-12-16T08:46:46.648801+00:00",
     "games": [
       {
         "game_id": "401910117",
@@ -142,8 +146,8 @@
         "capture_window_open": false,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-16T18:00:00+00:00",
-        "source_quotes": 43,
-        "frozen_research_comparisons": 43,
+        "source_quotes": 38,
+        "frozen_research_comparisons": 38,
         "original_pretip_archive_proof": true,
         "verified_abstentions": [],
         "reviewed_after_capture": 0,
@@ -172,13 +176,13 @@
         "capture_window_open": false,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-16T18:00:00+00:00",
-        "source_quotes": 40,
-        "frozen_research_comparisons": 35,
+        "source_quotes": 39,
+        "frozen_research_comparisons": 34,
         "original_pretip_archive_proof": true,
         "verified_abstentions": [
           {
             "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
-            "quote_id": "5550f326c49cf2c064b159fbd6b7264cf32f37ee7c2959f414c8c2da391c713a",
+            "quote_id": "c43a592bc0fdc20c93f3d876d9cda73e32eedeebbf8a1f6ee5f828ac46371e0b",
             "player": "Dejounte Murray",
             "player_id": "1627749",
             "team": "PHX",
@@ -196,7 +200,7 @@
           },
           {
             "reason": "GAP_OVER_NINE_DAYS",
-            "quote_id": "1bdc5a2d825a55110d159a821ad037d7148145489d3345f7818b375ca77c2d51",
+            "quote_id": "aa9bd40c64eaf788ba5a1c1560ce0ba5adcff3cbc15f3f999dbae272d6036730",
             "player": "Jalen Duren",
             "player_id": "1631105",
             "team": "DET",
@@ -214,7 +218,7 @@
           },
           {
             "reason": "GAP_OVER_NINE_DAYS",
-            "quote_id": "742a8bd7be04e046960280c642f3a0c5f851f671c49545357ce47be6721ad704",
+            "quote_id": "c3b09c7768664bfec21d6320cdcb09c398156040f76c2dcdc11413ac15dc800f",
             "player": "Jalen Duren",
             "player_id": "1631105",
             "team": "DET",
@@ -232,7 +236,7 @@
           },
           {
             "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
-            "quote_id": "2e5adc7c94e58c96080ce76a2208b3501e14e32d63a2521f865f106e23735b4b",
+            "quote_id": "37e6d344886805107c20f1437c37aa66ec95c54c29881276c10fe440fd3e2826",
             "player": "Dejounte Murray",
             "player_id": "1627749",
             "team": "PHX",
@@ -293,8 +297,8 @@
         "capture_window_open": false,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-16T18:00:00+00:00",
-        "source_quotes": 32,
-        "frozen_research_comparisons": 32,
+        "source_quotes": 33,
+        "frozen_research_comparisons": 33,
         "original_pretip_archive_proof": true,
         "verified_abstentions": [],
         "reviewed_after_capture": 0,
@@ -308,13 +312,13 @@
         "capture_window_open": false,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-16T18:30:00+00:00",
-        "source_quotes": 41,
-        "frozen_research_comparisons": 37,
+        "source_quotes": 36,
+        "frozen_research_comparisons": 32,
         "original_pretip_archive_proof": true,
         "verified_abstentions": [
           {
             "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
-            "quote_id": "d717feb7f93d787a6789d8aafaa6d35117eb75e591eec65258da8551c7d560cb",
+            "quote_id": "d13b6feb1c431762010000dd75be5092a583a947894f68aadb4bd80830f5ce94",
             "player": "Trey Murphy III",
             "player_id": "1630530",
             "team": "BKN",
@@ -330,7 +334,7 @@
           },
           {
             "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
-            "quote_id": "e670b0e022a31c67527d3e95fbec89c11e870d4ff197c126241d92a01aca2073",
+            "quote_id": "c52d480ab213e41146820c2a7564838cacf49811390299a90489fed2843b7bc3",
             "player": "Trey Murphy III",
             "player_id": "1630530",
             "team": "BKN",
@@ -418,8 +422,8 @@
         "capture_window_open": false,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-16T19:00:00+00:00",
-        "source_quotes": 44,
-        "frozen_research_comparisons": 44,
+        "source_quotes": 38,
+        "frozen_research_comparisons": 38,
         "original_pretip_archive_proof": true,
         "verified_abstentions": [],
         "reviewed_after_capture": 0,
@@ -557,8 +561,8 @@
         "capture_window_open": false,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-16T19:00:00+00:00",
-        "source_quotes": 39,
-        "frozen_research_comparisons": 39,
+        "source_quotes": 38,
+        "frozen_research_comparisons": 38,
         "original_pretip_archive_proof": true,
         "verified_abstentions": [],
         "reviewed_after_capture": 0,
@@ -675,12 +679,14 @@
     ],
     "missing_due_games": 0,
     "waiting_games": 13,
-    "source_quotes": 528,
+    "source_quotes": 511,
     "verified_history_exclusions": 19,
     "reviewed_after_capture": 0,
     "unresolved_quotes": 0,
-    "frozen_research_comparisons": 509,
-    "rejected_quotes": {},
+    "frozen_research_comparisons": 492,
+    "rejected_quotes": {
+      "UPCOMING_SAVED_QUOTE_TOO_OLD_FOR_CURRENT_COVERAGE": 18
+    },
     "provider_board_complete": false,
     "model_estimates_are_calibrated": false,
     "scope": "Published standard source quotes and exact frozen research comparisons; not every roster player or market."
@@ -695,7 +701,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 43846.7
+      "age_minutes": 43852.5
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -706,7 +712,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 1.8
+      "age_minutes": 1.7
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -714,13 +720,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 1.8
+      "age_minutes": 1.7
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 1.8
+      "age_minutes": 1.7
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -731,7 +737,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 55249.8
+      "age_minutes": 55255.6
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -745,10 +751,10 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 2969.4
+      "age_minutes": 2975.3
     }
   },
   "required_checks": 10,
-  "passing_required_checks": 8,
+  "passing_required_checks": 7,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance."
 }
