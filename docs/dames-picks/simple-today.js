@@ -85,7 +85,11 @@
      excluded.add(recordKey(r));continue;
     }
     const key=recordKey(r)+(source.league==="NFL"?"|"+r.line:""),old=records.get(key);
-    if(!old||(modeled&&!finite(old.projection))||(modeled===finite(old.projection)&&r.seen>old.seen))records.set(key,r);
+    // Never carry an older model over to a moved NBA line.
+    if(source.league==="NBA"&&!started(game,now)){
+     const clock=x=>x.seen||stamp(x.capturedAt)||0;
+     if(!old||clock(r)>clock(old)||(clock(r)===clock(old)&&modeled&&!finite(old.projection)))records.set(key,r);
+    }else if(!old||(modeled&&!finite(old.projection))||(modeled===finite(old.projection)&&r.seen>old.seen))records.set(key,r);
    }
   }
   if(source.league==="NBA"&&forecastState==="ready"&&typeof modelOnlyMatches==="function"){

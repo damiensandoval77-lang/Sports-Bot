@@ -12,9 +12,9 @@ import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
 try:
-    from .current_standard_source_health import check as check_shared_source
+    from .current_standard_source_health import check as check_shared_source, CAPTURE_WINDOW
 except ImportError:
-    from current_standard_source_health import check as check_shared_source
+    from current_standard_source_health import check as check_shared_source, CAPTURE_WINDOW
 
 ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/"docs/production_readiness.json"
@@ -30,6 +30,14 @@ def parse_time(raw):
         return t.astimezone(dt.timezone.utc) if t.tzinfo else None
     except (TypeError,ValueError,OverflowError):
         return None
+
+def current_capture(quote, now):
+    """Match the source gate's inclusive horizon without changing archive checks."""
+    captured = parse_time(quote.get("captured_at"))
+    if not captured or captured > now:
+        raise ValueError("Invalid comparison capture clock")
+    return now - captured <= CAPTURE_WINDOW
+
 
 def provider_confirms_pregame(game, scoreboard, now, player_feeds=()):
     """Fresh, exact provider observation can confirm delayed tip, not a schedule."""
@@ -657,6 +665,7 @@ def check(now,files):
         excluded = shared.get("verified_history_exclusions", 0)
         unresolved = count - modeled - excluded
         proof_errors = []
+        older_verified = 0
         if modeled and "comparison_archive" in files:
             from iphone_bot import nba_prospective_comparisons as models
             from iphone_bot import nba_standard_quote_archive as source
@@ -684,8 +693,12 @@ def check(now,files):
                                 not (reviewed_match(receipt) and original["quote"] ==
                                      {k:v for k,v in receipt.items() if k != "model_attachment"}))):
                             raise ValueError("unverified pregame observation")
+                    # Validate all retained receipts above, including older ones.
+                    # Only current captures contribute to the modeled denominator.
                     checked.add(key)
-                if len(checked) != modeled:
+                    if not current_capture(q, now):
+                        older_verified += 1
+                if len(checked) - older_verified != modeled:
                     raise ValueError("missing frozen evidence")
             except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 proof_errors.append("CURRENT_COMPARISON_ARCHIVE_UNVERIFIED")
@@ -701,6 +714,7 @@ def check(now,files):
             required=bool(upcoming))
         components["current_standard_model_comparisons"].update(
             source_quotes=count, frozen_research_comparisons=modeled,
+            older_verified_comparisons=older_verified if not proof_errors else None,
             reviewed_after_capture=shared.get("reviewed_after_capture",0),
             quotes_without_forecast=count-modeled, verified_history_exclusions=excluded,
             eligible_quotes=count-excluded, unresolved_quotes=unresolved,

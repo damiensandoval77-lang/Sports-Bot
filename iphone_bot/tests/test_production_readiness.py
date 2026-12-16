@@ -63,6 +63,16 @@ def fixtures(now=NOW):
                              "comparisons":[{"game":GAME["game"],"projection":19}]}
     }
 class StrictProductionReadinessTests(unittest.TestCase):
+    def test_archive_and_current_capture_horizons(self):
+        from iphone_bot.production_readiness import current_capture
+        from iphone_bot.current_standard_source_health import CAPTURE_WINDOW
+        cutoff = NOW - CAPTURE_WINDOW
+        self.assertTrue(current_capture({"captured_at":cutoff.isoformat()}, NOW))
+        self.assertFalse(current_capture({"captured_at":(cutoff-dt.timedelta(seconds=1)).isoformat()}, NOW))
+        for bad in (None, "not a clock", (NOW+dt.timedelta(seconds=1)).isoformat()):
+            with self.assertRaises(ValueError):
+                current_capture({"captured_at":bad}, NOW)
+
     def test_exact_standard_coverage_exposes_partial_players_and_missing_market_receipts(self):
         from iphone_bot.production_readiness import player_line_coverage
         from iphone_bot.tests.test_nba_prospective_comparisons import quote, PRETIP

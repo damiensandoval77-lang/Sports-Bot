@@ -321,6 +321,32 @@ function install(){
       (l.decisions?" "+l.decisions+" decisions predate these checks.":"");
     }
     count.append(note);
+    if(split){
+     const breakdown=h("details");
+     breakdown.append(h("summary","NFL results by evidence quality"));
+     for(const [key,title] of [["supported","Verified inputs"],["withheld","Missing evidence"],["legacy","Before evidence checks"]]){
+      const row=split[key];
+      if(row.decisions)breakdown.append(h("p",title+" · "+row.win+" wins, "+row.loss+" losses · "+row.rate.toFixed(2)+"%"));
+     }
+     breakdown.append(h("p","Only verified inputs have both provider and training evidence. All groups follow the selected dates and stat."));
+     count.append(breakdown);
+    }
+   }
+   if(sport==="NBA"&&data.audit?.research_only===true&&!from.value&&!to.value&&data.audit.by_stat){
+    const report=h("details");
+    report.append(h("summary","Research by stat · separate from primary results"));
+    for(const key of ["PTS","REB","AST","PRA"]){
+     if(stat&&key!==stat)continue;
+     const group=data.audit.by_stat[key],r=group?.direction_results;
+     if(!r||!["HIT","MISS","PUSH","PASS"].every(k=>Number.isSafeInteger(r[k]??0)&&(r[k]??0)>=0))continue;
+     const wins=r.HIT??0,losses=r.MISS??0,n=wins+losses;
+     if(!n||n+(r.PUSH??0)+(r.PASS??0)!==group.statuses?.GRADED_RESEARCH)continue;
+     report.append(h("p",key+" · "+wins+" wins, "+losses+" losses · "+(100*wins/n).toFixed(1)+"%"+(Number.isFinite(group.mae)?" · average absolute error "+group.mae.toFixed(2):"")));
+    }
+    if(report.children.length>1){
+     report.append(h("p","All research dates. Small samples and repeated lines can exaggerate performance. These are not calibrated odds."));
+     count.append(report);
+    }
    }
    const labels={win:"Wins",loss:"Losses",push:"Pushes",voided:"Voids",pending:"Pending"};
    if(sport==="NFL"&&data.excluded?.length){
