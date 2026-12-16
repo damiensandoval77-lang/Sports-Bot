@@ -4,6 +4,7 @@ Read-only inputs; no sportsbook calls, predictions, wagers, or regrading.
 A successful page load is not sufficient to certify app readiness.
 """
 import datetime as dt
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -61,6 +62,50 @@ def awaiting_verified_live_result(day, row, scoreboard, now):
             start.astimezone(ZoneInfo("America/New_York")).date().isoformat() != day):
             return False
     return True
+
+def decision_evidence(detail,health):
+    """Reconcile individual display restrictions independently of browser notices."""
+    if (not isinstance(detail,dict) or detail.get("status")!="verified" or
+        detail.get("schema")!="NFL_FROZEN_STANDARD_DAY_STAT_V1" or
+        detail.get("season")!=2026 or not isinstance(detail.get("rows"),list)):
+        return None
+    groups=dict(supported=0,withheld=0,legacy=0)
+    wins=0
+    seen=set()
+    for row in detail["rows"]:
+        if not isinstance(row,dict):
+            return None
+        key=tuple(row.get(k) for k in ("day","stat","result"))
+        if (not all(isinstance(s,str) and s for s in key) or key in seen or
+            key[2] not in ("win","loss","pending","void","push")):
+            return None
+        seen.add(key)
+        if key[2] not in ("win","loss"):
+            continue
+        if (type(row.get("count")) is not int or row["count"]<=0 or
+            any(type(row.get(k)) is not int or row[k]<0 for k in groups) or
+            sum(row[k] for k in groups)!=row["count"]):
+            return None
+        if key[2]=="win":
+            wins+=row["count"]
+        for k in groups:
+            groups[k]+=row[k]
+    if sum(groups.values())!=health.get("standard_settled") or wins!=health.get("standard_wins"):
+        return None
+    return groups
+
+def load_nfl_detail(detail,directory):
+    hashes=detail.get("input_sha256")
+    if not isinstance(hashes,dict):
+        return {}
+    try:
+        for name in ("pp_graded_2026.csv","pp_grading_pending_2026.csv","schedule_2026.json","grading_health_2026.json"):
+            with (directory/name).open("rb") as stream:
+                if hashlib.file_digest(stream,"sha256").hexdigest()!=hashes.get(name):
+                    return {}
+    except OSError:
+        return {}
+    return detail
 
 def evaluate(inputs, now=None, previous=None):
     now=now or dt.datetime.now(UTC)
@@ -189,9 +234,14 @@ def evaluate(inputs, now=None, previous=None):
         errors.append("NFL_STANDARD_PENDING_COUNT_INVALID")
     elif pending>0:
         errors.append("NFL_PENDING_GRADES_UNRESOLVED")
+    split=decision_evidence(inputs.get("nfl_results"),nfl)
+    if split is None:
+        errors.append("NFL_DECISION_EVIDENCE_NOT_RECONCILED")
+    elif split["withheld"]!=max(withholding,default=0):
+        errors.append("NFL_BROWSER_LEDGER_EVIDENCE_DISAGREES")
     if len(withholding)>1:
         errors.append("NFL_BROWSER_COVERAGE_DISAGREES")
-    if any(withholding):
+    if any(withholding) or (split and split["withheld"]):
         errors.append("NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING")
     if "standard_expected_final_picks" in nfl:
         expected=nfl["standard_expected_final_picks"]
@@ -242,6 +292,7 @@ def evaluate(inputs, now=None, previous=None):
             "nfl_pending_standard":pending,
             "nfl_conflicts":nfl.get("standard_quarantined_team_conflicts"),
             "nfl_retryable":nfl.get("standard_retryable_pending"),
+            "nfl_decision_evidence":split,
             "nfl_missing_provenance_reported":max(withholding,default=0)},
         "blocking_checks":failing,
         "checks":{key:{"state":"READY" if not issues else "DEGRADED","issues":issues}
@@ -265,6 +316,7 @@ def main():
         "nba_grading":load("ai_forecast_coverage_audit.json"),
         "nba_scoreboard":load("nba_scoreboard_independent.json"),
         "nfl_grading":load("nfl/data/grading_health_2026.json"),
+        "nfl_results":load_nfl_detail(load("nfl/data/standard_results_breakdown_2026.json"),DOCS/"nfl/data"),
         "published_pick_settlement":load("dames-picks/published_pick_settlement.json"),
     }
     report=evaluate(inputs,previous=load("dames-picks/app_release_gate.json"))

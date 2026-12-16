@@ -55,6 +55,19 @@ test("game view cannot reuse a stale matchup, alternate or post-tip projection",
  const picks=[base,{...base,gameId:"other"},{...base,sport:"NFL"},{...base,captured:common.start},{...base,marketTier:"demon"}];
  assert.deepEqual(exactGameProjections({league:"NBA",picks,matchEvent:(p,g)=>p.gameId===g.id},game),[base]);
 });
+test("NFL evidence is filtered alongside results and missing or inconsistent splits stay unavailable",()=>{
+ const {nflDecisionScope}=require("../docs/dames-picks/results-watchlist.js");
+ const {proofGroup}=require("../scripts/export_nfl_standard_results.cjs");
+ assert.equal(proofGroup({},"2026-11-13T01:59:59Z"),"legacy");
+ assert.equal(proofGroup({},"2026-11-13T02:00:00Z"),"withheld");
+ const item={day:"2026-11-15",stat:"REC",result:"win",count:5,supported:2,withheld:3,legacy:0};
+ const rows=[item,{...item,stat:"FPTS",result:"loss"},{...item,day:"2026-11-01",supported:0,withheld:0,legacy:5}];
+ const split=nflDecisionScope(rows,{stat:"REC",from:"2026-11-03"});
+ assert.equal(split.supported.win,2);assert.equal(split.supported.loss,0);
+ assert.equal(split.withheld.decisions,3);assert.equal(split.legacy.decisions,0);
+ assert.equal(nflDecisionScope(rows).legacy.decisions,5);
+ for(const withheld of [undefined,-1,true,4])assert.equal(nflDecisionScope([{...item,withheld}]),null);
+});
 test("compact NFL export is reproducible and fails closed when the official publication differs",()=>{
  const raw=read("nfl/data/standard_results_breakdown_2026.json");
  assert.ok(Buffer.byteLength(raw)<100_000);
