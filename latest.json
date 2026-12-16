@@ -1,0 +1,3941 @@
+{
+  "automatic_recovery_performed": false,
+  "checked_at": "2026-12-16T22:36:40.623826+00:00",
+  "management": {
+    "agents": {
+      "audit_agent": {
+        "evidence": {
+          "blocking_checks": [
+            "unified_artifacts",
+            "public_unified_browser",
+            "nba_production",
+            "nba_capture",
+            "nfl_grading"
+          ],
+          "healthy_streak_hours": 0.0,
+          "release_certified": false,
+          "required_consecutive_hours": 72
+        },
+        "responsibility": "Independently assess release evidence, not workflow color or prediction accuracy.",
+        "state": "DEGRADED"
+      },
+      "calibration_agent": {
+        "evidence": {
+          "automatic_promotion": false,
+          "cohorts": 30,
+          "held_reasons": {
+            "improvement inconsistent across games": 2,
+            "insufficient independent games or examples": 27,
+            "worse than existing calibration on later games": 1
+          },
+          "unvalidated": 30,
+          "validated": 0
+        },
+        "responsibility": "Hold unvalidated confidence estimates; chronological out-of-sample evidence required.",
+        "state": "WAITING"
+      },
+      "data_recovery": {
+        "evidence": {
+          "candidates": [
+            {
+              "reason": "EXACT_LINE_COMPARISON_REPLAY_REQUIRED",
+              "workflow": "nba-current-exact-line-comparisons.yml"
+            }
+          ],
+          "credit_spending_allowed": false,
+          "errors": [],
+          "existing_free_plan": {
+            "active_standard_source": "nba_odds_github_board.json",
+            "checked_at": "2026-12-16T22:36:40.623826+00:00",
+            "credit_spending_allowed": false,
+            "date_eastern": "2026-12-16",
+            "dispatch_candidates": [],
+            "grades_unresolved": 0,
+            "grades_unresolved_by_date": {
+              "2026-12-15": 0
+            },
+            "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
+            "stale_source_count": 0
+          },
+          "existing_readiness_targets": [
+            "nba-current-exact-line-comparisons.yml"
+          ]
+        },
+        "responsibility": "Coordinate existing credit-free recovery paths; do not buy lines.",
+        "state": "WAITING"
+      },
+      "grading_agent": {
+        "evidence": {
+          "checks": {
+            "nba_grading": {
+              "issues": [],
+              "state": "READY"
+            },
+            "nfl_grading": {
+              "issues": [
+                "NFL_INVALID_FIXTURES_QUARANTINED",
+                "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
+              ],
+              "state": "DEGRADED"
+            },
+            "published_pick_settlement": {
+              "issues": [],
+              "state": "READY"
+            }
+          },
+          "release_evidence": {
+            "nba_frozen_comparisons": 1073,
+            "nba_missing_due_games": 0,
+            "nba_operational": false,
+            "nba_primary_certified": false,
+            "nba_saved_lines": 547,
+            "nba_slate": "2026-12-16",
+            "nba_verified_history_exclusions_upcoming": 0,
+            "nba_waiting_games": 3,
+            "nfl_archived_ungraded": 24,
+            "nfl_conflicts": 24,
+            "nfl_decision_evidence": {
+              "legacy": 132,
+              "supported": 3060,
+              "withheld": 400
+            },
+            "nfl_invalid_fixtures": 24,
+            "nfl_missing_provenance_reported": 400,
+            "nfl_pending_standard": 0,
+            "nfl_retryable": 0
+          }
+        },
+        "responsibility": "Reconcile eligible results; quarantine unproven historical records.",
+        "state": "DEGRADED"
+      },
+      "injury_agent": {
+        "evidence": {
+          "availability_flags": 52,
+          "nba_listed_players": 98,
+          "nba_official_confirmed": true,
+          "nfl_independent_injury_verification": "NOT_IMPLEMENTED",
+          "report_issued_at": "2026-12-16T22:30:00+00:00"
+        },
+        "responsibility": "Use authentic NBA injury evidence; no inferred unlisted or NFL availability.",
+        "state": "OBSERVED"
+      },
+      "learning_agent": {
+        "evidence": {
+          "counts": {
+            "excluded": 32,
+            "settled": 164,
+            "upcoming": 2451
+          },
+          "issues": [],
+          "market_count": 23,
+          "market_memory": {
+            "NBA AST": {
+              "bias": -0.0644,
+              "breakdown": {
+                "absent teammates": {
+                  "average_miss": -0.1554,
+                  "mae": {
+                    "A": 1.39407,
+                    "B": 1.47742,
+                    "C": 1.41822,
+                    "D": 1.31987,
+                    "E": 1.37803
+                  },
+                  "samples": 31
+                },
+                "bench": {
+                  "average_miss": 0.0703,
+                  "mae": {
+                    "A": 0.89749,
+                    "B": 0.90909,
+                    "C": 0.89804,
+                    "D": 0.91135,
+                    "E": 0.89434
+                  },
+                  "samples": 22
+                },
+                "starter": {
+                  "average_miss": -0.4979,
+                  "mae": {
+                    "A": 1.9464,
+                    "B": 2.05263,
+                    "C": 2.00022,
+                    "D": 1.88375,
+                    "E": 1.89019
+                  },
+                  "samples": 19
+                }
+              },
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 11,
+                  "wins": 0
+                },
+                "lines": 11,
+                "unfiltered": {
+                  "losses": 4,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 7
+                }
+              },
+              "games": 2,
+              "holdout": 22,
+              "mae": {
+                "A": 1.38357,
+                "B": 1.43902,
+                "C": 1.40881,
+                "D": 1.36198,
+                "E": 1.35583
+              },
+              "memory": {
+                "bands": {
+                  "0": {
+                    "adjusted_mae": 0.83035,
+                    "candidate": -0.25,
+                    "games": 242,
+                    "holdout": 278,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 0.8915,
+                    "reason": "validated on later games",
+                    "samples": 1340,
+                    "shift": -0.25,
+                    "train": 1051
+                  },
+                  "1": {
+                    "adjusted_mae": 1.18356,
+                    "candidate": -0.11286,
+                    "games": 242,
+                    "holdout": 275,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 1.193,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1155,
+                    "shift": 0.0,
+                    "train": 877
+                  },
+                  "2": {
+                    "adjusted_mae": 1.41469,
+                    "candidate": -0.09024,
+                    "games": 241,
+                    "holdout": 276,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 1.44584,
+                    "reason": "validated on later games",
+                    "samples": 1149,
+                    "shift": -0.09024,
+                    "train": 870
+                  },
+                  "3": {
+                    "adjusted_mae": 2.10258,
+                    "candidate": -0.18058,
+                    "games": 242,
+                    "holdout": 274,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 2.11077,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1187,
+                    "shift": 0.0,
+                    "train": 906
+                  }
+                },
+                "contexts": {
+                  "bench regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 4,
+                    "shift": 0.0,
+                    "train": 4
+                  },
+                  "bench short rotation": {
+                    "games": 2,
+                    "holdout": 12,
+                    "reason": "collecting independent games",
+                    "samples": 18,
+                    "shift": 0.0,
+                    "train": 0
+                  },
+                  "starter regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 6,
+                    "shift": 0.0,
+                    "train": 6
+                  },
+                  "starter short rotation": {
+                    "games": 2,
+                    "holdout": 10,
+                    "reason": "collecting independent games",
+                    "samples": 13,
+                    "shift": 0.0,
+                    "train": 0
+                  }
+                },
+                "cuts": [
+                  1.3,
+                  2.0,
+                  3.4
+                ],
+                "version": "memory_1"
+              },
+              "samples": 41,
+              "selected": "A"
+            },
+            "NBA PRA": {
+              "bias": -0.5798,
+              "breakdown": {
+                "absent teammates": {
+                  "average_miss": 0.0792,
+                  "mae": {
+                    "A": 3.50006,
+                    "B": 4.33548,
+                    "C": 3.70038,
+                    "D": 3.74292,
+                    "E": 3.96554
+                  },
+                  "samples": 31
+                },
+                "bench": {
+                  "average_miss": -0.3971,
+                  "mae": {
+                    "A": 3.41822,
+                    "B": 3.90909,
+                    "C": 3.58848,
+                    "D": 3.47279,
+                    "E": 3.74279
+                  },
+                  "samples": 22
+                },
+                "starter": {
+                  "average_miss": -0.1709,
+                  "mae": {
+                    "A": 4.41794,
+                    "B": 5.04211,
+                    "C": 4.53928,
+                    "D": 5.36479,
+                    "E": 4.66196
+                  },
+                  "samples": 19
+                }
+              },
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 26,
+                  "wins": 0
+                },
+                "lines": 26,
+                "unfiltered": {
+                  "losses": 6,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 20
+                }
+              },
+              "games": 2,
+              "holdout": 22,
+              "mae": {
+                "A": 3.88151,
+                "B": 4.43415,
+                "C": 4.0291,
+                "D": 4.34957,
+                "E": 4.16875
+              },
+              "memory": {
+                "bands": {
+                  "0": {
+                    "adjusted_mae": 5.45634,
+                    "candidate": -1.45,
+                    "games": 242,
+                    "holdout": 289,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 6.20495,
+                    "reason": "validated on later games",
+                    "samples": 1231,
+                    "shift": -1.45,
+                    "train": 934
+                  },
+                  "1": {
+                    "adjusted_mae": 5.41427,
+                    "candidate": -0.99268,
+                    "games": 241,
+                    "holdout": 257,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 5.57854,
+                    "reason": "validated on later games",
+                    "samples": 1194,
+                    "shift": -0.99268,
+                    "train": 933
+                  },
+                  "2": {
+                    "adjusted_mae": 6.07318,
+                    "candidate": 0.27087,
+                    "games": 242,
+                    "holdout": 258,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 6.08545,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1184,
+                    "shift": 0.0,
+                    "train": 917
+                  },
+                  "3": {
+                    "adjusted_mae": 7.11167,
+                    "candidate": 0.76748,
+                    "games": 242,
+                    "holdout": 299,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 7.06957,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1222,
+                    "shift": 0.0,
+                    "train": 920
+                  }
+                },
+                "contexts": {
+                  "bench regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 4,
+                    "shift": 0.0,
+                    "train": 4
+                  },
+                  "bench short rotation": {
+                    "games": 2,
+                    "holdout": 12,
+                    "reason": "collecting independent games",
+                    "samples": 18,
+                    "shift": 0.0,
+                    "train": 0
+                  },
+                  "starter regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 6,
+                    "shift": 0.0,
+                    "train": 6
+                  },
+                  "starter short rotation": {
+                    "games": 2,
+                    "holdout": 10,
+                    "reason": "collecting independent games",
+                    "samples": 13,
+                    "shift": 0.0,
+                    "train": 0
+                  }
+                },
+                "cuts": [
+                  11.8,
+                  15.5,
+                  21.7
+                ],
+                "version": "memory_1"
+              },
+              "samples": 41,
+              "selected": "A"
+            },
+            "NBA PTS": {
+              "bias": -0.1773,
+              "breakdown": {
+                "absent teammates": {
+                  "average_miss": 0.4904,
+                  "mae": {
+                    "A": 2.85518,
+                    "B": 3.31613,
+                    "C": 2.80475,
+                    "D": 3.11665,
+                    "E": 3.04503
+                  },
+                  "samples": 31
+                },
+                "bench": {
+                  "average_miss": -0.2535,
+                  "mae": {
+                    "A": 2.94444,
+                    "B": 3.25455,
+                    "C": 3.06718,
+                    "D": 2.9146,
+                    "E": 3.10932
+                  },
+                  "samples": 22
+                },
+                "starter": {
+                  "average_miss": 0.5907,
+                  "mae": {
+                    "A": 3.17958,
+                    "B": 3.43158,
+                    "C": 2.90485,
+                    "D": 3.55923,
+                    "E": 3.1841
+                  },
+                  "samples": 19
+                }
+              },
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 26,
+                  "wins": 0
+                },
+                "lines": 26,
+                "unfiltered": {
+                  "losses": 10,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 16
+                }
+              },
+              "games": 2,
+              "holdout": 22,
+              "mae": {
+                "A": 3.05341,
+                "B": 3.33659,
+                "C": 2.99196,
+                "D": 3.21333,
+                "E": 3.14397
+              },
+              "memory": {
+                "bands": {
+                  "0": {
+                    "adjusted_mae": 3.58701,
+                    "candidate": -0.95,
+                    "games": 242,
+                    "holdout": 296,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 3.99281,
+                    "reason": "validated on later games",
+                    "samples": 1276,
+                    "shift": -0.95,
+                    "train": 973
+                  },
+                  "1": {
+                    "adjusted_mae": 4.56271,
+                    "candidate": -1.025,
+                    "games": 240,
+                    "holdout": 266,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 4.61916,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1184,
+                    "shift": 0.0,
+                    "train": 914
+                  },
+                  "2": {
+                    "adjusted_mae": 4.68289,
+                    "candidate": -0.18039,
+                    "games": 240,
+                    "holdout": 253,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 4.68439,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1154,
+                    "shift": 0.0,
+                    "train": 893
+                  },
+                  "3": {
+                    "adjusted_mae": 5.81824,
+                    "candidate": 0.29345,
+                    "games": 242,
+                    "holdout": 288,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 5.81629,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1217,
+                    "shift": 0.0,
+                    "train": 924
+                  }
+                },
+                "contexts": {
+                  "bench regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 4,
+                    "shift": 0.0,
+                    "train": 4
+                  },
+                  "bench short rotation": {
+                    "games": 2,
+                    "holdout": 12,
+                    "reason": "collecting independent games",
+                    "samples": 18,
+                    "shift": 0.0,
+                    "train": 0
+                  },
+                  "starter regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 6,
+                    "shift": 0.0,
+                    "train": 6
+                  },
+                  "starter short rotation": {
+                    "games": 2,
+                    "holdout": 10,
+                    "reason": "collecting independent games",
+                    "samples": 13,
+                    "shift": 0.0,
+                    "train": 0
+                  }
+                },
+                "cuts": [
+                  6.9,
+                  9.2,
+                  13.4
+                ],
+                "version": "memory_1"
+              },
+              "samples": 41,
+              "selected": "A"
+            },
+            "NBA REB": {
+              "bias": -0.3114,
+              "breakdown": {
+                "absent teammates": {
+                  "average_miss": -0.29,
+                  "mae": {
+                    "A": 1.61669,
+                    "B": 1.8129,
+                    "C": 1.65244,
+                    "D": 1.80291,
+                    "E": 1.74719
+                  },
+                  "samples": 31
+                },
+                "bench": {
+                  "average_miss": -0.2264,
+                  "mae": {
+                    "A": 1.11306,
+                    "B": 1.10909,
+                    "C": 1.12461,
+                    "D": 1.32096,
+                    "E": 1.12096
+                  },
+                  "samples": 22
+                },
+                "starter": {
+                  "average_miss": -0.2023,
+                  "mae": {
+                    "A": 2.21335,
+                    "B": 2.46316,
+                    "C": 2.26263,
+                    "D": 2.41186,
+                    "E": 2.41691
+                  },
+                  "samples": 19
+                }
+              },
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 21,
+                  "wins": 0
+                },
+                "lines": 21,
+                "unfiltered": {
+                  "losses": 7,
+                  "pushes": 2,
+                  "skipped": 0,
+                  "wins": 12
+                }
+              },
+              "games": 2,
+              "holdout": 22,
+              "mae": {
+                "A": 1.62295,
+                "B": 1.73659,
+                "C": 1.65199,
+                "D": 1.8265,
+                "E": 1.72152
+              },
+              "memory": {
+                "bands": {
+                  "0": {
+                    "adjusted_mae": 1.34983,
+                    "candidate": -0.35,
+                    "games": 241,
+                    "holdout": 303,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 1.44948,
+                    "reason": "validated on later games",
+                    "samples": 1288,
+                    "shift": -0.35,
+                    "train": 980
+                  },
+                  "1": {
+                    "adjusted_mae": 1.77972,
+                    "candidate": -0.4,
+                    "games": 241,
+                    "holdout": 274,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 1.84365,
+                    "reason": "validated on later games",
+                    "samples": 1166,
+                    "shift": -0.4,
+                    "train": 882
+                  },
+                  "2": {
+                    "adjusted_mae": 2.04986,
+                    "candidate": -0.475,
+                    "games": 239,
+                    "holdout": 270,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 2.117,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1207,
+                    "shift": 0.0,
+                    "train": 933
+                  },
+                  "3": {
+                    "adjusted_mae": 2.59336,
+                    "candidate": -0.38374,
+                    "games": 242,
+                    "holdout": 256,
+                    "holdout_from": "2026-12-06T03:00:00+00:00",
+                    "mae": 2.51305,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1170,
+                    "shift": 0.0,
+                    "train": 909
+                  }
+                },
+                "contexts": {
+                  "bench regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 4,
+                    "shift": 0.0,
+                    "train": 4
+                  },
+                  "bench short rotation": {
+                    "games": 2,
+                    "holdout": 12,
+                    "reason": "collecting independent games",
+                    "samples": 18,
+                    "shift": 0.0,
+                    "train": 0
+                  },
+                  "starter regular": {
+                    "games": 1,
+                    "holdout": 0,
+                    "reason": "collecting independent games",
+                    "samples": 6,
+                    "shift": 0.0,
+                    "train": 6
+                  },
+                  "starter short rotation": {
+                    "games": 2,
+                    "holdout": 10,
+                    "reason": "collecting independent games",
+                    "samples": 13,
+                    "shift": 0.0,
+                    "train": 0
+                  }
+                },
+                "cuts": [
+                  2.9,
+                  3.8,
+                  5.3
+                ],
+                "version": "memory_1"
+              },
+              "samples": 41,
+              "selected": "A"
+            },
+            "NFL ANY_TD": {
+              "bias": 0.1688,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL FG Made": {
+              "bias": null,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL FPTS": {
+              "bias": 0.6183,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {
+                  "0": {
+                    "games": 51,
+                    "holdout": 47,
+                    "reason": "collecting independent games",
+                    "samples": 150,
+                    "shift": 0.0,
+                    "train": 103
+                  },
+                  "1": {
+                    "games": 50,
+                    "holdout": 32,
+                    "reason": "collecting independent games",
+                    "samples": 134,
+                    "shift": 0.0,
+                    "train": 102
+                  },
+                  "2": {
+                    "games": 53,
+                    "holdout": 50,
+                    "reason": "collecting independent games",
+                    "samples": 152,
+                    "shift": 0.0,
+                    "train": 102
+                  },
+                  "3": {
+                    "games": 53,
+                    "holdout": 45,
+                    "reason": "collecting independent games",
+                    "samples": 148,
+                    "shift": 0.0,
+                    "train": 103
+                  }
+                },
+                "contexts": {},
+                "cuts": [
+                  7.7192025,
+                  10.3506,
+                  13.8913825
+                ],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL Kicking Points": {
+              "bias": null,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL Longest Completion": {
+              "bias": null,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL Longest Reception": {
+              "bias": null,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL Longest Rush": {
+              "bias": null,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL PASS_ATT": {
+              "bias": 0.1284,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL PASS_CMP": {
+              "bias": -0.298,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL PASS_INT": {
+              "bias": 0.1133,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL PASS_RUSH_YDS": {
+              "bias": 2.4347,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL PASS_TD": {
+              "bias": 0.1414,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL PASS_YDS": {
+              "bias": 2.302,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL REC": {
+              "bias": -0.0812,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL REC_YDS": {
+              "bias": 0.995,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {
+                  "0": {
+                    "games": 48,
+                    "holdout": 46,
+                    "reason": "collecting independent games",
+                    "samples": 156,
+                    "shift": 0.0,
+                    "train": 110
+                  },
+                  "1": {
+                    "games": 51,
+                    "holdout": 45,
+                    "reason": "collecting independent games",
+                    "samples": 155,
+                    "shift": 0.0,
+                    "train": 110
+                  },
+                  "2": {
+                    "games": 53,
+                    "holdout": 50,
+                    "reason": "collecting independent games",
+                    "samples": 160,
+                    "shift": 0.0,
+                    "train": 110
+                  },
+                  "3": {
+                    "games": 52,
+                    "holdout": 47,
+                    "reason": "collecting independent games",
+                    "samples": 157,
+                    "shift": 0.0,
+                    "train": 110
+                  }
+                },
+                "contexts": {},
+                "cuts": [
+                  19.453537500000003,
+                  28.89706,
+                  43.872364999999995
+                ],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL RUSH_ATT": {
+              "bias": 0.3111,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL RUSH_REC_YDS": {
+              "bias": 4.3901,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL RUSH_YDS": {
+              "bias": -0.0259,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {},
+                "contexts": {},
+                "cuts": [],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            },
+            "NFL TGT": {
+              "bias": 0.0426,
+              "breakdown": {},
+              "comparison": {
+                "filtered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                },
+                "lines": 0,
+                "unfiltered": {
+                  "losses": 0,
+                  "pushes": 0,
+                  "skipped": 0,
+                  "wins": 0
+                }
+              },
+              "games": 0,
+              "holdout": 0,
+              "mae": {},
+              "memory": {
+                "bands": {
+                  "0": {
+                    "games": 44,
+                    "holdout": 48,
+                    "reason": "collecting independent games",
+                    "samples": 130,
+                    "shift": 0.0,
+                    "train": 82
+                  },
+                  "1": {
+                    "games": 44,
+                    "holdout": 42,
+                    "reason": "collecting independent games",
+                    "samples": 124,
+                    "shift": 0.0,
+                    "train": 82
+                  },
+                  "2": {
+                    "games": 46,
+                    "holdout": 38,
+                    "reason": "collecting independent games",
+                    "samples": 120,
+                    "shift": 0.0,
+                    "train": 82
+                  },
+                  "3": {
+                    "games": 47,
+                    "holdout": 35,
+                    "reason": "collecting independent games",
+                    "samples": 117,
+                    "shift": 0.0,
+                    "train": 82
+                  }
+                },
+                "contexts": {},
+                "cuts": [
+                  3.2965199999999997,
+                  4.31942,
+                  5.950095
+                ],
+                "version": "memory_1"
+              },
+              "samples": 0,
+              "selected": "A"
+            }
+          },
+          "revision": "memory_1"
+        },
+        "responsibility": "Read existing verified-final learning, biases, candidate comparisons and market memory.",
+        "state": "OBSERVED"
+      },
+      "line_collector": {
+        "evidence": {
+          "capture_summary": {
+            "games_with_frozen_ai": 13,
+            "games_with_frozen_research_comparisons": 13,
+            "games_with_line_backed_models": 0,
+            "games_with_saved_source_quotes": 13,
+            "schedule_games": 13,
+            "total_ai_only": 1288,
+            "total_ai_only_graded": 0,
+            "total_frozen_research_comparisons": 1086,
+            "total_line_backed": 0,
+            "total_line_backed_graded": 0,
+            "total_quotes": 553,
+            "total_standard_source_quotes": 553,
+            "waiting_games": 0
+          },
+          "missing_due_games": 0,
+          "provider_board_complete": false,
+          "quote_only_by_reason": {
+            "FORECAST_FIXTURE_OR_TEAM_MISMATCH": 13,
+            "NO_EXACT_PLAYER_STAT_FORECAST": 9
+          },
+          "source_quotes": 553,
+          "unresolved_quotes": 20,
+          "verified_history_exclusions": 0,
+          "waiting_games": 0
+        },
+        "responsibility": "Reconcile fixtures and saved standard markets; never infer provider completeness.",
+        "state": "DEGRADED"
+      },
+      "nba_analyst": {
+        "evidence": {
+          "line_cards": 610,
+          "market_count": 4,
+          "missing_projection": 0,
+          "no_line_cards": 906,
+          "reason_counts": {
+            "availability": 52,
+            "calibration pending": 610,
+            "game script changes lean": 191,
+            "line moved against projection": 7,
+            "model disagreement": 214,
+            "old line": 271,
+            "research only": 610,
+            "rotation": 10,
+            "thin edge": 293
+          },
+          "research_only": 610,
+          "uncalibrated": 610,
+          "unexplained_uncalibrated": 0
+        },
+        "responsibility": "Review sport-specific coverage and errors; do not force predictions.",
+        "state": "WAITING"
+      },
+      "nfl_analyst": {
+        "evidence": {
+          "line_cards": 699,
+          "market_count": 19,
+          "missing_projection": 0,
+          "no_line_cards": 0,
+          "reason_counts": {
+            "calibration pending": 699,
+            "experimental market": 118,
+            "line moved against projection": 31,
+            "model disagreement": 324,
+            "old line": 699,
+            "thin edge": 301
+          },
+          "research_only": 0,
+          "uncalibrated": 699,
+          "unexplained_uncalibrated": 0
+        },
+        "responsibility": "Review sport-specific coverage and errors; do not force predictions.",
+        "state": "WAITING"
+      },
+      "reliability_agent": {
+        "evidence": {
+          "recurring_incidents": 0,
+          "states": {
+            "OPEN": 10
+          }
+        },
+        "responsibility": "Persist incident recurrence and demand fresh proof before clearing a failure.",
+        "state": "DEGRADED"
+      },
+      "statistics_agent": {
+        "evidence": {
+          "ai_forecasts": {
+            "age_minutes": 57.6,
+            "artifact_age_minutes": 57.6,
+            "artifact_generated_at": "2026-12-16T21:36:38.832026+00:00",
+            "oldest_row_age_minutes": 57.6,
+            "oldest_upcoming_capture": "2026-12-16T21:36:38.832026+00:00",
+            "reasons": [],
+            "required": true,
+            "state": "READY",
+            "verified_upcoming_rows": 1216
+          },
+          "schedule": {
+            "age_minutes": 57.7,
+            "reasons": [],
+            "required": true,
+            "state": "READY"
+          },
+          "source_times": {
+            "football": "2026-12-16T15:02:26.333703+00:00",
+            "hoops": "2026-12-16T19:20:41.754678+00:00",
+            "stadiums": "2026-12-16T11:17:07.873012+00:00"
+          }
+        },
+        "responsibility": "Verify source freshness and independent fixture/forecast inputs.",
+        "state": "READY"
+      },
+      "website_agent": {
+        "evidence": {
+          "browser_errors": [],
+          "market_render": {
+            "NBA": {
+              "duplicates": 0,
+              "expected": 642,
+              "expected_groups": 206,
+              "group_order_matches": true,
+              "hidden": 0,
+              "honest_empty": false,
+              "missing": 0,
+              "rendered": 642,
+              "rendered_groups": 206,
+              "unexpected": 0
+            },
+            "NFL": {
+              "duplicates": 0,
+              "expected": 130,
+              "expected_groups": 46,
+              "group_order_matches": true,
+              "hidden": 0,
+              "honest_empty": false,
+              "missing": 0,
+              "rendered": 130,
+              "rendered_groups": 46,
+              "unexpected": 0
+            }
+          },
+          "render_verified": true,
+          "reported_errors": {
+            "NBA": [
+              "NBA published capture incomplete",
+              "NFL: 400 historical grades withheld because pregame provenance is unverified"
+            ],
+            "NFL": [
+              "NBA published capture incomplete",
+              "NFL: 400 historical grades withheld because pregame provenance is unverified"
+            ]
+          }
+        },
+        "responsibility": "Distinguish rendered data from underlying upstream coverage and grading problems.",
+        "state": "DEGRADED"
+      }
+    },
+    "architecture": "chief+3 supervisors+12 deterministic specialists",
+    "assignments": [
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "capture_due": false,
+          "game": "Phoenix Suns @ Detroit Pistons",
+          "source_quotes": 44,
+          "unresolved_quotes": 6
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+        "owner": "nba_analyst",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "model_supervisor",
+        "task_id": "comparison:401910119"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "capture_due": false,
+          "game": "Dallas Mavericks @ Brooklyn Nets",
+          "source_quotes": 36,
+          "unresolved_quotes": 5
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+        "owner": "nba_analyst",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "model_supervisor",
+        "task_id": "comparison:401910122"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "capture_due": false,
+          "game": "New York Knicks @ New Orleans Pelicans",
+          "source_quotes": 43,
+          "unresolved_quotes": 6
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+        "owner": "nba_analyst",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "model_supervisor",
+        "task_id": "comparison:401910126"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "capture_due": false,
+          "game": "Los Angeles Lakers @ Minnesota Timberwolves",
+          "source_quotes": 40,
+          "unresolved_quotes": 3
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+        "owner": "nba_analyst",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "model_supervisor",
+        "task_id": "comparison:401910129"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "nba_analyst",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "model_supervisor",
+        "task_id": "production:current_standard_model_comparisons"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "line_collector",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "data_supervisor",
+        "task_id": "release:nba_capture"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "NBA_PRODUCTION_NOT_READY",
+            "NBA_FAILED_CURRENT_STANDARD_MODEL_COMPARISONS"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "audit_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "quality_supervisor",
+        "task_id": "release:nba_production"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "NFL_INVALID_FIXTURES_QUARANTINED",
+            "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "grading_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "quality_supervisor",
+        "task_id": "release:nfl_grading"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "NBA_BROWSER_REPORTED_ISSUES",
+            "NFL_BROWSER_REPORTED_ISSUES"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "website_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "quality_supervisor",
+        "task_id": "release:public_unified_browser"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 1,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "UNIFIED_APP_ARTIFACTS_NOT_READY",
+            "NBA_OR_NFL_ARTIFACTS_NOT_READY"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-16T22:36:40.623826+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "website_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "quality_supervisor",
+        "task_id": "release:unified_artifacts"
+      },
+      {
+        "next_action": "Accumulate verified frozen finals and independent holdout games; no threshold weakening.",
+        "owner": "calibration_agent",
+        "priority": "P2",
+        "state": "WAITING_FOR_EVIDENCE",
+        "supervisor": "model_supervisor",
+        "task_id": "model:calibration_hold",
+        "unvalidated_cohorts": 30
+      }
+    ],
+    "chief": {
+      "assignments": 11,
+      "paid_llm_calls": 0,
+      "primary_predictions_certified": false,
+      "release_certified": false,
+      "state": "DEGRADED"
+    },
+    "note": "Roles coordinate existing worker evidence. No new predictive accuracy, paid requests, or model promotion is claimed.",
+    "supervisors": {
+      "data_supervisor": {
+        "state": "DEGRADED",
+        "workers": [
+          "line_collector",
+          "statistics_agent",
+          "injury_agent",
+          "data_recovery"
+        ]
+      },
+      "model_supervisor": {
+        "state": "WAITING",
+        "workers": [
+          "nba_analyst",
+          "nfl_analyst",
+          "learning_agent",
+          "calibration_agent"
+        ]
+      },
+      "quality_supervisor": {
+        "state": "DEGRADED",
+        "workers": [
+          "grading_agent",
+          "audit_agent",
+          "reliability_agent",
+          "website_agent"
+        ]
+      }
+    }
+  },
+  "note": "Management supervisor; bounded existing free workflow handoffs only. A dispatch is not verified recovery. No automatic model promotion. Source readiness is not predictive accuracy.",
+  "open_incidents": {
+    "comparison:401910119": {
+      "action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+      "evidence": {
+        "capture_due": false,
+        "game": "Phoenix Suns @ Detroit Pistons",
+        "source_quotes": 44,
+        "unresolved_quotes": 6
+      },
+      "source": "production"
+    },
+    "comparison:401910122": {
+      "action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+      "evidence": {
+        "capture_due": false,
+        "game": "Dallas Mavericks @ Brooklyn Nets",
+        "source_quotes": 36,
+        "unresolved_quotes": 5
+      },
+      "source": "production"
+    },
+    "comparison:401910126": {
+      "action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+      "evidence": {
+        "capture_due": false,
+        "game": "New York Knicks @ New Orleans Pelicans",
+        "source_quotes": 43,
+        "unresolved_quotes": 6
+      },
+      "source": "production"
+    },
+    "comparison:401910129": {
+      "action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+      "evidence": {
+        "capture_due": false,
+        "game": "Los Angeles Lakers @ Minnesota Timberwolves",
+        "source_quotes": 40,
+        "unresolved_quotes": 3
+      },
+      "source": "production"
+    },
+    "production:current_standard_model_comparisons": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "production"
+    },
+    "release:nba_capture": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    },
+    "release:nba_production": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "NBA_PRODUCTION_NOT_READY",
+          "NBA_FAILED_CURRENT_STANDARD_MODEL_COMPARISONS"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    },
+    "release:nfl_grading": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "NFL_INVALID_FIXTURES_QUARANTINED",
+          "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    },
+    "release:public_unified_browser": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "NBA_BROWSER_REPORTED_ISSUES",
+          "NFL_BROWSER_REPORTED_ISSUES"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    },
+    "release:unified_artifacts": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "UNIFIED_APP_ARTIFACTS_NOT_READY",
+          "NBA_OR_NFL_ARTIFACTS_NOT_READY"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    }
+  },
+  "prediction_intelligence": {
+    "calibration_cohorts": {
+      "NFL ANY_TD|NFL_XGB_LGBM_V1": {
+        "holdout_games": 10,
+        "reason": "insufficient independent games or examples",
+        "samples": 39,
+        "train_games": 13,
+        "validated": false
+      },
+      "NFL FPTS|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 11,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL FPTS|NFL_XGB_LGBM_V1": {
+        "adjusted_brier": 0.25212,
+        "holdout_games": 16,
+        "incumbent_brier": 0.25212,
+        "raw_brier": 0.259788,
+        "reason": "improvement inconsistent across games",
+        "samples": 554,
+        "train_games": 25,
+        "validated": false
+      },
+      "NFL PASS_ATT|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 1,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL PASS_ATT|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 95,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL PASS_CMP|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 1,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL PASS_CMP|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 93,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL PASS_INT|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 1,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL PASS_INT|NFL_XGB_LGBM_V1": {
+        "holdout_games": 11,
+        "reason": "insufficient independent games or examples",
+        "samples": 46,
+        "train_games": 27,
+        "validated": false
+      },
+      "NFL PASS_RUSH_YDS|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 1,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL PASS_RUSH_YDS|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 94,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL PASS_TD|NFL_XGB_LGBM_V1": {
+        "holdout_games": 10,
+        "reason": "insufficient independent games or examples",
+        "samples": 35,
+        "train_games": 13,
+        "validated": false
+      },
+      "NFL PASS_YDS|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 1,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL PASS_YDS|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 95,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL REC_YDS|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 3,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL REC_YDS|NFL_XGB_LGBM_V1": {
+        "adjusted_brier": 0.250772,
+        "holdout_games": 16,
+        "incumbent_brier": 0.250772,
+        "raw_brier": 0.263379,
+        "reason": "improvement inconsistent across games",
+        "samples": 591,
+        "train_games": 25,
+        "validated": false
+      },
+      "NFL REC|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 5,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL REC|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 324,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL RUSH_ATT|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 5,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL RUSH_ATT|NFL_XGB_LGBM_V1": {
+        "holdout_games": 17,
+        "reason": "insufficient independent games or examples",
+        "samples": 213,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL RUSH_REC_YDS|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 3,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL RUSH_REC_YDS|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 147,
+        "train_games": 25,
+        "validated": false
+      },
+      "NFL RUSH_YDS|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 6,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL RUSH_YDS|NFL_XGB_LGBM_V1": {
+        "holdout_games": 16,
+        "reason": "insufficient independent games or examples",
+        "samples": 266,
+        "train_games": 26,
+        "validated": false
+      },
+      "NFL TGT|NFL_ADVANCED_MARKET_V1": {
+        "holdout_games": 0,
+        "reason": "insufficient independent games or examples",
+        "samples": 13,
+        "train_games": 1,
+        "validated": false
+      },
+      "NFL TGT|NFL_XGB_LGBM_V1": {
+        "adjusted_brier": 0.243101,
+        "holdout_games": 15,
+        "incumbent_brier": 0.242846,
+        "raw_brier": 0.242605,
+        "reason": "worse than existing calibration on later games",
+        "samples": 478,
+        "train_games": 32,
+        "validated": false
+      },
+      "v1|NBA AST|A": {
+        "holdout_games": 1,
+        "reason": "insufficient independent games or examples",
+        "samples": 11,
+        "train_games": 0,
+        "validated": false
+      },
+      "v1|NBA PRA|A": {
+        "holdout_games": 1,
+        "reason": "insufficient independent games or examples",
+        "samples": 26,
+        "train_games": 0,
+        "validated": false
+      },
+      "v1|NBA PTS|A": {
+        "holdout_games": 1,
+        "reason": "insufficient independent games or examples",
+        "samples": 26,
+        "train_games": 0,
+        "validated": false
+      },
+      "v1|NBA REB|A": {
+        "holdout_games": 1,
+        "reason": "insufficient independent games or examples",
+        "samples": 21,
+        "train_games": 0,
+        "validated": false
+      }
+    },
+    "groups": {
+      "NBA AST": {
+        "line_cards": 71,
+        "missing_projection": 0,
+        "no_line_cards": 308,
+        "reasons": {
+          "availability": 5,
+          "calibration pending": 71,
+          "game script changes lean": 21,
+          "model disagreement": 28,
+          "old line": 36,
+          "research only": 71,
+          "rotation": 1,
+          "thin edge": 23
+        },
+        "research_only": 71,
+        "uncalibrated": 71,
+        "unexplained_uncalibrated": 0
+      },
+      "NBA PRA": {
+        "line_cards": 191,
+        "missing_projection": 0,
+        "no_line_cards": 188,
+        "reasons": {
+          "availability": 18,
+          "calibration pending": 191,
+          "game script changes lean": 68,
+          "line moved against projection": 2,
+          "model disagreement": 68,
+          "old line": 64,
+          "research only": 191,
+          "rotation": 3,
+          "thin edge": 98
+        },
+        "research_only": 191,
+        "uncalibrated": 191,
+        "unexplained_uncalibrated": 0
+      },
+      "NBA PTS": {
+        "line_cards": 190,
+        "missing_projection": 0,
+        "no_line_cards": 189,
+        "reasons": {
+          "availability": 18,
+          "calibration pending": 190,
+          "game script changes lean": 61,
+          "line moved against projection": 2,
+          "model disagreement": 68,
+          "old line": 63,
+          "research only": 190,
+          "rotation": 3,
+          "thin edge": 101
+        },
+        "research_only": 190,
+        "uncalibrated": 190,
+        "unexplained_uncalibrated": 0
+      },
+      "NBA REB": {
+        "line_cards": 158,
+        "missing_projection": 0,
+        "no_line_cards": 221,
+        "reasons": {
+          "availability": 11,
+          "calibration pending": 158,
+          "game script changes lean": 41,
+          "line moved against projection": 3,
+          "model disagreement": 50,
+          "old line": 108,
+          "research only": 158,
+          "rotation": 3,
+          "thin edge": 71
+        },
+        "research_only": 158,
+        "uncalibrated": 158,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL ANY_TD": {
+        "line_cards": 2,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 2,
+          "old line": 2,
+          "thin edge": 2
+        },
+        "research_only": 0,
+        "uncalibrated": 2,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL FG Made": {
+        "line_cards": 5,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 5,
+          "experimental market": 5,
+          "old line": 5,
+          "thin edge": 2
+        },
+        "research_only": 0,
+        "uncalibrated": 5,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL FPTS": {
+        "line_cards": 87,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 87,
+          "model disagreement": 29,
+          "old line": 87,
+          "thin edge": 43
+        },
+        "research_only": 0,
+        "uncalibrated": 87,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL Kicking Points": {
+        "line_cards": 5,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 5,
+          "experimental market": 5,
+          "model disagreement": 1,
+          "old line": 5
+        },
+        "research_only": 0,
+        "uncalibrated": 5,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL Longest Completion": {
+        "line_cards": 9,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 9,
+          "experimental market": 9,
+          "line moved against projection": 3,
+          "model disagreement": 9,
+          "old line": 9,
+          "thin edge": 2
+        },
+        "research_only": 0,
+        "uncalibrated": 9,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL Longest Reception": {
+        "line_cards": 79,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 79,
+          "experimental market": 79,
+          "line moved against projection": 22,
+          "model disagreement": 75,
+          "old line": 79,
+          "thin edge": 10
+        },
+        "research_only": 0,
+        "uncalibrated": 79,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL Longest Rush": {
+        "line_cards": 20,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 20,
+          "experimental market": 20,
+          "line moved against projection": 3,
+          "model disagreement": 17,
+          "old line": 20,
+          "thin edge": 2
+        },
+        "research_only": 0,
+        "uncalibrated": 20,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL PASS_ATT": {
+        "line_cards": 21,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 21,
+          "line moved against projection": 1,
+          "model disagreement": 14,
+          "old line": 21,
+          "thin edge": 10
+        },
+        "research_only": 0,
+        "uncalibrated": 21,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL PASS_CMP": {
+        "line_cards": 22,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 22,
+          "line moved against projection": 1,
+          "model disagreement": 8,
+          "old line": 22,
+          "thin edge": 15
+        },
+        "research_only": 0,
+        "uncalibrated": 22,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL PASS_INT": {
+        "line_cards": 7,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 7,
+          "model disagreement": 2,
+          "old line": 7,
+          "thin edge": 3
+        },
+        "research_only": 0,
+        "uncalibrated": 7,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL PASS_RUSH_YDS": {
+        "line_cards": 21,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 21,
+          "model disagreement": 11,
+          "old line": 21,
+          "thin edge": 10
+        },
+        "research_only": 0,
+        "uncalibrated": 21,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL PASS_TD": {
+        "line_cards": 7,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 7,
+          "old line": 7,
+          "thin edge": 5
+        },
+        "research_only": 0,
+        "uncalibrated": 7,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL PASS_YDS": {
+        "line_cards": 25,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 25,
+          "model disagreement": 9,
+          "old line": 25,
+          "thin edge": 16
+        },
+        "research_only": 0,
+        "uncalibrated": 25,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL REC": {
+        "line_cards": 56,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 56,
+          "model disagreement": 14,
+          "old line": 56,
+          "thin edge": 29
+        },
+        "research_only": 0,
+        "uncalibrated": 56,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL REC_YDS": {
+        "line_cards": 148,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 148,
+          "model disagreement": 74,
+          "old line": 148,
+          "thin edge": 77
+        },
+        "research_only": 0,
+        "uncalibrated": 148,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL RUSH_ATT": {
+        "line_cards": 25,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 25,
+          "model disagreement": 11,
+          "old line": 25,
+          "thin edge": 5
+        },
+        "research_only": 0,
+        "uncalibrated": 25,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL RUSH_REC_YDS": {
+        "line_cards": 27,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 27,
+          "model disagreement": 8,
+          "old line": 27,
+          "thin edge": 12
+        },
+        "research_only": 0,
+        "uncalibrated": 27,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL RUSH_YDS": {
+        "line_cards": 68,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 68,
+          "line moved against projection": 1,
+          "model disagreement": 26,
+          "old line": 68,
+          "thin edge": 28
+        },
+        "research_only": 0,
+        "uncalibrated": 68,
+        "unexplained_uncalibrated": 0
+      },
+      "NFL TGT": {
+        "line_cards": 65,
+        "missing_projection": 0,
+        "no_line_cards": 0,
+        "reasons": {
+          "calibration pending": 65,
+          "model disagreement": 16,
+          "old line": 65,
+          "thin edge": 30
+        },
+        "research_only": 0,
+        "uncalibrated": 65,
+        "unexplained_uncalibrated": 0
+      }
+    },
+    "line_cards": 1309,
+    "malformed_cards": 0,
+    "market_memory": {
+      "NBA AST": {
+        "bias": -0.0644,
+        "breakdown": {
+          "absent teammates": {
+            "average_miss": -0.1554,
+            "mae": {
+              "A": 1.39407,
+              "B": 1.47742,
+              "C": 1.41822,
+              "D": 1.31987,
+              "E": 1.37803
+            },
+            "samples": 31
+          },
+          "bench": {
+            "average_miss": 0.0703,
+            "mae": {
+              "A": 0.89749,
+              "B": 0.90909,
+              "C": 0.89804,
+              "D": 0.91135,
+              "E": 0.89434
+            },
+            "samples": 22
+          },
+          "starter": {
+            "average_miss": -0.4979,
+            "mae": {
+              "A": 1.9464,
+              "B": 2.05263,
+              "C": 2.00022,
+              "D": 1.88375,
+              "E": 1.89019
+            },
+            "samples": 19
+          }
+        },
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 11,
+            "wins": 0
+          },
+          "lines": 11,
+          "unfiltered": {
+            "losses": 4,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 7
+          }
+        },
+        "games": 2,
+        "holdout": 22,
+        "mae": {
+          "A": 1.38357,
+          "B": 1.43902,
+          "C": 1.40881,
+          "D": 1.36198,
+          "E": 1.35583
+        },
+        "memory": {
+          "bands": {
+            "0": {
+              "adjusted_mae": 0.83035,
+              "candidate": -0.25,
+              "games": 242,
+              "holdout": 278,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 0.8915,
+              "reason": "validated on later games",
+              "samples": 1340,
+              "shift": -0.25,
+              "train": 1051
+            },
+            "1": {
+              "adjusted_mae": 1.18356,
+              "candidate": -0.11286,
+              "games": 242,
+              "holdout": 275,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 1.193,
+              "reason": "insufficient consistent improvement",
+              "samples": 1155,
+              "shift": 0.0,
+              "train": 877
+            },
+            "2": {
+              "adjusted_mae": 1.41469,
+              "candidate": -0.09024,
+              "games": 241,
+              "holdout": 276,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 1.44584,
+              "reason": "validated on later games",
+              "samples": 1149,
+              "shift": -0.09024,
+              "train": 870
+            },
+            "3": {
+              "adjusted_mae": 2.10258,
+              "candidate": -0.18058,
+              "games": 242,
+              "holdout": 274,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 2.11077,
+              "reason": "insufficient consistent improvement",
+              "samples": 1187,
+              "shift": 0.0,
+              "train": 906
+            }
+          },
+          "contexts": {
+            "bench regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 4,
+              "shift": 0.0,
+              "train": 4
+            },
+            "bench short rotation": {
+              "games": 2,
+              "holdout": 12,
+              "reason": "collecting independent games",
+              "samples": 18,
+              "shift": 0.0,
+              "train": 0
+            },
+            "starter regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 6,
+              "shift": 0.0,
+              "train": 6
+            },
+            "starter short rotation": {
+              "games": 2,
+              "holdout": 10,
+              "reason": "collecting independent games",
+              "samples": 13,
+              "shift": 0.0,
+              "train": 0
+            }
+          },
+          "cuts": [
+            1.3,
+            2.0,
+            3.4
+          ],
+          "version": "memory_1"
+        },
+        "samples": 41,
+        "selected": "A"
+      },
+      "NBA PRA": {
+        "bias": -0.5798,
+        "breakdown": {
+          "absent teammates": {
+            "average_miss": 0.0792,
+            "mae": {
+              "A": 3.50006,
+              "B": 4.33548,
+              "C": 3.70038,
+              "D": 3.74292,
+              "E": 3.96554
+            },
+            "samples": 31
+          },
+          "bench": {
+            "average_miss": -0.3971,
+            "mae": {
+              "A": 3.41822,
+              "B": 3.90909,
+              "C": 3.58848,
+              "D": 3.47279,
+              "E": 3.74279
+            },
+            "samples": 22
+          },
+          "starter": {
+            "average_miss": -0.1709,
+            "mae": {
+              "A": 4.41794,
+              "B": 5.04211,
+              "C": 4.53928,
+              "D": 5.36479,
+              "E": 4.66196
+            },
+            "samples": 19
+          }
+        },
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 26,
+            "wins": 0
+          },
+          "lines": 26,
+          "unfiltered": {
+            "losses": 6,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 20
+          }
+        },
+        "games": 2,
+        "holdout": 22,
+        "mae": {
+          "A": 3.88151,
+          "B": 4.43415,
+          "C": 4.0291,
+          "D": 4.34957,
+          "E": 4.16875
+        },
+        "memory": {
+          "bands": {
+            "0": {
+              "adjusted_mae": 5.45634,
+              "candidate": -1.45,
+              "games": 242,
+              "holdout": 289,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 6.20495,
+              "reason": "validated on later games",
+              "samples": 1231,
+              "shift": -1.45,
+              "train": 934
+            },
+            "1": {
+              "adjusted_mae": 5.41427,
+              "candidate": -0.99268,
+              "games": 241,
+              "holdout": 257,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 5.57854,
+              "reason": "validated on later games",
+              "samples": 1194,
+              "shift": -0.99268,
+              "train": 933
+            },
+            "2": {
+              "adjusted_mae": 6.07318,
+              "candidate": 0.27087,
+              "games": 242,
+              "holdout": 258,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 6.08545,
+              "reason": "insufficient consistent improvement",
+              "samples": 1184,
+              "shift": 0.0,
+              "train": 917
+            },
+            "3": {
+              "adjusted_mae": 7.11167,
+              "candidate": 0.76748,
+              "games": 242,
+              "holdout": 299,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 7.06957,
+              "reason": "insufficient consistent improvement",
+              "samples": 1222,
+              "shift": 0.0,
+              "train": 920
+            }
+          },
+          "contexts": {
+            "bench regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 4,
+              "shift": 0.0,
+              "train": 4
+            },
+            "bench short rotation": {
+              "games": 2,
+              "holdout": 12,
+              "reason": "collecting independent games",
+              "samples": 18,
+              "shift": 0.0,
+              "train": 0
+            },
+            "starter regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 6,
+              "shift": 0.0,
+              "train": 6
+            },
+            "starter short rotation": {
+              "games": 2,
+              "holdout": 10,
+              "reason": "collecting independent games",
+              "samples": 13,
+              "shift": 0.0,
+              "train": 0
+            }
+          },
+          "cuts": [
+            11.8,
+            15.5,
+            21.7
+          ],
+          "version": "memory_1"
+        },
+        "samples": 41,
+        "selected": "A"
+      },
+      "NBA PTS": {
+        "bias": -0.1773,
+        "breakdown": {
+          "absent teammates": {
+            "average_miss": 0.4904,
+            "mae": {
+              "A": 2.85518,
+              "B": 3.31613,
+              "C": 2.80475,
+              "D": 3.11665,
+              "E": 3.04503
+            },
+            "samples": 31
+          },
+          "bench": {
+            "average_miss": -0.2535,
+            "mae": {
+              "A": 2.94444,
+              "B": 3.25455,
+              "C": 3.06718,
+              "D": 2.9146,
+              "E": 3.10932
+            },
+            "samples": 22
+          },
+          "starter": {
+            "average_miss": 0.5907,
+            "mae": {
+              "A": 3.17958,
+              "B": 3.43158,
+              "C": 2.90485,
+              "D": 3.55923,
+              "E": 3.1841
+            },
+            "samples": 19
+          }
+        },
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 26,
+            "wins": 0
+          },
+          "lines": 26,
+          "unfiltered": {
+            "losses": 10,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 16
+          }
+        },
+        "games": 2,
+        "holdout": 22,
+        "mae": {
+          "A": 3.05341,
+          "B": 3.33659,
+          "C": 2.99196,
+          "D": 3.21333,
+          "E": 3.14397
+        },
+        "memory": {
+          "bands": {
+            "0": {
+              "adjusted_mae": 3.58701,
+              "candidate": -0.95,
+              "games": 242,
+              "holdout": 296,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 3.99281,
+              "reason": "validated on later games",
+              "samples": 1276,
+              "shift": -0.95,
+              "train": 973
+            },
+            "1": {
+              "adjusted_mae": 4.56271,
+              "candidate": -1.025,
+              "games": 240,
+              "holdout": 266,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 4.61916,
+              "reason": "insufficient consistent improvement",
+              "samples": 1184,
+              "shift": 0.0,
+              "train": 914
+            },
+            "2": {
+              "adjusted_mae": 4.68289,
+              "candidate": -0.18039,
+              "games": 240,
+              "holdout": 253,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 4.68439,
+              "reason": "insufficient consistent improvement",
+              "samples": 1154,
+              "shift": 0.0,
+              "train": 893
+            },
+            "3": {
+              "adjusted_mae": 5.81824,
+              "candidate": 0.29345,
+              "games": 242,
+              "holdout": 288,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 5.81629,
+              "reason": "insufficient consistent improvement",
+              "samples": 1217,
+              "shift": 0.0,
+              "train": 924
+            }
+          },
+          "contexts": {
+            "bench regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 4,
+              "shift": 0.0,
+              "train": 4
+            },
+            "bench short rotation": {
+              "games": 2,
+              "holdout": 12,
+              "reason": "collecting independent games",
+              "samples": 18,
+              "shift": 0.0,
+              "train": 0
+            },
+            "starter regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 6,
+              "shift": 0.0,
+              "train": 6
+            },
+            "starter short rotation": {
+              "games": 2,
+              "holdout": 10,
+              "reason": "collecting independent games",
+              "samples": 13,
+              "shift": 0.0,
+              "train": 0
+            }
+          },
+          "cuts": [
+            6.9,
+            9.2,
+            13.4
+          ],
+          "version": "memory_1"
+        },
+        "samples": 41,
+        "selected": "A"
+      },
+      "NBA REB": {
+        "bias": -0.3114,
+        "breakdown": {
+          "absent teammates": {
+            "average_miss": -0.29,
+            "mae": {
+              "A": 1.61669,
+              "B": 1.8129,
+              "C": 1.65244,
+              "D": 1.80291,
+              "E": 1.74719
+            },
+            "samples": 31
+          },
+          "bench": {
+            "average_miss": -0.2264,
+            "mae": {
+              "A": 1.11306,
+              "B": 1.10909,
+              "C": 1.12461,
+              "D": 1.32096,
+              "E": 1.12096
+            },
+            "samples": 22
+          },
+          "starter": {
+            "average_miss": -0.2023,
+            "mae": {
+              "A": 2.21335,
+              "B": 2.46316,
+              "C": 2.26263,
+              "D": 2.41186,
+              "E": 2.41691
+            },
+            "samples": 19
+          }
+        },
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 21,
+            "wins": 0
+          },
+          "lines": 21,
+          "unfiltered": {
+            "losses": 7,
+            "pushes": 2,
+            "skipped": 0,
+            "wins": 12
+          }
+        },
+        "games": 2,
+        "holdout": 22,
+        "mae": {
+          "A": 1.62295,
+          "B": 1.73659,
+          "C": 1.65199,
+          "D": 1.8265,
+          "E": 1.72152
+        },
+        "memory": {
+          "bands": {
+            "0": {
+              "adjusted_mae": 1.34983,
+              "candidate": -0.35,
+              "games": 241,
+              "holdout": 303,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 1.44948,
+              "reason": "validated on later games",
+              "samples": 1288,
+              "shift": -0.35,
+              "train": 980
+            },
+            "1": {
+              "adjusted_mae": 1.77972,
+              "candidate": -0.4,
+              "games": 241,
+              "holdout": 274,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 1.84365,
+              "reason": "validated on later games",
+              "samples": 1166,
+              "shift": -0.4,
+              "train": 882
+            },
+            "2": {
+              "adjusted_mae": 2.04986,
+              "candidate": -0.475,
+              "games": 239,
+              "holdout": 270,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 2.117,
+              "reason": "insufficient consistent improvement",
+              "samples": 1207,
+              "shift": 0.0,
+              "train": 933
+            },
+            "3": {
+              "adjusted_mae": 2.59336,
+              "candidate": -0.38374,
+              "games": 242,
+              "holdout": 256,
+              "holdout_from": "2026-12-06T03:00:00+00:00",
+              "mae": 2.51305,
+              "reason": "insufficient consistent improvement",
+              "samples": 1170,
+              "shift": 0.0,
+              "train": 909
+            }
+          },
+          "contexts": {
+            "bench regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 4,
+              "shift": 0.0,
+              "train": 4
+            },
+            "bench short rotation": {
+              "games": 2,
+              "holdout": 12,
+              "reason": "collecting independent games",
+              "samples": 18,
+              "shift": 0.0,
+              "train": 0
+            },
+            "starter regular": {
+              "games": 1,
+              "holdout": 0,
+              "reason": "collecting independent games",
+              "samples": 6,
+              "shift": 0.0,
+              "train": 6
+            },
+            "starter short rotation": {
+              "games": 2,
+              "holdout": 10,
+              "reason": "collecting independent games",
+              "samples": 13,
+              "shift": 0.0,
+              "train": 0
+            }
+          },
+          "cuts": [
+            2.9,
+            3.8,
+            5.3
+          ],
+          "version": "memory_1"
+        },
+        "samples": 41,
+        "selected": "A"
+      },
+      "NFL ANY_TD": {
+        "bias": 0.1688,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL FG Made": {
+        "bias": null,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL FPTS": {
+        "bias": 0.6183,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {
+            "0": {
+              "games": 51,
+              "holdout": 47,
+              "reason": "collecting independent games",
+              "samples": 150,
+              "shift": 0.0,
+              "train": 103
+            },
+            "1": {
+              "games": 50,
+              "holdout": 32,
+              "reason": "collecting independent games",
+              "samples": 134,
+              "shift": 0.0,
+              "train": 102
+            },
+            "2": {
+              "games": 53,
+              "holdout": 50,
+              "reason": "collecting independent games",
+              "samples": 152,
+              "shift": 0.0,
+              "train": 102
+            },
+            "3": {
+              "games": 53,
+              "holdout": 45,
+              "reason": "collecting independent games",
+              "samples": 148,
+              "shift": 0.0,
+              "train": 103
+            }
+          },
+          "contexts": {},
+          "cuts": [
+            7.7192025,
+            10.3506,
+            13.8913825
+          ],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL Kicking Points": {
+        "bias": null,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL Longest Completion": {
+        "bias": null,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL Longest Reception": {
+        "bias": null,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL Longest Rush": {
+        "bias": null,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL PASS_ATT": {
+        "bias": 0.1284,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL PASS_CMP": {
+        "bias": -0.298,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL PASS_INT": {
+        "bias": 0.1133,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL PASS_RUSH_YDS": {
+        "bias": 2.4347,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL PASS_TD": {
+        "bias": 0.1414,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL PASS_YDS": {
+        "bias": 2.302,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL REC": {
+        "bias": -0.0812,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL REC_YDS": {
+        "bias": 0.995,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {
+            "0": {
+              "games": 48,
+              "holdout": 46,
+              "reason": "collecting independent games",
+              "samples": 156,
+              "shift": 0.0,
+              "train": 110
+            },
+            "1": {
+              "games": 51,
+              "holdout": 45,
+              "reason": "collecting independent games",
+              "samples": 155,
+              "shift": 0.0,
+              "train": 110
+            },
+            "2": {
+              "games": 53,
+              "holdout": 50,
+              "reason": "collecting independent games",
+              "samples": 160,
+              "shift": 0.0,
+              "train": 110
+            },
+            "3": {
+              "games": 52,
+              "holdout": 47,
+              "reason": "collecting independent games",
+              "samples": 157,
+              "shift": 0.0,
+              "train": 110
+            }
+          },
+          "contexts": {},
+          "cuts": [
+            19.453537500000003,
+            28.89706,
+            43.872364999999995
+          ],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL RUSH_ATT": {
+        "bias": 0.3111,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL RUSH_REC_YDS": {
+        "bias": 4.3901,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL RUSH_YDS": {
+        "bias": -0.0259,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {},
+          "contexts": {},
+          "cuts": [],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      },
+      "NFL TGT": {
+        "bias": 0.0426,
+        "breakdown": {},
+        "comparison": {
+          "filtered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          },
+          "lines": 0,
+          "unfiltered": {
+            "losses": 0,
+            "pushes": 0,
+            "skipped": 0,
+            "wins": 0
+          }
+        },
+        "games": 0,
+        "holdout": 0,
+        "mae": {},
+        "memory": {
+          "bands": {
+            "0": {
+              "games": 44,
+              "holdout": 48,
+              "reason": "collecting independent games",
+              "samples": 130,
+              "shift": 0.0,
+              "train": 82
+            },
+            "1": {
+              "games": 44,
+              "holdout": 42,
+              "reason": "collecting independent games",
+              "samples": 124,
+              "shift": 0.0,
+              "train": 82
+            },
+            "2": {
+              "games": 46,
+              "holdout": 38,
+              "reason": "collecting independent games",
+              "samples": 120,
+              "shift": 0.0,
+              "train": 82
+            },
+            "3": {
+              "games": 47,
+              "holdout": 35,
+              "reason": "collecting independent games",
+              "samples": 117,
+              "shift": 0.0,
+              "train": 82
+            }
+          },
+          "contexts": {},
+          "cuts": [
+            3.2965199999999997,
+            4.31942,
+            5.950095
+          ],
+          "version": "memory_1"
+        },
+        "samples": 0,
+        "selected": "A"
+      }
+    },
+    "no_line_cards": 906,
+    "note": "Reasons overlap. No-line projections are not proof of missing provider offers. Flags are not independently verified PASS decisions.",
+    "reason_actions": {
+      "availability": "Verify injury and participation evidence.",
+      "calibration pending": "Collect independent frozen outcomes; retain calibration gate.",
+      "experimental market": "Hold promotion pending independent validation.",
+      "game script changes lean": "Test game-script sensitivity on frozen outcomes.",
+      "line moved against projection": "Preserve original quote and distinct line versions.",
+      "model disagreement": "Compare paired forecast errors on later games.",
+      "old line": "Investigate freshness via existing quota-aware collector.",
+      "research only": "Keep research separate from certified forecasts.",
+      "rotation": "Test role and minutes sensitivity.",
+      "thin edge": "Evaluate abstention on chronological holdout; do not force picks."
+    },
+    "reason_counts": {
+      "availability": 52,
+      "calibration pending": 1309,
+      "experimental market": 118,
+      "game script changes lean": 191,
+      "line moved against projection": 38,
+      "model disagreement": 538,
+      "old line": 970,
+      "research only": 610,
+      "rotation": 10,
+      "thin edge": 594
+    },
+    "uncalibrated_cards": 1309,
+    "validated_cohorts": 0
+  },
+  "production_predictions_changed": false,
+  "provider_requests": 0,
+  "recovery_dispatch": {
+    "attempted": false,
+    "enabled": true,
+    "provider_credits_requested": 0,
+    "results": [
+      {
+        "reason": "WORKFLOW_COOLDOWN",
+        "state": "DEFERRED",
+        "workflow": "nba-current-exact-line-comparisons.yml"
+      }
+    ],
+    "successful_recovery_verified": false
+  },
+  "recovery_plan": {
+    "candidates": [
+      {
+        "reason": "EXACT_LINE_COMPARISON_REPLAY_REQUIRED",
+        "workflow": "nba-current-exact-line-comparisons.yml"
+      }
+    ],
+    "credit_spending_allowed": false,
+    "errors": [],
+    "existing_free_plan": {
+      "active_standard_source": "nba_odds_github_board.json",
+      "checked_at": "2026-12-16T22:36:40.623826+00:00",
+      "credit_spending_allowed": false,
+      "date_eastern": "2026-12-16",
+      "dispatch_candidates": [],
+      "grades_unresolved": 0,
+      "grades_unresolved_by_date": {
+        "2026-12-15": 0
+      },
+      "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
+      "stale_source_count": 0
+    },
+    "existing_readiness_targets": [
+      "nba-current-exact-line-comparisons.yml"
+    ]
+  },
+  "recurring_incidents": [],
+  "schema": 1,
+  "source_evidence": {
+    "browser": {
+      "age_minutes": 1.7,
+      "ok": true,
+      "sha256": "c1d825ef065e55b13a0625d155263db030096a050b99e801ed8e75ca87c32219",
+      "timestamp": "2026-12-16T22:34:57.456847+00:00"
+    },
+    "capture": {
+      "age_minutes": 2.0,
+      "ok": true,
+      "sha256": "860f5bf59f4e8bc7ba60f42b91a550758d398f0b728ac2113336c73c5405ce69",
+      "timestamp": "2026-12-16T22:34:42.758872+00:00"
+    },
+    "comparison": {
+      "age_minutes": 4.2,
+      "ok": true,
+      "sha256": "12728a7d8957958ea0792ba81f56fd435375a6885cdf603e0cb6bb0b357ac105",
+      "timestamp": "2026-12-16T22:32:30.433441+00:00"
+    },
+    "injury": {
+      "age_minutes": 4.2,
+      "ok": true,
+      "sha256": "1235add9fc5aef92a6061442d6bca29f9c9403d0468bc3f3620a81a6604f3926",
+      "timestamp": "2026-12-16T22:32:26.559730+00:00"
+    },
+    "learning": {
+      "age_minutes": 0.9,
+      "ok": true,
+      "sha256": "c9125ce7d2ca5f54bcd12399d96d804456cb5fab703c24f3b15db94d7b07f4a8",
+      "timestamp": "2026-12-16T22:35:46.158511+00:00"
+    },
+    "production": {
+      "age_minutes": 2.4,
+      "ok": true,
+      "sha256": "a87e4a5dfa3238be6a0fcf0109fe7b2fcb73bca761ec07ec1984b2a9e58ef47d",
+      "timestamp": "2026-12-16T22:34:16.223056+00:00"
+    },
+    "release": {
+      "age_minutes": 2.3,
+      "ok": true,
+      "sha256": "fc2e0a22096789c87bf59db618fcb4a987ba414968ccea5dc32a8185cb9b1959",
+      "timestamp": "2026-12-16T22:34:23.545058+00:00"
+    }
+  },
+  "status": "DEGRADED"
+}
