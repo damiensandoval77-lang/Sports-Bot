@@ -51,8 +51,9 @@ def verify(files, day, now):
     outcomes = {o["comparison_id"]:o for o in audit["outcomes"]}
     if len(outcomes) != len(audit["outcomes"]) or outcomes.keys() != comparisons.keys():
         raise ValueError("missing or duplicate comparison outcome")
-    counts, matched = Counter(), set()
-    unmodeled = 0
+    # Coverage counts distinct offers. The archive keeps every observation,
+    # including a second receipt at the same price.
+    offers, modeled, matched = set(), set(), set()
     for item in quotes.values():
         q = item["quote"]
         gid = str(q["canonical_game_id"])
@@ -61,7 +62,8 @@ def verify(files, day, now):
         if (q["matchup"] != game["away"]+" @ "+game["home"] or not dt.timedelta() <= lag <= dt.timedelta(minutes=15)
                 or models.moment(game["start"]) >= now):
             raise ValueError("quote fixture mismatch")
-        counts[gid] += 1
+        offer=(gid,q["event_id"],q["player"],q["market_key"],float(q["line"]))
+        offers.add(offer)
         if q.get("model_attachment") is None:
             # A separately frozen identity review may add a pre-existing
             # forecast before tip. Never amend the original price receipt.
@@ -74,12 +76,13 @@ def verify(files, day, now):
                 if models.moment(saved["quote"]["model_attachment"]["attached_at"]) < models.moment(item["archived_at"]):
                     raise ValueError("review predates archive")
                 matched.add(saved["comparison_id"])
-                continue
-            unmodeled += 1
+                modeled.add(offer)
             continue
         if not models.valid_comparison(q,models.moment(item["archived_at"])):
             raise ValueError("invalid dated comparison")
         matched.add(models.identity(q))
+        modeled.add(offer)
+    counts = Counter(key[0] for key in offers)
     if counts != Counter({gid:g["originally_saved_pretip_quotes"] for gid,g in observed.items()}):
         raise ValueError("incomplete pregame archive")
     scoped = {k for k,r in comparisons.items() if models.moment(r["quote"]["event_start"]).astimezone(models.ET).date().isoformat()==day}
@@ -98,7 +101,8 @@ def verify(files, day, now):
         if result != outcomes[k] or result["status"] not in ("GRADED_RESEARCH","VOID_VERIFIED_DNP"):
             raise ValueError("unverified result")
         statuses[result["status"]] += 1
-    return dict(date_eastern=day, games=len(observed), original_quotes=len(quotes), quotes_without_forecast=unmodeled,
+    return dict(date_eastern=day, games=len(observed), original_quotes=len(offers), source_observations=len(quotes),
+                quotes_without_forecast=len(offers-modeled),
                 comparisons=len(scoped), graded=statuses["GRADED_RESEARCH"], verified_dnp=statuses["VOID_VERIFIED_DNP"],
                 ai_graded=ai["graded"], ai_excluded=ai["verified_exclusion"], research_only=True,
                 provider_board_complete=False, legacy_capture_missing=health["capture_missing"])

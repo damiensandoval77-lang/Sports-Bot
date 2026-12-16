@@ -63,6 +63,32 @@ def fixtures(now=NOW):
                              "comparisons":[{"game":GAME["game"],"projection":19}]}
     }
 class StrictProductionReadinessTests(unittest.TestCase):
+    def test_exact_standard_coverage_exposes_partial_players_and_missing_market_receipts(self):
+        from iphone_bot.production_readiness import player_line_coverage
+        from iphone_bot.tests.test_nba_prospective_comparisons import quote, PRETIP
+        from iphone_bot.nba_standard_quote_archive import freeze
+        q=quote()
+        g=dict(id=q["canonical_game_id"],game=q["matchup"],start=q["event_start"],
+               away_abbreviation="NOP",home_abbreviation="SAC")
+        p=dict(is_pregame_prediction=True,player_id="1629627",team="NOP",stat="PTS",
+               game=g["game"],start=g["start"],captured_at=q["captured_at"])
+        board=dict(quotes=[q],attempts=[dict(canonical_id=g["id"],cutoff=g["start"],
+            outcome="verified",requested_markets=["player_points","player_assists"],
+            verified_rows_by_market={"player_points":1},source_pairs_by_market={"player_points":2})])
+        original=freeze([q],"2026-12-13",PRETIP)
+        def run():
+            return player_line_coverage(board,[g],[p,dict(p,player_id="456"),dict(p,stat="AST")],original,{},PRETIP)
+        result=run()
+        game=result["games"][0]
+        self.assertEqual((game["projected_players"],game["players_without_verified_match"]),(2,1))
+        self.assertEqual(game["markets"]["PTS"]["projections_without_verified_match"],1)
+        self.assertEqual(game["markets"]["AST"]["state"],"no_verified_lines")
+        self.assertEqual(game["markets"]["REB"]["state"],"not_requested")
+        self.assertIn("MISSING_STANDARD_MARKET_AST",result["issues"])
+        self.assertIn("STANDARD_PAIRS_WITHHELD_FOR_REVIEW",result["issues"])
+        board["quotes"]=[]
+        self.assertIn("ARCHIVED_PLAYER_MARKET_MISSING_FROM_BOARD",run()["issues"])
+
     def test_row_age_not_reset_by_regenerated_envelope(self):
         d=fixtures()
         rows=d["ai_projection_fallback.json"]["predictions"]

@@ -83,6 +83,71 @@ class SharedCollectorTests(unittest.TestCase):
                 self.now+=30*collector.MIN
                 self.assertEqual(self.run_once(),"no_eligible_pregame_event")
                 self.assertEqual(sum(p.endswith("/odds") for p in self.calls),1)
+    def early_then_late(self):
+        self.tip=self.now+dt.timedelta(hours=3)
+        self.fixture["start"]=self.tip.isoformat()
+        for obj in (self.event,self.data):
+            obj["commence_time"]=self.tip.isoformat()
+        self.assertEqual(self.run_once(),"verified")
+        self.now=self.tip-46*collector.MIN
+        self.state["handoff_observation"]["last_observed_at"]=self.now.isoformat()
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.now+=collector.MIN
+        self.data["bookmakers"][0]["markets"][0]["last_update"]=self.now.isoformat()
+
+    def test_one_late_refresh_moved_and_new_lines_keep_previous_unreturned_rows(self):
+        self.early_then_late()
+        original=deepcopy(self.state["quotes"][0])
+        market=self.data["bookmakers"][0]["markets"][0]
+        market["outcomes"]=[dict(name=s,description="Second Player",point=6.5) for s in ("Over","Under")]
+        self.assertEqual(self.run_once(),"verified")
+        self.assertTrue(self.commits[-2]["attempts"][-1]["late_refresh"])
+        self.assertEqual(self.state["attempts"][-1]["source_pairs_by_market"]["player_points"],1)
+        self.assertEqual(self.state["quotes"][0],original)
+        self.assertEqual(self.state["quotes"][1]["player"],"Second Player")
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(len(self.state["attempts"]),2)
+        new=dict(original,line=17.5,observed_at=self.now.isoformat(),captured_at=self.now.isoformat())
+        self.assertEqual(collector.merge_snapshot([original],[new],self.now),[new])
+        self.assertEqual(collector.merge_snapshot([new],[original],self.now),[new])
+
+    def test_empty_or_failed_late_capture_never_erases_board_or_repeats(self):
+        for mode in ("empty","transport"):
+            self.setUp()
+            self.early_then_late()
+            original=deepcopy(self.state["quotes"])
+            if mode=="empty":
+                self.data["bookmakers"]=[]
+                self.assertEqual(self.run_once(),"no_verified_rows")
+            else:
+                real=self.get
+                def fail(path,*args):
+                    if path.endswith("/odds"): raise OSError()
+                    return real(path,*args)
+                self.get=fail
+                self.assertEqual(self.run_once(),"transport_or_payload_OSError")
+            self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+            self.assertEqual(self.state["quotes"],original)
+
+    def test_refresh_reserves_first_pass_and_refuses_changed_event_or_uncertain_cost(self):
+        self.early_then_late()
+        self.used=11
+        self.schedule["games"].append(dict(self.fixture,id="401910099",home="Later"))
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(len(self.state["attempts"]),1)
+        self.schedule["games"].pop()
+        self.event["id"]="b"*32
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.event["id"]="a"*32
+        prior=self.state["attempts"][0]
+        prior.pop("credits")
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        prior["credits"]=1
+        self.data["bookmakers"][0]["markets"][0]["key"]="player_rebounds"
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["attempts"][-1]["requested_markets"],["player_rebounds"])
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],12)
+
     def test_same_transport_persists_claim_before_request_and_never_rebuys(self):
         self.assertEqual(self.run_once(),"verified")
         self.assertEqual(len(self.state["quotes"]),1)

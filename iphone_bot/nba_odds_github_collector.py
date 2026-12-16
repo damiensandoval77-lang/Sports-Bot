@@ -1,7 +1,7 @@
 """Shared manual/scheduled NBA prop collector; uses the exact proven Python transport.
 GitHub stores cutover observations and credit reservations independently of D1.
 Only standard two-sided lines. Existing model comparisons remain separate from
-provider provenance; no grades, native source relabeling or extra purchases.
+provider provenance. A single late refresh shares the normal credit limits.
 """
 import argparse
 import datetime as dt
@@ -45,6 +45,8 @@ COLLECTION_LOOKAHEAD=6*60*MIN
 MIN_REQUEST_LEAD=2*MIN
 EMPTY_RETRY_COOLDOWN=15*MIN
 MAX_EMPTY_ATTEMPTS=3
+REFRESH_WINDOW=45*MIN
+REFRESH_MIN_AGE=90*MIN
 EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time"}
 
 def clock():
@@ -129,6 +131,20 @@ def retryable_no_request_claims(previous):
 def retryable_claims(previous):
     return retryable_empty_claims(previous) or retryable_no_request_claims(previous)
 
+def late_refresh(previous,now,cutoff):
+    """Only a settled early success can fund one distinct pretip snapshot."""
+    if not previous or not MIN_REQUEST_LEAD<=cutoff-now<=REFRESH_WINDOW:
+        return False
+    first=previous[-1]
+    stamp=when(first.get("claimed_at"))
+    return bool(first.get("outcome")=="verified" and not first.get("late_refresh")
+        and (len(previous)==1 or retryable_claims(previous[:-1]))
+        and stamp and stamp<=now-REFRESH_MIN_AGE and when(first.get("cutoff"))==cutoff
+        and number(first.get("rows")) and first["rows"]>0
+        and number(first.get("credits")) and first["credits"]<=first.get("maximum_reserved",0)
+        and number(first.get("provider_used_before")) and number(first.get("provider_used_after"))
+        and first["provider_used_after"]>=first["provider_used_before"]+first["credits"])
+
 
 def claim_blocks(previous,now,cutoff):
     if not previous:
@@ -173,10 +189,15 @@ def match(events,schedule,now,attempts):
         if g.get("game_state")!="pre" or not re.fullmatch(r"(?:401\d{6}|002\d{7})",gid):
             continue
         cutoff=min(start,when(g["start"]))
+        prior=previous_claims(attempts,eid,gid)
+        refresh=late_refresh(prior,now,cutoff) and all(
+            a.get("event_id")==eid and a.get("canonical_id")==gid for a in prior)
         if (MIN_REQUEST_LEAD<=cutoff-now<=COLLECTION_LOOKAHEAD
-                and not claim_blocks(previous_claims(attempts,eid,gid),now,cutoff)):
+                and (refresh or not claim_blocks(prior,now,cutoff))):
             result.append((e,gid,cutoff))
-    return sorted(result,key=lambda x:(x[2],x[0]["id"]))
+    # First captures take priority, even when a refresh tips sooner.
+    return sorted(result,key=lambda x:(late_refresh(previous_claims(attempts,x[0]["id"],x[1]),now,x[2]),
+                                        x[2],x[0]["id"]))
 
 def eligible_rows(data,event,canonical_id,cutoff,now,market_key="player_points"):
     if market_key not in STANDARD_MARKETS or now>=cutoff or evaluate(data,event,now,market_key)["status"]!="source_sample_verified":
@@ -302,6 +323,36 @@ def allocate_markets(schedule,attempts,now,available,target_start=None):
     share=max(1,available//max(1,len(upcoming)))
     return STANDARD_MARKETS[:min(available,share)]
 
+def refresh_markets(schedule,state,now,available,gid,cutoff):
+    # Leave at least one credit per unserved game on this slate and for
+    # fixtures due before the next UTC reset plus a 45-minute runner buffer.
+    reset=dt.datetime.combine(now.date()+dt.timedelta(days=1),dt.time(),UTC)
+    reserved=set()
+    for game in schedule["games"]:
+        if not isinstance(game,dict) or game.get("game_state")!="pre":continue
+        tip=when(game.get("start"))
+        other=str(game.get("id",""))
+        prior=previous_claims(state["attempts"],None,other)
+        if (tip and tip-now>=MIN_REQUEST_LEAD and (not prior or retryable_claims(prior))
+                and (tip<=reset+REFRESH_WINDOW or tip.astimezone(ET).date()==cutoff.astimezone(ET).date())):
+            reserved.add(other)
+    counts=Counter(q["market_key"] for q in state["quotes"]
+                   if q.get("canonical_game_id")==gid and when(q.get("event_start"))==cutoff)
+    if not counts:return ()
+    # Fill wholly absent markets first, then prioritize sparse markets.
+    return tuple(sorted(STANDARD_MARKETS,key=lambda m:counts[m])[:max(0,available-len(reserved))])
+
+def merge_snapshot(previous,rows,now):
+    """The board keeps the newest observation. The original pretip archive is append-only."""
+    def key(q):
+        return (q["event_id"],q["canonical_game_id"],q["event_start"],q["player"].strip().casefold(),q["market_key"])
+    merged={key(q):q for q in retain_for_public_board(previous,now)}
+    for row in rows:
+        old=merged.get(key(row))
+        if not old or when(row["observed_at"])>when(old["observed_at"]):
+            merged[key(row)]=row
+    return list(merged.values())
+
 def safe_state(state):
     if state.get("schema")!=1 or not isinstance(state.get("attempts"),list) or not isinstance(state.get("quotes"),list):
         raise ValueError("invalid durable collector ledger")
@@ -356,10 +407,12 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return save_status(state,"trusted_schedule_stale_or_invalid",persist)
     # A delayed runner has hours to cover the slate, rather than a 30m window.
-    # Exclude claims already bought or awaiting their bounded empty retry.
+    # Discovery is free. Allow for a provider start up to 15 minutes earlier.
     if not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
         MIN_REQUEST_LEAD<=t-now<=COLLECTION_LOOKAHEAD+15*MIN
-        and not claim_blocks(previous_claims(state["attempts"],None,str(g.get("id",""))),now,t)
+        and (not claim_blocks(prior:=previous_claims(state["attempts"],None,str(g.get("id",""))),now,t)
+             or (prior and (cutoff:=when(prior[-1].get("cutoff"))) and cutoff<=t<=cutoff+15*MIN
+                 and late_refresh(prior,now,cutoff)))
         for g in schedule.get("games",[]) if isinstance(g,dict)):
         return save_status(state,"no_eligible_pregame_event",persist)
     attempts=state["attempts"]
@@ -396,20 +449,28 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     candidates=match(events,schedule,now,attempts)
     if extra_only:
         restricted=True
-        candidates=[c for c in candidates if c[1] in APPROVED_EXTRA_GAMES]
+        candidates=[c for c in candidates if c[1] in APPROVED_EXTRA_GAMES
+                    and not late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2])]
     if not candidates:
         state["status"]="no_eligible_pregame_event"
         persist(state)
         return "no_eligible_pregame_event"
     event,gid,cutoff=candidates[0]
     selected=gid
-    markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff)
+    refresh=late_refresh(previous_claims(attempts,event["id"],gid),now,cutoff)
+    if refresh:
+        markets=refresh_markets(schedule,state,now,available,gid,cutoff)
+        if not markets:return save_status(state,"internal_budget_blocked",persist)
+    else:
+        markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),
         "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":len(markets),
         "requested_markets":list(markets),
         "provider_used_before":allowance[0]}
+    if refresh:
+        claim["late_refresh"]=True
     if extra_only:
         claim["budget_authorization"]="owner-approved-2026-12-14-two-game-extension"
     attempts.append(claim)
@@ -454,13 +515,14 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
                 counts=Counter(row["market_key"] for row in rows)
                 claim["verified_rows_by_market"]={market:counts[market] for market in STANDARD_MARKETS}
                 claim["market_outcomes"]={market:evaluate(data,event,captured,market)["status"] for market in markets}
+                claim["source_pairs_by_market"]={market:evaluate(data,event,captured,market)["fresh_standard_pairs"]
+                                                 for market in markets}
                 claim["unrequested_markets"]=[market for market in STANDARD_MARKETS if market not in markets]
                 claim["outcome"]="verified" if rows else "no_verified_rows"
                 claim["rows"]=len(rows)
                 # Preserve original earlier-game quotes on Today and Live. The
                 # UI labels aged observations saved/archived, never current.
-                state["quotes"]=[q for q in retain_for_public_board(state["quotes"],captured)
-                    if q.get("event_id")!=event["id"]]+rows
+                state["quotes"]=merge_snapshot(state["quotes"],rows,captured)
     except HTTPError as e:
         claim["outcome"]="provider_http_"+str(e.code)
     except Exception as e:
