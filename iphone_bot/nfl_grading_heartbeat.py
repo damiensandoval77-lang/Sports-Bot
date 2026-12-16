@@ -76,9 +76,53 @@ def evaluate(now,site):
                         GRADER if missing else None,missing_final_modeled_games=missing,independent_capture_available=capture_ok,
                         frozen_final_standard=health["standard_expected_final_picks"],standard_games=len(ids)))
     pending=health["standard_pending_picks"]; overdue=health["standard_overdue_pending_picks"]
-    output.append(check("nfl_unresolved_player_grades","FAIL" if overdue else "WARN" if pending else "OK",
-                        "Missing verified player actuals remain unresolved; do not report complete grading",
-                        GRADER if overdue else None,pending_standard=pending,overdue_standard=overdue,
-                        pending_by_market=health.get("standard_pending_by_market",{}),
-                        pending_by_game=health.get("standard_pending_by_game",{})))
+    exclusions=health.get("standard_invalid_fixture_records",[])
+    verified=health.get("standard_invalid_fixtures",0)
+    held=health.get("standard_quarantined_team_conflicts",0)
+    games_by_id={g["game_id"]:g for g in games}
+    try:
+        distinct=set()
+        if (not count(verified) or not count(held) or not verified<=held<=pending
+                or not isinstance(exclusions,list) or len(exclusions)!=verified
+                or health.get("standard_unresolved_excluding_invalid",pending)!=pending-verified
+                or overdue>pending-verified):
+            raise ValueError("conflict counts")
+        for r in exclusions:
+            gid,other=r["game_id"],r["verified_game_id"]
+            orig,alt=games_by_id[gid],games_by_id[other]
+            key=(gid,r["player_id"],r["target"])
+            if (r["decision"]!="EXCLUDE_INVALID_FIXTURE" or key in distinct or not all(key)
+                    or gid not in ids or other not in finals or gid==other or not r["player"]
+                    or not orig["week"]==alt["week"]==r["week"]
+                    or r["team"] not in (orig["home"],orig["away"])
+                    or r["weekly_team"] in (orig["home"],orig["away"])
+                    or r["weekly_team"] not in (alt["home"],alt["away"])
+                    or not stamp(r["captured_at"])<stamp(orig["kickoff_utc"])):
+                raise ValueError("conflict fixture")
+            distinct.add(key)
+    except (TypeError,ValueError,KeyError,AttributeError):
+        output.append(check("nfl_unresolved_player_grades","FAIL","Invalid conflict evidence",GRADER))
+        return output
+    left=pending-verified
+    breakdown={}
+    for category,field in (("game","game_id"),("market","target")):
+        original=health.get("standard_pending_by_"+category,{})
+        if not isinstance(original,dict) or any(not count(v) for v in original.values()):
+            output.append(check("nfl_unresolved_player_grades","FAIL","Invalid grade counts",GRADER))
+            return output
+        counts=original.copy()
+        for r in exclusions:
+            counts[r[field]]=counts.get(r[field],0)-1
+        if any(v<0 for v in counts.values()) or (verified and sum(counts.values())!=left):
+            output.append(check("nfl_unresolved_player_grades","FAIL","Conflict count mismatch",GRADER))
+            return output
+        breakdown[category]={k:v for k,v in counts.items() if v}
+    if verified:
+        output.append(check("nfl_invalid_fixtures","WARN","Wrong-game entries remain quarantined outside hit rates",
+                            None,confirmed_invalid=verified,player_games=len({k[:2] for k in distinct})))
+    output.append(check("nfl_unresolved_player_grades","FAIL" if overdue else "WARN" if left else "OK",
+                        "Count unresolved grades separately from confirmed wrong-game entries",
+                        GRADER if overdue else None,pending_standard=left,overdue_standard=overdue,
+                        retained_without_grades=pending,confirmed_invalid=verified,
+                        pending_by_market=breakdown["market"],pending_by_game=breakdown["game"]))
     return output

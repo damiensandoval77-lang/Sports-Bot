@@ -254,6 +254,24 @@ class NFLHeartbeat(unittest.TestCase):
         r=evaluate(NOW,s)
         self.assertEqual(stage(r,"nfl_final_sources")["recovery_workflow"],"nfl-boxscores-publish.yml")
         self.assertEqual(stage(r,"nfl_grade_accountability")["status"],"FAIL")
+    def test_confirmed_fixture_errors_are_not_unresolved_or_graded(self):
+        from iphone_bot.nfl_grading_heartbeat import HEALTH,SCHEDULE
+        s=self.fixture()
+        s[SCHEDULE]["games"][0].update(home="ARI",away="LA",week=10)
+        s[SCHEDULE]["games"][1].update(home="BAL",away="LAC",week=10,status="final",home_score=3,away_score=0,kickoff_utc=time(hours=-14))
+        rows=[dict(game_id="g0",verified_game_id="g1",week=10,team="ARI",weekly_team="BAL",
+            target=t,player_id="123",player="Test",decision="EXCLUDE_INVALID_FIXTURE",
+            captured_at=time(hours=-15)) for t in ("PASS_YDS","PASS_CMP")]
+        s[HEALTH].update(standard_pending_by_game={"g0":2},standard_pending_by_market={"PASS_YDS":1,"PASS_CMP":1},
+            standard_overdue_pending_picks=0,standard_invalid_fixtures=2,standard_quarantined_team_conflicts=2,
+            standard_invalid_fixture_records=rows,standard_unresolved_excluding_invalid=0)
+        def current():return stage(evaluate(NOW,s),"nfl_unresolved_player_grades")
+        self.assertEqual(current()["evidence"]["pending_standard"],0)
+        self.assertEqual(current()["evidence"]["confirmed_invalid"],2)
+        self.assertEqual(current()["evidence"]["pending_by_market"],{})
+        rows[1]["verified_game_id"]="g0"
+        self.assertEqual(current()["status"],"FAIL")
+
     def test_complete_valid_ledger_reports_zero_backlog(self):
         from iphone_bot.nfl_grading_heartbeat import HEALTH
         s=self.fixture();s[HEALTH].update(graded_picks=9,pending_picks=0,standard_graded_picks_including_pushes=9,standard_pending_picks=0,standard_overdue_pending_picks=0)
