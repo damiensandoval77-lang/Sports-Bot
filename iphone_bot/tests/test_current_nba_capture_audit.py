@@ -60,6 +60,18 @@ class CurrentCaptureAuditTests(unittest.TestCase):
         self.assertEqual(report["provider_requests"], 0)
         self.assertEqual((self.source.board, self.forecasts, self.receipt), before)
 
+    def test_audit_forwards_only_verified_abstentions_and_keeps_quote_denominator(self):
+        with patch("iphone_bot.current_standard_source_health.short_history",
+                   return_value={"reason":"INSUFFICIENT_SAME_TEAM_HISTORY"}) as proof:
+            result=self.report(eligibility={"current_form.json":{}})
+        proof.assert_called_once()
+        self.assertEqual(result["summary"]["total_quotes"],1)
+        self.assertEqual(result["summary"]["total_frozen_research_comparisons"],0)
+        self.assertEqual(result["current_upcoming_coverage"]["verified_history_exclusions"],1)
+        self.assertEqual(result["current_upcoming_coverage"]["unresolved_quotes"],0)
+        self.assertEqual(self.report()["current_upcoming_coverage"]["unresolved_quotes"],1)
+        self.assertFalse(result["ready_for_trustworthy_picks"])
+
     def test_waiting_does_not_pass_after_the_exact_capture_deadline(self):
         self.source.board["quotes"] = []
         self.receipt["games"] = []
