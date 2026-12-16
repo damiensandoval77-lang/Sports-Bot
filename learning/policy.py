@@ -111,14 +111,77 @@ def fit(rows):
     return apply
 
 
+def monotone_fit(rows):
+    """Weighted pool-adjacent-violators on supported, prior-smoothed bins."""
+    bins = defaultdict(list)
+    for r in rows:
+        bins[bucket(r["p"])].append(r)
+    blocks = []
+    for k, items in sorted(bins.items()):
+        if len(items) < 25:
+            continue
+        # Same prior strength as the incumbent. Constrain the order of
+        # adjacent bins without extending support into sparse or unseen bins.
+        mass = sum(r["win"] for r in items) + 30 * fmean(r["p"] for r in items)
+        blocks.append(([k], mass, len(items) + 30))
+        while len(blocks) >= 2:
+            left, right = blocks[-2:]
+            if left[1] / left[2] <= right[1] / right[2]:
+                break
+            blocks[-2:] = [(left[0]+right[0], left[1]+right[1], left[2]+right[2])]
+    values = {k: mass/n for keys, mass, n in blocks for k in keys}
+    return lambda p: values.get(bucket(p))
+
+
+def chronological(rows):
+    # Never split a game. Leave a buffer between the last training start
+    # and the first later start so overlapping fixtures cannot teach each other.
+    train, test = split(rows)
+    if test:
+        cutoff = min(stamp(r["start"]) for r in test) - dt.timedelta(hours=12)
+        train = [r for r in train if stamp(r["start"]) <= cutoff]
+    return train, test
+
+
+def brier(items, apply):
+    return fmean((r["win"] - apply(r["p"])) ** 2 for r in items)
+
+
+def choose_calibrator(train):
+    """Only earlier games select a method. The final test stays untouched."""
+    early, later = chronological(train)
+    base, challenger = fit(early), monotone_fit(early)
+    paired = [r for r in later if base(r["p"]) is not None and challenger(r["p"]) is not None]
+    details = dict(train=len(early), tested=len(paired), games=len({r["game"] for r in paired}))
+    if not ample(early, paired):
+        return fit, details
+    old = brier(paired, base)
+    new = brier(paired, challenger)
+    details.update(bin_brier=round(old, 6), monotone_brier=round(new, 6))
+    return (monotone_fit if new < old else fit), details
+
+
 def calibration(rows):
-    a, b = split(rows)
+    games = {}
+    for r in rows:
+        t = stamp(r.get("start"))
+        p = r.get("p")
+        if (not t or not r.get("game") or games.setdefault(r["game"], t) != t
+                or type(p) not in (int, float) or not 0 <= p <= 1 or r.get("win") not in (0, 1)):
+            return dict(samples=len(rows), train=0, holdout=0, validated=False, train_games=0,
+                        holdout_games=0, reason="invalid probability or inconsistent fixture"), None
+    a, b = chronological(rows)
     report = dict(samples=len(rows), train=len(a), holdout=len(b), validated=False,
+                  protocol="nested_chronological_v2", embargoed=len(rows)-len(a)-len(b),
                   train_games=len({r["game"] for r in a}), holdout_games=len({r["game"] for r in b}),
                   reason="insufficient independent games or examples")
     if not ample(a, b):
         return report, None
-    f = fit(a)
+    factory, development = choose_calibrator(a)
+    report.update(method="monotone" if factory is monotone_fit else "regularized_bins",
+                  development=development, train_through=max(stamp(r["start"]) for r in a).isoformat(),
+                  holdout_from=min(stamp(r["start"]) for r in b).isoformat())
+    f, incumbent = factory(a), fit(a)
     paired = [r for r in b if f(r["p"]) is not None]
     report.update(tested=len(paired), tested_games=len({r["game"] for r in paired}))
     if not ample(a, paired):
@@ -128,18 +191,23 @@ def calibration(rows):
     def gain(r):
         return (r["win"] - r["p"]) ** 2 - (r["win"] - f(r["p"])) ** 2
 
-    raw = avg((r["win"] - r["p"]) ** 2 for r in paired)
-    improvement = avg(gain(r) for r in paired)
-    ok = improvement > 0.001 and stable(paired, gain)
+    raw = brier(paired, lambda p:p)
+    adjusted = brier(paired, f)
+    reference = brier(paired, incumbent)
+    improvement = raw - adjusted
+    ok = improvement > 0.001 and adjusted <= reference and stable(paired, gain)
     report.update(
         validated=ok,
         reason=("passed chronological validation" if ok else
+                "worse than existing calibration on later games" if adjusted > reference else
                 "insufficient improvement in probability error" if improvement<=0.001 else
                 "improvement inconsistent across games"),
-        raw_brier=round(raw, 5),
-        adjusted_brier=round(raw - improvement, 5),
+        raw_brier=round(raw, 6), incumbent_brier=round(reference, 6),
+        adjusted_brier=round(adjusted, 6),
     )
-    return report, fit(rows) if ok else None
+    # Deploy only the tested mapping and its actual support. Later outcomes
+    # can enter training in a subsequent review with a new independent test.
+    return report, f if ok else None
 
 
 def compare(items):
