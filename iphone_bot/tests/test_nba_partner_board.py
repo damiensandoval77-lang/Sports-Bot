@@ -316,3 +316,28 @@ class Partner(TestCase):
         self.assertNotIn("model_attachment",rows[0])
         prior={c.snapshot_key(q):current}
         self.assertEqual(select(available,prior),([],{}))
+
+    def test_distant_partial_offer_stays_fresh_until_backup_decision(self):
+        r,_=self.partial_runner()
+        gid=r.fixture["id"]
+        original=[q for q in r.state["quotes"] if q["canonical_game_id"]==gid]
+        existing={c.snapshot_key(q):q for q in original}
+        now=r.now+95*c.MIN
+        fresh=[dict(q,observed_at=now.isoformat(),captured_at=now.isoformat()) for q in original]
+        checks=board.partial_rechecks(fresh,[],now)
+        self.assertEqual(checks,{gid})
+        self.assertFalse(board.partial_rechecks(fresh,[{"canonical_id":gid}],now))
+        self.assertFalse(board.partial_rechecks(fresh[:-1],[],now))
+        self.assertFalse(board.partial_rechecks(fresh+[dict(fresh[0],market_key="player_assists")],[],now))
+        self.assertEqual(board.select_observations(existing,fresh,{},now,checks)[0],fresh)
+        self.assertEqual(board.select_observations(existing,fresh,{},now)[0],[])
+        self.assertEqual(board.select_observations(existing,[],{},now,checks)[0],[])
+
+    def test_saved_market_does_not_hide_failed_backup_for_another(self):
+        r,_=self.partial_runner()
+        r.used=8
+        self.assertEqual(r.run_once(),"internal_budget_blocked")
+        history=r.state["capture_diagnostics"]["games"][r.fixture["id"]]["history"]
+        coverage=history[-1]["market_coverage"]
+        self.assertEqual(coverage["player_points"],{"saved":1,"backup":"not_requested"})
+        self.assertEqual(coverage["player_assists"],{"saved":0,"backup":"budget_blocked"})
