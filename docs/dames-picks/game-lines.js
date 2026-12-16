@@ -28,6 +28,28 @@
   const results=(source.games||[]).filter(g=>gameId(g.id)===gameId(request.gameId)&&hasTime(stamp(g.start)));
   return results.length===1?results[0]:null;
  }
+ function coverageFor(id,start,feed,now){
+  const receipt=feed?.partnerCoverage,seen=stamp(receipt?.checked_at),game=receipt?.games?.[String(id)];
+  if(feed?.status==="unavailable"||receipt?.status!=="observed"||!game||!(seen<=now&&now-seen<=90*60000)||
+     stamp(game.start)!==stamp(start)||!(now<stamp(start)))return null;
+  return game;
+ }
+ function savedOnly(q,feed,now){
+  if(q?.source!=="prizepicks_partner")return false;
+  const ids=coverageFor(q.canonical_game_id,q.event_start,feed,now)?.saved_only_ids;
+  return Array.isArray(ids)&&ids.includes(q.provider_projection_id);
+ }
+ function pendingReason(game,feed,now){
+  const info=coverageFor(game?.id,game?.start,feed,now);
+  if(!info||!Array.isArray(info.teams)||info.teams.length)return "";
+  if(info.reason==="fixture_not_listed"&&info.listed===false&&info.raw===0)
+   return "The latest PrizePicks feed did not list this matchup.";
+  if(info.reason==="no_eligible_standard_lines"&&info.listed===true&&info.raw>0)
+   return "PrizePicks listed this game, but no two-sided standard lines qualified for points, rebounds, assists or PRA.";
+  if(info.reason==="no_offers_returned"&&info.listed===true&&info.raw===0)
+   return "PrizePicks listed this matchup without player lines.";
+  return "";
+ }
  function collect(source,request,now,{market={},frozen=null}={}){
   const game=resolve(source,request);
   if(!game)return {game:null,lines:[],moneyline:null};
@@ -94,7 +116,7 @@
     insert({player:q.player,stat:({player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"})[q.market_key],market:labels[q.market_key],line:q.line,book,seen,capturedAt:q.captured_at,
       comparison,...(held?{playerId:verified.playerId,team:verified.team,rosterName:verified.forecastPlayer,
         paused:true,availability:q.model_attachment.availability?.status}:{}),
-      status:isPast||now>=cutoff?"Archived pregame lines":market.NBA.status==="unavailable"||now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
+      status:isPast||now>=cutoff?"Archived pregame lines":market.NBA.status==="unavailable"||savedOnly(q,market.NBA,now)||now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
    }
   }
   const lines=[...rows.values()].filter(row=>!row.ambiguous).sort((a,b)=>
@@ -112,9 +134,9 @@
     ...(validSpread?{spread}:{}),...(validTotal?{total:ml.total}:{})}:null;
   return {game,lines,moneyline};
  }
- if(typeof module==="object"&&module.exports)module.exports={collect,resolve};
+ if(typeof module==="object"&&module.exports)module.exports={collect,resolve,pendingReason,savedOnly};
  if(!root.document)return;
- root.DS5GameLines={collect,resolve};
+ root.DS5GameLines={collect,resolve,pendingReason,savedOnly};
  const doc=root.document,c=(tag,cls,t)=>{const node=doc.createElement(tag);
   if(cls)node.className=cls;if(t!==undefined)node.textContent=t;return node};
  const dialog=c("dialog","ds5-game-lines");
@@ -134,7 +156,8 @@
   if(!selected)return;
   const source=root.DS5DashboardSource?.(), now=Date.now();
   const frozen=selected.league==="NFL"?root.DS5CurrentSlate?.frozenNFLBoard(source,now,{includeStarted:true}):null;
-  const {game,lines,moneyline}=collect(source,selected,now,{market:root.DS5MarketCacheSnapshot?.(),frozen});
+  const market=root.DS5MarketCacheSnapshot?.();
+  const {game,lines,moneyline}=collect(source,selected,now,{market,frozen});
   const parts=[];
   if(!game){
    title.textContent="Game lines";
@@ -183,7 +206,9 @@
     }
     parts.push(section);
    }
-   if(!lines.length)parts.push(c("p","ds5-game-lines-empty",source?.status==="loading"?
+   const reason=selected.league==="NBA"?pendingReason(game,market?.NBA,now):"";
+   if(!lines.length&&reason)parts.push(c("p","ds5-game-lines-empty",reason+" The bot will check again automatically."));
+   else if(!lines.length)parts.push(c("p","ds5-game-lines-empty",source?.status==="loading"?
     "Loading published player lines…":"No verified standard player lines are available for this matchup."));
   }
   const scroll=content.scrollTop;

@@ -58,3 +58,21 @@ test("legacy NBA archived quote applies to exact ordered matchup only",()=>{
  assert.equal(get({opponent:"BOS"}).length,0);
  assert.equal(get({game:"Indiana Pacers @ Detroit Pistons"}).length,0);
 });
+test("game gaps require a recent exact fixture and a complete partner receipt",()=>{
+ const {pendingReason,savedOnly}=require("../docs/dames-picks/game-lines.js");
+ const info={start,listed:true,raw:5,teams:[],reason:"no_eligible_standard_lines",saved_only_ids:["99"]};
+ const receipt={checked_at:iso(now-60000),status:"observed",games:{"401":info}};
+ const feed={status:"available",partnerCoverage:receipt};
+ assert.match(pendingReason(first,feed,now),/two-sided standard/);
+ assert.equal(pendingReason(second,feed,now),"");
+ assert.equal(pendingReason(first,feed,tip),"");
+ assert.equal(pendingReason({...first,start:iso(tip+60000)},feed,now),"");
+ assert.equal(pendingReason(first,{...feed,status:"unavailable"},now),"");
+ const row=quote({source:"prizepicks_partner",provider_projection_id:"99"});
+ assert.equal(savedOnly(row,feed,now),true);
+ assert.equal(savedOnly({...row,provider_projection_id:"98"},feed,now),false);
+ Object.assign(info,{listed:false,raw:0,reason:"fixture_not_listed"});
+ assert.match(pendingReason(first,feed,now),/did not list this matchup/);
+ receipt.checked_at=iso(now-91*60000);
+ assert.equal(pendingReason(first,feed,now),"");
+});
