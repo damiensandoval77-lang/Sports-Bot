@@ -6,7 +6,7 @@ import json
 import os
 from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
-from . import nba, nfl, policy
+from . import nba, nfl, policy, memory
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
@@ -147,7 +147,7 @@ def review_frozen_probabilities(archive, finals, ids, now):
                 counts=dict(counts), groups={k:policy.calibration(v)[0] for k,v in sorted(groups.items())})
 
 
-def labels(games, groups, now):
+def labels(games, groups, now, examples=None):
     """Exclude unverifiable finals, duplicate identities and DNPs from residual learning."""
     final = {}
     residuals = {}
@@ -265,6 +265,9 @@ def labels(games, groups, now):
     personal = defaultdict(list)
     for k in sorted(residuals, key=lambda k: k[2]):
         m = k[0] + " " + k[-1]
+        if examples is not None:
+            examples[m].append(dict(game=(k[1], k[2]), start=k[2].isoformat(),
+                                    base=round(final[k] - residuals[k], 5), error=residuals[k]))
         prior[m].append(residuals[k])
         personal[m, k[3], k[4]].append(residuals[k])
     return final, prior, personal, cohorts
@@ -339,7 +342,8 @@ def build(now, state, store, enabled=True):
     games = {g["game_id"]: g for g in read(nfl.NFLDIR / "schedule_2026.json")["games"]}
     nh = nfl.history(state, games, now)
     groups, names, defense = nh or ({}, {}, {})
-    final, prior, personal, cohorts = labels(games, groups, now)
+    examples = defaultdict(list)
+    final, prior, personal, cohorts = labels(games, groups, now, examples)
     scored, lines, counts = settle(store, final, cohorts, now)
     review = review_frozen_probabilities(
         read(DOCS.parent / comparison.ARCHIVE),
@@ -409,6 +413,7 @@ def build(now, state, store, enabled=True):
                 personal[m, r["team"], r["pid"]].append(error)
         rules[m] = dict(
             policy.select(scored[m], enabled),
+            memory=memory.fit(examples[m], scored[m]),
             comparison=policy.compare(lines[m]),
             errors=len(prior[m]),
             bias=round(nba.avg(prior[m][-600:]), 4) if prior[m] else None,
@@ -432,10 +437,13 @@ def build(now, state, store, enabled=True):
         models, shift, scale = policy.learn(
             values, rule["weights"], history, personal[m, q["team"], q["pid"]]
         )
+        correction = memory.apply(rule["memory"], q["sport"], q["stat"], ctx,
+                                  models, rule["weights"][0], scale)
         if chosen != "A":
             history = [
                 r["actual"] - r["models"][chosen]
-                for r in sorted(scored[m], key=lambda r: r["start"])
+                for r in sorted(scored[m], key=lambda r: stamp(r["start"]))
+                if chosen != "E" or r.get("revision") == memory.VERSION
             ]
         if not history and scored[m]:
             history = [r["actual"] - r["models"]["A"] for r in scored[m]]
@@ -445,6 +453,8 @@ def build(now, state, store, enabled=True):
             and q["direction"] * (models["A"] - q["line"]) > 0
         )
         cohort = m + "|" + q["source_model"] if source else "v1|" + m + "|" + chosen
+        if chosen == "E":
+            cohort += "|" + memory.VERSION
         verdict = policy.assess(
             q, now, ctx, models, chosen, history, scale, functions.get(cohort)
         )
@@ -464,11 +474,12 @@ def build(now, state, store, enabled=True):
             if k not in ("raw", "direction", "uncertain", "last", "base")
         }
         item.update(
-            revision="rotation_2",
+            revision=memory.VERSION,
             saved=now.isoformat(),
             models=models,
             chosen=chosen,
             shift=shift,
+            memory=correction,
             cohort=cohort,
             **verdict,
         )
@@ -486,7 +497,7 @@ def build(now, state, store, enabled=True):
     counts["upcoming"] = sum(stamp(r["first"]["start"]) > now for r in store.values())
     return dict(
         schema="DAMES_LEARNING_V1",
-        revision="rotation_2",
+        revision=memory.VERSION,
         generated=now.isoformat(),
         sources={
             k: state.get(k, {}).get("observed")

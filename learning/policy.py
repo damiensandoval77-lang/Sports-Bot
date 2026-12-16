@@ -8,6 +8,7 @@ from .nba import avg, clamp
 
 CANDIDATES = ("A", "B", "C", "D", "E")
 DEFAULT = (0.42, 0.28, 0.15, 0.15)
+MEMORY_VERSION = "memory_1"
 
 
 def split(rows):
@@ -51,7 +52,7 @@ def mae(items):
 
 
 def select(rows, enabled=True):
-    train, test = split(rows)
+    train, test = chronological(rows)
     scores = mae(rows)
     out = dict(
         samples=len(rows),
@@ -73,6 +74,17 @@ def select(rows, enabled=True):
     if not ample(train, test):
         return out
     a, b = mae(train), mae(test)
+    # Never promote a changed blend on legacy scores. Compare all five
+    # on the same version once eligible, otherwise retain A-D history.
+    current = [r for r in rows if r.get("revision") == MEMORY_VERSION]
+    early, later = chronological(current)
+    out["blend_samples"] = len(current)
+    if ample(early, later):
+        train, test = early, later
+        a, b = mae(train), mae(test)
+        out.update(holdout=len(test), selection_samples=len(current))
+    else:
+        a.pop("E")
     chosen = min(a, key=a.get)
     out.update(candidate=chosen, holdout_mae=b, reason="baseline retained")
     if chosen == "A" or a[chosen] >= 0.98 * a["A"] or b[chosen] >= 0.98 * b["A"]:
@@ -83,11 +95,23 @@ def select(rows, enabled=True):
             r["models"][chosen] - r["actual"]
         )
 
+    if chosen == "E":
+        # Improvements due solely to the old blend cannot validate the correction.
+        def extra(r):
+            return abs(r["memory"]["original"] - r["actual"]) - abs(
+                r["models"]["E"] - r["actual"]
+            )
+
+        out["memory_gain"] = round(fmean(map(extra, test)), 5)
+        if fmean(map(extra, train)) <= 0 or not stable(test, extra):
+            out["reason"] = "memory has not beaten unadjusted blend"
+            return out
     if not stable(test, gain):
         return out
     latest = sorted({stamp(r["start"]) for r in test})[-4:]
     recent = [gain(r) for r in test if stamp(r["start"]) in latest]
-    if avg(recent) <= 0:
+    if avg(recent) <= 0 or (chosen == "E" and
+                            fmean(extra(r) for r in test if stamp(r["start"]) in latest) <= 0):
         out.update(reason="recent deterioration")
         return out
     out.update(selected=chosen, reason="paired out-of-time improvement")
