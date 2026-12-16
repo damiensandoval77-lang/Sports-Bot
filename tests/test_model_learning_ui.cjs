@@ -19,6 +19,13 @@ test("never extrapolate an estimate or offer a stale recommendation",()=>{
  assert.match(decision({...q,reasons:["availability"]},now),/PASS.*availability/);
  assert.equal(decision({...q,line:null},now),"Projection only");
 });
+test("NBA learning honors original observation age and keeps shared research neutral",()=>{
+ const r={...q,observed:new Date(now-30*60000).toISOString()};
+ assert.equal(decision(r,now),"PASS · old line");
+ assert.equal(decision({...q,research_only:true},now),"PASS · research only");
+ assert.equal(decision({...q,provider_start:q.start},now),"PASS · research only");
+ assert.equal(decision({...q,observed:q.saved},now),"PASS · old line");
+});
 test("NFL threshold and labels have to match even in quote-only markets",()=>{
  const nfl={...q,sport:"NFL",stat:"Longest Reception"};
  const row={...r,playerId:null,player:q.player,stat:nfl.stat};

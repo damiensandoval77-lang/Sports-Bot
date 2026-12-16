@@ -113,12 +113,16 @@ def fit(rows):
 
 def calibration(rows):
     a, b = split(rows)
-    report = dict(samples=len(rows), holdout=len(b), validated=False)
+    report = dict(samples=len(rows), train=len(a), holdout=len(b), validated=False,
+                  train_games=len({r["game"] for r in a}), holdout_games=len({r["game"] for r in b}),
+                  reason="insufficient independent games or examples")
     if not ample(a, b):
         return report, None
     f = fit(a)
     paired = [r for r in b if f(r["p"]) is not None]
+    report.update(tested=len(paired), tested_games=len({r["game"] for r in paired}))
     if not ample(a, paired):
+        report["reason"]="insufficient later examples in supported probability bins"
         return report, None
 
     def gain(r):
@@ -129,7 +133,9 @@ def calibration(rows):
     ok = improvement > 0.001 and stable(paired, gain)
     report.update(
         validated=ok,
-        tested=len(paired),
+        reason=("passed chronological validation" if ok else
+                "insufficient improvement in probability error" if improvement<=0.001 else
+                "improvement inconsistent across games"),
         raw_brier=round(raw, 5),
         adjusted_brier=round(raw - improvement, 5),
     )
@@ -182,9 +188,12 @@ def assess(q, now, ctx, models, selected, prior, scale, apply):
     value = models[selected]
     side = int(value > line) - int(value < line)
     reasons = ctx["flags"].copy()
-    age = now - stamp(q["capture"])
-    if age > dt.timedelta(hours=2 if q["sport"] == "NBA" else 12):
+    observed = stamp(q.get("observed",q["capture"]))
+    window = dt.timedelta(minutes=30) if q["sport"]=="NBA" else dt.timedelta(hours=12)
+    if not observed or not observed <= stamp(q["capture"]) <= now or now-observed >= window:
         reasons.append("old line")
+    if q.get("research_only"):
+        reasons.append("research only")
     if (
         min(abs(value - line) / scale, abs(value - line) / max(0.1, abs(line))) < 0.045
         or abs(value - line) < 0.25 * scale
@@ -207,7 +216,7 @@ def assess(q, now, ctx, models, selected, prior, scale, apply):
         p = avg(
             (floor((value + d) * unit + 0.5) / unit - line) * side > 0 for d in sample
         )
-    estimate = apply(p) if apply and p is not None else None
+    estimate = apply(p) if apply and p is not None and not q.get("research_only") else None
     if estimate is None:
         reasons.append("calibration pending")
     elif estimate < 0.56:

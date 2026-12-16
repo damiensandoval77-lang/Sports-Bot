@@ -151,10 +151,42 @@
   function disclosure(title,node){const d=make("details","simple-disclosure");d.append(make("summary","",title));if(node)d.append(node);more.append(d);return d;}
   const news=$("#ds5-around-slate");if(news)disclosure("Injury updates",news);
   const data=disclosure("Data details"),freshness=$("#ds5-line-freshness");
+  const release=make("p","simple-release-status","Checking both sports…");
+  release.id="app-release-status";
+  const evidence=make("a","","View full release report");
+  evidence.href="app_release_gate.json";
+  const reportLink=make("p");reportLink.append(evidence);data.append(release,reportLink);
+  let checking=false;
+  async function releaseStatus(){
+   if(!data.open||checking||document.hidden)return;
+   checking=true;
+   try{
+    const result=await fetch(evidence.href,{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    if(!result.ok)throw Error();
+    const report=await result.json(),age=Date.now()-Date.parse(report.checked_at),info=report.evidence;
+    if(report.scope!=="UNIFIED_DAMES_PICKS_NBA_NFL_RELEASE_GATE"||!info||
+       !Array.isArray(report.blocking_checks)||!Number.isFinite(report.healthy_streak_hours)||
+       !(age>=0&&age<=50*60000)||report.required_consecutive_hours!==72)throw Error();
+    const clear=report.checks_passing===true&&!report.blocking_checks.length;
+    const certified=clear&&report.release_certified===true&&report.status==="CERTIFIED"&&report.healthy_streak_hours>=72;
+    const parts=["NBA + NFL · "+(certified?"Release verified":clear?"Monitoring":"Needs attention"),
+     report.healthy_streak_hours+" of 72 clean hours"];
+    if(info.nba_missing_due_games>0)parts.push(info.nba_missing_due_games+" NBA games missing due lines");
+    if(info.nba_waiting_games>0)parts.push(info.nba_waiting_games+" upcoming NBA games awaiting collection");
+    if(info.nba_primary_certified===false)parts.push("NBA estimates are research only");
+    if(info.nfl_pending_standard>0)parts.push(info.nfl_pending_standard+" unresolved NFL grades");
+    if(info.nfl_missing_provenance_reported>0)parts.push(info.nfl_missing_provenance_reported+" older NFL grades withheld");
+    release.textContent=parts.join(" · ");
+   }catch{release.textContent="Current NBA + NFL release status unavailable.";}
+   finally{checking=false;}
+  }
+  data.addEventListener("toggle",releaseStatus);
+  document.addEventListener("visibilitychange",releaseStatus);
+  setInterval(releaseStatus,60000);
   data.append(make("p","","Lines marked saved or archived are the original pregame observations. Projections without a verified line do not have a hit estimate."));
   if(freshness){freshness.hidden=false;freshness.style.removeProperty("display");data.append(freshness);}
   const refresh=make("button","simple-secondary","Refresh published data");refresh.type="button";
-  refresh.addEventListener("click",()=>$("#ds5-odds-market button")?.click());data.append(refresh);
+  refresh.addEventListener("click",()=>{$("#ds5-odds-market button")?.click();releaseStatus();});data.append(refresh);
   const topCards=$("#ds5-top-cards"),topDisclosure=disclosure("Qualified picks",null);topDisclosure.id="app-qualified-picks";topDisclosure.hidden=true;
   if(topCards){topDisclosure.append(topCards);const mode=$(".ds5-top-mode");if(mode)topDisclosure.append(mode);}
   let current="today",restoringHistory=false;

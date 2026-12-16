@@ -20,7 +20,9 @@ function matches(q,r,league,now){
 }
 function decision(q,now){
  if(q.line==null)return "Projection only";
- if(now-when(q.capture)>(q.sport==="NBA"?2:12)*3600000)return "PASS · old line";
+ const observed=when(q.observed??q.capture),windowMs=q.sport==="NBA"?30*60000:12*3600000;
+ if(!(observed<=when(q.capture)&&when(q.capture)<=now&&now-observed<windowMs))return "PASS · old line";
+ if(q.research_only===true||q.sport==="NBA"&&q.provider_start)return "PASS · research only";
  if(q.reasons.length)return "PASS · "+q.reasons.join(" · ");
  if(!valid(q.calibrated)||q.calibrated<.56||q.calibrated>1||![1,-1].includes(q.side))return "PASS · calibration pending";
  return (q.side===1?"More":"Less")+" · "+pct(q.calibrated)+" calibrated";
@@ -119,10 +121,14 @@ function render(){
  const markets=Object.keys(data.markets).filter(k=>k.startsWith(league+" ")).sort();
  const keys=markets.filter(k=>rows.some(q=>k===league+" "+q.stat));
  const count=rows.filter(q=>q.line!=null).length;
- const calibrated=rows.filter(q=>valid(q.calibrated)).length;
+ const calibrated=rows.filter(q=>!q.research_only&&!(q.sport==="NBA"&&q.provider_start)&&valid(q.calibrated)).length;
  area.append(p(rows.length+" upcoming forecasts · "+count+" with lines · "+calibrated+" calibrated"));
- const skipped=Object.entries(data.coverage||{}).filter(([k])=>k.startsWith(league+" ")).reduce((n,[,c])=>n+c.inputs-(c.forecasts||0),0);
- if(skipped)area.append(p(skipped+" inputs lacked enough compatible history for a comparison."));
+ const coverage=Object.entries(data.coverage||{}).filter(([k])=>k.startsWith(league+" "));
+ const total=field=>coverage.reduce((n,[,c])=>n+(c[field]||0),0);
+ const matched=total("matched_line_and_forecast"),unavailable=total("unavailable_inputs"),conflicts=total("conflicts");
+ if(matched)area.append(p(matched+" matching lines and player forecasts were combined."));
+ if(unavailable)area.append(p(unavailable+" inputs excluded by availability or model requirements."));
+ if(conflicts)area.append(p(conflicts+" conflicting observations withheld."));
  if(data.issues.length||data.counts.overdue)area.append(p("Some observations or finals are delayed. Missing evidence stays out of training."));
  if(league==="NBA"&&data.minutes){const m=data.minutes;
   area.append(p("Minutes test across "+m.samples+" later player games. Average miss was "+num(m.mae)+" minutes vs "+num(m.prior_five_mae)+" for the five-game average."));
@@ -142,6 +148,15 @@ function render(){
   const s=data.markets[sel.value],c=s.comparison;
   body.replaceChildren(p("Selected model · "+labels[s.selected]+" · "+s.reason));
   if(s.errors)body.append(p(s.errors+" earlier verified errors inform this market’s blend."));
+  if(league==="NBA"&&data.nba_frozen_probability_review?.research_only===true){
+   const stat=sel.value.slice(4);
+   const groups=Object.entries(data.nba_frozen_probability_review.groups||{}).filter(([k])=>k.split("|")[0]===stat);
+   if(groups.length){
+    const count=groups.reduce((sum,[,g])=>sum+g.samples,0);
+    body.append(p("Frozen probability check · "+count+" verified results. Each model and probability source is evaluated separately."));
+    if(!groups.some(([,g])=>g.validated))body.append(p("Calibration pending · "+[...new Set(groups.map(([,g])=>g.reason))].join(" · ")+"."));
+   }
+  }
   if(s.samples)body.append(p("Average error across "+s.samples+" frozen forecasts in "+s.games+" games. Lower is better."),metrics(s.mae,s.selected));
   else body.append(p("Awaiting the first verified finals. New models need at least 200 training examples and 50 later results across separate games."));
   const score=v=>v.wins+" wins, "+v.losses+" losses, "+v.pushes+" pushes, "+v.skipped+" skipped";

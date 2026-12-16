@@ -8,6 +8,7 @@ from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
 from . import nba, nfl, policy
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
+from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
 
 
@@ -88,10 +89,62 @@ def nba_offers(now):
                 line=r["line"],
                 base=m["projection"],
                 capture=r["captured_at"],
+                observed=r["observed_at"],
+                research_only=True,
                 provider_start=r["event_start"],
             ),
             g,
         )
+
+
+def review_frozen_probabilities(archive, finals, ids, now):
+    """Score the actual pretip distribution independently of challenger residuals.
+
+    Never assign today's fit to an older line. Each game/player/stat supplies
+    at most its first durable observation. Select before seeing any outcome.
+    """
+    records = comparison.validate_archive(archive)
+    first = {}
+    for r in records.values():
+        if comparison.moment(r["frozen_at"])>now:
+            raise ValueError("future research evidence")
+        q=r["quote"]
+        x=q["model_attachment"]
+        k=(q["canonical_game_id"],x["player_id"],x["stat"])
+        t=comparison.moment(r["frozen_at"])
+        if k not in first or t < first[k][0]:
+            first[k]=(t,r)
+        elif t == first[k][0]:
+            first[k]=(t,None)
+    counts=Counter()
+    groups=defaultdict(list)
+    for _,r in first.values():
+        if r is None:
+            counts["ambiguous"]+=1
+            continue
+        q=r["quote"]
+        x=q["model_attachment"]
+        p=x.get("probability")
+        if not p:
+            counts["no_original_probability"]+=1
+            continue
+        if r["side"]=="PASS":
+            counts["no_selected_side"]+=1
+            continue
+        # Per-publication hashes vary with generation time. Use the stable
+        # residual family, retaining separate methods and predictor versions.
+        family=p.get("conditioning",{}).get("parent_reference_id",p["reference_id"])
+        k="|".join((x["stat"],p["method"],p["model_reference"],family))
+        group=groups[k]
+        result=comparison.resolve_final(r,finals,ids,now)
+        counts[result["status"]]+=1
+        if result["status"]!="GRADED_RESEARCH":
+            continue
+        group.append(dict(game=q["canonical_game_id"],start=x["forecast_start"],
+                          p=result["selected_probability"],win=result["selected_won"]))
+    return dict(research_only=True, applied_to_picks=False, archive_sha256=comparison.digest(archive),
+                records=len(records), repeated_observations=len(records)-len(first),
+                counts=dict(counts), groups={k:policy.calibration(v)[0] for k,v in sorted(groups.items())})
 
 
 def labels(games, groups, now):
@@ -288,6 +341,10 @@ def build(now, state, store, enabled=True):
     groups, names, defense = nh or ({}, {}, {})
     final, prior, personal, cohorts = labels(games, groups, now)
     scored, lines, counts = settle(store, final, cohorts, now)
+    review = review_frozen_probabilities(
+        read(DOCS.parent / comparison.ARCHIVE),
+        read(DOCS / "verified_final_player_cache.json")["rows"],
+        read(DOCS / "official_nba_game_ids.json")["games"], now)
     rules = {}
     cal = {}
     functions = {}
@@ -319,12 +376,15 @@ def build(now, state, store, enabled=True):
         if key(q) in final:
             raise ValueError("final leaked into pregame source")
         if not result:
+            coverage[m]["unavailable_inputs"] += 1
             continue
         uid = identity(q)
         if uid in conflicted:
             continue
         if uid in forecasts:
             old = forecasts[uid][0]
+            if (old["line"] is None) != (q["line"] is None):
+                coverage[m]["matched_line_and_forecast"] += 1
             if old["line"] is not None and q["line"] is None:
                 continue
             if (old["line"] is None) == (q["line"] is None):
@@ -451,6 +511,7 @@ def build(now, state, store, enabled=True):
         coverage=coverage,
         markets=rules,
         calibration=cal,
+        nba_frozen_probability_review=review,
         counts=counts,
         cards=cards,
     )
