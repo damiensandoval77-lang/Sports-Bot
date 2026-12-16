@@ -12,8 +12,9 @@ from urllib.error import HTTPError
 from iphone_bot.nba_odds_standard_source_probe import NoRedirect
 
 URL="https://partner-api.prizepicks.com/projections"
-def read_page(page):
-    url=f"{URL}?per_page=1000&single_stat=true&league_id=7&page={page}"
+def read_page(page, single_stat=True):
+    scope = "&single_stat=true" if single_stat else ""
+    url=f"{URL}?per_page=1000{scope}&league_id=7&page={page}"
     req=Request(url,headers={"User-Agent":"DamesPicks-NBA-Research/1.0","Accept":"application/json"})
     with build_opener(NoRedirect()).open(req,timeout=25) as reply:
         data=reply.read(16000001)
@@ -93,6 +94,10 @@ def collect(games, fetch=read_page, clock=collector.clock):
     """Fail closed on an incomplete pagination sequence. Never follow payload URLs."""
     grouped = defaultdict(list)
     reasons = Counter()
+    raw = Counter()
+    raw_by_team = Counter()
+    listed = set()
+    raw_types = Counter()
     seen = set()
     page = 1
     while True:
@@ -111,11 +116,32 @@ def collect(games, fetch=read_page, clock=collector.clock):
             if key in included and included[key] != obj:
                 raise ValueError("inconsistent related records")
             included[key] = obj
+        fixtures_by_id = {}
+        for (kind, key), obj in included.items():
+            if kind != "game":
+                continue
+            try:
+                a, h = (included["team", str(obj["relationships"][side+"_team_data"]["data"]["id"])]
+                        ["attributes"]["abbreviation"] for side in ("away","home"))
+                game = games.get((a,h,moment(obj["attributes"]["start_time"])))
+                if game:
+                    fixtures_by_id[key] = str(game["id"])
+                    listed.add(str(game["id"]))
+            except (KeyError, TypeError, AttributeError):
+                continue
         for row in body["data"]:
             rid = str(row["id"])
             if rid in seen:
                 raise ValueError("repeated projection")
             seen.add(rid)
+            try:
+                ref = str(row["relationships"]["game"]["data"]["id"])
+                if ref in fixtures_by_id:
+                    raw[fixtures_by_id[ref]] += 1
+                raw_types[str(row["attributes"].get("allowed_wager_types"))] += 1
+                raw_by_team[str(row["attributes"].get("description"))] += 1
+            except (KeyError, TypeError, AttributeError):
+                pass
             try:
                 q, reason = parse(row, included, games, now)
             except (KeyError, ValueError, AttributeError, TypeError):
@@ -136,7 +162,9 @@ def collect(games, fetch=read_page, clock=collector.clock):
         else:
             reasons["ambiguous_or_closing"] += len(quotes)
     return result, dict(checked_at=now.isoformat(), status="observed", pages=pages,
-                        raw=len(seen), rejected=dict(reasons), accepted=len(result), provider_board_complete=False)
+                        raw=len(seen), rejected=dict(reasons), accepted=len(result), provider_board_complete=False,
+                        raw_games=dict(raw), listed_games=sorted(listed),
+                        raw_sides=dict(raw_types), opponents=dict(raw_by_team))
 
 
 def due(old, q, now):
@@ -184,6 +212,8 @@ def run(publish=False):
     if not publish:
         missing = Counter((q["provider_team"], q["player"]) for q in changes if not q.get("model_attachment"))
         print("NBA_UNMATCHED", missing.most_common(30))
+        unfiltered, diagnostic = collect(games,fetch=lambda page:read_page(page,False))
+        print("NBA_UNFILTERED", diagnostic, dict(Counter(q["canonical_game_id"] for q in unfiltered)))
     receipt.update(games={}, last_success=receipt["checked_at"], new_observations=len(changes))
     print("NBA_VALIDATION", receipt)
     for (away, home, start), g in games.items():
@@ -193,6 +223,7 @@ def run(publish=False):
         counts = Counter(q["market_key"] for q in subset)
         markets = {key:counts[key] for key in MARKETS}
         receipt["games"][gid] = dict(start=start.isoformat(), teams=teams, markets=markets,
+                                     listed=gid in receipt["listed_games"], raw=receipt["raw_games"].get(gid,0),
                                      missing_teams=sorted({away, home}-set(teams)))
         models = sum(bool(q.get("model_attachment")) for q in changes if q["canonical_game_id"] == gid)
         print("NBA_GAME", gid, away, home, teams, list(markets.values()), "new matches", models)
