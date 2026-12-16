@@ -579,7 +579,7 @@
   if(![w,n,including,p].every(v=>Number.isInteger(v)&&v>=0)||w>n||including<n)return null;
   const percent=n?w/n*100:null;
   if(n&&(!Number.isFinite(x.standard_hit_rate)||Math.abs(x.standard_hit_rate-percent)>.011))return null;
-  const invalid=window.DS5PublishedResults?.invalidFixtures?.(x)||0;
+  const invalid=globalThis.DS5PublishedResults?.invalidFixtures?.(x)||0;
   return {wins:w,losses:n-w,decisions:n,pushes:including-n,pending:p-invalid,invalid,percent};
  }
  function renderGrades(s,rows){
