@@ -99,9 +99,26 @@ def verify_nba_lab_comparison(browser, viewport, url):
         search.fill("Jalen Green")
         submit.click()
         lab.locator("#stat").select_option("PTS")
+        page.evaluate("window.DamesSimpleApp.selectPlayer('Jalen Green','PTS','1630224','NOP','401910103')")
+        expect(lab.locator("#detail-fixture")).to_have_text("Quote only · PTS 14.5")
+        expect(lab.locator("#detail-estimate-context")).to_contain_text("No verified player forecast")
+        expect(lab.locator("#detail-line")).to_have_text("—")
+        expect(lab.locator("#detail-lean")).to_have_attribute("data-side","")
         expect(lab.locator("#model-proj")).to_have_text("—")
         expect(lab.locator("#model-estimate")).to_have_text("—")
         expect(lab.locator("#detail-status")).to_have_text("Projection pending")
+        page.evaluate("""() => {
+            const market=window.DS5MarketCacheSnapshot;
+            window.DS5MarketCacheSnapshot=()=>{
+                const result=market(),q=result.NBA.quotes.find(x=>x.player==='Jalen Green');
+                result.NBA.quotes.push({...q,line:99.5});
+                return result;
+            };
+            window.restoreMarket=()=>{window.DS5MarketCacheSnapshot=market};
+            document.dispatchEvent(new Event('ds5:market-cache-updated'));
+        }""")
+        expect(lab.locator("#detail-fixture")).to_have_text("No verified comparison for this stat")
+        page.evaluate("window.restoreMarket()")
         search.fill("Zion Williamson")
         submit.click()
         lab.locator("#stat").select_option("AST")
