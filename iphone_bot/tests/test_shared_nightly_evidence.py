@@ -96,6 +96,34 @@ class EvidenceTests(unittest.TestCase):
         result=verify(f,DAY,AFTER)
         self.assertEqual((result["source_observations"],result["original_quotes"],result["graded"]),(2,1,1))
 
+    def test_exact_historical_tip_revision_preserves_nightly_proof(self):
+        import datetime as dt
+        f=fixtures()
+        q=quote()
+        start=pc.moment(q["event_start"])
+        revised=start+dt.timedelta(minutes=17)
+        row=dict(game_id=q["canonical_game_id"],official_game_id=INDEX[0]["game_id"],
+            date_eastern=DAY,away="New Orleans Pelicans",home="Sacramento Kings",
+            away_abbreviation="NOP",home_abbreviation="SAC",
+            original_start=start.isoformat(),revised_start=revised.isoformat(),
+            original_observed_at=(start-dt.timedelta(days=1)).isoformat(),
+            revised_observed_at=AFTER.isoformat(),original_commit="a"*40,revised_commit="b"*40,
+            original_blob="c"*40,revised_blob="d"*40,
+            source_path="docs/nba_season_schedule_2026_27.json",
+            source="sportsdataverse hoopR 2026-27 ESPN-sourced regular-season schedule")
+        key="nba/verified_historical_start_revisions.json"
+        f[key]=dict(schema="NBA_VERIFIED_HISTORICAL_START_REVISIONS_V1",revisions=[row])
+        game=f["automatic_line_coverage.json"]["games"][0]
+        game.update(start=revised.isoformat(),verified_historical_start_revision=row.copy())
+        self.assertEqual(verify(f,DAY,AFTER)["graded"],1)
+        game["verified_historical_start_revision"]["official_game_id"]="wrong"
+        with self.assertRaises(ValueError):
+            verify(f,DAY,AFTER)
+        game["verified_historical_start_revision"]=row.copy()
+        f.pop(key)
+        with self.assertRaises(ValueError):
+            verify(f,DAY,AFTER)
+
     def test_missing_game_final_and_corruption_are_failures(self):
         for change in (
             lambda d:d["official_nba_game_ids.json"]["games"].append(dict(date=DAY,away="UTA",home="PHX")),

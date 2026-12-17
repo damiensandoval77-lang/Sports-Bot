@@ -18,6 +18,7 @@ from iphone_bot.nba_standard_quote_archive import (
     ET, SCHEMA as NBA_ARCHIVE_SCHEMA, digest, identity, moment, valid_quote,
     validate_archive)
 from iphone_bot.nba_prospective_comparisons import valid_comparison
+from iphone_bot.historical_start_revision import historical_revision
 from iphone_bot.season_schedule_baseline import validate as validate_season, reconcile_window
 from scripts.nfl_quote_only import SCHEMA as NFL_QUOTE_SCHEMA, valid_record
 from scripts.reconcile_nfl_picks import read_published_snapshot
@@ -64,7 +65,7 @@ def number(value):
 
 
 def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
-          nfl_frozen, nfl_quotes, now=None, input_errors=None):
+          nfl_frozen, nfl_quotes, now=None, input_errors=None, revisions=None, official=None):
     now = now or dt.datetime.now(UTC)
     today = now.astimezone(ET).date()
     first, last = today-dt.timedelta(days=1), today+dt.timedelta(days=2)
@@ -139,9 +140,15 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
             return
         matchup = quote.get("matchup", "").replace("LA Clippers", "Los Angeles Clippers")
         scheduled_matchup = (game["away"]+" @ "+game["home"]).replace("LA Clippers", "Los Angeles Clippers")
-        if moment(quote.get("event_start")) != moment(game["start"]) or matchup != scheduled_matchup:
+        if matchup != scheduled_matchup:
             reject("NBA_EXACT_FIXTURE_MISMATCH", game)
             return
+        if moment(quote.get("event_start")) != moment(game["start"]):
+            revision = historical_revision(quote, game, revisions or {}, official or {}, now)
+            if revision is None:
+                reject("NBA_EXACT_FIXTURE_MISMATCH", game)
+                return
+            game["verified_historical_start_revision"] = revision
         attached = moment((quote.get("model_attachment") or {}).get("attached_at"))
         has_model = bool(attached and attached <= now and valid_comparison(quote, attached))
         # Repeated observations are one displayed offer; quote changes remain distinct.
@@ -365,7 +372,9 @@ def load_inputs(root, now=None):
     # Materialize only source inputs that are already small. The archive streams.
     result = build(nba_schedule, board, nba_archives,
         read("docs/nfl/data/schedule_2026.json"), current, history(),
-        read("docs/nfl/data/standard_quote_only_2026.json"), now, errors)
+        read("docs/nfl/data/standard_quote_only_2026.json"), now, errors,
+        revisions=read("docs/nba/verified_historical_start_revisions.json"),
+        official=read("docs/official_nba_game_ids.json"))
     # Streaming errors arise during build, after its initial copy.
     result["input_errors"] = sorted(set(result["input_errors"]+errors))
     if result["input_errors"]:

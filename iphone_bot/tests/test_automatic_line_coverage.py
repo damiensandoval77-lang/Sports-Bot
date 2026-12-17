@@ -130,6 +130,37 @@ class AutomaticLineCoverageTests(unittest.TestCase):
         self.assertFalse(game["game_has_capture_proof"])
         self.assertEqual(report["status"], "CAPTURE_GAPS")
 
+    def test_delayed_historical_fixture_needs_original_calendar_and_final_id(self):
+        data = fixtures()
+        revised = TIP+dt.timedelta(minutes=17)
+        after = revised+dt.timedelta(hours=1)
+        data[0]["games"][0]["start"] = revised.isoformat()
+        record = dict(game_id="401910098", official_game_id="0022600001",
+            date_eastern="2026-12-14", away="Boston Celtics", home="Brooklyn Nets",
+            away_abbreviation="BOS", home_abbreviation="BKN",
+            original_start=TIP.isoformat(), revised_start=revised.isoformat(),
+            original_observed_at=(NOW-dt.timedelta(days=1)).isoformat(),
+            revised_observed_at=after.isoformat(), original_commit="a"*40,
+            revised_commit="b"*40, original_blob="c"*40, revised_blob="d"*40,
+            source_path="docs/nba_season_schedule_2026_27.json",
+            source="sportsdataverse hoopR 2026-27 ESPN-sourced regular-season schedule")
+        proof = dict(schema="NBA_VERIFIED_HISTORICAL_START_REVISIONS_V1", revisions=[record])
+        official = dict(games=[dict(date="2026-12-14",away="BOS",home="BKN",game_id="0022600001")])
+        report = build(*data, now=after, revisions=proof, official=official)
+        nba = next(g for g in report["games"] if g["sport"]=="NBA")
+        self.assertTrue(nba["game_has_capture_proof"])
+        self.assertEqual(nba["first_source_capture"], CAPTURE.isoformat())
+        self.assertEqual(nba["verified_historical_start_revision"], record)
+        self.assertEqual(report["capture_due_games_missing"],0)
+        for bad in ({}, {**proof,"revisions":[{**record,"official_game_id":"0022600002"}]},
+                    {**proof,"revisions":[{**record,"original_observed_at":after.isoformat()}]},
+                    {**proof,"revisions":[{**record,"revised_start":TIP.isoformat()}]},
+                    {**proof,"revisions":[{**record,"away":"New York Knicks"}]}):
+            result = build(*data, now=after, revisions=bad, official=official)
+            self.assertEqual(result["capture_due_games_missing"],1)
+            self.assertIn("NBA_EXACT_FIXTURE_MISMATCH", result["excluded_quote_reasons"])
+        self.assertEqual(data[1]["quotes"][0]["event_start"], TIP.isoformat())
+
     def test_future_posttip_and_fixture_mismatches_excluded(self):
         for mutation, reason in [
             ({"captured_at": (NOW+dt.timedelta(minutes=1)).isoformat()}, "NBA_INVALID_FUTURE_OR_POSTTIP_QUOTE"),

@@ -18,6 +18,7 @@ EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "
                          "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json"),
          "coverage": ("docs/nba/standard-quotes/", "docs/nfl/data/",
                       "docs/nba_season_schedule_2026_27.json", "docs/verified_official_nba_fixtures.json",
+                      "docs/nba/verified_historical_start_revisions.json",
                       "docs/odds_compact.json", "docs/odds_fetch_status.json", "docs/ai_pregame_archive.json")}
 
 
