@@ -319,3 +319,22 @@ class RotationTests(unittest.TestCase):
                 self.assertEqual(
                     len({r["capture"] for r in entry["quotes"]}), len(entry["quotes"])
                 )
+
+class NFLCalibrationSelectionTests(unittest.TestCase):
+    def test_first_eligible_order_independent_and_legacy_cannot_mask(self):
+        key=("NFL","g",stamp(TIP),"A","p","REC")
+        earlier={"capture":NOW.isoformat(),"market":"REC","model":"m","game":"g",
+                 "p":0.6,"win":1,"evidence_cohort":"event_attested/training_support_attested"}
+        later=dict(earlier,capture=(NOW+dt.timedelta(minutes=1)).isoformat(),p=0.8,win=0)
+        unsupported=dict(earlier,evidence_cohort="event_attested/legacy_training_support_unknown")
+        for seq in ([unsupported,later,earlier],[earlier,later,unsupported]):
+            selected={}
+            for row in seq:
+                lab.select_nfl_calibration(selected,key,row,TIP)
+            self.assertEqual(lab.nfl_calibration_cohorts(selected)["NFL REC|m"],[dict(earlier,start=TIP)])
+        selected={}
+        for row in (earlier,dict(earlier,p=0.7),later):
+            lab.select_nfl_calibration(selected,key,row,TIP)
+        self.assertFalse(lab.nfl_calibration_cohorts(selected))
+        with self.assertRaises(ValueError):
+            lab.select_nfl_calibration({},key,dict(earlier,capture=TIP),TIP)
