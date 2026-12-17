@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-12-17T19:59:53.650981+00:00",
+  "checked_at": "2026-12-17T20:00:26.206967+00:00",
   "game_date_eastern": "2026-12-17",
-  "status": "WAITING_FOR_CAPTURE",
-  "operationally_ready": false,
+  "status": "READY",
+  "operationally_ready": true,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
   "readiness_is_not_model_accuracy": true,
@@ -15,36 +15,36 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 10.7
+      "age_minutes": 11.2
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 286.5
+      "age_minutes": 287.1
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 10.6,
+      "age_minutes": 11.2,
       "artifact_generated_at": "2026-12-17T19:49:16.546643+00:00",
-      "artifact_age_minutes": 10.6,
+      "artifact_age_minutes": 11.2,
       "oldest_upcoming_capture": "2026-12-17T19:49:16.546643+00:00",
-      "oldest_row_age_minutes": 10.6,
+      "oldest_row_age_minutes": 11.2,
       "verified_upcoming_rows": 284
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 7.2
+      "age_minutes": 7.7
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 6.3
+      "age_minutes": 6.9
     },
     "scoreboard": {
       "state": "READY",
@@ -62,7 +62,7 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 6.9,
+      "age_minutes": 7.4,
       "shared_evidence": {
         "date_eastern": "2026-12-16",
         "games": 13,
@@ -80,17 +80,15 @@
       }
     },
     "prizepicks_lines": {
-      "state": "WAITING",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "SCHEDULED_CAPTURE_NOT_YET_DUE"
-      ],
-      "age_minutes": 9.6,
+      "reasons": [],
+      "age_minutes": 10.1,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
     "player_market_capture": {
-      "state": "WAITING",
+      "state": "READY",
       "required": true,
       "reasons": [],
       "age_minutes": null,
@@ -162,6 +160,40 @@
           "players_without_verified_match": 9,
           "players_with_saved_lines": 14,
           "late_refresh_attempted": false
+        },
+        {
+          "game_id": "401910132",
+          "game": "Atlanta Hawks @ Denver Nuggets",
+          "markets": {
+            "PTS": {
+              "state": "saved",
+              "lines": 15,
+              "latest_capture": "2026-12-17T19:46:33.963727+00:00",
+              "projections_without_verified_match": 9
+            },
+            "REB": {
+              "state": "saved",
+              "lines": 10,
+              "latest_capture": "2026-12-17T19:31:38.356487+00:00",
+              "projections_without_verified_match": 14
+            },
+            "AST": {
+              "state": "saved",
+              "lines": 6,
+              "latest_capture": "2026-12-17T19:31:38.356487+00:00",
+              "projections_without_verified_match": 18
+            },
+            "PRA": {
+              "state": "saved",
+              "lines": 15,
+              "latest_capture": "2026-12-17T19:46:33.963727+00:00",
+              "projections_without_verified_match": 9
+            }
+          },
+          "projected_players": 24,
+          "players_without_verified_match": 9,
+          "players_with_saved_lines": 15,
+          "late_refresh_attempted": false
         }
       ],
       "issues": [],
@@ -170,12 +202,10 @@
       "projection_coverage": "PARTIAL"
     },
     "pregame_capture": {
-      "state": "WAITING",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "SCHEDULED_CAPTURE_NOT_YET_DUE"
-      ],
-      "age_minutes": 5.8
+      "reasons": [],
+      "age_minutes": 6.4
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -196,13 +226,9 @@
   },
   "blocking_components": [],
   "degraded_components": [],
-  "waiting_components": [
-    "prizepicks_lines",
-    "player_market_capture",
-    "pregame_capture"
-  ],
+  "waiting_components": [],
   "active_standard_source": {
-    "status": "WAITING_FOR_CAPTURE",
+    "status": "OBSERVED_STANDARD_QUOTES",
     "errors": [],
     "observed_at": "2026-12-17T19:50:18.298921+00:00",
     "games": [
@@ -414,7 +440,7 @@
         "game_id": "401910132",
         "game": "Atlanta Hawks @ Denver Nuggets",
         "start": "2026-12-18T02:00:00+00:00",
-        "capture_window_open": false,
+        "capture_window_open": true,
         "capture_due": false,
         "capture_window_opens_at": "2026-12-17T20:00:00+00:00",
         "source_quotes": 41,
@@ -467,11 +493,11 @@
           "53a33dbefe3e25c05b47e8f3cc76675f41b19060e042605468387c2eaf15ccba"
         ],
         "unresolved_quotes": 0,
-        "status": "WAITING_FOR_CAPTURE_WINDOW"
+        "status": "OBSERVED_STANDARD_QUOTES"
       }
     ],
     "missing_due_games": 0,
-    "waiting_games": 1,
+    "waiting_games": 0,
     "source_quotes": 136,
     "verified_history_exclusions": 4,
     "reviewed_after_capture": 0,
@@ -531,7 +557,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 45964.5
+      "age_minutes": 45965.1
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -542,7 +568,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 5.8
+      "age_minutes": 6.4
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -550,13 +576,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 5.8
+      "age_minutes": 6.4
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 5.8
+      "age_minutes": 6.4
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -567,7 +593,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 57367.7
+      "age_minutes": 57368.2
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -581,17 +607,17 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 5087.3
+      "age_minutes": 5087.9
     }
   },
   "required_checks": 11,
-  "passing_required_checks": 8,
+  "passing_required_checks": 11,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
       "game_id": "401910130",
       "start": "2026-12-18T00:00:00+00:00",
-      "checked_at": "2026-12-17T19:59:53.650981+00:00",
+      "checked_at": "2026-12-17T20:00:26.206967+00:00",
       "resolved_quote_ids": [
         "af1c73ac015d1233fbdfe65944b3db7b2e8cbf46b64ae09d9f63da890d7127fa",
         "072e687d3e935442661b4011bae4e757744e81605d9af0f9c26639cc344acbfd",
@@ -639,7 +665,7 @@
     "401910131": {
       "game_id": "401910131",
       "start": "2026-12-18T00:00:00+00:00",
-      "checked_at": "2026-12-17T19:59:53.650981+00:00",
+      "checked_at": "2026-12-17T20:00:26.206967+00:00",
       "resolved_quote_ids": [
         "596bf98dbf0f81ea6f182aa19e0ae167b1132ea1427a2421739bf05179487dc4",
         "8fe2933039029f8a542d650a0499aa45719e631dbf2174aedd5c67d32f288083",
@@ -702,7 +728,7 @@
     "401910132": {
       "game_id": "401910132",
       "start": "2026-12-18T02:00:00+00:00",
-      "checked_at": "2026-12-17T19:59:53.650981+00:00",
+      "checked_at": "2026-12-17T20:00:26.206967+00:00",
       "resolved_quote_ids": [
         "0de92f5b2a767d635e364b1508142b628b37b6fe4d3c0705f500be791f683c97",
         "8519c9f0b5a65ae58fe9848567e06bca67529061ce90346f597bd96fcd1e6912",
