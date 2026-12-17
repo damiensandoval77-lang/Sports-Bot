@@ -12,6 +12,8 @@ from .nba_standard_quote_archive import PARTNER, valid_provider, valid_quote, mo
 
 SCHEMA = "NBA_PARTNER_RETURNED_SCOPE_V1"
 SCOPE = "NBA league 7, single_stat=true, standard full-game single-player two-sided offers"
+MARKET_MAP = dict(zip(("Points","Rebounds","Assists","Pts+Rebs+Asts"),
+                      ("player_points","player_rebounds","player_assists","player_points_rebounds_assists")))
 
 
 def valid_scope_quote(q, checked):
@@ -33,7 +35,9 @@ def valid_scope_quote(q, checked):
             and all(k in q and q[k] is None for k in ("model_projection","hit_estimate","grade"))
             and valid_provider(q)):
         return False
-    return (valid_quote(q,checked) if q.get("market_key") is not None
+    if q.get("market_key") != MARKET_MAP.get(raw_stat):
+        return False
+    return (valid_quote(q,checked) and q.get("quote_only") is False if q.get("market_key") is not None
             else q.get("quote_only") is True)
 
 
