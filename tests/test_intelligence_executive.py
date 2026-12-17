@@ -46,3 +46,50 @@ class ExecutiveTests(unittest.TestCase):
         d={"browser":{"browser_render_verified":True,"NBA":{"market_render":rows,"errors":["upstream"]},"NFL":{"market_render":rows}}}
         p=repair_candidates({"candidates":[],"errors":[],"credit_spending_allowed":False},d,{"browser":{"ok":True}})
         self.assertEqual(p["candidates"],[])
+
+    def test_daily_budget_recomputed_and_fail_closed(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from copy import deepcopy
+        from research.intelligence_executive import odds_usage_evidence
+        now=datetime(2026,12,17,17,20,tzinfo=timezone.utc)
+        board={"generated_at":"2026-12-17T17:16:00+00:00",
+            "legacy_budget":{"status":"verified_cutover_budget","source":"cloudflare_d1_audit",
+                "observed_at":"2026-12-13T15:51:00+00:00",
+                "evidence_url":"https://github.com/damiensandoval77-lang/Sports-Bot/actions/runs/123",
+                "month_utc":"2026-12","day_utc":"2026-12-09","used_credits":97,"daily_used":4,
+                "reserved_credits":0,"daily_reserved":0},
+            "provider_ledger":{"2026-12":{"last_used":51,"last_remaining":449,
+                "last_observed_at":"2026-12-17T12:01:00+00:00","daily_baselines":{"2026-12-17":43}}},
+            "credit_upper_bounds":{"month_utc":"2026-12","day_utc":"2026-12-17","monthly":148,
+                "daily":8,"monthly_cap":450,"daily_cap":12},"attempts":[]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"docs").mkdir()
+            path=root/"docs/nba_odds_github_board.json"
+            def check(b):
+                path.write_text(json.dumps(b))
+                return odds_usage_evidence(root,now)
+            result=check(board)
+            self.assertTrue(result["verified"])
+            self.assertTrue(result["within_caps"])
+            self.assertEqual(result["daily_upper_bound"],8)
+            self.assertEqual(result["monthly_upper_bound"],148)
+            for key,value in (("daily",0),("monthly",0),("daily_cap",500),("day_utc","2026-12-16")):
+                bad=deepcopy(board)
+                bad["credit_upper_bounds"][key]=value
+                self.assertFalse(check(bad)["verified"])
+            bad=deepcopy(board)
+            bad["provider_ledger"]["2026-12"]["last_observed_at"]="2026-12-16T12:00:00+00:00"
+            self.assertFalse(check(bad)["verified"])
+            bad=deepcopy(board)
+            bad["generated_at"]="2026-12-17T15:00:00+00:00"
+            self.assertFalse(check(bad)["verified"])
+            bad=deepcopy(board)
+            bad["budget_halt"]="provider_counter_regressed"
+            self.assertFalse(check(bad)["verified"])
+            bad=deepcopy(board)
+            bad["provider_ledger"]["2026-12"]["last_used"]=57
+            bad["credit_upper_bounds"].update(monthly=154,daily=14)
+            self.assertFalse(check(bad)["within_caps"])
