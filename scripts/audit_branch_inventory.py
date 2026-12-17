@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor,as_completed
 from datetime import datetime,timezone
 from pathlib import Path
 from urllib.request import Request,urlopen
+from urllib.error import HTTPError
+from memory_branch_evidence import verify_memory_branch
 import json,os,sys
 OWNER="damiensandoval77-lang"
 REPO="Sports-Bot"
@@ -81,6 +83,13 @@ def inspect(b):
                      "merge_base":(d.get("merge_base_commit") or {}).get("sha"),
                      "total_commits":d.get("total_commits")})
     except Exception as error:
+        if (isinstance(error,HTTPError) and error.code==404 and name=="intelligence-memory"
+                and not historical_tip and not any(p["state"]=="open" for p in history)):
+            try:
+                item.update(verify_memory_branch(get,sha))
+                return item
+            except Exception as proof_error:
+                error=proof_error
         item["divergence"]="UNVERIFIED"
         item["error"]=type(error).__name__+":"+str(error)[:160]
     return item
@@ -98,7 +107,7 @@ report={"checked_at":datetime.now(timezone.utc).isoformat(),"main_sha":base_sha,
     "checked_branch_count":sum(x["divergence"]!="UNVERIFIED" for x in rows),
     "unverified_count":sum(x["divergence"]=="UNVERIFIED" for x in rows),
     "statuses":status,"branches":rows,
-    "warning":"Compare status reflects Git ancestry, NOT feature correctness or safe mergeability."}
+    "warning":"Compare status reflects Git ancestry, NOT feature correctness or safe mergeability. The dedicated memory branch is separately verified against its pinned orphan root and exact data-only tree."}
 (OUT/"branch-inventory.json").write_text(json.dumps(report,indent=2)+"\n")
 with (OUT/"branch-inventory.md").open("w") as f:
     f.write("# Full branch inventory\n\n")
