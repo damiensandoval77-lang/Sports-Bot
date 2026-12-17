@@ -5,11 +5,13 @@ coverage. Saved source quotes and frozen research model comparisons are counted
 separately. This module makes no provider request and creates no predictions.
 """
 import datetime as dt
+from zoneinfo import ZoneInfo
 from collections import Counter
 
-from iphone_bot.nba_standard_quote_archive import moment, valid_quote, identity as quote_identity
+from iphone_bot.nba_standard_quote_archive import moment, valid_quote, identity as quote_identity, validate_archive
 from iphone_bot.nba_prospective_comparisons import valid_comparison
 from iphone_bot.nba_model_eligibility import short_history
+from iphone_bot.nba_market_projection_join import reviewed_match
 from iphone_bot.nba_partner_scope import audit_board as audit_partner_scope
 from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
     APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES)
@@ -128,6 +130,18 @@ def check(board, schedule, coverage, now, *, inputs=None):
             "verified_abstentions": [], "reviewed_after_capture": 0,
             "unresolved_quote_ids": [], "resolved_quote_ids": [], "_identities": set()}
     rejected = Counter()
+    archives = {}
+    def exact_archive_quote(quote):
+        day=moment(quote["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+        if day not in archives:
+            try:
+                archives[day]=validate_archive((inputs or {})[f"nba/standard-quotes/{day}.json"],day)
+            except (KeyError,ValueError,TypeError,AttributeError):
+                archives[day]={}
+        record=archives[day].get(quote_identity(quote),{})
+        original=record.get("quote")
+        archived=moment(record.get("archived_at"))
+        return bool(archived and archived<=now and (original==quote or (reviewed_match(quote) and original=={k:v for k,v in quote.items() if k!="model_attachment"})))
     for quote in board["quotes"]:
         captured = moment(quote.get("captured_at")) if isinstance(quote, dict) else None
         if not captured or captured > now or not valid_quote(quote, captured):
@@ -150,19 +164,23 @@ def check(board, schedule, coverage, now, *, inputs=None):
         game["_identities"].add(identity)
         game["source_quotes"] += 1
         uid=quote_identity(quote)
+        resolved=False
         model = quote.get("model_attachment")
         attached = moment(model.get("attached_at")) if isinstance(model, dict) else None
         if attached and attached <= now and valid_comparison(quote, attached):
             game["frozen_research_comparisons"] += 1
-            game["resolved_quote_ids"].append(uid)
+            resolved=True
+            if exact_archive_quote(quote):
+                game["resolved_quote_ids"].append(uid)
             if model.get("prequote_review"):
                 game["reviewed_after_capture"] += 1
         elif inputs and "model_attachment" not in quote:
             proof = short_history(quote, fixtures[game["game_id"]], inputs, now)
             if proof:
                 game["verified_abstentions"].append(proof)
+                resolved=True
                 game["resolved_quote_ids"].append(uid)
-        if uid not in game["resolved_quote_ids"]:
+        if not resolved:
             game["unresolved_quote_ids"].append(uid)
     for game in games.values():
         game.pop("_identities")
