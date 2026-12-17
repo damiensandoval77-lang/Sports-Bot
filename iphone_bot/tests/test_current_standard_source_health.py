@@ -123,6 +123,25 @@ class CurrentStandardSourceTests(unittest.TestCase):
             self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
         with patch.dict(inactive,final_confirmed=False):
             self.assertEqual(evaluate(traded)["unresolved_quotes"],1)
+        # Legacy official rows without a person ID may be ignored only for
+        # a long-gap hold backed by a separately ID-verified last appearance
+        # and recent DNP. They are never counted as verified appearances.
+        legacy_case=copy.deepcopy(traded)
+        legacy_finals=legacy_case["verified_final_player_cache.json"]["rows"]
+        latest=dict(final,date="2026-12-04",opponent="LAL",PTS=3,REB=2,AST=1,PRA=6,MIN=12,
+                    source_game_id="0022600110")
+        legacy=dict(final,date="2026-11-30",opponent="LAL",source_game_id="0022600100")
+        legacy.pop("nba_person_id")
+        legacy_finals.extend([latest,legacy])
+        result=evaluate(legacy_case)["games"][0]["verified_abstentions"][0]
+        self.assertEqual(result["older_unidentified_cache_dates_not_used"],["2026-11-30"])
+        self.assertNotIn(legacy["source_game_id"],result["verified_game_ids"])
+        for change in (dict(PTS=5,PRA=10),dict(nba_person_id="333"),dict(opponent="DET"),
+                       dict(date="2026-12-04"),dict(final_confirmed=False)):
+            with patch.dict(legacy,change):
+                self.assertEqual(evaluate(legacy_case)["unresolved_quotes"],1)
+        legacy_finals.remove(latest)
+        self.assertEqual(evaluate(legacy_case)["unresolved_quotes"],1)
         # A game with no frozen comparisons can never be excused in full.
         files=readiness_fixtures()
         files["nba_odds_github_board.json"]=board

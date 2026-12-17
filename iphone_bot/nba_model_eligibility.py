@@ -80,12 +80,33 @@ def _proof(q, game, inputs, now):
             return None
     # Cross-check each appearance against official final box scores by ID.
     finals, inactive = {}, {}
+    # Some older official cache rows predate person-ID enrichment. They
+    # cannot prove an appearance, but must not invalidate a long-gap hold
+    # when the latest appearance and recent DNPs are independently ID-verified.
+    holds = [h for h in fresh.get("history_exclusions", [])
+             if h.get("player_id") == pid and moment(h.get("start")) == tip]
+    gap_hold = len(holds) == 1 and holds[0].get("reason") == "GAP_OVER_NINE_DAYS"
+    log_by_day = {row[0]: row for row in player["log"]}
+    legacy_unidentified = set()
     for r in inputs["verified_final_player_cache.json"]["rows"]:
         if (r.get("source") != "NBA_CDN_FINAL" or r.get("team") != team
                 or not f"{season}-09-01" <= r["date"] < day.isoformat()
                 or (str(r.get("nba_person_id")) != pid and name(r["player"]) != name(q["player"]))):
             continue
-        if not verified_row(r) or str(r.get("nba_person_id")) != pid or name(r["player"]) != name(q["player"]):
+        if not verified_row(r) or name(r["player"]) != name(q["player"]):
+            return None
+        if not r.get("nba_person_id"):
+            d = r["date"]
+            row = log_by_day.get(d)
+            if (not gap_hold or not row or d >= player["latest_game"]
+                    or d not in holds[0]["same_team_dates"]
+                    or r.get("dnp_final_verified") is True or d in legacy_unidentified
+                    or row[1:6] != [r[k] for k in ("opponent", "PTS", "REB", "AST", "PRA")]
+                    or row[6] <= 0):
+                return None
+            legacy_unidentified.add(d)
+            continue
+        if str(r["nba_person_id"]) != pid:
             return None
         if r["date"] in finals or r["date"] in inactive:
             return None
@@ -93,8 +114,14 @@ def _proof(q, game, inputs, now):
             inactive[r["date"]] = r
             continue
         finals[r["date"]] = r
+    if legacy_unidentified and (player["latest_game"] not in finals
+            or legacy_unidentified.intersection(set(finals) | set(inactive))):
+        return None
     if fresh.get("history_exclusions"):
-        return _recorded_hold(q, tip, day, player, form, fresh, finals, inactive, now)
+        proof = _recorded_hold(q, tip, day, player, form, fresh, finals, inactive, now)
+        if proof and legacy_unidentified:
+            proof["older_unidentified_cache_dates_not_used"] = sorted(legacy_unidentified)
+        return proof
     if (count >= MIN_APPEARANCES or len(finals) != count or set(finals) != {row[0] for row in player["log"]}
             or max(finals) != player["latest_game"]):
         return None
