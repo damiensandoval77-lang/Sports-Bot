@@ -19,8 +19,12 @@ on:
       - 'research/intelligence_accountability.py'
       - 'tests/test_intelligence_accountability.py'
       - '.github/workflows/intelligence-supervisor.yml'
+  workflow_run:
+    workflows: ["NBA production readiness and stability gate"]
+    types: [completed]
+    branches: [main]
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +33,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -44,7 +49,7 @@ jobs:
           path: ${{ runner.temp }}/intelligence-test/
   persist:
     needs: validate
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -74,6 +79,15 @@ jobs:
             git -C "$mem" switch --orphan intelligence-memory
           else
             exit "$rc"
+          fi
+          git fetch origin main
+          git reset --hard origin/main
+          # Coalesce frequent upstream completions; keep the existing recovery caps.
+          if [ -f "$mem/latest.json" ]; then
+            if python -c 'import json,sys; from datetime import datetime,timezone; t=datetime.fromisoformat(json.load(open(sys.argv[1]))["checked_at"]); sys.exit(0 if 0 <= (datetime.now(timezone.utc)-t).total_seconds() < 1200 else 1)' "$mem/latest.json"; then
+              echo "Management review less than 20 minutes old; skipping duplicate."
+              exit 0
+            fi
           fi
           python -m research.intelligence_supervisor --output "$mem" --recover
           git -C "$mem" add -- memory.json latest.json
