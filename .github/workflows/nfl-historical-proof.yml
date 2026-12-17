@@ -38,10 +38,21 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Read pinned private original ledger only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: damiensandoval77-lang/Nfl-Bot
+          ref: cc2396947501a545aed713353cd54154f5c94614
+          token: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
+          persist-credentials: false
+          path: _private_original_nfl
+          sparse-checkout: data/nfl/lines/pp_lines_2026.csv.gz
+          sparse-checkout-cone-mode: false
       - name: Verify exact original proof and apply only validated matches
-        env:
-          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
-        run: python scripts/recover_nfl_historical_proof.py --include-private --apply --output "$RUNNER_TEMP/nfl-recovery.json"
+        run: |
+          set -euo pipefail
+          trap 'rm -rf -- _private_original_nfl' EXIT
+          python scripts/recover_nfl_historical_proof.py --original-ledger _private_original_nfl/data/nfl/lines/pp_lines_2026.csv.gz --apply --output "$RUNNER_TEMP/nfl-recovery.json"
       - name: Publish only validated NFL evidence changes
         run: |
           set -euo pipefail
