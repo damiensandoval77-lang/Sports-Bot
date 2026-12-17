@@ -9,6 +9,8 @@ on:
       - 'tests/test_intelligence_team.py'
       - 'research/intelligence_accountability.py'
       - 'tests/test_intelligence_accountability.py'
+      - 'research/intelligence_executive.py'
+      - 'tests/test_intelligence_executive.py'
       - '.github/workflows/intelligence-supervisor.yml'
   pull_request:
     paths:
@@ -18,6 +20,8 @@ on:
       - 'tests/test_intelligence_team.py'
       - 'research/intelligence_accountability.py'
       - 'tests/test_intelligence_accountability.py'
+      - 'research/intelligence_executive.py'
+      - 'tests/test_intelligence_executive.py'
       - '.github/workflows/intelligence-supervisor.yml'
   workflow_run:
     workflows: ["NBA production readiness and stability gate"]
@@ -83,7 +87,7 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
           # Coalesce frequent upstream completions; keep the existing recovery caps.
-          if [ -f "$mem/latest.json" ]; then
+          if [ -f "$mem/latest.json" ] && [ "$GITHUB_EVENT_NAME" != "push" ]; then
             if python -c 'import json,sys; from datetime import datetime,timezone; t=datetime.fromisoformat(json.load(open(sys.argv[1]))["checked_at"]); sys.exit(0 if 0 <= (datetime.now(timezone.utc)-t).total_seconds() < 1200 else 1)' "$mem/latest.json"; then
               echo "Management review less than 20 minutes old; skipping duplicate."
               exit 0
