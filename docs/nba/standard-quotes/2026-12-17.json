@@ -1,7 +1,7 @@
 {
   "schema": "NBA_SOURCE_VERIFIED_STANDARD_QUOTE_ARCHIVE_V1",
   "date_eastern": "2026-12-17",
-  "generated_at": "2026-12-17T07:46:31.026446+00:00",
+  "generated_at": "2026-12-17T08:01:41.989469+00:00",
   "source": "nba_standard_board",
   "quote_sources": [
     "prizepicks_partner"
@@ -4865,6 +4865,121 @@
                 4332
               ],
               "parent_reference_id": "4ff2312853fc0e7d122a1a0d66e52bf7fc64012cd05362f26877b1123cec6618",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
+      "quote_id": "7c5a9766ab5615a5eb7ae5931e71ce61681731e22c28f026cda9b31d726fde36",
+      "archived_at": "2026-12-17T08:01:41.989469+00:00",
+      "source_sha256": "5462e9d36c2c87534b867dc9ed01d628985bbf3d23d1d2e3ab8171d261829db4",
+      "quote": {
+        "league": "NBA",
+        "source": "prizepicks_partner",
+        "bookmaker": "prizepicks",
+        "event_id": "pp:205026",
+        "canonical_game_id": "401910130",
+        "event_start": "2026-12-18T00:00:00+00:00",
+        "matchup": "Portland Trail Blazers @ Indiana Pacers",
+        "player": "Jayson Kent",
+        "provider_player_id": "366663",
+        "provider_projection_id": "18253870",
+        "provider_team": "POR",
+        "provider_opponent": "IND",
+        "provider_updated_at": "2026-12-17T02:54:48.823-05:00",
+        "provider_start_time": "2026-12-17T19:00:00.000-05:00",
+        "market_key": "player_points_rebounds_assists",
+        "line": 12.5,
+        "observed_at": "2026-12-17T08:01:41.439031+00:00",
+        "captured_at": "2026-12-17T08:01:41.439031+00:00",
+        "is_standard": true,
+        "odds_type": "standard",
+        "allowed_wager_types": "under_or_over",
+        "is_promo": false,
+        "duration": "Full",
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-17T08:01:41.446466+00:00",
+          "forecast_captured_at": "2026-12-17T07:33:02.774841+00:00",
+          "quote_captured_at": "2026-12-17T08:01:41.439031+00:00",
+          "quote_observed_at": "2026-12-17T08:01:41.439031+00:00",
+          "event_id": "pp:205026",
+          "canonical_game_id": "401910130",
+          "event_start": "2026-12-18T00:00:00+00:00",
+          "forecast_start": "2026-12-18T00:00:00+00:00",
+          "matchup": "Portland Trail Blazers @ Indiana Pacers",
+          "forecast_game": "Portland Trail Blazers @ Indiana Pacers",
+          "player": "Jayson Kent",
+          "forecast_player": "Jayson Kent",
+          "player_id": "1643257",
+          "team": "POR",
+          "away_team": "POR",
+          "home_team": "IND",
+          "market_key": "player_points_rebounds_assists",
+          "stat": "PRA",
+          "line": 12.5,
+          "projection": 9.572232723640948,
+          "model_reference": "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b",
+          "error_reference_id": "41dd9356c0e766a44f22cfbad545c0c35117a1b0c5fe598dfe2c66cec3d8bc41",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-17T07:30:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-17_02_30AM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "41dd9356c0e766a44f22cfbad545c0c35117a1b0c5fe598dfe2c66cec3d8bc41",
+            "model_reference": "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "2e55dd921028ef24fd702863ebc4bbb8d21e4e9c5e7486f9135cea0b97e49161",
+            "reference_generated_at": "2026-12-17T07:33:02.774841+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1164,
+              "less": 3168,
+              "push": 0
+            },
+            "more": 0.26869806094182824,
+            "less": 0.7313019390581718,
+            "push": 0.0,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 0,
+              "cuts": [
+                11.00079611461135,
+                16.239831656397083,
+                23.563733690932814
+              ],
+              "lower": 0.0,
+              "upper": 11.00079611461135,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "dff76ee0642ccba16a76e6949e422cc33c8919aed7635bf777d5efa312d5d123",
               "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
             }
           }
