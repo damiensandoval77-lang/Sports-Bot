@@ -65,3 +65,31 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):r.combined_fetcher("",public,private)
         private.return_value=b"x"*(16*1024*1024+1)
         with self.assertRaises(ValueError):fetch(r.PRIVATE_REFS[0],"latest_2026.json")
+
+    def test_original_ledger_exact_match_and_conflicting_evidence(self):
+        import csv,gzip,tempfile
+        a=self.fixture()
+        k=r.identity(a)
+        schedule={"g":{"kickoff_utc":"2026-11-15T20:00:00Z"}}
+        good={**a,"matchup_evidence":"proof"}
+        bad={**a,"proj":"4","matchup_evidence":"proof"}
+        wrong={**good,"captured_at":"2026-11-15T11:00:00Z"}
+        def classify(rows,sched):
+            return ["supported"]*len(rows)
+        found,counts,conflicts=r.scan_original_ledger({k:a},schedule,[bad,wrong,good],classify)
+        self.assertEqual(found[k]["matchup_evidence"],"proof")
+        self.assertEqual(counts,{"matching_capture_rows":2,"exact_candidates":1})
+        self.assertEqual(conflicts,0)
+        found,_,conflicts=r.scan_original_ledger({k:a},schedule,[good,{**good,"matchup_evidence":"different"}],classify)
+        self.assertFalse(found)
+        self.assertEqual(conflicts,1)
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"ledger.csv.gz"
+            with gzip.open(path,"wt",encoding="utf-8",newline="") as f:
+                writer=csv.DictWriter(f,fieldnames=r.FIELDS)
+                writer.writeheader()
+                writer.writerow(good)
+            self.assertEqual(list(r.original_ledger_rows(path))[0]["matchup_evidence"],"proof")
+            with gzip.open(path,"wt",encoding="utf-8") as f:
+                f.write("unexpected,header\n")
+            with self.assertRaises(ValueError):list(r.original_ledger_rows(path))

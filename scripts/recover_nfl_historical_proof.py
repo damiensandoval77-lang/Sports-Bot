@@ -6,6 +6,7 @@ event from names. Unrecoverable and conflicting records remain withheld.
 import argparse
 from collections import Counter
 import csv
+import gzip
 import io
 import json
 import os
@@ -113,6 +114,8 @@ PRIVATE_REFS = (
     "dd0e5422c1bf0b75ffde046e197c6331da598864",
     "2c7cf4bf23455627c42cf2477072eb2bb79a98d6",
 )
+ORIGINAL_LEDGER_REF = "cc2396947501a545aed713353cd54154f5c94614"
+ORIGINAL_LEDGER_PATH = "data/nfl/lines/pp_lines_2026.csv.gz"
 BASE_FIELDS = tuple(k for k in FIELDS if k not in EVIDENCE_FIELDS)
 
 def identity(row):
@@ -238,11 +241,77 @@ def scan(targets, schedule, fetch, refs=REFS, check=classify):
             matches[key]=r
     return {k:r for k,r in matches.items() if k not in conflicts},searched,len(conflicts)
 
+
+def original_ledger_rows(path):
+    """Stream the private frozen ledger without writing any raw rows to disk."""
+    path=Path(path)
+    if path.stat().st_size>90*1024*1024:
+        raise ValueError("Original ledger compressed size limit exceeded")
+    total=0
+    with gzip.open(path,"rb") as stream:
+        def bounded_lines():
+            nonlocal total
+            while True:
+                raw=stream.readline(1024*1024+1)
+                if not raw:
+                    break
+                total+=len(raw)
+                if len(raw)>1024*1024 or total>1536*1024*1024:
+                    raise ValueError("Original ledger decompression limit exceeded")
+                yield raw.decode("utf-8-sig" if total==len(raw) else "utf-8")
+        reader=csv.DictReader(bounded_lines())
+        if not reader.fieldnames or len(set(reader.fieldnames))!=len(reader.fieldnames) or not set(FIELDS).issubset(reader.fieldnames):
+            raise ValueError("Original ledger missing frozen evidence fields")
+        for i,row in enumerate(reader,1):
+            if i>1_000_000 or None in row or any(row.get(k) is None for k in FIELDS):
+                raise ValueError("Original ledger invalid or row limit exceeded")
+            yield row
+
+def scan_original_ledger(targets,schedule,rows,check=classify):
+    """Original capture identity only; no approximate timestamp/float matching."""
+    captures={r["captured_at"] for r in targets.values()}
+    matches,conflicts={},set()
+    pending=[]
+    seen=exact=0
+    def consume():
+        if not pending:
+            return
+        states=check([r for _,r in pending],schedule)
+        if len(states)!=len(pending):
+            raise ValueError("Original ledger classification count mismatch")
+        for (key,row),state in zip(pending,states):
+            if state!="supported":
+                continue
+            prior=matches.get(key)
+            if prior is not None and any(prior[k]!=row[k] for k in EVIDENCE_FIELDS):
+                conflicts.add(key)
+            matches[key]=row
+        pending.clear()
+    for row in rows:
+        if row.get("captured_at") not in captures:
+            continue
+        seen+=1
+        key=identity(row)
+        if key not in targets or not valid_frozen(row,schedule):
+            continue
+        merged=exact_merge(targets[key],row)
+        if merged is None:
+            continue
+        exact+=1
+        pending.append((key,merged))
+        if len(pending)>=500:
+            consume()
+    consume()
+    return ({k:r for k,r in matches.items() if k not in conflicts},
+            {"matching_capture_rows":seen,"exact_candidates":exact},len(conflicts))
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--apply",action="store_true")
-    p.add_argument("--include-private",action="store_true",help="Scan pinned original producer snapshots through the read-only relay")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--include-private",action="store_true",help="Scan pinned original producer snapshots through the read-only relay")
+    mode.add_argument("--original-ledger",type=Path,help="Read pinned original frozen ledger from isolated checkout")
     args=p.parse_args()
     schedule={g["game_id"]:g for g in json.loads((ROOT/"schedule_2026.json").read_text())["games"]}
     graded=read_csv(GRADES)
@@ -254,19 +323,33 @@ def main():
     expected=sum(r.get("withheld",0) for r in summary["rows"])
     if summary.get("status")!="verified" or len(targets)!=expected:
         raise ValueError("Historical withheld set does not match published evidence count")
-    if args.include_private:
+    if args.original_ledger:
         if os.environ.get("GITHUB_REPOSITORY")!="damiensandoval77-lang/Sports-Bot" or os.environ.get("GITHUB_REF")!="refs/heads/main":
-            raise ValueError("Private historical recovery requires trusted main")
-        refs=REFS+PRIVATE_REFS
-        fetch=combined_fetcher(os.environ.get("NFL_PRIVATE_READ_TOKEN"))
+            raise ValueError("Original ledger recovery requires trusted main")
+        root=args.original_ledger.resolve().parents[3]
+        if (args.original_ledger.resolve()!=root/ORIGINAL_LEDGER_PATH
+                or subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True,timeout=30).strip()!=ORIGINAL_LEDGER_REF):
+            raise ValueError("Original ledger is not the pinned private source")
+        recovered,ledger_summary,conflicts=scan_original_ledger(targets,schedule,original_ledger_rows(args.original_ledger))
+        report={"method":"EXACT_IMMUTABLE_ORIGINAL_LEDGER","withheld_before":len(targets),
+                "source_commits_examined":1,"ledger_summary":ledger_summary,
+                "proof_conflicts":conflicts,"supported_candidates":len(recovered),
+                "applied":0,"provider_requests":0}
     else:
-        refs=REFS
-        fetch=fetcher()
-    recovered,searched,conflicts=scan(targets,schedule,fetch,refs=refs)
-    report={"method":"EXACT_IMMUTABLE_ORIGINAL_AND_PUBLIC_SOURCE" if args.include_private else "EXACT_IMMUTABLE_PUBLIC_SOURCE_ONLY","withheld_before":len(targets),
-            "source_commits_examined":len(refs),"private_source_commits_examined":len(PRIVATE_REFS) if args.include_private else 0,"matching_capture_snapshots":searched,
-            "proof_conflicts":conflicts,"supported_candidates":len(recovered),
-            "applied":0,"provider_requests":0}
+        if args.include_private:
+            if os.environ.get("GITHUB_REPOSITORY")!="damiensandoval77-lang/Sports-Bot" or os.environ.get("GITHUB_REF")!="refs/heads/main":
+                raise ValueError("Private historical recovery requires trusted main")
+            refs=REFS+PRIVATE_REFS
+            fetch=combined_fetcher(os.environ.get("NFL_PRIVATE_READ_TOKEN"))
+        else:
+            refs=REFS
+            fetch=fetcher()
+        recovered,searched,conflicts=scan(targets,schedule,fetch,refs=refs)
+        report={"method":"EXACT_IMMUTABLE_ORIGINAL_AND_PUBLIC_SOURCE" if args.include_private else "EXACT_IMMUTABLE_PUBLIC_SOURCE_ONLY",
+                "withheld_before":len(targets),"source_commits_examined":len(refs),
+                "private_source_commits_examined":len(PRIVATE_REFS) if args.include_private else 0,
+                "matching_capture_snapshots":searched,"proof_conflicts":conflicts,
+                "supported_candidates":len(recovered),"applied":0,"provider_requests":0}
     # Only apply to a record that is present, identical, and conflict-free in
     # both the immutable archive and the official grade. Never change outcomes.
     if args.apply and recovered:
