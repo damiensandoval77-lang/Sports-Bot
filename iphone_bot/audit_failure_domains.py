@@ -73,6 +73,54 @@ def grading_coverage_result(audit):
     return "ok", "GRADE_AUDIT_STATUS", expected
 
 
+def active_source_result(active):
+    """Report the current shared source without promoting research to primary picks."""
+    if not isinstance(active, dict) or active.get("errors") != []:
+        return "critical", "SHARED_SOURCE_INVALID", str((active or {}).get("errors") if isinstance(active,dict) else active)
+    fields=("source_quotes","frozen_research_comparisons","verified_history_exclusions","unresolved_quotes","missing_due_games","waiting_games")
+    if any(type(active.get(k)) is not int or active[k]<0 for k in fields):
+        return "critical","SHARED_COUNTS_INVALID","Shared source counts are missing or invalid"
+    if active["source_quotes"] != active["frozen_research_comparisons"]+active["verified_history_exclusions"]+active["unresolved_quotes"]:
+        return "critical","SHARED_COUNTS_INVALID","Quote counts do not reconcile"
+    games=active.get("games")
+    if not isinstance(games,list) or any(not isinstance(g,dict) for g in games):
+        return "critical","SHARED_GAMES_INVALID","Missing fixture receipts"
+    if active["missing_due_games"] or active["unresolved_quotes"] or any(g.get("source_quotes") and (not g.get("original_pretip_archive_proof") or not g.get("frozen_research_comparisons")) for g in games):
+        return "critical","SHARED_CAPTURE_OR_MODEL_GAP","Missing due capture, original receipt or frozen comparison"
+    status=active.get("status")
+    if status=="WAITING_FOR_CAPTURE" and active["waiting_games"]>0:
+        return "warning","SCHEDULED_CAPTURE_WAIT","Future capture still pending; no overdue game or unresolved observed quote"
+    if status=="OBSERVED_STANDARD_QUOTES" and active["source_quotes"]>0 and games:
+        return "ok","SHARED_RESEARCH_OBSERVED",f"{active['frozen_research_comparisons']} frozen research comparisons; no primary certification"
+    if status=="NO_UPCOMING_GAMES" and not games and not any(active[k] for k in fields):
+        return "ok","NO_UPCOMING_GAMES","No upcoming fixtures; historical integrity checked separately"
+    return "critical","SHARED_SOURCE_STATE_INVALID",str(status)
+
+def recompute_active_source(now):
+    from iphone_bot.current_standard_source_health import check
+    from iphone_bot.end_to_end_readiness import age_ok
+    from iphone_bot.season_schedule_baseline import validate
+    schedule=load("nba_schedule.json")
+    season=load("nba_season_schedule_2026_27.json")
+    day=now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    try:
+        validate(season)
+        if schedule.get("coverage_complete") is not True or not age_ok(schedule.get("generated_at"),now,180):
+            raise ValueError("incomplete or stale schedule")
+        games=[g for g in schedule["games"] if g.get("date_eastern")==day]
+        expected=[g for g in season["games"] if g.get("date_eastern")==day]
+        identity=lambda g:(g["away_abbreviation"],g["home_abbreviation"],g["start"])
+        if len(games)!=len(expected) or {identity(g) for g in games}!={identity(g) for g in expected}:
+            raise ValueError("schedule fixture mismatch")
+        inputs={p:load(p) for p in ("current_form.json","ai_no_line_pregame_archive.json",
+                "ai_projection_fallback.json","ai_projection_form_evidence.json",
+                "verified_final_player_cache.json","verified_nba_roster_departures.json",
+                f"nba/standard-quotes/{day}.json")}
+        return check(load("nba_odds_github_board.json"),{"games":games},
+                     load("automatic_line_coverage.json"),now,inputs=inputs)
+    except (ValueError,KeyError,TypeError,AttributeError,OverflowError) as exc:
+        return {"errors":[str(exc)]}
+
 def check_artifacts(now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     reports = []
@@ -141,30 +189,40 @@ def check_artifacts(now=None):
 
     readiness = load("production_readiness.json")
     freshness("NBA readiness", readiness, "checked_at", 120)
+    shared = readiness.get("active_standard_source") is not None
+    active = recompute_active_source(now) if shared else None
+    active_result = active_source_result(active) if shared else None
     if readiness.get("_read_error"):
         record("NBA readiness", "critical", "READINESS_REPORT_UNAVAILABLE", readiness["_read_error"])
+    elif (shared and readiness.get("status")=="WAITING_FOR_CAPTURE"
+          and readiness.get("blocking_components")==[] and readiness.get("degraded_components")==[]
+          and active_result[0]!="critical"):
+        record("NBA readiness","warning","SCHEDULED_CAPTURE_WAIT","Operational readiness pending scheduled capture; primary certification not granted")
     elif readiness.get("status") != "READY":
         record("NBA readiness", "critical", "PRODUCTION_NOT_READY",
                f"status={readiness.get('status')}; check published readiness blockers")
     else:
         record("NBA readiness", "ok", "READY", "Published readiness gate passed")
 
-    join = load("ai_prizepicks_quick_join.json")
-    freshness("NBA lines and AI join", join, "generated_at", 120)
-    if join.get("_read_error"):
-        record("NBA lines and AI join", "critical", "JOIN_UNAVAILABLE", join["_read_error"])
-    elif join.get("status")!="ERROR" and verified_posttip_slate(load("nba_schedule.json"),load("nba_season_schedule_2026_27.json"),now):
-        record("NBA lines and AI join", "ok", "POSTTIP_USE_IMMUTABLE_CAPTURES",
-               "All independently scheduled games have tipped; capture integrity is checked separately below")
-    elif join.get("status") in ("STALE_OR_UNVERIFIED_SOURCE", "STALE_PROVIDER_BOARD", "ERROR"):
-        record("NBA lines and AI join", "critical", "STALE_OR_UNVERIFIED_SOURCE",
-               f"status={join.get('status')}; matched_games={join.get('matched_games')}")
-    elif join.get("matched_games", 0) == 0:
-        record("NBA lines and AI join", "warning", "ZERO_MATCHED_GAMES",
-               "No fresh verified model-to-standard-line joins in saved output")
+    if shared:
+        record("NBA lines and AI join",*active_result)
     else:
-        record("NBA lines and AI join", "ok", "MATCHED",
-               f"{join.get('matched_games')} verified matched games")
+        join = load("ai_prizepicks_quick_join.json")
+        freshness("NBA lines and AI join", join, "generated_at", 120)
+        if join.get("_read_error"):
+            record("NBA lines and AI join", "critical", "JOIN_UNAVAILABLE", join["_read_error"])
+        elif join.get("status")!="ERROR" and verified_posttip_slate(load("nba_schedule.json"),load("nba_season_schedule_2026_27.json"),now):
+            record("NBA lines and AI join", "ok", "POSTTIP_USE_IMMUTABLE_CAPTURES",
+                   "All independently scheduled games have tipped; capture integrity is checked separately below")
+        elif join.get("status") in ("STALE_OR_UNVERIFIED_SOURCE", "STALE_PROVIDER_BOARD", "ERROR"):
+            record("NBA lines and AI join", "critical", "STALE_OR_UNVERIFIED_SOURCE",
+                   f"status={join.get('status')}; matched_games={join.get('matched_games')}")
+        elif join.get("matched_games", 0) == 0:
+            record("NBA lines and AI join", "warning", "ZERO_MATCHED_GAMES",
+                   "No fresh verified model-to-standard-line joins in saved output")
+        else:
+            record("NBA lines and AI join", "ok", "MATCHED",
+                   f"{join.get('matched_games')} verified matched games")
 
     capture = load("tonight_capture_gradeability.json")
     freshness("Pregame capture", capture, "checked_at", 180)
@@ -186,9 +244,19 @@ def check_artifacts(now=None):
         else:
             record("Pregame capture", "critical", "CAPTURE_INCOMPLETE",
                    "Saved quote and model coverage incomplete or missing exact reconciliation counts")
+    elif capture.get("schema")=="SHARED_NBA_CAPTURE_GRADEABILITY_V1":
+        if capture.get("historical_capture_status")!="VERIFIED" or capture.get("historical_capture_gaps")!=[] or capture.get("issues")!=[]:
+            record("Pregame capture","critical","HISTORICAL_CAPTURE_GAP","Shared capture contains unresolved integrity issues")
+        elif capture.get("status")=="OBSERVED_SOURCE_CAPTURE" and capture.get("current_operational_status")=="OBSERVED_SOURCE_CAPTURE":
+            record("Pregame capture","ok","OBSERVED_SOURCE_CAPTURE","Observed source receipts; not primary-pick certification")
+        elif capture.get("status")=="WAITING_FOR_CAPTURE" and shared and active_result[0]!="critical":
+            record("Pregame capture","warning","SCHEDULED_CAPTURE_WAIT","Capture is not yet complete")
+        else:
+            record("Pregame capture","critical","CAPTURE_STATUS_UNVERIFIED",str(capture.get("status")))
+    elif capture.get("status") in ("READY","CAPTURE_COMPLETE","COMPLETE","NO_GAMES"):
+        record("Pregame capture","ok","CAPTURE_STATUS",str(capture["status"]))
     else:
-        record("Pregame capture", "ok", "CAPTURE_STATUS",
-               str(capture.get("status", "UNVERIFIED")))
+        record("Pregame capture","critical","CAPTURE_STATUS_UNVERIFIED",str(capture.get("status")))
 
     receipt = load("standard_quote_ai_research_archive.json")
     if receipt.get("status") != "IMMUTABLE_PRETIP_STANDARD_QUOTE_AI_RESEARCH":
@@ -210,14 +278,20 @@ def check_artifacts(now=None):
     else:
         record("NBA grading", *grading_coverage_result(audit))
 
-    provider = load("prizepicks_site.json")
-    if provider.get("status")  not in PP_STATUSES:
-        record("PrizePicks provider", "critical", "NO_VERIFIED_SOURCE", str(provider.get("status")))
-    elif provider.get("partial_board") is True or provider.get("complete_provider_board") is not True:
-        record("PrizePicks provider", "warning", "PARTIAL_PROVIDER_COVERAGE",
-               "Some upcoming standard offers may be missing despite valid captured quotes")
+    if shared:
+        if active_result[0]=="critical":
+            record("PrizePicks provider","critical","SHARED_SOURCE_INVALID","Active source verification failed")
+        else:
+            record("PrizePicks provider","warning","PARTIAL_PROVIDER_COVERAGE","Observed shared quotes do not establish entire provider board completeness")
     else:
-        record("PrizePicks provider", "ok", "COMPLETE_SOURCE", "Provider board reports complete coverage")
+        provider = load("prizepicks_site.json")
+        if provider.get("status")  not in PP_STATUSES:
+            record("PrizePicks provider", "critical", "NO_VERIFIED_SOURCE", str(provider.get("status")))
+        elif provider.get("partial_board") is True or provider.get("complete_provider_board") is not True:
+            record("PrizePicks provider", "warning", "PARTIAL_PROVIDER_COVERAGE",
+                   "Some upcoming standard offers may be missing despite valid captured quotes")
+        else:
+            record("PrizePicks provider", "ok", "COMPLETE_SOURCE", "Provider board reports complete coverage")
 
     tracker = load("live_player_tracking.json")
     freshness("NBA live tracking", tracker, "captured_at", 120)
