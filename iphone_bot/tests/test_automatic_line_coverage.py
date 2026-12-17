@@ -48,6 +48,9 @@ class AutomaticLineCoverageTests(unittest.TestCase):
     def test_season_calendar_preserves_yesterday_when_rolling_schedule_moves_on(self):
         root = Path(__file__).resolve().parents[2]
         season = json.loads((root/"docs/nba_season_schedule_2026_27.json").read_text())
+        # This is a synthetic historical test snapshot, not a production receipt.
+        # Pin its clock to the simulated date; the live calendar is refreshed independently.
+        season["generated_at"] = (NOW-dt.timedelta(hours=1)).isoformat()
         rolling = {"generated_at": NOW.isoformat(), "coverage_complete": True,
             "dates_eastern": ["2026-12-14", "2026-12-15"],
             "games": [{**row, "game_state": "pre"} for row in season["games"]
@@ -69,11 +72,16 @@ class AutomaticLineCoverageTests(unittest.TestCase):
     def test_invalid_calendar_cannot_silently_shrink_coverage_and_daily_corrections_win(self):
         root = Path(__file__).resolve().parents[2]
         season = json.loads((root/"docs/nba_season_schedule_2026_27.json").read_text())
+        # This is a synthetic historical test snapshot, not a production receipt.
+        # Pin its clock to the simulated date; the live calendar is refreshed independently.
+        season["generated_at"] = (NOW-dt.timedelta(hours=1)).isoformat()
         row = next(row for row in season["games"] if row["date_eastern"] == "2026-12-14")
         correction = {**row, "game_state": "pre", "start": "2026-12-15T00:15:00+00:00"}
         rolling = {"generated_at": NOW.isoformat(), "games": [correction]}
         merged = coverage_schedule(rolling, season, {}, NOW)
         self.assertEqual(next(g for g in merged["games"] if g["id"] == row["id"])["start"], correction["start"])
+        with self.assertRaisesRegex(ValueError, "timestamp invalid"):
+            coverage_schedule(rolling, {**season, "generated_at": (NOW+dt.timedelta(seconds=1)).isoformat()}, {}, NOW)
         season["total_games"] -= 1
         with self.assertRaises(ValueError):
             coverage_schedule(rolling, season, {}, NOW)
