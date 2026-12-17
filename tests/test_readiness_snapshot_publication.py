@@ -102,3 +102,9 @@ class ReadinessPublicationTests(unittest.TestCase):
         ):
             self.assertTrue(pub.matches(path,patterns),path)
         self.assertFalse(pub.matches("docs/model_learning.json",patterns))
+
+    def test_lifecycle_pull_request_has_separate_concurrency_group(self):
+        root=Path(__file__).resolve().parents[1]
+        workflow=(root/".github/workflows/nba-full-game-lifecycle.yml").read_text()
+        self.assertIn("group: nba-full-lifecycle-readiness-${{ github.event_name == 'pull_request' && github.ref || 'production' }}",workflow)
+        self.assertIn("cancel-in-progress: false",workflow)
