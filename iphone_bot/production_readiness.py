@@ -778,6 +778,12 @@ def main():
     except OSError:
         inputs["dashboard_html"]=""
     result=check(now,inputs)
+    from research.intelligence_comparison_history import recent_receipts
+    try:
+        previous=json.loads(OUTPUT.read_text())
+    except (OSError, ValueError):
+        previous={}
+    result["comparison_resolution_receipts"]=recent_receipts(previous,result,now)
     OUTPUT.write_text(json.dumps(result,indent=2)+"\n")
     print("PRODUCTION READINESS:",json.dumps({"status":result["status"],
          "passing":result["passing_required_checks"],"required":result["required_checks"],
