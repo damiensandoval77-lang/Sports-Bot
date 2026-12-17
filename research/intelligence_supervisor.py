@@ -9,6 +9,7 @@ import math
 from research.intelligence_team import handoff_plan, bounded_recovery, management_report
 from research.intelligence_accountability import accountability
 from research.intelligence_executive import audit, budget_evidence, repair_candidates, annotate_execution
+from research.intelligence_comparison_history import recover_legacy, receipt_closes
 
 SOURCES = {
     "learning": "docs/model_learning.json",
@@ -97,13 +98,14 @@ def detect(data,meta):
     if isinstance(board,dict):
         for g in board.get("games",[]):
             if isinstance(g,dict) and g.get("game_id") and type(g.get("unresolved_quotes")) is int and g["unresolved_quotes"]>0:
-                active["comparison:"+str(g["game_id"])]={"source":"production","evidence":{"game":g.get("game"),"unresolved_quotes":g["unresolved_quotes"],"capture_due":g.get("capture_due"),"source_quotes":g.get("source_quotes")},"action":"Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts."}
+                active["comparison:"+str(g["game_id"])]={"source":"production","evidence":{"game":g.get("game"),"unresolved_quotes":g["unresolved_quotes"],"capture_due":g.get("capture_due"),"source_quotes":g.get("source_quotes"),"start":g.get("start"),"unresolved_quote_ids":g.get("unresolved_quote_ids")},"action":"Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts."}
     return active
 
-def remember(previous, active, data, meta, now):
+def remember(previous, active, data, meta, now, legacy_proofs=None):
     stamp = now.isoformat()
     old = previous.get("incidents",{})
     memory = {}
+    legacy_proofs=legacy_proofs or {}
     for key,v in old.items():
         if key in active:
             continue
@@ -111,9 +113,11 @@ def remember(previous, active, data, meta, now):
         cleared = False
         if key.startswith("source:"):
             cleared = meta.get(source,{}).get("ok",False)
-        elif key.startswith("comparison:") and meta.get("production",{}).get("ok"):
-            board=data["production"].get("active_standard_source") or {}
-            cleared=any(isinstance(g,dict) and str(g.get("game_id"))==key.split(":",1)[1] and g.get("unresolved_quotes")==0 for g in board.get("games",[])) if isinstance(board,dict) else False
+        elif key.startswith("comparison:"):
+            if key in legacy_proofs:
+                cleared=True
+            elif meta.get("production",{}).get("ok"):
+                cleared=receipt_closes(key,v,data["production"],now)
         elif source in ("production","release") and meta.get(source,{}).get("ok"):
             field = "components" if source=="production" else "checks"
             component = data[source][field].get(key.split(":",1)[1],{})
@@ -121,6 +125,8 @@ def remember(previous, active, data, meta, now):
         memory[key]={**v,"state":"CLEARED_FROM_REPORT" if cleared else ("UNVERIFIED" if v.get("state")=="OPEN" else v.get("state","UNVERIFIED"))}
         if cleared and v.get("state")!="CLEARED_FROM_REPORT":
             memory[key]["cleared_at"]=stamp
+            if key in legacy_proofs:
+                memory[key]["closure_evidence"]=legacy_proofs[key]
     for key,v in active.items():
         prior=old.get(key,{})
         fp=meta.get(v["source"],{}).get("sha256") or sha256(json.dumps(v["evidence"],sort_keys=True).encode()).hexdigest()
@@ -139,7 +145,8 @@ def main():
     previous=json.loads(path.read_text()) if path.exists() else {}
     data,meta=read_sources(args.root,now)
     active=detect(data,meta)
-    memory=remember(previous,active,data,meta,now)
+    legacy_proofs=recover_legacy(args.root,previous,now) if args.recover else {}
+    memory=remember(previous,active,data,meta,now,legacy_proofs)
     data["budget"]=budget_evidence(args.root,now)
     plan=repair_candidates(handoff_plan(args.root,data,meta,now),data,meta)
     prediction=predictions(data["learning"]) if "learning" in data else None
