@@ -480,7 +480,7 @@ function renderProp(){
  const action=model||projectionOnly?null:window.DamesPickPolicy?.decision(p,{hit:cert});
  const side=model?model.signal.side:p?.direction;
  const pass=model?!side:action?.status==="pass";
- const mode=pass?"PASS":side==="MORE"?"Over":side==="LESS"?"Under":"Direction unverified";
+ const mode=model?.researchOnly?model.signal.text:pass?"PASS":side==="MORE"?"Over":side==="LESS"?"Under":"Direction unverified";
  const archived=projectionOnly?!p.upcoming:(model?.archived??(dt<=Date.now())),snapshot=archived?"Archived":"Saved";
  $("lab").classList.toggle("detail-no-record",!p);
  $("lab").classList.toggle("detail-projection-only",projectionOnly);
@@ -502,7 +502,7 @@ function renderProp(){
   "No compatible frozen probability reference for this saved line.")+" Current line availability is unverified.":null;
  text($("detail-fixture"),p?savedFixture(p):unlinked?.title||"No verified comparison for this stat");
  text($("detail-status"),p?(projectionOnly?(archived?"Archived projection only":"Projection only"):snapshot)+" · captured "+savedTime(p.captured):"Projection pending");
- text($("detail-lean"),model?.researchOnly?"PASS":has?(pass?"No lean":mode==="Over"?"Leans over":mode==="Under"?"Leans under":"Direction unavailable"):"No projection");
+ text($("detail-lean"),model?.researchOnly?model.signal.text:has?(pass?"No lean":mode==="Over"?"Leans over":mode==="Under"?"Leans under":"Direction unavailable"):"No projection");
  $("detail-lean").dataset.side=!pass&&has&&["MORE","LESS"].includes(side)?side:"";
  text($("detail-line"),p?fmt(p.line):"—");
  text(one(".detail-line small"),snapshot+" line");

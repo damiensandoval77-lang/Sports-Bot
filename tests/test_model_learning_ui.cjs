@@ -1,6 +1,6 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const {ok,matches,decision}=require("../docs/dames-picks/model-learning.js");
+const {ok,matches,decision,qualified}=require("../docs/dames-picks/model-learning.js");
 const now=Date.parse('2026-12-15T18:00:00Z');
 const q={sport:"NBA",team:"SAS",pid:"111",player:"Player",game:"id",stat:"PTS",line:10,chosen:"A",side:1,
  context:{flags:[]},models:{A:12,B:13,C:14,D:15,E:13},capture:"2026-12-15T17:59:00Z",saved:"2026-12-15T18:00:00Z",
@@ -35,3 +35,9 @@ test("NFL threshold and labels have to match even in quote-only markets",()=>{
 });
 
 test("valid low confidence is a genuine abstention, not missing calibration",()=>{assert.equal(decision({...q,calibrated:.53},now),"PASS · insufficient edge");assert.equal(decision({...q,calibrated:null,reasons:["calibration pending"]},now),"Calibration pending");});
+
+test("new non-PASS hold labels cannot qualify a pick",()=>{
+ assert.equal(qualified(q,now),true);
+ for(const change of [{research_only:true},{provider_start:q.start},{calibrated:null},{calibrated:.55},{side:0},{reasons:["availability"]},{reasons:["experimental market"]},{reasons:["calibration pending"]},{reasons:["model disagreement"]},{observed:new Date(now-3600000).toISOString()}])assert.equal(qualified({...q,...change},now),false,JSON.stringify(change));
+ assert.equal(qualified(q,Date.parse(q.start)),false);
+});

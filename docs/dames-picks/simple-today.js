@@ -196,8 +196,8 @@
      market.estimateLabel="Hit estimate";market.unknown="Calibration pending";
     }
     if(q.line==null||!finite(market.projection))return market;
-    const verdict=root.DS5Learning.decision(q,Date.now()),pass=verdict.startsWith("PASS");
-    market.signal=pass?{text:"PASS",color:"neutral"}:{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"};
+    const now=Date.now(),verdict=root.DS5Learning.decision(q,now),qualified=root.DS5Learning.qualified?.(q,now)===true;
+    market.signal=qualified?{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"}:{text:verdict.split(" · ")[0],color:"neutral",side:null};
     if(finite(q.calibrated)){
      market.estimate=q.calibrated;market.estimateLabel="Calibrated "+(q.side===1?"More":"Less");
      market.estimateNote="Estimated chance of winning, with pushes counted as non-wins";
@@ -234,9 +234,10 @@
     if(model&&r.kind==="quote"&&finite(r.projection)){
      const verdict=root.DS5Learning.decision(model,Date.now());
      const badge=tile.querySelector(".ds5-nfl-lean");
-     if(badge&&verdict.startsWith("PASS")){
-      badge.className="ds5-nfl-lean learn-pass";badge.textContent="PASS";badge.setAttribute("aria-label",verdict);
-      tile.append(node("p","simple-card-meta",verdict.slice(7)));
+     if(badge&&!r.researchOnly&&root.DS5Learning.qualified?.(model,Date.now())!==true){
+      badge.className="ds5-nfl-lean learn-pass";badge.textContent=verdict.split(" · ")[0];badge.setAttribute("aria-label",verdict);
+      const explanation=verdict.split(" · ").slice(1).join(" · ");
+      if(explanation)tile.append(node("p","simple-card-meta",explanation));
      }
     }
     if(!shared){

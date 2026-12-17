@@ -28,7 +28,14 @@ function decision(q,now){
  if(q.calibrated<.56||![1,-1].includes(q.side))return "PASS · insufficient edge";
  return (q.side===1?"More":"Less")+" · "+pct(q.calibrated)+" calibrated";
 }
-const api={ok,matches,decision};
+// A display label must never control eligibility. Keep the full gate explicit.
+function qualified(q,now){
+ if(!ok(q,now)||!valid(q.line)||q.research_only===true||(q.sport==="NBA"&&q.provider_start)||q.reasons.length)return false;
+ const observed=when(q.observed??q.capture),windowMs=q.sport==="NBA"?30*60000:12*3600000;
+ return observed<=when(q.capture)&&when(q.capture)<=now&&now-observed<windowMs&&
+  valid(q.calibrated)&&q.calibrated>=.56&&q.calibrated<=1&&[1,-1].includes(q.side);
+}
+const api={ok,matches,decision,qualified};
 if(typeof module==="object"&&module.exports)module.exports=api;
 if(!root.document)return;
 const doc=root.document;
@@ -187,7 +194,7 @@ async function refresh(){
   root.DamesToday?.refresh();
  }catch{if(!data)requested=0;}finally{busy=false;render();}
 }
-root.DS5Learning={attach,resolve,decision,version};
+root.DS5Learning={attach,resolve,decision,qualified,version};
 for(const event of ["ds5:data-updated","ds5:view-changed"])doc.addEventListener(event,()=>queueMicrotask(render));
 doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
 setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);
