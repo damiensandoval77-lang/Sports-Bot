@@ -60,6 +60,15 @@ class RecoveryRoutingTests(unittest.TestCase):
         report={"status":"DEGRADED","upcoming_games":0,"components":{
             "nightly_grades":{"required":True,"state":"DEGRADED","reasons":["PREVIOUS_DAY_AI_GRADING_INCOMPLETE","OVERDUE_GRADING"]}}}
         self.assertEqual(recovery_targets(report),["nightly_settlement_health.yml","grade_frozen_ai_forecasts.yml","nba-prizepicks-research-ledger.yml"])
+    def test_shared_nightly_evidence_failure_rechecks_existing_evidence_only(self):
+        report={"status":"DEGRADED","upcoming_games":0,"active_standard_source":{},"components":{
+            "nightly_grades":{"required":True,"state":"DEGRADED","reasons":["SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"]}}}
+        self.assertEqual(recovery_targets(report),["nba-prospective-comparison-audit.yml",
+            "authoritative-nba-grading-reconciliation.yml"])
+        report["components"]["nightly_grades"]["state"]="READY"
+        self.assertEqual(recovery_targets(report),[])
+        report["components"]["nightly_grades"].update(state="DEGRADED",reasons=["PREVIOUS_DAY_MISSING_PAPER_AND_PRIZEPICKS_CAPTURES"])
+        self.assertEqual(recovery_targets(report),[])
     def test_ready_does_not_trigger_spend(self):
         self.assertEqual(recovery_targets({"status":"READY","components":{}}), [])
     def test_stale_lines_triggers_collector(self):

@@ -25,6 +25,11 @@ class LatestReportPublicationTests(unittest.TestCase):
             "python -m iphone_bot.tonight_capture_gradeability || rc=$?") < part.index(
             "git add docs/tonight_capture_gradeability.json")
         self.assertNotIn('cp "$RUNNER_TEMP/tonight_capture_gradeability.json"',s)
+        self.assertIn("python scripts/publish_sports_snapshot.py capture",part)
+        self.assertNotIn("git push origin HEAD:main",part)
+        final=part.split("name: Fail visibly if source capture",1)[1]
+        self.assertNotIn("steps.capture.outcome == 'failure'",final)
+        self.assertIn("in ACCEPTED",final)
 
     def test_release_gate_uses_new_reports_instead_of_stale_copies(self):
         s=self._body(".github/workflows/dames-picks-app-release-gate.yml")

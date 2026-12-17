@@ -24,7 +24,8 @@ NO_COST = ("verify_unified_dames_browser.yml", "nba-schedule.yml", "nba-no-line-
            "independent_scoreboard_refresh.yml", "independent_nba_player_boxscores.yml",
            "nba-live-tracker-backup.yml", "nba-season-horizon-audit.yml",
            "nba-published-pick-settlement.yml", "nightly_settlement_health.yml",
-           "grade_frozen_ai_forecasts.yml", "nba-prizepicks-research-ledger.yml")
+           "grade_frozen_ai_forecasts.yml", "nba-prizepicks-research-ledger.yml",
+           "nba-prospective-comparison-audit.yml", "authoritative-nba-grading-reconciliation.yml")
 
 def recovery_targets(report):
     components = report.get("components")
@@ -70,6 +71,12 @@ def recovery_targets(report):
             out.append("grade_frozen_ai_forecasts.yml")
         if "OVERDUE_GRADING" in reasons:
             out.append("nba-prizepicks-research-ledger.yml")
+        if shared and "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED" in reasons:
+            # Refresh only derived grading proof from existing source receipts
+            # and verified final caches. Missing historical captures still fail;
+            # no provider refresh or late forecast creation is authorized.
+            out.extend(("nba-prospective-comparison-audit.yml",
+                        "authoritative-nba-grading-reconciliation.yml"))
     if "ai_forecasts" in failed and report.get("upcoming_games", 0) > 0:
         out.append(RECOVERABLE["ai_forecasts"])
     if "prizepicks_lines" in failed and report.get("upcoming_games", 0) > 0 and not shared:

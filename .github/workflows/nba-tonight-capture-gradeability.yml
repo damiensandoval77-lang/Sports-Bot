@@ -27,6 +27,8 @@ on:
       - 'iphone_bot/tests/test_current_primary_coverage.py'
       - 'iphone_bot/audit_primary_model_missing.py'
       - 'iphone_bot/tests/test_audit_primary_model_missing.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_capture_snapshot_publication.py'
       - '.github/workflows/nba-tonight-capture-gradeability.yml'
   pull_request:
     paths:
@@ -39,6 +41,8 @@ on:
       - 'iphone_bot/tests/test_tonight_capture_gradeability.py'
       - 'iphone_bot/merge_new_ai_publishing.py'
       - 'iphone_bot/tests/test_merge_new_ai_publishing.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_capture_snapshot_publication.py'
       - '.github/workflows/nba-tonight-capture-gradeability.yml'
 permissions:
   contents: write
@@ -66,6 +70,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_audit_primary_model_missing.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_merge_new_ai_publishing.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_latest_report_publication.py' -v
+          python -m unittest discover -s tests -p 'test_capture_snapshot_publication.py' -v
       - name: Reconcile every scheduled game against saved quote and prediction artifacts
         if: github.event_name != 'pull_request'
         id: capture
@@ -86,16 +91,24 @@ jobs:
             # after fetch; never publish an old snapshot over a new freeze.
             python -m iphone_bot.audit_primary_model_missing
             rc=0
+            rm -f docs/tonight_capture_gradeability.json
             python -m iphone_bot.tonight_capture_gradeability || rc=$?
+            # Only a well-formed negative health receipt is publishable.
+            test "$rc" -eq 0 || test "$rc" -eq 1
+            python -c "import json; from iphone_bot.current_nba_capture_audit import ACCEPTED; r=json.load(open('docs/tonight_capture_gradeability.json')); assert r.get('status') in ACCEPTED | {'CAPTURE_INCOMPLETE'}"
             git add docs/tonight_capture_gradeability.json docs/primary_model_missing_diagnostics.json
             if git diff --cached --quiet; then exit "$rc"; fi
             git commit -m 'Record honest per-game NBA capture and grading health'
-            if git push origin HEAD:main; then exit "$rc"; fi
+            # Advance over unrelated commits without rerunning the expensive
+            # audit. Changed source or output paths still require recomputation.
+            if python scripts/publish_sports_snapshot.py capture; then exit "$rc"; fi
           done
           echo "::error::Could not publish per-game capture health after retries"
           exit 1
       - name: Fail visibly if source capture or original pretip evidence is missing
-        if: always() && github.event_name != 'pull_request' && steps.capture.outcome == 'failure'
+        if: always() && github.event_name != 'pull_request' && steps.capture.outcome != 'skipped'
         run: |
+          # Decide from the latest recomputed receipt, not the initial attempt.
+          python -c "import json,sys; from iphone_bot.current_nba_capture_audit import ACCEPTED; sys.exit(0 if json.load(open('docs/tonight_capture_gradeability.json'))['status'] in ACCEPTED else 1)" && exit 0
           echo "::error::CAPTURE INCOMPLETE: source, original pretip AI, archive evidence or historical capture gaps remain. Review docs/tonight_capture_gradeability.json"
           exit 1
