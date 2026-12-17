@@ -16,6 +16,8 @@ on:
       - 'iphone_bot/nba_standard_quote_archive.py'
       - 'iphone_bot/season_schedule_baseline.py'
       - 'scripts/nfl_quote_only.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_coverage_snapshot_publication.py'
       - '.github/workflows/nba-slate-coverage-health.yml'
   push:
     branches: [main]
@@ -35,9 +37,11 @@ on:
       - 'iphone_bot/tests/test_automatic_line_coverage.py'
       - 'iphone_bot/odds_slate_health.py'
       - 'iphone_bot/tests/test_odds_slate_health.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_coverage_snapshot_publication.py'
       - '.github/workflows/nba-slate-coverage-health.yml'
   schedule:
-    - cron: '27 18,21 * * *'
+    - cron: '7,27,47 * * * *'
 permissions:
   contents: write
 concurrency:
@@ -59,6 +63,7 @@ jobs:
         run: |
           python -m unittest discover -s iphone_bot/tests -p 'test_odds_slate_health.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_automatic_line_coverage.py' -v
+          python -m unittest discover -s tests -p 'test_coverage_snapshot_publication.py' -v
           python -m py_compile iphone_bot/odds_slate_health.py iphone_bot/automatic_line_coverage.py
       - name: Publish current NBA and NFL source coverage without API requests
         if: github.event_name != 'pull_request'
@@ -67,7 +72,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             # Recompute from the newest complete inputs after any concurrent
             # writer, rather than rebasing stale coverage over a new capture.
             git fetch origin main
@@ -82,7 +87,7 @@ jobs:
               exit 0
             fi
             git commit -m 'Publish actual NBA and NFL automatic line coverage receipt'
-            if git push origin HEAD:main; then
+            if python scripts/publish_sports_snapshot.py coverage; then
               echo "health_rc=$health_rc" >> "$GITHUB_OUTPUT"
               exit 0
             fi

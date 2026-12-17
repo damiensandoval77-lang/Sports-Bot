@@ -6,7 +6,8 @@ from pathlib import Path
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
 OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json"),
-           "comparisons": COMPARISONS}
+           "comparisons": COMPARISONS,
+           "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json")}
 SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nba_schedule.json",
           "docs/injury_context.json", "docs/ai_projection_fallback.json", "docs/verified_final_player_cache.json",
           "docs/official_nba_game_ids.json", "docs/verified_nba_roster_departures.json",
@@ -14,7 +15,10 @@ SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nb
 EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "data/nfl/private/",
                       "data/nba/tracking/", "data/model_lab/"),
          "comparisons": ("docs/ai_no_line_pregame_archive.json", "docs/nba/standard-quotes/",
-                         "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json")}
+                         "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json"),
+         "coverage": ("docs/nba/standard-quotes/", "docs/nfl/data/",
+                      "docs/nba_season_schedule_2026_27.json", "docs/verified_official_nba_fixtures.json",
+                      "docs/odds_compact.json", "docs/odds_fetch_status.json", "docs/ai_pregame_archive.json")}
 
 
 def matches(path, patterns):
