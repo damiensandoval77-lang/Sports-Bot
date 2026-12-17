@@ -4,6 +4,7 @@ import datetime as dt
 from . import nba_prospective_comparisons as models
 from . import nba_standard_quote_archive as archive
 from .nba_market_projection_join import reviewed_match
+from .historical_start_revision import historical_revision
 
 
 def verify(files, day, now):
@@ -59,7 +60,11 @@ def verify(files, day, now):
         gid = str(q["canonical_game_id"])
         game = observed[gid]
         lag = models.moment(game["start"])-models.moment(q["event_start"])
-        if (q["matchup"] != game["away"]+" @ "+game["home"] or not dt.timedelta() <= lag <= dt.timedelta(minutes=15)
+        revision = historical_revision(q, game, files.get("nba/verified_historical_start_revisions.json", {}),
+                                       files["official_nba_game_ids.json"], now)
+        if (q["matchup"] != game["away"]+" @ "+game["home"]
+                or (not dt.timedelta() <= lag <= dt.timedelta(minutes=15)
+                    and (revision is None or revision != game.get("verified_historical_start_revision")))
                 or models.moment(game["start"]) >= now):
             raise ValueError("quote fixture mismatch")
         from iphone_bot.nba_market_projection_join import player_key
