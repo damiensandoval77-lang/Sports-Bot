@@ -17,7 +17,8 @@ FILES=["prizepicks.json","prizepicks_site.json","lagged_matchup_all_market_ledge
 from iphone_bot.nfl_grading_heartbeat import FILES as NFL_FILES, evaluate as nfl_grading_health
 FILES.extend(NFL_FILES)
 FILES.extend(["current_form.json","verified_final_player_cache.json","ai_projection_fallback.json",
-              "ai_no_line_pregame_archive.json","verified_nba_roster_departures.json"])
+              "ai_projection_form_evidence.json","ai_no_line_pregame_archive.json",
+              "verified_nba_roster_departures.json"])
 REPAIR={"lines_publish":"nba-prizepicks-site-publish.yml",
         "picks_frozen":"nba-new-ai-all-markets.yml",
         "live_scores":"independent_scoreboard_refresh.yml",
