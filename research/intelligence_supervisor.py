@@ -8,7 +8,7 @@ from pathlib import Path
 import math
 from research.intelligence_team import handoff_plan, bounded_recovery, management_report
 from research.intelligence_accountability import accountability
-from research.intelligence_executive import audit
+from research.intelligence_executive import audit, budget_evidence, repair_candidates, annotate_execution
 
 SOURCES = {
     "learning": "docs/model_learning.json",
@@ -140,13 +140,15 @@ def main():
     data,meta=read_sources(args.root,now)
     active=detect(data,meta)
     memory=remember(previous,active,data,meta,now)
-    plan=handoff_plan(args.root,data,meta,now)
+    data["budget"]=budget_evidence(args.root,now)
+    plan=repair_candidates(handoff_plan(args.root,data,meta,now),data,meta)
     prediction=predictions(data["learning"]) if "learning" in data else None
     team=management_report(data,meta,prediction,memory,plan)
     reviews,review_memory=accountability(team,memory,previous.get("accountability",{}),now)
     memory["accountability"]=review_memory
     executive,plan=audit(data,meta,prediction,team,reviews,plan,previous.get("executive_departments",{}),now)
     recovery,history=bounded_recovery(plan,previous.get("recovery_history",[]),now,enabled=args.recover)
+    annotate_execution(executive,recovery)
     memory["recovery_history"]=history
     memory["executive_departments"]=executive["departments"]
     report={"schema":1,"executive":executive,"accountability":reviews,"checked_at":now.isoformat(),"status":team["chief"]["state"],"source_evidence":meta,"prediction_intelligence":prediction,"management":team,"recovery_plan":plan,"recovery_dispatch":recovery,"open_incidents":active,"recurring_incidents":[k for k,v in memory["incidents"].items() if v["state"]=="OPEN" and v["distinct_observations"]>1],"provider_requests":0,"production_predictions_changed":False,"automatic_recovery_performed":False,"note":"Management supervisor; bounded existing free workflow handoffs only. A dispatch is not verified recovery. No automatic model promotion. Source readiness is not predictive accuracy."}

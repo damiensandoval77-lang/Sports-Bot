@@ -19,7 +19,10 @@ DEPARTMENTS = {
 FREE_COORDINATOR = "phase1-free-recovery.yml"
 COMPARISONS = "nba-current-exact-line-comparisons.yml"
 LEARNING = "model-learning.yml"
-ALLOWED_HANDOFFS = (FREE_COORDINATOR, COMPARISONS, LEARNING)
+HISTORICAL_PROOF = "nfl-historical-proof.yml"
+BROWSER_RECHECK = "verify_unified_dames_browser.yml"
+ODDS_BALANCE = "nba-odds-current-balance.yml"
+ALLOWED_HANDOFFS = (FREE_COORDINATOR, COMPARISONS, LEARNING, HISTORICAL_PROOF, BROWSER_RECHECK, ODDS_BALANCE)
 FREE_PLAN_TARGETS = {
     "nba-schedule.yml", "nba-no-line-daily-projections.yml",
     "nba-prizepicks-site-publish.yml", "nba-prizepicks-ai-board.yml",
@@ -295,6 +298,12 @@ def bounded_recovery(plan, history, now, enabled=False, api=gh_json, dispatch=No
                 continue
             run_data=api([base+"/runs?branch=main&per_page=50"])
             runs=run_data.get("workflow_runs")
+            # An immutable historical scan cannot improve merely by repeating
+            # the same successful run. Retry only failure/absence; a new code
+            # revision already triggers its own push run.
+            if workflow==HISTORICAL_PROOF and isinstance(runs,list) and runs and runs[0].get("conclusion")=="success":
+                result["results"].append({"workflow":workflow,"state":"DEFERRED","reason":"LAST_SCAN_SUCCEEDED_REQUIRE_NEW_EVIDENCE"})
+                continue
             allowed,why=dispatch_permission(history,runs,now)
             if not allowed:
                 result["results"].append({"workflow":workflow,"state":"DEFERRED","reason":why})

@@ -54,4 +54,14 @@ class TeamTests(unittest.TestCase):
             r,h=t.bounded_recovery({"credit_spending_allowed":False,"errors":["bad"],"candidates":[{"workflow":t.LEARNING}]},[],self.now,True)
         self.assertEqual(r["reason"],"PLAN_NOT_VERIFIED")
         self.assertFalse(r["attempted"])
+
+    def test_successful_immutable_scan_not_repeated(self):
+        env={"GITHUB_REPOSITORY":t.REPOSITORY,"GITHUB_REF":"refs/heads/main"}
+        def api(args):
+            return {"workflow_runs":[{"conclusion":"success"}]} if "/runs?" in args[0] else {"state":"active"}
+        plan={"credit_spending_allowed":False,"errors":[],"candidates":[{"workflow":t.HISTORICAL_PROOF,"reason":"test"}]}
+        with patch.dict(os.environ,env):
+            r,h=t.bounded_recovery(plan,[],self.now,True,api,lambda _:self.fail("repeated immutable scan"))
+        self.assertFalse(r["attempted"])
+        self.assertEqual(r["results"][0]["reason"],"LAST_SCAN_SUCCEEDED_REQUIRE_NEW_EVIDENCE")
 if __name__=="__main__": unittest.main()
