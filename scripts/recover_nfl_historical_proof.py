@@ -8,6 +8,7 @@ from collections import Counter
 import csv
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -41,6 +42,76 @@ REFS = (
     "b2ed9fcde18b3065e07bc40046b0f7928f3166ca",
     "c8161e298f77c2f5fc4ef964444b2aa09779505c",
     "7ea55fc6677ff0ed4bab35072f8f5f2b10868ceb",
+)
+# Original producer manifest history for the same historical date range.
+# Only the already-published frozen schema and exact capture identities may
+# leave the private relay. No raw snapshots or tokens are persisted.
+PRIVATE_REFS = (
+    "cae2d55c5b49323d834733dc0fcc97efc903c565",
+    "97d990ce2e78e0ac77485e39bd0206bc0850ff4a",
+    "bd17c0d4f809cda0e005d61c7b9e76c960b634bf",
+    "5cc7b067f4d595143a9aedc1af5b25b9e7ab3168",
+    "74887b91f5741dec64cf3773488267b2e3a7ef55",
+    "1aebe9311e2c48610df8b1033f6227c39e70cc7a",
+    "10d6ceed48c8ccf4bb13a1877113d20617e2a3b1",
+    "43fcd2f6b519f2a11424871e871132d48c4ca1d5",
+    "75b4d987fb9e5925fdaf459c4e4fc0497bfbac5c",
+    "7cc1ca5d7a6f6c186e7f8a1f4329a9ffb482b7c7",
+    "648eade9d73643c307dd61c15079773dfcb19aa5",
+    "6329beb3a4e0d78e1aeda04fdacd46291529b196",
+    "d6d2c1ff6864f3fee5f7ed5f811f03d412f0012a",
+    "05a88c1bc971c90fa914dedb99ab159ebaa46fa1",
+    "0346409c8adce1efec414bb6abbb47a736eeca9b",
+    "7220154722cc75b65088bde0cb5e966bfd0f72cf",
+    "3494db749adc73ae140f70bcdb151e1f97fef1f3",
+    "830a706c902dbe00f2b47842ca720474fc470dc3",
+    "6df6a5d83921f0ea118b832e8d5098797a8e9cfd",
+    "bd5f057364d0a8428fa8398dc503f1de0c98f584",
+    "8b40a1517adcceea1581cefab3dcbeb2f3ecfd8f",
+    "c8e2ef9c6eefbd352d053d0282490ee0bcb2cfbe",
+    "b1399fa3251a28651b63cc55030f7ad886472f38",
+    "bac2dbd42cbb149ab9713f171b41c18b9453b2eb",
+    "d2190ff3a06851772e059c4fbaffc3fb2befe086",
+    "b3c2202a4d042351fec6a07986af540b2d5dba3c",
+    "7299d030c7ef709ee93372d059f6210cbdc7d297",
+    "735d2873807831f07278a7528e7a16144e3b87fb",
+    "68c956ec820d9bb986d07f8ebb6a81ffa5408e1a",
+    "cddb6a6150216deec4f2cb2f2579620a56ee6bc8",
+    "0a447f2638df2c183dcca64e1b8fcfbcd451d3d5",
+    "94433f152eec515ebcfdce9f1a3efcb291357821",
+    "90c8796e54908d526af16f4796cf7c345e40d9a7",
+    "f08277fd7bbd4d787b8ee2d90aa09ac8b46a1d09",
+    "bdb4a87cb2495c5450295118ab66542f9be06932",
+    "ea39c7fa06842f80c8e4260a16f03463c7699795",
+    "d9494730bfa0f8a27c5d839ecebcd500ab4cfd0b",
+    "d045f497ddf79bcd4afb8d5834f9741fc4455670",
+    "33a878318ec5841f19d941b20b55d461744faf3a",
+    "2f0a10d89c061c497fc0ca29f6195484c615e4c6",
+    "85d915695fa20a799bca886508a7d9ebc5179d0f",
+    "c7934683fb21d77df35adf3c876b7ea519d2654c",
+    "f42ad3204cbcc6a2a0be168133fa07679925eba1",
+    "8a9585926c6fa8fe2febede206d39833fe3fe8e2",
+    "7c38096cff971c7d230ecb530c1e942cd16b84ef",
+    "e4e9e0aa8f9a864349c0d521c1b8d03717b2f8ca",
+    "e279fab37f7f80b941c385628f27ceae74b957f2",
+    "3bc3d7c552893e5df7dff9b42c1d054d04f82342",
+    "95c3350f9ae698b4b36047bcb6735e5f38b93b19",
+    "896cf73d5d41941a0d7972f155ff81af5557a2cc",
+    "305c7a8cfcedeff4bdddcd12745fbb0c24ee119f",
+    "f969932ce972148f97e4a8149c10b479ca28e63f",
+    "15a7364554aa19cbbec689efc9423081ff79ca6f",
+    "cc9f47205865b043745e3db870b13b8259085ab5",
+    "9f1eacd74d8c6828cc4adf9d1f0bbb006f42e0bd",
+    "44f6053ad04e76d56fd584842762b412ff369269",
+    "bfe3bed95b8697abcbb9519ef59711795b026f95",
+    "6c7c8c442d4bf3d328340c2c8bb5cc26a2a695cf",
+    "0cae9eed677a008fc91a188db9156692a954259b",
+    "6543e43764023cf4e9f003ebcd7241deb6d8f104",
+    "9c86ca6475b0bcb037553ce6d503ebecdda1a2f0",
+    "1448bf44cfd1e2e0068c3f9e49e9d246722a2154",
+    "7aa16082471c41f22d6234efaa4ea637a587b432",
+    "dd0e5422c1bf0b75ffde046e197c6331da598864",
+    "2c7cf4bf23455627c42cf2477072eb2bb79a98d6",
 )
 BASE_FIELDS = tuple(k for k in FIELDS if k not in EVIDENCE_FIELDS)
 
@@ -96,6 +167,34 @@ def fetcher():
         return blob
     return fetch
 
+
+def combined_fetcher(token, public_fetch=None, private_request=None):
+    """Read immutable original producer snapshots with existing read-only relay."""
+    if not token:
+        raise ValueError("Private NFL historical read credential unavailable")
+    if (len(set(PRIVATE_REFS))!=len(PRIVATE_REFS)
+            or set(PRIVATE_REFS)&set(REFS)
+            or not all(re.fullmatch(r"[a-f0-9]{40}", ref) for ref in PRIVATE_REFS)):
+        raise ValueError("Invalid private historical source allowlist")
+    if private_request is None:
+        from sync_private_nfl_snapshot import request_bytes
+        private_request=request_bytes
+    public_fetch=public_fetch or fetcher()
+    received=0
+    def fetch(ref,name):
+        nonlocal received
+        if ref in REFS:
+            return public_fetch(ref,name)
+        if ref not in PRIVATE_REFS or (name!="latest_2026.json"
+                and not re.fullmatch(r"latest_2026_\d{2}\.csv",name)):
+            raise ValueError("Unapproved private historical source")
+        blob=private_request(name,token,ref)
+        if not isinstance(blob,bytes) or len(blob)>16*1024*1024 or received+len(blob)>320*1024*1024:
+            raise ValueError("Private historical scan byte limit exceeded")
+        received+=len(blob)
+        return blob
+    return fetch
+
 def scan(targets, schedule, fetch, refs=REFS, check=classify):
     matches={}
     conflicts=set()
@@ -143,6 +242,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--apply",action="store_true")
+    p.add_argument("--include-private",action="store_true",help="Scan pinned original producer snapshots through the read-only relay")
     args=p.parse_args()
     schedule={g["game_id"]:g for g in json.loads((ROOT/"schedule_2026.json").read_text())["games"]}
     graded=read_csv(GRADES)
@@ -154,9 +254,17 @@ def main():
     expected=sum(r.get("withheld",0) for r in summary["rows"])
     if summary.get("status")!="verified" or len(targets)!=expected:
         raise ValueError("Historical withheld set does not match published evidence count")
-    recovered,searched,conflicts=scan(targets,schedule,fetcher())
-    report={"method":"EXACT_IMMUTABLE_PUBLIC_SOURCE_ONLY","withheld_before":len(targets),
-            "source_commits_examined":len(REFS),"matching_capture_snapshots":searched,
+    if args.include_private:
+        if os.environ.get("GITHUB_REPOSITORY")!="damiensandoval77-lang/Sports-Bot" or os.environ.get("GITHUB_REF")!="refs/heads/main":
+            raise ValueError("Private historical recovery requires trusted main")
+        refs=REFS+PRIVATE_REFS
+        fetch=combined_fetcher(os.environ.get("NFL_PRIVATE_READ_TOKEN"))
+    else:
+        refs=REFS
+        fetch=fetcher()
+    recovered,searched,conflicts=scan(targets,schedule,fetch,refs=refs)
+    report={"method":"EXACT_IMMUTABLE_ORIGINAL_AND_PUBLIC_SOURCE" if args.include_private else "EXACT_IMMUTABLE_PUBLIC_SOURCE_ONLY","withheld_before":len(targets),
+            "source_commits_examined":len(refs),"private_source_commits_examined":len(PRIVATE_REFS) if args.include_private else 0,"matching_capture_snapshots":searched,
             "proof_conflicts":conflicts,"supported_candidates":len(recovered),
             "applied":0,"provider_requests":0}
     # Only apply to a record that is present, identical, and conflict-free in
