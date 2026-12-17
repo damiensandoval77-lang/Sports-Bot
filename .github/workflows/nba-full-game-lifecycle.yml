@@ -45,7 +45,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nba-full-lifecycle-readiness
+  group: nba-full-lifecycle-readiness-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
   cancel-in-progress: false
 jobs:
   offline-gate:
