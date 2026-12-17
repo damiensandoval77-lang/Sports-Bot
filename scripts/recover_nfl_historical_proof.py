@@ -11,7 +11,6 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import urllib.request
 
 from reconcile_nfl_picks import (
     ROOT, ARCHIVE, GRADES, FIELDS, OUTPUT_FIELDS, EVIDENCE_FIELDS,
@@ -77,9 +76,18 @@ def fetcher():
         nonlocal received
         if ref not in REFS or (name!="latest_2026.json" and not re.fullmatch(r"latest_2026_\d{2}\.csv",name)):
             raise ValueError("Unapproved historical source")
-        url=f"https://raw.githubusercontent.com/damiensandoval77-lang/Sports-Bot/{ref}/docs/nfl/data/{name}"
-        with urllib.request.urlopen(url,timeout=30) as r:
-            blob=r.read(16*1024*1024+1)
+        # Resolve the exact object via the authenticated origin checkout.
+        # Fetch only the requested historical commit if not already present.
+        if subprocess.run(["git","cat-file","-e",ref+"^{commit}"],capture_output=True).returncode:
+            subprocess.run(["git","fetch","--no-tags","--depth=1","origin",ref],
+                           check=True,capture_output=True,timeout=120)
+        obj=ref+":docs/nfl/data/"+name
+        size=int(subprocess.check_output(["git","cat-file","-s",obj],timeout=30))
+        if size>16*1024*1024 or received+size>320*1024*1024:
+            raise ValueError("Historical scan byte limit exceeded")
+        blob=subprocess.check_output(["git","show",obj],timeout=30)
+        if len(blob)!=size:
+            raise ValueError("Historical object size mismatch")
         received+=len(blob)
         if len(blob)>16*1024*1024 or received>320*1024*1024:
             raise ValueError("Historical scan byte limit exceeded")
