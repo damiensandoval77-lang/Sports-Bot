@@ -15,9 +15,11 @@
       "P0": 30,
       "P1": 120
     },
-    "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+    "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
     "schema": 1,
-    "supervisor_escalations": [],
+    "supervisor_escalations": [
+      "release:nba_grading"
+    ],
     "supervisors": {
       "data_supervisor": {
         "escalations": [
@@ -27,7 +29,7 @@
         "overdue": 1,
         "reopened": 0,
         "reports_to": "CEO",
-        "state": "OBSERVED",
+        "state": "WAITING",
         "unverified": 0,
         "verified_closed_episodes": 0,
         "waiting_for_evidence": 0,
@@ -64,11 +66,12 @@
           "release:unified_artifacts",
           "release:public_unified_browser",
           "release:nba_production",
+          "release:nba_grading",
           "release:nfl_grading"
         ],
-        "open": 4,
+        "open": 5,
         "overdue": 4,
-        "reopened": 0,
+        "reopened": 1,
         "reports_to": "CEO",
         "state": "DEGRADED",
         "unverified": 0,
@@ -84,7 +87,7 @@
     },
     "tasks": {
       "comparison:401910119": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -100,7 +103,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910122": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -116,7 +119,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910126": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -132,7 +135,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910129": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": null,
@@ -148,7 +151,7 @@
         "verified_closed_episodes": 1
       },
       "production:current_standard_model_comparisons": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": null,
@@ -164,7 +167,7 @@
         "verified_closed_episodes": 1
       },
       "release:nba_capture": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -180,10 +183,10 @@
         "verified_closed_episodes": 0
       },
       "release:nba_grading": {
-        "age_minutes_at_review": 22.7,
-        "episode": 1,
-        "episode_observed_from": "2026-12-17T02:32:45.137759+00:00",
-        "escalated_to": null,
+        "age_minutes_at_review": 0.0,
+        "episode": 2,
+        "episode_observed_from": "2026-12-17T03:12:00.177281+00:00",
+        "escalated_to": "quality_supervisor",
         "last_counted_closed_episode": 1,
         "last_verified_closure_at": "2026-12-17T02:34:50.956012+00:00",
         "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
@@ -192,11 +195,11 @@
         "priority": "P1",
         "reports_to": "quality_supervisor",
         "review_target_minutes": 120,
-        "state": "CLEARED_FROM_REPORT",
+        "state": "OPEN",
         "verified_closed_episodes": 1
       },
       "release:nba_production": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -212,7 +215,7 @@
         "verified_closed_episodes": 0
       },
       "release:nfl_grading": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -228,7 +231,7 @@
         "verified_closed_episodes": 0
       },
       "release:public_unified_browser": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -244,7 +247,7 @@
         "verified_closed_episodes": 0
       },
       "release:unified_artifacts": {
-        "age_minutes_at_review": 258.8,
+        "age_minutes_at_review": 275.3,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -268,13 +271,14 @@
             "public_unified_browser",
             "nba_production",
             "nba_capture",
+            "nba_grading",
             "nfl_grading"
           ],
           "healthy_streak_hours": 0.0,
           "release_certified": false,
           "required_consecutive_hours": 72
         },
-        "oldest_active_minutes": 258.8,
+        "oldest_active_minutes": 275.3,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -308,12 +312,21 @@
       },
       "data_recovery": {
         "evidence": {
-          "candidates": [],
+          "candidates": [
+            {
+              "reason": "RECOVER_EXACT_ORIGINAL_NFL_PROOF_IF_LAST_SCAN_FAILED",
+              "workflow": "nfl-historical-proof.yml"
+            },
+            {
+              "reason": "REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA",
+              "workflow": "nba-odds-current-balance.yml"
+            }
+          ],
           "credit_spending_allowed": false,
           "errors": [],
           "existing_free_plan": {
             "active_standard_source": "nba_odds_github_board.json",
-            "checked_at": "2026-12-17T02:55:27.331205+00:00",
+            "checked_at": "2026-12-17T03:12:00.177281+00:00",
             "credit_spending_allowed": false,
             "date_eastern": "2026-12-16",
             "dispatch_candidates": [],
@@ -331,7 +344,7 @@
         "overdue": 0,
         "reopened": 0,
         "reports_to": "data_supervisor",
-        "state": "OBSERVED",
+        "state": "WAITING",
         "unverified": 0,
         "verified_closed_episodes": 0,
         "waiting_for_evidence": 0
@@ -340,8 +353,10 @@
         "evidence": {
           "checks": {
             "nba_grading": {
-              "issues": [],
-              "state": "READY"
+              "issues": [
+                "GRADING_INCOMPLETE:2026-12-16"
+              ],
+              "state": "DEGRADED"
             },
             "nfl_grading": {
               "issues": [
@@ -377,10 +392,10 @@
             "nfl_retryable": 0
           }
         },
-        "oldest_active_minutes": 258.8,
-        "open": 1,
+        "oldest_active_minutes": 275.3,
+        "open": 2,
         "overdue": 1,
-        "reopened": 0,
+        "reopened": 1,
         "reports_to": "quality_supervisor",
         "state": "DEGRADED",
         "unverified": 0,
@@ -408,16 +423,16 @@
       "learning_agent": {
         "evidence": {
           "counts": {
-            "excluded": 84,
-            "settled": 600,
-            "unresolved": 800,
+            "excluded": 108,
+            "settled": 684,
+            "unresolved": 692,
             "upcoming": 1341
           },
           "issues": [],
           "market_count": 23,
           "market_memory": {
             "NBA AST": {
-              "bias": -0.0424,
+              "bias": -0.0465,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": -0.1554,
@@ -431,199 +446,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": -0.0177,
+                  "average_miss": -0.0797,
                   "mae": {
-                    "A": 1.28902,
-                    "B": 1.33091,
-                    "C": 1.29099,
-                    "D": 1.2487,
-                    "E": 1.27529
+                    "A": 1.30501,
+                    "B": 1.3771,
+                    "C": 1.31932,
+                    "D": 1.25701,
+                    "E": 1.29852
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": 0.15,
+                  "average_miss": 0.094,
                   "mae": {
-                    "A": 1.15703,
-                    "B": 1.13647,
-                    "C": 1.14606,
-                    "D": 1.11245,
-                    "E": 1.12367
+                    "A": 1.14268,
+                    "B": 1.12292,
+                    "C": 1.13427,
+                    "D": 1.09416,
+                    "E": 1.10448
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": -0.3471,
+                  "average_miss": -0.3644,
                   "mae": {
-                    "A": 1.54022,
-                    "B": 1.67077,
-                    "C": 1.57188,
-                    "D": 1.51553,
-                    "E": 1.54236
+                    "A": 1.57237,
+                    "B": 1.752,
+                    "C": 1.62027,
+                    "D": 1.53786,
+                    "E": 1.59414
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 38,
+                  "skipped": 46,
                   "wins": 0
                 },
-                "lines": 38,
+                "lines": 46,
                 "unfiltered": {
-                  "losses": 17,
+                  "losses": 21,
                   "pushes": 0,
                   "skipped": 0,
-                  "wins": 21
+                  "wins": 25
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 13,
+                  "games": 8,
+                  "losses": 16,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 25,
-                  "wins": 12
+                  "rows": 30,
+                  "wins": 14
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 6,
-                  "losses": 4,
+                  "games": 7,
+                  "losses": 5,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 13,
-                  "wins": 9
+                  "rows": 16,
+                  "wins": 11
                 },
-                "eligible": 38,
+                "eligible": 46,
                 "excluded": 0,
-                "holdout_examples_needed": 41,
-                "holdout_games_needed": 4,
+                "holdout_examples_needed": 47,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 3,
-                    "losses": 1,
+                    "games": 4,
+                    "losses": 2,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 5,
-                    "wins": 4
+                    "rows": 8,
+                    "wins": 6
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 17,
+                    "games": 8,
+                    "losses": 21,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 38,
-                    "wins": 21
+                    "rows": 46,
+                    "wins": 25
                   },
                   "game script changes lean": {
-                    "games": 5,
-                    "losses": 5,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 12,
-                    "wins": 7
-                  },
-                  "model disagreement": {
                     "games": 6,
-                    "losses": 4,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 13,
-                    "wins": 9
-                  },
-                  "research only": {
-                    "games": 6,
-                    "losses": 14,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 28,
-                    "wins": 14
-                  },
-                  "thin edge": {
-                    "games": 5,
                     "losses": 5,
                     "no_side": 0,
                     "pushes": 0,
                     "rows": 13,
                     "wins": 8
+                  },
+                  "model disagreement": {
+                    "games": 7,
+                    "losses": 5,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 16,
+                    "wins": 11
+                  },
+                  "research only": {
+                    "games": 7,
+                    "losses": 18,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 36,
+                    "wins": 18
+                  },
+                  "thin edge": {
+                    "games": 6,
+                    "losses": 5,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 15,
+                    "wins": 10
                   }
                 },
                 "research_only": true,
-                "total": 38,
+                "total": 46,
                 "train_examples_needed": 196,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 1.32308,
-                "B": 1.368,
-                "C": 1.33059,
-                "D": 1.28712,
-                "E": 1.3051
+                "A": 1.33114,
+                "B": 1.39883,
+                "C": 1.34743,
+                "D": 1.28876,
+                "E": 1.31924
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 0.83664,
+                    "adjusted_mae": 0.83837,
                     "candidate": -0.25,
-                    "games": 247,
-                    "holdout": 318,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 0.88786,
-                    "reason": "recent deterioration",
-                    "samples": 1380,
-                    "shift": 0.0,
-                    "train": 1051
+                    "games": 248,
+                    "holdout": 315,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 0.89213,
+                    "reason": "validated on later games",
+                    "samples": 1389,
+                    "shift": -0.25,
+                    "train": 1074
                   },
                   "1": {
-                    "adjusted_mae": 1.19296,
-                    "candidate": -0.11286,
-                    "games": 247,
-                    "holdout": 297,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.20322,
+                    "adjusted_mae": 1.18663,
+                    "candidate": -0.09038,
+                    "games": 248,
+                    "holdout": 295,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.19551,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1177,
+                    "samples": 1179,
                     "shift": 0.0,
-                    "train": 877
+                    "train": 884
                   },
                   "2": {
-                    "adjusted_mae": 1.43063,
-                    "candidate": -0.09024,
-                    "games": 246,
-                    "holdout": 301,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.46105,
+                    "adjusted_mae": 1.43444,
+                    "candidate": -0.09034,
+                    "games": 247,
+                    "holdout": 302,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.46449,
                     "reason": "validated on later games",
-                    "samples": 1174,
-                    "shift": -0.09024,
-                    "train": 870
+                    "samples": 1177,
+                    "shift": -0.09034,
+                    "train": 875
                   },
                   "3": {
-                    "adjusted_mae": 2.07065,
-                    "candidate": -0.18058,
-                    "games": 247,
-                    "holdout": 296,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 2.07966,
+                    "adjusted_mae": 2.06872,
+                    "candidate": -0.18077,
+                    "games": 248,
+                    "holdout": 297,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 2.07588,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1209,
+                    "samples": 1216,
                     "shift": 0.0,
-                    "train": 906
+                    "train": 919
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -636,10 +651,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -659,11 +674,11 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NBA PRA": {
-              "bias": -0.3573,
+              "bias": -0.3017,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": 0.0792,
@@ -677,199 +692,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": 0.1247,
+                  "average_miss": -0.1054,
                   "mae": {
-                    "A": 6.23785,
-                    "B": 6.28727,
-                    "C": 6.28679,
-                    "D": 6.03321,
-                    "E": 6.18528
+                    "A": 5.892,
+                    "B": 6.13893,
+                    "C": 5.94226,
+                    "D": 5.69186,
+                    "E": 5.88137
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": 0.5093,
+                  "average_miss": 0.385,
                   "mae": {
-                    "A": 4.95626,
-                    "B": 5.07529,
-                    "C": 4.99325,
-                    "D": 4.99248,
-                    "E": 5.07074
+                    "A": 4.78115,
+                    "B": 4.98333,
+                    "C": 4.80621,
+                    "D": 4.79405,
+                    "E": 4.89785
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": -0.623,
+                  "average_miss": -0.8227,
                   "mae": {
-                    "A": 6.50716,
-                    "B": 6.72,
-                    "C": 6.61122,
-                    "D": 6.42288,
-                    "E": 6.42481
+                    "A": 6.27927,
+                    "B": 6.69867,
+                    "C": 6.39531,
+                    "D": 6.18132,
+                    "E": 6.24679
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 99,
+                  "skipped": 114,
                   "wins": 0
                 },
-                "lines": 99,
+                "lines": 114,
                 "unfiltered": {
-                  "losses": 39,
+                  "losses": 43,
                   "pushes": 0,
                   "skipped": 0,
-                  "wins": 60
+                  "wins": 71
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 25,
+                  "games": 8,
+                  "losses": 27,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 63,
-                  "wins": 38
+                  "rows": 72,
+                  "wins": 45
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 7,
-                  "losses": 14,
+                  "games": 8,
+                  "losses": 16,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 36,
-                  "wins": 22
+                  "rows": 42,
+                  "wins": 26
                 },
-                "eligible": 99,
+                "eligible": 114,
                 "excluded": 0,
-                "holdout_examples_needed": 25,
-                "holdout_games_needed": 3,
+                "holdout_examples_needed": 44,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 6,
-                    "losses": 9,
+                    "games": 7,
+                    "losses": 11,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 18,
-                    "wins": 9
+                    "rows": 26,
+                    "wins": 15
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 39,
+                    "games": 8,
+                    "losses": 43,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 99,
-                    "wins": 60
+                    "rows": 114,
+                    "wins": 71
                   },
                   "game script changes lean": {
-                    "games": 7,
-                    "losses": 14,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 33,
-                    "wins": 19
-                  },
-                  "model disagreement": {
-                    "games": 7,
+                    "games": 8,
                     "losses": 14,
                     "no_side": 0,
                     "pushes": 0,
                     "rows": 36,
                     "wins": 22
                   },
-                  "research only": {
-                    "games": 6,
-                    "losses": 33,
+                  "model disagreement": {
+                    "games": 8,
+                    "losses": 16,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 74,
-                    "wins": 41
+                    "rows": 42,
+                    "wins": 26
+                  },
+                  "research only": {
+                    "games": 7,
+                    "losses": 37,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 89,
+                    "wins": 52
                   },
                   "thin edge": {
-                    "games": 7,
-                    "losses": 20,
+                    "games": 8,
+                    "losses": 22,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 49,
-                    "wins": 29
+                    "rows": 55,
+                    "wins": 33
                   }
                 },
                 "research_only": true,
-                "total": 99,
+                "total": 114,
                 "train_examples_needed": 189,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 5.62832,
-                "B": 5.788,
-                "C": 5.69437,
-                "D": 5.61232,
-                "E": 5.6575
+                "A": 5.43822,
+                "B": 5.73567,
+                "C": 5.50319,
+                "D": 5.4025,
+                "E": 5.48949
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 5.44957,
-                    "candidate": -1.45,
-                    "games": 247,
-                    "holdout": 332,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 6.07987,
+                    "adjusted_mae": 5.35202,
+                    "candidate": -1.475,
+                    "games": 248,
+                    "holdout": 333,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 5.95492,
                     "reason": "recent deterioration",
-                    "samples": 1274,
+                    "samples": 1283,
                     "shift": 0.0,
-                    "train": 934
+                    "train": 950
                   },
                   "1": {
-                    "adjusted_mae": 5.41568,
-                    "candidate": -0.99268,
-                    "games": 246,
-                    "holdout": 275,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 5.56581,
+                    "adjusted_mae": 5.42667,
+                    "candidate": -1.08406,
+                    "games": 247,
+                    "holdout": 271,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 5.57659,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1212,
+                    "samples": 1214,
                     "shift": 0.0,
-                    "train": 933
+                    "train": 943
                   },
                   "2": {
-                    "adjusted_mae": 6.09273,
-                    "candidate": 0.27087,
-                    "games": 247,
-                    "holdout": 278,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 6.10217,
+                    "adjusted_mae": 6.05171,
+                    "candidate": 0.29375,
+                    "games": 248,
+                    "holdout": 276,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 6.06027,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1204,
+                    "samples": 1207,
                     "shift": 0.0,
-                    "train": 917
+                    "train": 931
                   },
                   "3": {
-                    "adjusted_mae": 7.23691,
-                    "candidate": 0.76748,
-                    "games": 247,
-                    "holdout": 327,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 7.18763,
+                    "adjusted_mae": 7.23552,
+                    "candidate": 0.76827,
+                    "games": 248,
+                    "holdout": 329,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 7.18931,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1250,
+                    "samples": 1257,
                     "shift": 0.0,
-                    "train": 920
+                    "train": 928
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -882,10 +897,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -905,11 +920,11 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NBA PTS": {
-              "bias": 0.0258,
+              "bias": 0.0444,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": 0.4904,
@@ -923,199 +938,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": 0.3148,
+                  "average_miss": 0.0814,
                   "mae": {
-                    "A": 4.49092,
-                    "B": 4.53636,
-                    "C": 4.55054,
-                    "D": 4.25724,
-                    "E": 4.37766
+                    "A": 4.3546,
+                    "B": 4.54962,
+                    "C": 4.3825,
+                    "D": 4.18673,
+                    "E": 4.29369
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": 0.4563,
+                  "average_miss": 0.2819,
                   "mae": {
-                    "A": 3.62525,
-                    "B": 3.59529,
-                    "C": 3.66333,
-                    "D": 3.53305,
-                    "E": 3.59502
+                    "A": 3.54446,
+                    "B": 3.55,
+                    "C": 3.57016,
+                    "D": 3.43559,
+                    "E": 3.49823
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": 0.0422,
+                  "average_miss": -0.1265,
                   "mae": {
-                    "A": 4.7659,
-                    "B": 5.01538,
-                    "C": 4.75736,
-                    "D": 4.60037,
-                    "E": 4.66006
+                    "A": 4.72152,
+                    "B": 5.17067,
+                    "C": 4.68567,
+                    "D": 4.66244,
+                    "E": 4.71443
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 98,
+                  "skipped": 113,
                   "wins": 0
                 },
-                "lines": 98,
+                "lines": 113,
                 "unfiltered": {
-                  "losses": 40,
+                  "losses": 48,
                   "pushes": 0,
                   "skipped": 0,
-                  "wins": 58
+                  "wins": 65
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 22,
+                  "games": 8,
+                  "losses": 28,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 56,
-                  "wins": 34
+                  "rows": 66,
+                  "wins": 38
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 7,
-                  "losses": 18,
+                  "games": 8,
+                  "losses": 20,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 42,
-                  "wins": 24
+                  "rows": 47,
+                  "wins": 27
                 },
-                "eligible": 98,
+                "eligible": 113,
                 "excluded": 0,
-                "holdout_examples_needed": 19,
-                "holdout_games_needed": 3,
+                "holdout_examples_needed": 45,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 6,
-                    "losses": 11,
+                    "games": 7,
+                    "losses": 14,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 18,
-                    "wins": 7
+                    "rows": 25,
+                    "wins": 11
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 40,
+                    "games": 8,
+                    "losses": 48,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 98,
-                    "wins": 58
+                    "rows": 113,
+                    "wins": 65
                   },
                   "game script changes lean": {
-                    "games": 7,
-                    "losses": 12,
+                    "games": 8,
+                    "losses": 13,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 32,
-                    "wins": 20
+                    "rows": 35,
+                    "wins": 22
                   },
                   "model disagreement": {
-                    "games": 7,
-                    "losses": 18,
+                    "games": 8,
+                    "losses": 20,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 42,
-                    "wins": 24
+                    "rows": 47,
+                    "wins": 27
                   },
                   "research only": {
-                    "games": 6,
-                    "losses": 30,
+                    "games": 7,
+                    "losses": 38,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 73,
-                    "wins": 43
+                    "rows": 88,
+                    "wins": 50
                   },
                   "thin edge": {
-                    "games": 7,
-                    "losses": 17,
+                    "games": 8,
+                    "losses": 20,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 53,
-                    "wins": 36
+                    "rows": 60,
+                    "wins": 40
                   }
                 },
                 "research_only": true,
-                "total": 98,
+                "total": 113,
                 "train_examples_needed": 189,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 4.11953,
-                "B": 4.21067,
-                "C": 4.13741,
-                "D": 3.99556,
-                "E": 4.05654
+                "A": 4.06071,
+                "B": 4.26082,
+                "C": 4.05942,
+                "D": 3.97368,
+                "E": 4.03165
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 3.60584,
-                    "candidate": -0.95,
-                    "games": 247,
-                    "holdout": 343,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 3.93869,
+                    "adjusted_mae": 3.53333,
+                    "candidate": -0.975,
+                    "games": 248,
+                    "holdout": 346,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 3.85607,
                     "reason": "recent deterioration",
-                    "samples": 1323,
+                    "samples": 1333,
                     "shift": 0.0,
-                    "train": 973
+                    "train": 987
                   },
                   "1": {
-                    "adjusted_mae": 4.54406,
+                    "adjusted_mae": 4.5706,
                     "candidate": -1.025,
-                    "games": 245,
-                    "holdout": 279,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 4.61624,
+                    "games": 246,
+                    "holdout": 274,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 4.64036,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1197,
-                    "shift": 0.0,
-                    "train": 914
-                  },
-                  "2": {
-                    "adjusted_mae": 4.61408,
-                    "candidate": -0.18039,
-                    "games": 245,
-                    "holdout": 276,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 4.61611,
-                    "reason": "insufficient consistent improvement",
-                    "samples": 1177,
-                    "shift": 0.0,
-                    "train": 893
-                  },
-                  "3": {
-                    "adjusted_mae": 5.8971,
-                    "candidate": 0.29345,
-                    "games": 247,
-                    "holdout": 314,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 5.89365,
-                    "reason": "insufficient consistent improvement",
-                    "samples": 1243,
+                    "samples": 1198,
                     "shift": 0.0,
                     "train": 924
+                  },
+                  "2": {
+                    "adjusted_mae": 4.63469,
+                    "candidate": -0.15801,
+                    "games": 246,
+                    "holdout": 275,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 4.63526,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1181,
+                    "shift": 0.0,
+                    "train": 906
+                  },
+                  "3": {
+                    "adjusted_mae": 5.8651,
+                    "candidate": 0.27115,
+                    "games": 248,
+                    "holdout": 314,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 5.85876,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1249,
+                    "shift": 0.0,
+                    "train": 935
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -1128,10 +1143,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -1151,11 +1166,11 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NBA REB": {
-              "bias": -0.3221,
+              "bias": -0.2976,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": -0.29,
@@ -1169,199 +1184,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": -0.138,
+                  "average_miss": -0.1198,
                   "mae": {
-                    "A": 1.68663,
-                    "B": 1.86,
-                    "C": 1.67577,
-                    "D": 1.70709,
-                    "E": 1.74299
+                    "A": 1.76097,
+                    "B": 1.94046,
+                    "C": 1.74931,
+                    "D": 1.77535,
+                    "E": 1.81627
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": -0.0895,
+                  "average_miss": 0.0112,
                   "mae": {
-                    "A": 1.39356,
-                    "B": 1.45882,
-                    "C": 1.38748,
-                    "D": 1.49409,
-                    "E": 1.43125
+                    "A": 1.45623,
+                    "B": 1.51875,
+                    "C": 1.45332,
+                    "D": 1.54441,
+                    "E": 1.49997
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": -0.2466,
+                  "average_miss": -0.3364,
                   "mae": {
-                    "A": 2.04998,
-                    "B": 2.31692,
-                    "C": 2.0579,
-                    "D": 2.07217,
-                    "E": 2.14726
+                    "A": 2.09413,
+                    "B": 2.37867,
+                    "C": 2.09341,
+                    "D": 2.10956,
+                    "E": 2.17911
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 74,
+                  "skipped": 87,
                   "wins": 0
                 },
-                "lines": 74,
+                "lines": 87,
                 "unfiltered": {
-                  "losses": 25,
+                  "losses": 32,
                   "pushes": 3,
                   "skipped": 0,
-                  "wins": 46
+                  "wins": 52
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 16,
+                  "games": 8,
+                  "losses": 21,
                   "no_side": 0,
                   "pushes": 2,
-                  "rows": 47,
-                  "wins": 29
+                  "rows": 55,
+                  "wins": 32
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 7,
-                  "losses": 9,
+                  "games": 8,
+                  "losses": 11,
                   "no_side": 0,
                   "pushes": 1,
-                  "rows": 27,
-                  "wins": 17
+                  "rows": 32,
+                  "wins": 20
                 },
-                "eligible": 74,
+                "eligible": 87,
                 "excluded": 0,
-                "holdout_examples_needed": 33,
-                "holdout_games_needed": 3,
+                "holdout_examples_needed": 45,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 6,
-                    "losses": 5,
+                    "games": 7,
+                    "losses": 8,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 12,
-                    "wins": 6
+                    "rows": 18,
+                    "wins": 9
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 25,
+                    "games": 8,
+                    "losses": 32,
                     "no_side": 0,
                     "pushes": 3,
-                    "rows": 74,
-                    "wins": 46
+                    "rows": 87,
+                    "wins": 52
                   },
                   "game script changes lean": {
-                    "games": 7,
-                    "losses": 7,
-                    "no_side": 0,
-                    "pushes": 1,
-                    "rows": 24,
-                    "wins": 16
-                  },
-                  "model disagreement": {
-                    "games": 7,
+                    "games": 8,
                     "losses": 9,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 27,
-                    "wins": 17
+                    "rows": 26,
+                    "wins": 16
+                  },
+                  "model disagreement": {
+                    "games": 8,
+                    "losses": 11,
+                    "no_side": 0,
+                    "pushes": 1,
+                    "rows": 32,
+                    "wins": 20
                   },
                   "research only": {
-                    "games": 6,
-                    "losses": 18,
+                    "games": 7,
+                    "losses": 25,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 55,
-                    "wins": 36
+                    "rows": 68,
+                    "wins": 42
                   },
                   "thin edge": {
-                    "games": 7,
-                    "losses": 12,
+                    "games": 8,
+                    "losses": 15,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 36,
-                    "wins": 23
+                    "rows": 40,
+                    "wins": 24
                   }
                 },
                 "research_only": true,
-                "total": 74,
+                "total": 87,
                 "train_examples_needed": 190,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 1.678,
-                "B": 1.83067,
-                "C": 1.67799,
-                "D": 1.74459,
-                "E": 1.74152
+                "A": 1.73601,
+                "B": 1.89591,
+                "C": 1.73406,
+                "D": 1.79228,
+                "E": 1.79784
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 1.31985,
+                    "adjusted_mae": 1.31364,
                     "candidate": -0.35,
-                    "games": 246,
-                    "holdout": 346,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.40984,
+                    "games": 247,
+                    "holdout": 349,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.40387,
                     "reason": "validated on later games",
-                    "samples": 1331,
+                    "samples": 1339,
                     "shift": -0.35,
-                    "train": 980
+                    "train": 990
                   },
                   "1": {
-                    "adjusted_mae": 1.75501,
+                    "adjusted_mae": 1.76826,
                     "candidate": -0.4,
-                    "games": 246,
-                    "holdout": 295,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.81901,
+                    "games": 247,
+                    "holdout": 290,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.83199,
                     "reason": "validated on later games",
-                    "samples": 1187,
+                    "samples": 1190,
                     "shift": -0.4,
-                    "train": 882
+                    "train": 900
                   },
                   "2": {
-                    "adjusted_mae": 2.07049,
+                    "adjusted_mae": 2.06753,
                     "candidate": -0.475,
-                    "games": 244,
-                    "holdout": 296,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 2.13967,
+                    "games": 245,
+                    "holdout": 295,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 2.13855,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1233,
+                    "samples": 1238,
                     "shift": 0.0,
-                    "train": 933
+                    "train": 943
                   },
                   "3": {
-                    "adjusted_mae": 2.56424,
-                    "candidate": -0.38374,
-                    "games": 247,
+                    "adjusted_mae": 2.57402,
+                    "candidate": -0.36154,
+                    "games": 248,
                     "holdout": 275,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 2.49705,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 2.51964,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1189,
+                    "samples": 1194,
                     "shift": 0.0,
-                    "train": 909
+                    "train": 919
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -1374,10 +1389,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -1397,7 +1412,7 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NFL ANY_TD": {
@@ -2673,7 +2688,7 @@
             "games_with_saved_source_quotes": 13,
             "schedule_games": 13,
             "total_ai_only": 1288,
-            "total_ai_only_graded": 436,
+            "total_ai_only_graded": 520,
             "total_frozen_research_comparisons": 1206,
             "total_line_backed": 0,
             "total_line_backed_graded": 0,
@@ -2689,7 +2704,7 @@
           "verified_history_exclusions": 0,
           "waiting_games": 0
         },
-        "oldest_active_minutes": 258.8,
+        "oldest_active_minutes": 275.3,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -2708,16 +2723,16 @@
           "reason_counts": {
             "calibration pending": 31,
             "game script changes lean": 8,
-            "model disagreement": 7,
-            "old line": 31,
+            "model disagreement": 6,
+            "old line": 28,
             "research only": 31,
-            "thin edge": 13
+            "thin edge": 12
           },
           "research_only": 31,
           "uncalibrated": 31,
           "unexplained_uncalibrated": 0
         },
-        "oldest_active_minutes": 258.8,
+        "oldest_active_minutes": 275.3,
         "open": 0,
         "overdue": 3,
         "reopened": 0,
@@ -2757,10 +2772,10 @@
       },
       "reliability_agent": {
         "evidence": {
-          "recurring_incidents": 0,
+          "recurring_incidents": 1,
           "states": {
-            "CLEARED_FROM_REPORT": 3,
-            "OPEN": 5,
+            "CLEARED_FROM_REPORT": 2,
+            "OPEN": 6,
             "UNVERIFIED": 3
           }
         },
@@ -2777,8 +2792,8 @@
       "statistics_agent": {
         "evidence": {
           "ai_forecasts": {
-            "age_minutes": 65.1,
-            "artifact_age_minutes": 65.1,
+            "age_minutes": 79.6,
+            "artifact_age_minutes": 79.6,
             "artifact_generated_at": "2026-12-17T01:50:09.099640+00:00",
             "oldest_row_age_minutes": null,
             "oldest_upcoming_capture": null,
@@ -2788,13 +2803,13 @@
             "verified_upcoming_rows": 0
           },
           "schedule": {
-            "age_minutes": 65.1,
+            "age_minutes": 79.7,
             "reasons": [],
             "required": true,
             "state": "READY"
           },
           "source_times": {
-            "football": "2026-12-16T15:02:26.333703+00:00",
+            "football": "2026-12-17T03:03:07.644141+00:00",
             "hoops": "2026-12-16T19:20:41.754678+00:00",
             "stadiums": "2026-12-16T11:17:07.873012+00:00"
           }
@@ -2850,7 +2865,7 @@
             ]
           }
         },
-        "oldest_active_minutes": 258.8,
+        "oldest_active_minutes": 275.3,
         "open": 2,
         "overdue": 2,
         "reopened": 0,
@@ -2863,26 +2878,68 @@
     }
   },
   "automatic_recovery_performed": false,
-  "checked_at": "2026-12-17T02:55:27.331205+00:00",
+  "checked_at": "2026-12-17T03:12:00.177281+00:00",
   "executive": {
-    "chief_of_staff_queue": 8,
+    "chief_of_staff_queue": 9,
     "departments": {
       "CFO": {
-        "approved_handoffs": [],
+        "approved_handoffs": [
+          {
+            "reason": "REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA",
+            "workflow": "nba-odds-current-balance.yml"
+          }
+        ],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 1,
+        "distinct_evidence_reviews": 2,
         "escalate_to_deputy": false,
-        "fingerprint": "a4a104bce40974d37ff615d7f4d94545af83e9f76ca7cdf05b977fe128144bb0",
+        "execution_results": [
+          {
+            "attempted_at": "2026-12-17T03:12:00.177281+00:00",
+            "reason": "REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA",
+            "state": "DISPATCH_ACCEPTED",
+            "workflow": "nba-odds-current-balance.yml"
+          }
+        ],
+        "execution_status": "DISPATCH_ACCEPTED",
+        "fingerprint": "f6afc582b9c908621dbdc2c3d260948969c03fab63b01ce870e6b351169fc326",
         "metrics": {
           "actual_provider_usage_verified": false,
-          "approved_candidates": 0,
+          "approved_candidates": 2,
           "credit_spending_allowed": false,
-          "paid_calls_by_this_audit": 0
+          "daily_odds_limit": 12,
+          "daily_usage_verified": false,
+          "monthly_odds_limit": 450,
+          "paid_calls_by_this_audit": 0,
+          "quota_receipts": {
+            "odds": {
+              "checked_at": "2026-12-13T15:16:08.511316+00:00",
+              "fresh": false,
+              "last_cost": 0,
+              "remaining": 500,
+              "used": 0,
+              "verified": false
+            },
+            "prizepicks": {
+              "checked_at": "2026-11-08T09:58:33.787747+00:00",
+              "fresh": false,
+              "last_cost": 1,
+              "remaining": 0,
+              "used": null,
+              "verified": false
+            }
+          }
         },
+        "open_assignments": 0,
+        "overdue_assignments": 0,
+        "performance_blockers": [
+          "BUDGET_USAGE_UNVERIFIED"
+        ],
+        "performance_state": "BLOCKED",
         "program": "audit_recovery_budget",
         "program_owner": "budget_analyst",
         "queue": [],
-        "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+        "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
+        "verified_closed_episodes": 0,
         "workers": [
           "budget_analyst"
         ]
@@ -2890,19 +2947,28 @@
       "CIO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 4,
+        "distinct_evidence_reviews": 5,
         "escalate_to_deputy": false,
-        "fingerprint": "4aa5f173e0e6a42e24adf3deb1cfcc4e675feda76e9a868ad39eba3278d768e7",
+        "execution_results": [],
+        "execution_status": "NO_AUTHORIZED_ACTION",
+        "fingerprint": "fd5296f8ec8a1ad5ef9de68c786f348fe6ef3217b5c277c6f8ca65abff25d0c8",
         "metrics": {
           "overdue": 8,
           "recovery_errors": [],
           "stale_sources": [],
           "unverified": 3
         },
+        "open_assignments": 0,
+        "overdue_assignments": 0,
+        "performance_blockers": [
+          "UNRESOLVED_RELIABILITY_WORK"
+        ],
+        "performance_state": "BLOCKED",
         "program": "audit_automation_and_incidents",
         "program_owner": "automation_engineer",
         "queue": [],
-        "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+        "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
+        "verified_closed_episodes": 0,
         "workers": [
           "reliability_agent",
           "root_cause_investigator",
@@ -2914,15 +2980,29 @@
       "COO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 4,
+        "distinct_evidence_reviews": 5,
         "escalate_to_deputy": true,
-        "fingerprint": "c30dc0f578b2d643554f2613aae45a4ec13866a3de0fcf518212092391d5844f",
+        "execution_results": [],
+        "execution_status": "NO_AUTHORIZED_ACTION",
+        "fingerprint": "a64b56252fa151e273970683f9d323ee1045cd2ba28279f040bcc0d0eeac61fb",
         "metrics": {
+          "games_with_quotes": 13,
           "missing_due_games": 0,
           "provider_complete": false,
           "quotes": 0,
+          "slate_comparisons": 1206,
+          "slate_games": 13,
+          "slate_quotes": 1245,
           "unresolved": 0
         },
+        "open_assignments": 1,
+        "overdue_assignments": 1,
+        "performance_blockers": [
+          "OVERDUE_ASSIGNMENTS",
+          "UNRESOLVED_ASSIGNMENTS",
+          "PROVIDER_COMPLETENESS_UNVERIFIED"
+        ],
+        "performance_state": "BLOCKED",
         "program": "reconcile_captured_quotes",
         "program_owner": "data_integrity_analyst",
         "queue": [
@@ -2936,7 +3016,8 @@
             "state": "OPEN"
           }
         ],
-        "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+        "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
+        "verified_closed_episodes": 0,
         "workers": [
           "line_collector",
           "statistics_agent",
@@ -2946,23 +3027,46 @@
         ]
       },
       "CQO": {
-        "approved_handoffs": [],
+        "approved_handoffs": [
+          {
+            "reason": "RECOVER_EXACT_ORIGINAL_NFL_PROOF_IF_LAST_SCAN_FAILED",
+            "workflow": "nfl-historical-proof.yml"
+          }
+        ],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 4,
+        "distinct_evidence_reviews": 5,
         "escalate_to_deputy": true,
-        "fingerprint": "c439937527c2a75cce91a170af3da8e697ff1bc3888a28fd5bb7e7e68ab7bc29",
+        "execution_results": [
+          {
+            "reason": "LAST_SCAN_SUCCEEDED_REQUIRE_NEW_EVIDENCE",
+            "state": "DEFERRED",
+            "workflow": "nfl-historical-proof.yml"
+          }
+        ],
+        "execution_status": "DEFERRED",
+        "fingerprint": "4ee686ea5ba5d010fd77042ae4ba9e4d83cbd371562ea4aca96ffade972c04a2",
         "metrics": {
           "blocking": [
             "unified_artifacts",
             "public_unified_browser",
             "nba_production",
             "nba_capture",
+            "nba_grading",
             "nfl_grading"
           ],
+          "browser_render_verified": true,
           "nfl_invalid": 24,
           "nfl_missing_provenance": 400,
           "nfl_retryable": 0
         },
+        "open_assignments": 5,
+        "overdue_assignments": 4,
+        "performance_blockers": [
+          "OVERDUE_ASSIGNMENTS",
+          "UNRESOLVED_ASSIGNMENTS",
+          "RELEASE_NOT_VERIFIED"
+        ],
+        "performance_state": "BLOCKED",
         "program": "audit_release_and_grades",
         "program_owner": "regression_tester",
         "queue": [
@@ -2995,6 +3099,15 @@
           },
           {
             "closure": "Fresh independent evidence required",
+            "id": "release:nba_grading",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": false,
+            "owner": "grading_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          },
+          {
+            "closure": "Fresh independent evidence required",
             "id": "release:nfl_grading",
             "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
             "overdue": true,
@@ -3003,7 +3116,8 @@
             "state": "OPEN"
           }
         ],
-        "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+        "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
+        "verified_closed_episodes": 1,
         "workers": [
           "grading_agent",
           "audit_agent",
@@ -3014,22 +3128,33 @@
       "CRO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 4,
+        "distinct_evidence_reviews": 5,
         "escalate_to_deputy": false,
-        "fingerprint": "124838b140d1aad684f80a9b3e9a635e98c126b2abd633abad153dba6a8bd6c9",
+        "execution_results": [],
+        "execution_status": "NO_AUTHORIZED_ACTION",
+        "fingerprint": "3da8ea68e04a073931464a21d8a4ab1b6dbd94ff6055a10f2d19c4fd44a68b53",
         "metrics": {
+          "challenger_passed": 0,
           "hold_reasons": {
             "improvement inconsistent across games": 2,
             "insufficient independent games or examples": 27,
             "worse than existing calibration on later games": 1
           },
           "markets": 23,
+          "settled": 684,
           "validated_cohorts": 0
         },
+        "open_assignments": 0,
+        "overdue_assignments": 0,
+        "performance_blockers": [
+          "MODEL_IMPROVEMENT_NOT_VALIDATED"
+        ],
+        "performance_state": "BLOCKED",
         "program": "review_holdout_evidence",
         "program_owner": "backtesting_analyst",
         "queue": [],
-        "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+        "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
+        "verified_closed_episodes": 0,
         "workers": [
           "learning_agent",
           "model_research_scientist",
@@ -3039,9 +3164,11 @@
       "CTO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 4,
+        "distinct_evidence_reviews": 5,
         "escalate_to_deputy": true,
-        "fingerprint": "36cbb7dd42218477417321dab7d9d244a43d9924b13ca807690568724722a0f8",
+        "execution_results": [],
+        "execution_status": "NO_AUTHORIZED_ACTION",
+        "fingerprint": "ea4bae548e6532e30cbc51c283a126ebb29916349e8d95a905b0c206497aab87",
         "metrics": {
           "groups": 30,
           "reasons": {
@@ -3050,14 +3177,22 @@
             "experimental market": 162,
             "game script changes lean": 8,
             "line moved against projection": 48,
-            "model disagreement": 433,
-            "old line": 31,
+            "model disagreement": 432,
+            "old line": 28,
             "research only": 31,
-            "thin edge": 396
+            "thin edge": 395
           },
           "uncalibrated_cards": 932,
           "validated": 0
         },
+        "open_assignments": 3,
+        "overdue_assignments": 3,
+        "performance_blockers": [
+          "OVERDUE_ASSIGNMENTS",
+          "UNRESOLVED_ASSIGNMENTS",
+          "CALIBRATION_NOT_VALIDATED"
+        ],
+        "performance_state": "BLOCKED",
         "program": "evaluate_model_coverage",
         "program_owner": "calibration_agent",
         "queue": [
@@ -3089,7 +3224,8 @@
             "state": "UNVERIFIED"
           }
         ],
-        "reviewed_at": "2026-12-17T02:55:27.331205+00:00",
+        "reviewed_at": "2026-12-17T03:12:00.177281+00:00",
+        "verified_closed_episodes": 2,
         "workers": [
           "nba_analyst",
           "nfl_analyst",
@@ -3195,7 +3331,17 @@
         "reports_to": "CQO"
       }
     },
-    "schema": 4
+    "outcome_blocked_departments": [
+      "COO",
+      "CTO",
+      "CQO",
+      "CFO",
+      "CRO",
+      "CIO"
+    ],
+    "outcome_ready_departments": 0,
+    "schema": 4,
+    "verified_repair_from_dispatch": false
   },
   "management": {
     "agents": {
@@ -3206,6 +3352,7 @@
             "public_unified_browser",
             "nba_production",
             "nba_capture",
+            "nba_grading",
             "nfl_grading"
           ],
           "healthy_streak_hours": 0.0,
@@ -3232,12 +3379,21 @@
       },
       "data_recovery": {
         "evidence": {
-          "candidates": [],
+          "candidates": [
+            {
+              "reason": "RECOVER_EXACT_ORIGINAL_NFL_PROOF_IF_LAST_SCAN_FAILED",
+              "workflow": "nfl-historical-proof.yml"
+            },
+            {
+              "reason": "REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA",
+              "workflow": "nba-odds-current-balance.yml"
+            }
+          ],
           "credit_spending_allowed": false,
           "errors": [],
           "existing_free_plan": {
             "active_standard_source": "nba_odds_github_board.json",
-            "checked_at": "2026-12-17T02:55:27.331205+00:00",
+            "checked_at": "2026-12-17T03:12:00.177281+00:00",
             "credit_spending_allowed": false,
             "date_eastern": "2026-12-16",
             "dispatch_candidates": [],
@@ -3251,14 +3407,16 @@
           "existing_readiness_targets": []
         },
         "responsibility": "Coordinate existing credit-free recovery paths; do not buy lines.",
-        "state": "OBSERVED"
+        "state": "WAITING"
       },
       "grading_agent": {
         "evidence": {
           "checks": {
             "nba_grading": {
-              "issues": [],
-              "state": "READY"
+              "issues": [
+                "GRADING_INCOMPLETE:2026-12-16"
+              ],
+              "state": "DEGRADED"
             },
             "nfl_grading": {
               "issues": [
@@ -3311,16 +3469,16 @@
       "learning_agent": {
         "evidence": {
           "counts": {
-            "excluded": 84,
-            "settled": 600,
-            "unresolved": 800,
+            "excluded": 108,
+            "settled": 684,
+            "unresolved": 692,
             "upcoming": 1341
           },
           "issues": [],
           "market_count": 23,
           "market_memory": {
             "NBA AST": {
-              "bias": -0.0424,
+              "bias": -0.0465,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": -0.1554,
@@ -3334,199 +3492,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": -0.0177,
+                  "average_miss": -0.0797,
                   "mae": {
-                    "A": 1.28902,
-                    "B": 1.33091,
-                    "C": 1.29099,
-                    "D": 1.2487,
-                    "E": 1.27529
+                    "A": 1.30501,
+                    "B": 1.3771,
+                    "C": 1.31932,
+                    "D": 1.25701,
+                    "E": 1.29852
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": 0.15,
+                  "average_miss": 0.094,
                   "mae": {
-                    "A": 1.15703,
-                    "B": 1.13647,
-                    "C": 1.14606,
-                    "D": 1.11245,
-                    "E": 1.12367
+                    "A": 1.14268,
+                    "B": 1.12292,
+                    "C": 1.13427,
+                    "D": 1.09416,
+                    "E": 1.10448
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": -0.3471,
+                  "average_miss": -0.3644,
                   "mae": {
-                    "A": 1.54022,
-                    "B": 1.67077,
-                    "C": 1.57188,
-                    "D": 1.51553,
-                    "E": 1.54236
+                    "A": 1.57237,
+                    "B": 1.752,
+                    "C": 1.62027,
+                    "D": 1.53786,
+                    "E": 1.59414
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 38,
+                  "skipped": 46,
                   "wins": 0
                 },
-                "lines": 38,
+                "lines": 46,
                 "unfiltered": {
-                  "losses": 17,
+                  "losses": 21,
                   "pushes": 0,
                   "skipped": 0,
-                  "wins": 21
+                  "wins": 25
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 13,
+                  "games": 8,
+                  "losses": 16,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 25,
-                  "wins": 12
+                  "rows": 30,
+                  "wins": 14
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 6,
-                  "losses": 4,
+                  "games": 7,
+                  "losses": 5,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 13,
-                  "wins": 9
+                  "rows": 16,
+                  "wins": 11
                 },
-                "eligible": 38,
+                "eligible": 46,
                 "excluded": 0,
-                "holdout_examples_needed": 41,
-                "holdout_games_needed": 4,
+                "holdout_examples_needed": 47,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 3,
-                    "losses": 1,
+                    "games": 4,
+                    "losses": 2,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 5,
-                    "wins": 4
+                    "rows": 8,
+                    "wins": 6
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 17,
+                    "games": 8,
+                    "losses": 21,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 38,
-                    "wins": 21
+                    "rows": 46,
+                    "wins": 25
                   },
                   "game script changes lean": {
-                    "games": 5,
-                    "losses": 5,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 12,
-                    "wins": 7
-                  },
-                  "model disagreement": {
                     "games": 6,
-                    "losses": 4,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 13,
-                    "wins": 9
-                  },
-                  "research only": {
-                    "games": 6,
-                    "losses": 14,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 28,
-                    "wins": 14
-                  },
-                  "thin edge": {
-                    "games": 5,
                     "losses": 5,
                     "no_side": 0,
                     "pushes": 0,
                     "rows": 13,
                     "wins": 8
+                  },
+                  "model disagreement": {
+                    "games": 7,
+                    "losses": 5,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 16,
+                    "wins": 11
+                  },
+                  "research only": {
+                    "games": 7,
+                    "losses": 18,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 36,
+                    "wins": 18
+                  },
+                  "thin edge": {
+                    "games": 6,
+                    "losses": 5,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 15,
+                    "wins": 10
                   }
                 },
                 "research_only": true,
-                "total": 38,
+                "total": 46,
                 "train_examples_needed": 196,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 1.32308,
-                "B": 1.368,
-                "C": 1.33059,
-                "D": 1.28712,
-                "E": 1.3051
+                "A": 1.33114,
+                "B": 1.39883,
+                "C": 1.34743,
+                "D": 1.28876,
+                "E": 1.31924
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 0.83664,
+                    "adjusted_mae": 0.83837,
                     "candidate": -0.25,
-                    "games": 247,
-                    "holdout": 318,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 0.88786,
-                    "reason": "recent deterioration",
-                    "samples": 1380,
-                    "shift": 0.0,
-                    "train": 1051
+                    "games": 248,
+                    "holdout": 315,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 0.89213,
+                    "reason": "validated on later games",
+                    "samples": 1389,
+                    "shift": -0.25,
+                    "train": 1074
                   },
                   "1": {
-                    "adjusted_mae": 1.19296,
-                    "candidate": -0.11286,
-                    "games": 247,
-                    "holdout": 297,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.20322,
+                    "adjusted_mae": 1.18663,
+                    "candidate": -0.09038,
+                    "games": 248,
+                    "holdout": 295,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.19551,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1177,
+                    "samples": 1179,
                     "shift": 0.0,
-                    "train": 877
+                    "train": 884
                   },
                   "2": {
-                    "adjusted_mae": 1.43063,
-                    "candidate": -0.09024,
-                    "games": 246,
-                    "holdout": 301,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.46105,
+                    "adjusted_mae": 1.43444,
+                    "candidate": -0.09034,
+                    "games": 247,
+                    "holdout": 302,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.46449,
                     "reason": "validated on later games",
-                    "samples": 1174,
-                    "shift": -0.09024,
-                    "train": 870
+                    "samples": 1177,
+                    "shift": -0.09034,
+                    "train": 875
                   },
                   "3": {
-                    "adjusted_mae": 2.07065,
-                    "candidate": -0.18058,
-                    "games": 247,
-                    "holdout": 296,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 2.07966,
+                    "adjusted_mae": 2.06872,
+                    "candidate": -0.18077,
+                    "games": 248,
+                    "holdout": 297,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 2.07588,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1209,
+                    "samples": 1216,
                     "shift": 0.0,
-                    "train": 906
+                    "train": 919
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -3539,10 +3697,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -3562,11 +3720,11 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NBA PRA": {
-              "bias": -0.3573,
+              "bias": -0.3017,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": 0.0792,
@@ -3580,199 +3738,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": 0.1247,
+                  "average_miss": -0.1054,
                   "mae": {
-                    "A": 6.23785,
-                    "B": 6.28727,
-                    "C": 6.28679,
-                    "D": 6.03321,
-                    "E": 6.18528
+                    "A": 5.892,
+                    "B": 6.13893,
+                    "C": 5.94226,
+                    "D": 5.69186,
+                    "E": 5.88137
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": 0.5093,
+                  "average_miss": 0.385,
                   "mae": {
-                    "A": 4.95626,
-                    "B": 5.07529,
-                    "C": 4.99325,
-                    "D": 4.99248,
-                    "E": 5.07074
+                    "A": 4.78115,
+                    "B": 4.98333,
+                    "C": 4.80621,
+                    "D": 4.79405,
+                    "E": 4.89785
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": -0.623,
+                  "average_miss": -0.8227,
                   "mae": {
-                    "A": 6.50716,
-                    "B": 6.72,
-                    "C": 6.61122,
-                    "D": 6.42288,
-                    "E": 6.42481
+                    "A": 6.27927,
+                    "B": 6.69867,
+                    "C": 6.39531,
+                    "D": 6.18132,
+                    "E": 6.24679
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 99,
+                  "skipped": 114,
                   "wins": 0
                 },
-                "lines": 99,
+                "lines": 114,
                 "unfiltered": {
-                  "losses": 39,
+                  "losses": 43,
                   "pushes": 0,
                   "skipped": 0,
-                  "wins": 60
+                  "wins": 71
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 25,
+                  "games": 8,
+                  "losses": 27,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 63,
-                  "wins": 38
+                  "rows": 72,
+                  "wins": 45
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 7,
-                  "losses": 14,
+                  "games": 8,
+                  "losses": 16,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 36,
-                  "wins": 22
+                  "rows": 42,
+                  "wins": 26
                 },
-                "eligible": 99,
+                "eligible": 114,
                 "excluded": 0,
-                "holdout_examples_needed": 25,
-                "holdout_games_needed": 3,
+                "holdout_examples_needed": 44,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 6,
-                    "losses": 9,
+                    "games": 7,
+                    "losses": 11,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 18,
-                    "wins": 9
+                    "rows": 26,
+                    "wins": 15
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 39,
+                    "games": 8,
+                    "losses": 43,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 99,
-                    "wins": 60
+                    "rows": 114,
+                    "wins": 71
                   },
                   "game script changes lean": {
-                    "games": 7,
-                    "losses": 14,
-                    "no_side": 0,
-                    "pushes": 0,
-                    "rows": 33,
-                    "wins": 19
-                  },
-                  "model disagreement": {
-                    "games": 7,
+                    "games": 8,
                     "losses": 14,
                     "no_side": 0,
                     "pushes": 0,
                     "rows": 36,
                     "wins": 22
                   },
-                  "research only": {
-                    "games": 6,
-                    "losses": 33,
+                  "model disagreement": {
+                    "games": 8,
+                    "losses": 16,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 74,
-                    "wins": 41
+                    "rows": 42,
+                    "wins": 26
+                  },
+                  "research only": {
+                    "games": 7,
+                    "losses": 37,
+                    "no_side": 0,
+                    "pushes": 0,
+                    "rows": 89,
+                    "wins": 52
                   },
                   "thin edge": {
-                    "games": 7,
-                    "losses": 20,
+                    "games": 8,
+                    "losses": 22,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 49,
-                    "wins": 29
+                    "rows": 55,
+                    "wins": 33
                   }
                 },
                 "research_only": true,
-                "total": 99,
+                "total": 114,
                 "train_examples_needed": 189,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 5.62832,
-                "B": 5.788,
-                "C": 5.69437,
-                "D": 5.61232,
-                "E": 5.6575
+                "A": 5.43822,
+                "B": 5.73567,
+                "C": 5.50319,
+                "D": 5.4025,
+                "E": 5.48949
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 5.44957,
-                    "candidate": -1.45,
-                    "games": 247,
-                    "holdout": 332,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 6.07987,
+                    "adjusted_mae": 5.35202,
+                    "candidate": -1.475,
+                    "games": 248,
+                    "holdout": 333,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 5.95492,
                     "reason": "recent deterioration",
-                    "samples": 1274,
+                    "samples": 1283,
                     "shift": 0.0,
-                    "train": 934
+                    "train": 950
                   },
                   "1": {
-                    "adjusted_mae": 5.41568,
-                    "candidate": -0.99268,
-                    "games": 246,
-                    "holdout": 275,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 5.56581,
+                    "adjusted_mae": 5.42667,
+                    "candidate": -1.08406,
+                    "games": 247,
+                    "holdout": 271,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 5.57659,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1212,
+                    "samples": 1214,
                     "shift": 0.0,
-                    "train": 933
+                    "train": 943
                   },
                   "2": {
-                    "adjusted_mae": 6.09273,
-                    "candidate": 0.27087,
-                    "games": 247,
-                    "holdout": 278,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 6.10217,
+                    "adjusted_mae": 6.05171,
+                    "candidate": 0.29375,
+                    "games": 248,
+                    "holdout": 276,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 6.06027,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1204,
+                    "samples": 1207,
                     "shift": 0.0,
-                    "train": 917
+                    "train": 931
                   },
                   "3": {
-                    "adjusted_mae": 7.23691,
-                    "candidate": 0.76748,
-                    "games": 247,
-                    "holdout": 327,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 7.18763,
+                    "adjusted_mae": 7.23552,
+                    "candidate": 0.76827,
+                    "games": 248,
+                    "holdout": 329,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 7.18931,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1250,
+                    "samples": 1257,
                     "shift": 0.0,
-                    "train": 920
+                    "train": 928
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -3785,10 +3943,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -3808,11 +3966,11 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NBA PTS": {
-              "bias": 0.0258,
+              "bias": 0.0444,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": 0.4904,
@@ -3826,199 +3984,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": 0.3148,
+                  "average_miss": 0.0814,
                   "mae": {
-                    "A": 4.49092,
-                    "B": 4.53636,
-                    "C": 4.55054,
-                    "D": 4.25724,
-                    "E": 4.37766
+                    "A": 4.3546,
+                    "B": 4.54962,
+                    "C": 4.3825,
+                    "D": 4.18673,
+                    "E": 4.29369
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": 0.4563,
+                  "average_miss": 0.2819,
                   "mae": {
-                    "A": 3.62525,
-                    "B": 3.59529,
-                    "C": 3.66333,
-                    "D": 3.53305,
-                    "E": 3.59502
+                    "A": 3.54446,
+                    "B": 3.55,
+                    "C": 3.57016,
+                    "D": 3.43559,
+                    "E": 3.49823
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": 0.0422,
+                  "average_miss": -0.1265,
                   "mae": {
-                    "A": 4.7659,
-                    "B": 5.01538,
-                    "C": 4.75736,
-                    "D": 4.60037,
-                    "E": 4.66006
+                    "A": 4.72152,
+                    "B": 5.17067,
+                    "C": 4.68567,
+                    "D": 4.66244,
+                    "E": 4.71443
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 98,
+                  "skipped": 113,
                   "wins": 0
                 },
-                "lines": 98,
+                "lines": 113,
                 "unfiltered": {
-                  "losses": 40,
+                  "losses": 48,
                   "pushes": 0,
                   "skipped": 0,
-                  "wins": 58
+                  "wins": 65
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 22,
+                  "games": 8,
+                  "losses": 28,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 56,
-                  "wins": 34
+                  "rows": 66,
+                  "wins": 38
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 7,
-                  "losses": 18,
+                  "games": 8,
+                  "losses": 20,
                   "no_side": 0,
                   "pushes": 0,
-                  "rows": 42,
-                  "wins": 24
+                  "rows": 47,
+                  "wins": 27
                 },
-                "eligible": 98,
+                "eligible": 113,
                 "excluded": 0,
-                "holdout_examples_needed": 19,
-                "holdout_games_needed": 3,
+                "holdout_examples_needed": 45,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 6,
-                    "losses": 11,
+                    "games": 7,
+                    "losses": 14,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 18,
-                    "wins": 7
+                    "rows": 25,
+                    "wins": 11
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 40,
+                    "games": 8,
+                    "losses": 48,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 98,
-                    "wins": 58
+                    "rows": 113,
+                    "wins": 65
                   },
                   "game script changes lean": {
-                    "games": 7,
-                    "losses": 12,
+                    "games": 8,
+                    "losses": 13,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 32,
-                    "wins": 20
+                    "rows": 35,
+                    "wins": 22
                   },
                   "model disagreement": {
-                    "games": 7,
-                    "losses": 18,
+                    "games": 8,
+                    "losses": 20,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 42,
-                    "wins": 24
+                    "rows": 47,
+                    "wins": 27
                   },
                   "research only": {
-                    "games": 6,
-                    "losses": 30,
+                    "games": 7,
+                    "losses": 38,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 73,
-                    "wins": 43
+                    "rows": 88,
+                    "wins": 50
                   },
                   "thin edge": {
-                    "games": 7,
-                    "losses": 17,
+                    "games": 8,
+                    "losses": 20,
                     "no_side": 0,
                     "pushes": 0,
-                    "rows": 53,
-                    "wins": 36
+                    "rows": 60,
+                    "wins": 40
                   }
                 },
                 "research_only": true,
-                "total": 98,
+                "total": 113,
                 "train_examples_needed": 189,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 4.11953,
-                "B": 4.21067,
-                "C": 4.13741,
-                "D": 3.99556,
-                "E": 4.05654
+                "A": 4.06071,
+                "B": 4.26082,
+                "C": 4.05942,
+                "D": 3.97368,
+                "E": 4.03165
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 3.60584,
-                    "candidate": -0.95,
-                    "games": 247,
-                    "holdout": 343,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 3.93869,
+                    "adjusted_mae": 3.53333,
+                    "candidate": -0.975,
+                    "games": 248,
+                    "holdout": 346,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 3.85607,
                     "reason": "recent deterioration",
-                    "samples": 1323,
+                    "samples": 1333,
                     "shift": 0.0,
-                    "train": 973
+                    "train": 987
                   },
                   "1": {
-                    "adjusted_mae": 4.54406,
+                    "adjusted_mae": 4.5706,
                     "candidate": -1.025,
-                    "games": 245,
-                    "holdout": 279,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 4.61624,
+                    "games": 246,
+                    "holdout": 274,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 4.64036,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1197,
-                    "shift": 0.0,
-                    "train": 914
-                  },
-                  "2": {
-                    "adjusted_mae": 4.61408,
-                    "candidate": -0.18039,
-                    "games": 245,
-                    "holdout": 276,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 4.61611,
-                    "reason": "insufficient consistent improvement",
-                    "samples": 1177,
-                    "shift": 0.0,
-                    "train": 893
-                  },
-                  "3": {
-                    "adjusted_mae": 5.8971,
-                    "candidate": 0.29345,
-                    "games": 247,
-                    "holdout": 314,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 5.89365,
-                    "reason": "insufficient consistent improvement",
-                    "samples": 1243,
+                    "samples": 1198,
                     "shift": 0.0,
                     "train": 924
+                  },
+                  "2": {
+                    "adjusted_mae": 4.63469,
+                    "candidate": -0.15801,
+                    "games": 246,
+                    "holdout": 275,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 4.63526,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1181,
+                    "shift": 0.0,
+                    "train": 906
+                  },
+                  "3": {
+                    "adjusted_mae": 5.8651,
+                    "candidate": 0.27115,
+                    "games": 248,
+                    "holdout": 314,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 5.85876,
+                    "reason": "insufficient consistent improvement",
+                    "samples": 1249,
+                    "shift": 0.0,
+                    "train": 935
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -4031,10 +4189,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -4054,11 +4212,11 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NBA REB": {
-              "bias": -0.3221,
+              "bias": -0.2976,
               "breakdown": {
                 "absent teammates": {
                   "average_miss": -0.29,
@@ -4072,199 +4230,199 @@
                   "samples": 31
                 },
                 "availability": {
-                  "average_miss": -0.138,
+                  "average_miss": -0.1198,
                   "mae": {
-                    "A": 1.68663,
-                    "B": 1.86,
-                    "C": 1.67577,
-                    "D": 1.70709,
-                    "E": 1.74299
+                    "A": 1.76097,
+                    "B": 1.94046,
+                    "C": 1.74931,
+                    "D": 1.77535,
+                    "E": 1.81627
                   },
-                  "samples": 110
+                  "samples": 131
                 },
                 "bench": {
-                  "average_miss": -0.0895,
+                  "average_miss": 0.0112,
                   "mae": {
-                    "A": 1.39356,
-                    "B": 1.45882,
-                    "C": 1.38748,
-                    "D": 1.49409,
-                    "E": 1.43125
+                    "A": 1.45623,
+                    "B": 1.51875,
+                    "C": 1.45332,
+                    "D": 1.54441,
+                    "E": 1.49997
                   },
-                  "samples": 85
+                  "samples": 96
                 },
                 "starter": {
-                  "average_miss": -0.2466,
+                  "average_miss": -0.3364,
                   "mae": {
-                    "A": 2.04998,
-                    "B": 2.31692,
-                    "C": 2.0579,
-                    "D": 2.07217,
-                    "E": 2.14726
+                    "A": 2.09413,
+                    "B": 2.37867,
+                    "C": 2.09341,
+                    "D": 2.10956,
+                    "E": 2.17911
                   },
-                  "samples": 65
+                  "samples": 75
                 }
               },
               "comparison": {
                 "filtered": {
                   "losses": 0,
                   "pushes": 0,
-                  "skipped": 74,
+                  "skipped": 87,
                   "wins": 0
                 },
-                "lines": 74,
+                "lines": 87,
                 "unfiltered": {
-                  "losses": 25,
+                  "losses": 32,
                   "pushes": 3,
                   "skipped": 0,
-                  "wins": 46
+                  "wins": 52
                 }
               },
               "disagreement_review": {
                 "agreement": {
-                  "games": 7,
-                  "losses": 16,
+                  "games": 8,
+                  "losses": 21,
                   "no_side": 0,
                   "pushes": 2,
-                  "rows": 47,
-                  "wins": 29
+                  "rows": 55,
+                  "wins": 32
                 },
                 "applied_to_picks": false,
                 "candidate_passed": false,
                 "disagreement": {
-                  "games": 7,
-                  "losses": 9,
+                  "games": 8,
+                  "losses": 11,
                   "no_side": 0,
                   "pushes": 1,
-                  "rows": 27,
-                  "wins": 17
+                  "rows": 32,
+                  "wins": 20
                 },
-                "eligible": 74,
+                "eligible": 87,
                 "excluded": 0,
-                "holdout_examples_needed": 33,
-                "holdout_games_needed": 3,
+                "holdout_examples_needed": 45,
+                "holdout_games_needed": 7,
                 "reason": "insufficient independent disagreement cases",
                 "reason_outcomes": {
                   "availability": {
-                    "games": 6,
-                    "losses": 5,
+                    "games": 7,
+                    "losses": 8,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 12,
-                    "wins": 6
+                    "rows": 18,
+                    "wins": 9
                   },
                   "calibration pending": {
-                    "games": 7,
-                    "losses": 25,
+                    "games": 8,
+                    "losses": 32,
                     "no_side": 0,
                     "pushes": 3,
-                    "rows": 74,
-                    "wins": 46
+                    "rows": 87,
+                    "wins": 52
                   },
                   "game script changes lean": {
-                    "games": 7,
-                    "losses": 7,
-                    "no_side": 0,
-                    "pushes": 1,
-                    "rows": 24,
-                    "wins": 16
-                  },
-                  "model disagreement": {
-                    "games": 7,
+                    "games": 8,
                     "losses": 9,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 27,
-                    "wins": 17
+                    "rows": 26,
+                    "wins": 16
+                  },
+                  "model disagreement": {
+                    "games": 8,
+                    "losses": 11,
+                    "no_side": 0,
+                    "pushes": 1,
+                    "rows": 32,
+                    "wins": 20
                   },
                   "research only": {
-                    "games": 6,
-                    "losses": 18,
+                    "games": 7,
+                    "losses": 25,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 55,
-                    "wins": 36
+                    "rows": 68,
+                    "wins": 42
                   },
                   "thin edge": {
-                    "games": 7,
-                    "losses": 12,
+                    "games": 8,
+                    "losses": 15,
                     "no_side": 0,
                     "pushes": 1,
-                    "rows": 36,
-                    "wins": 23
+                    "rows": 40,
+                    "wins": 24
                   }
                 },
                 "research_only": true,
-                "total": 74,
+                "total": 87,
                 "train_examples_needed": 190,
                 "train_games_needed": 18
               },
-              "games": 7,
-              "holdout": 109,
+              "games": 8,
+              "holdout": 21,
               "mae": {
-                "A": 1.678,
-                "B": 1.83067,
-                "C": 1.67799,
-                "D": 1.74459,
-                "E": 1.74152
+                "A": 1.73601,
+                "B": 1.89591,
+                "C": 1.73406,
+                "D": 1.79228,
+                "E": 1.79784
               },
               "memory": {
                 "bands": {
                   "0": {
-                    "adjusted_mae": 1.31985,
+                    "adjusted_mae": 1.31364,
                     "candidate": -0.35,
-                    "games": 246,
-                    "holdout": 346,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.40984,
+                    "games": 247,
+                    "holdout": 349,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.40387,
                     "reason": "validated on later games",
-                    "samples": 1331,
+                    "samples": 1339,
                     "shift": -0.35,
-                    "train": 980
+                    "train": 990
                   },
                   "1": {
-                    "adjusted_mae": 1.75501,
+                    "adjusted_mae": 1.76826,
                     "candidate": -0.4,
-                    "games": 246,
-                    "holdout": 295,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 1.81901,
+                    "games": 247,
+                    "holdout": 290,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 1.83199,
                     "reason": "validated on later games",
-                    "samples": 1187,
+                    "samples": 1190,
                     "shift": -0.4,
-                    "train": 882
+                    "train": 900
                   },
                   "2": {
-                    "adjusted_mae": 2.07049,
+                    "adjusted_mae": 2.06753,
                     "candidate": -0.475,
-                    "games": 244,
-                    "holdout": 296,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 2.13967,
+                    "games": 245,
+                    "holdout": 295,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 2.13855,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1233,
+                    "samples": 1238,
                     "shift": 0.0,
-                    "train": 933
+                    "train": 943
                   },
                   "3": {
-                    "adjusted_mae": 2.56424,
-                    "candidate": -0.38374,
-                    "games": 247,
+                    "adjusted_mae": 2.57402,
+                    "candidate": -0.36154,
+                    "games": 248,
                     "holdout": 275,
-                    "holdout_from": "2026-12-06T03:00:00+00:00",
-                    "mae": 2.49705,
+                    "holdout_from": "2026-12-06T20:30:00+00:00",
+                    "mae": 2.51964,
                     "reason": "insufficient consistent improvement",
-                    "samples": 1189,
+                    "samples": 1194,
                     "shift": 0.0,
-                    "train": 909
+                    "train": 919
                   }
                 },
                 "contexts": {
                   "bench regular": {
-                    "games": 6,
-                    "holdout": 63,
+                    "games": 7,
+                    "holdout": 11,
                     "reason": "collecting independent games",
-                    "samples": 67,
+                    "samples": 78,
                     "shift": 0.0,
                     "train": 4
                   },
@@ -4277,10 +4435,10 @@
                     "train": 0
                   },
                   "starter regular": {
-                    "games": 6,
-                    "holdout": 46,
+                    "games": 7,
+                    "holdout": 10,
                     "reason": "collecting independent games",
-                    "samples": 52,
+                    "samples": 62,
                     "shift": 0.0,
                     "train": 6
                   },
@@ -4300,7 +4458,7 @@
                 ],
                 "version": "memory_1"
               },
-              "samples": 150,
+              "samples": 171,
               "selected": "A"
             },
             "NFL ANY_TD": {
@@ -5569,7 +5727,7 @@
             "games_with_saved_source_quotes": 13,
             "schedule_games": 13,
             "total_ai_only": 1288,
-            "total_ai_only_graded": 436,
+            "total_ai_only_graded": 520,
             "total_frozen_research_comparisons": 1206,
             "total_line_backed": 0,
             "total_line_backed_graded": 0,
@@ -5597,10 +5755,10 @@
           "reason_counts": {
             "calibration pending": 31,
             "game script changes lean": 8,
-            "model disagreement": 7,
-            "old line": 31,
+            "model disagreement": 6,
+            "old line": 28,
             "research only": 31,
-            "thin edge": 13
+            "thin edge": 12
           },
           "research_only": 31,
           "uncalibrated": 31,
@@ -5632,10 +5790,10 @@
       },
       "reliability_agent": {
         "evidence": {
-          "recurring_incidents": 0,
+          "recurring_incidents": 1,
           "states": {
-            "CLEARED_FROM_REPORT": 3,
-            "OPEN": 5,
+            "CLEARED_FROM_REPORT": 2,
+            "OPEN": 6,
             "UNVERIFIED": 3
           }
         },
@@ -5645,8 +5803,8 @@
       "statistics_agent": {
         "evidence": {
           "ai_forecasts": {
-            "age_minutes": 65.1,
-            "artifact_age_minutes": 65.1,
+            "age_minutes": 79.6,
+            "artifact_age_minutes": 79.6,
             "artifact_generated_at": "2026-12-17T01:50:09.099640+00:00",
             "oldest_row_age_minutes": null,
             "oldest_upcoming_capture": null,
@@ -5656,13 +5814,13 @@
             "verified_upcoming_rows": 0
           },
           "schedule": {
-            "age_minutes": 65.1,
+            "age_minutes": 79.7,
             "reasons": [],
             "required": true,
             "state": "READY"
           },
           "source_times": {
-            "football": "2026-12-16T15:02:26.333703+00:00",
+            "football": "2026-12-17T03:03:07.644141+00:00",
             "hoops": "2026-12-16T19:20:41.754678+00:00",
             "stadiums": "2026-12-16T11:17:07.873012+00:00"
           }
@@ -5773,7 +5931,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 7,
+        "distinct_observations": 8,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -5791,7 +5949,25 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 7,
+        "distinct_observations": 2,
+        "episodes": 2,
+        "evidence": {
+          "reasons": [
+            "GRADING_INCOMPLETE:2026-12-16"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-17T02:32:45.137759+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "grading_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "quality_supervisor",
+        "task_id": "release:nba_grading"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 8,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -5809,7 +5985,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 7,
+        "distinct_observations": 8,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -5828,7 +6004,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 7,
+        "distinct_observations": 8,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -5847,7 +6023,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 7,
+        "distinct_observations": 8,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -5875,7 +6051,7 @@
       }
     ],
     "chief": {
-      "assignments": 9,
+      "assignments": 10,
       "paid_llm_calls": 0,
       "primary_predictions_certified": false,
       "release_certified": false,
@@ -5884,7 +6060,7 @@
     "note": "Roles coordinate existing worker evidence. No new predictive accuracy, paid requests, or model promotion is claimed.",
     "supervisors": {
       "data_supervisor": {
-        "state": "OBSERVED",
+        "state": "WAITING",
         "workers": [
           "line_collector",
           "statistics_agent",
@@ -5919,6 +6095,16 @@
       "evidence": {
         "reasons": [
           "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    },
+    "release:nba_grading": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "GRADING_INCOMPLETE:2026-12-16"
         ],
         "state": "DEGRADED"
       },
@@ -6610,16 +6796,16 @@
         "validated": false
       },
       "v1|NBA AST|A": {
-        "holdout_games": 5,
+        "holdout_games": 1,
         "reason": "insufficient independent games or examples",
-        "samples": 38,
+        "samples": 46,
         "shadow_challenger": {
           "applied_to_picks": false,
           "candidate_passed": false,
-          "holdout": 27,
-          "holdout_examples_needed": 23,
-          "holdout_games": 5,
-          "holdout_games_needed": 3,
+          "holdout": 8,
+          "holdout_examples_needed": 42,
+          "holdout_games": 1,
+          "holdout_games_needed": 7,
           "method": "bounded_probability_shrinkage_v1",
           "reason": "insufficient independent games or examples",
           "research_only": true,
@@ -6632,16 +6818,16 @@
         "validated": false
       },
       "v1|NBA PRA|A": {
-        "holdout_games": 5,
+        "holdout_games": 1,
         "reason": "insufficient independent games or examples",
-        "samples": 99,
+        "samples": 114,
         "shadow_challenger": {
           "applied_to_picks": false,
           "candidate_passed": false,
-          "holdout": 73,
-          "holdout_examples_needed": 0,
-          "holdout_games": 5,
-          "holdout_games_needed": 3,
+          "holdout": 15,
+          "holdout_examples_needed": 35,
+          "holdout_games": 1,
+          "holdout_games_needed": 7,
           "method": "bounded_probability_shrinkage_v1",
           "reason": "insufficient independent games or examples",
           "research_only": true,
@@ -6654,16 +6840,16 @@
         "validated": false
       },
       "v1|NBA PTS|A": {
-        "holdout_games": 5,
+        "holdout_games": 1,
         "reason": "insufficient independent games or examples",
-        "samples": 98,
+        "samples": 113,
         "shadow_challenger": {
           "applied_to_picks": false,
           "candidate_passed": false,
-          "holdout": 72,
-          "holdout_examples_needed": 0,
-          "holdout_games": 5,
-          "holdout_games_needed": 3,
+          "holdout": 15,
+          "holdout_examples_needed": 35,
+          "holdout_games": 1,
+          "holdout_games_needed": 7,
           "method": "bounded_probability_shrinkage_v1",
           "reason": "insufficient independent games or examples",
           "research_only": true,
@@ -6676,16 +6862,16 @@
         "validated": false
       },
       "v1|NBA REB|A": {
-        "holdout_games": 5,
+        "holdout_games": 1,
         "reason": "insufficient independent games or examples",
-        "samples": 74,
+        "samples": 87,
         "shadow_challenger": {
           "applied_to_picks": false,
           "candidate_passed": false,
-          "holdout": 53,
-          "holdout_examples_needed": 0,
-          "holdout_games": 5,
-          "holdout_games_needed": 3,
+          "holdout": 13,
+          "holdout_examples_needed": 37,
+          "holdout_games": 1,
+          "holdout_games_needed": 7,
           "method": "bounded_probability_shrinkage_v1",
           "reason": "insufficient independent games or examples",
           "research_only": true,
@@ -6716,9 +6902,9 @@
           "calibration pending": 12,
           "game script changes lean": 3,
           "model disagreement": 2,
-          "old line": 12,
+          "old line": 10,
           "research only": 12,
-          "thin edge": 4
+          "thin edge": 3
         },
         "research_only": 12,
         "uncalibrated": 12,
@@ -6731,8 +6917,8 @@
         "reasons": {
           "calibration pending": 12,
           "game script changes lean": 4,
-          "model disagreement": 2,
-          "old line": 12,
+          "model disagreement": 1,
+          "old line": 11,
           "research only": 12,
           "thin edge": 6
         },
@@ -7018,7 +7204,7 @@
     "malformed_cards": 0,
     "market_memory": {
       "NBA AST": {
-        "bias": -0.0424,
+        "bias": -0.0465,
         "breakdown": {
           "absent teammates": {
             "average_miss": -0.1554,
@@ -7032,199 +7218,199 @@
             "samples": 31
           },
           "availability": {
-            "average_miss": -0.0177,
+            "average_miss": -0.0797,
             "mae": {
-              "A": 1.28902,
-              "B": 1.33091,
-              "C": 1.29099,
-              "D": 1.2487,
-              "E": 1.27529
+              "A": 1.30501,
+              "B": 1.3771,
+              "C": 1.31932,
+              "D": 1.25701,
+              "E": 1.29852
             },
-            "samples": 110
+            "samples": 131
           },
           "bench": {
-            "average_miss": 0.15,
+            "average_miss": 0.094,
             "mae": {
-              "A": 1.15703,
-              "B": 1.13647,
-              "C": 1.14606,
-              "D": 1.11245,
-              "E": 1.12367
+              "A": 1.14268,
+              "B": 1.12292,
+              "C": 1.13427,
+              "D": 1.09416,
+              "E": 1.10448
             },
-            "samples": 85
+            "samples": 96
           },
           "starter": {
-            "average_miss": -0.3471,
+            "average_miss": -0.3644,
             "mae": {
-              "A": 1.54022,
-              "B": 1.67077,
-              "C": 1.57188,
-              "D": 1.51553,
-              "E": 1.54236
+              "A": 1.57237,
+              "B": 1.752,
+              "C": 1.62027,
+              "D": 1.53786,
+              "E": 1.59414
             },
-            "samples": 65
+            "samples": 75
           }
         },
         "comparison": {
           "filtered": {
             "losses": 0,
             "pushes": 0,
-            "skipped": 38,
+            "skipped": 46,
             "wins": 0
           },
-          "lines": 38,
+          "lines": 46,
           "unfiltered": {
-            "losses": 17,
+            "losses": 21,
             "pushes": 0,
             "skipped": 0,
-            "wins": 21
+            "wins": 25
           }
         },
         "disagreement_review": {
           "agreement": {
-            "games": 7,
-            "losses": 13,
+            "games": 8,
+            "losses": 16,
             "no_side": 0,
             "pushes": 0,
-            "rows": 25,
-            "wins": 12
+            "rows": 30,
+            "wins": 14
           },
           "applied_to_picks": false,
           "candidate_passed": false,
           "disagreement": {
-            "games": 6,
-            "losses": 4,
+            "games": 7,
+            "losses": 5,
             "no_side": 0,
             "pushes": 0,
-            "rows": 13,
-            "wins": 9
+            "rows": 16,
+            "wins": 11
           },
-          "eligible": 38,
+          "eligible": 46,
           "excluded": 0,
-          "holdout_examples_needed": 41,
-          "holdout_games_needed": 4,
+          "holdout_examples_needed": 47,
+          "holdout_games_needed": 7,
           "reason": "insufficient independent disagreement cases",
           "reason_outcomes": {
             "availability": {
-              "games": 3,
-              "losses": 1,
+              "games": 4,
+              "losses": 2,
               "no_side": 0,
               "pushes": 0,
-              "rows": 5,
-              "wins": 4
+              "rows": 8,
+              "wins": 6
             },
             "calibration pending": {
-              "games": 7,
-              "losses": 17,
+              "games": 8,
+              "losses": 21,
               "no_side": 0,
               "pushes": 0,
-              "rows": 38,
-              "wins": 21
+              "rows": 46,
+              "wins": 25
             },
             "game script changes lean": {
-              "games": 5,
-              "losses": 5,
-              "no_side": 0,
-              "pushes": 0,
-              "rows": 12,
-              "wins": 7
-            },
-            "model disagreement": {
               "games": 6,
-              "losses": 4,
-              "no_side": 0,
-              "pushes": 0,
-              "rows": 13,
-              "wins": 9
-            },
-            "research only": {
-              "games": 6,
-              "losses": 14,
-              "no_side": 0,
-              "pushes": 0,
-              "rows": 28,
-              "wins": 14
-            },
-            "thin edge": {
-              "games": 5,
               "losses": 5,
               "no_side": 0,
               "pushes": 0,
               "rows": 13,
               "wins": 8
+            },
+            "model disagreement": {
+              "games": 7,
+              "losses": 5,
+              "no_side": 0,
+              "pushes": 0,
+              "rows": 16,
+              "wins": 11
+            },
+            "research only": {
+              "games": 7,
+              "losses": 18,
+              "no_side": 0,
+              "pushes": 0,
+              "rows": 36,
+              "wins": 18
+            },
+            "thin edge": {
+              "games": 6,
+              "losses": 5,
+              "no_side": 0,
+              "pushes": 0,
+              "rows": 15,
+              "wins": 10
             }
           },
           "research_only": true,
-          "total": 38,
+          "total": 46,
           "train_examples_needed": 196,
           "train_games_needed": 18
         },
-        "games": 7,
-        "holdout": 109,
+        "games": 8,
+        "holdout": 21,
         "mae": {
-          "A": 1.32308,
-          "B": 1.368,
-          "C": 1.33059,
-          "D": 1.28712,
-          "E": 1.3051
+          "A": 1.33114,
+          "B": 1.39883,
+          "C": 1.34743,
+          "D": 1.28876,
+          "E": 1.31924
         },
         "memory": {
           "bands": {
             "0": {
-              "adjusted_mae": 0.83664,
+              "adjusted_mae": 0.83837,
               "candidate": -0.25,
-              "games": 247,
-              "holdout": 318,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 0.88786,
-              "reason": "recent deterioration",
-              "samples": 1380,
-              "shift": 0.0,
-              "train": 1051
+              "games": 248,
+              "holdout": 315,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 0.89213,
+              "reason": "validated on later games",
+              "samples": 1389,
+              "shift": -0.25,
+              "train": 1074
             },
             "1": {
-              "adjusted_mae": 1.19296,
-              "candidate": -0.11286,
-              "games": 247,
-              "holdout": 297,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 1.20322,
+              "adjusted_mae": 1.18663,
+              "candidate": -0.09038,
+              "games": 248,
+              "holdout": 295,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 1.19551,
               "reason": "insufficient consistent improvement",
-              "samples": 1177,
+              "samples": 1179,
               "shift": 0.0,
-              "train": 877
+              "train": 884
             },
             "2": {
-              "adjusted_mae": 1.43063,
-              "candidate": -0.09024,
-              "games": 246,
-              "holdout": 301,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 1.46105,
+              "adjusted_mae": 1.43444,
+              "candidate": -0.09034,
+              "games": 247,
+              "holdout": 302,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 1.46449,
               "reason": "validated on later games",
-              "samples": 1174,
-              "shift": -0.09024,
-              "train": 870
+              "samples": 1177,
+              "shift": -0.09034,
+              "train": 875
             },
             "3": {
-              "adjusted_mae": 2.07065,
-              "candidate": -0.18058,
-              "games": 247,
-              "holdout": 296,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 2.07966,
+              "adjusted_mae": 2.06872,
+              "candidate": -0.18077,
+              "games": 248,
+              "holdout": 297,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 2.07588,
               "reason": "insufficient consistent improvement",
-              "samples": 1209,
+              "samples": 1216,
               "shift": 0.0,
-              "train": 906
+              "train": 919
             }
           },
           "contexts": {
             "bench regular": {
-              "games": 6,
-              "holdout": 63,
+              "games": 7,
+              "holdout": 11,
               "reason": "collecting independent games",
-              "samples": 67,
+              "samples": 78,
               "shift": 0.0,
               "train": 4
             },
@@ -7237,10 +7423,10 @@
               "train": 0
             },
             "starter regular": {
-              "games": 6,
-              "holdout": 46,
+              "games": 7,
+              "holdout": 10,
               "reason": "collecting independent games",
-              "samples": 52,
+              "samples": 62,
               "shift": 0.0,
               "train": 6
             },
@@ -7260,11 +7446,11 @@
           ],
           "version": "memory_1"
         },
-        "samples": 150,
+        "samples": 171,
         "selected": "A"
       },
       "NBA PRA": {
-        "bias": -0.3573,
+        "bias": -0.3017,
         "breakdown": {
           "absent teammates": {
             "average_miss": 0.0792,
@@ -7278,199 +7464,199 @@
             "samples": 31
           },
           "availability": {
-            "average_miss": 0.1247,
+            "average_miss": -0.1054,
             "mae": {
-              "A": 6.23785,
-              "B": 6.28727,
-              "C": 6.28679,
-              "D": 6.03321,
-              "E": 6.18528
+              "A": 5.892,
+              "B": 6.13893,
+              "C": 5.94226,
+              "D": 5.69186,
+              "E": 5.88137
             },
-            "samples": 110
+            "samples": 131
           },
           "bench": {
-            "average_miss": 0.5093,
+            "average_miss": 0.385,
             "mae": {
-              "A": 4.95626,
-              "B": 5.07529,
-              "C": 4.99325,
-              "D": 4.99248,
-              "E": 5.07074
+              "A": 4.78115,
+              "B": 4.98333,
+              "C": 4.80621,
+              "D": 4.79405,
+              "E": 4.89785
             },
-            "samples": 85
+            "samples": 96
           },
           "starter": {
-            "average_miss": -0.623,
+            "average_miss": -0.8227,
             "mae": {
-              "A": 6.50716,
-              "B": 6.72,
-              "C": 6.61122,
-              "D": 6.42288,
-              "E": 6.42481
+              "A": 6.27927,
+              "B": 6.69867,
+              "C": 6.39531,
+              "D": 6.18132,
+              "E": 6.24679
             },
-            "samples": 65
+            "samples": 75
           }
         },
         "comparison": {
           "filtered": {
             "losses": 0,
             "pushes": 0,
-            "skipped": 99,
+            "skipped": 114,
             "wins": 0
           },
-          "lines": 99,
+          "lines": 114,
           "unfiltered": {
-            "losses": 39,
+            "losses": 43,
             "pushes": 0,
             "skipped": 0,
-            "wins": 60
+            "wins": 71
           }
         },
         "disagreement_review": {
           "agreement": {
-            "games": 7,
-            "losses": 25,
+            "games": 8,
+            "losses": 27,
             "no_side": 0,
             "pushes": 0,
-            "rows": 63,
-            "wins": 38
+            "rows": 72,
+            "wins": 45
           },
           "applied_to_picks": false,
           "candidate_passed": false,
           "disagreement": {
-            "games": 7,
-            "losses": 14,
+            "games": 8,
+            "losses": 16,
             "no_side": 0,
             "pushes": 0,
-            "rows": 36,
-            "wins": 22
+            "rows": 42,
+            "wins": 26
           },
-          "eligible": 99,
+          "eligible": 114,
           "excluded": 0,
-          "holdout_examples_needed": 25,
-          "holdout_games_needed": 3,
+          "holdout_examples_needed": 44,
+          "holdout_games_needed": 7,
           "reason": "insufficient independent disagreement cases",
           "reason_outcomes": {
             "availability": {
-              "games": 6,
-              "losses": 9,
+              "games": 7,
+              "losses": 11,
               "no_side": 0,
               "pushes": 0,
-              "rows": 18,
-              "wins": 9
+              "rows": 26,
+              "wins": 15
             },
             "calibration pending": {
-              "games": 7,
-              "losses": 39,
+              "games": 8,
+              "losses": 43,
               "no_side": 0,
               "pushes": 0,
-              "rows": 99,
-              "wins": 60
+              "rows": 114,
+              "wins": 71
             },
             "game script changes lean": {
-              "games": 7,
-              "losses": 14,
-              "no_side": 0,
-              "pushes": 0,
-              "rows": 33,
-              "wins": 19
-            },
-            "model disagreement": {
-              "games": 7,
+              "games": 8,
               "losses": 14,
               "no_side": 0,
               "pushes": 0,
               "rows": 36,
               "wins": 22
             },
-            "research only": {
-              "games": 6,
-              "losses": 33,
+            "model disagreement": {
+              "games": 8,
+              "losses": 16,
               "no_side": 0,
               "pushes": 0,
-              "rows": 74,
-              "wins": 41
+              "rows": 42,
+              "wins": 26
+            },
+            "research only": {
+              "games": 7,
+              "losses": 37,
+              "no_side": 0,
+              "pushes": 0,
+              "rows": 89,
+              "wins": 52
             },
             "thin edge": {
-              "games": 7,
-              "losses": 20,
+              "games": 8,
+              "losses": 22,
               "no_side": 0,
               "pushes": 0,
-              "rows": 49,
-              "wins": 29
+              "rows": 55,
+              "wins": 33
             }
           },
           "research_only": true,
-          "total": 99,
+          "total": 114,
           "train_examples_needed": 189,
           "train_games_needed": 18
         },
-        "games": 7,
-        "holdout": 109,
+        "games": 8,
+        "holdout": 21,
         "mae": {
-          "A": 5.62832,
-          "B": 5.788,
-          "C": 5.69437,
-          "D": 5.61232,
-          "E": 5.6575
+          "A": 5.43822,
+          "B": 5.73567,
+          "C": 5.50319,
+          "D": 5.4025,
+          "E": 5.48949
         },
         "memory": {
           "bands": {
             "0": {
-              "adjusted_mae": 5.44957,
-              "candidate": -1.45,
-              "games": 247,
-              "holdout": 332,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 6.07987,
+              "adjusted_mae": 5.35202,
+              "candidate": -1.475,
+              "games": 248,
+              "holdout": 333,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 5.95492,
               "reason": "recent deterioration",
-              "samples": 1274,
+              "samples": 1283,
               "shift": 0.0,
-              "train": 934
+              "train": 950
             },
             "1": {
-              "adjusted_mae": 5.41568,
-              "candidate": -0.99268,
-              "games": 246,
-              "holdout": 275,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 5.56581,
+              "adjusted_mae": 5.42667,
+              "candidate": -1.08406,
+              "games": 247,
+              "holdout": 271,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 5.57659,
               "reason": "insufficient consistent improvement",
-              "samples": 1212,
+              "samples": 1214,
               "shift": 0.0,
-              "train": 933
+              "train": 943
             },
             "2": {
-              "adjusted_mae": 6.09273,
-              "candidate": 0.27087,
-              "games": 247,
-              "holdout": 278,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 6.10217,
+              "adjusted_mae": 6.05171,
+              "candidate": 0.29375,
+              "games": 248,
+              "holdout": 276,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 6.06027,
               "reason": "insufficient consistent improvement",
-              "samples": 1204,
+              "samples": 1207,
               "shift": 0.0,
-              "train": 917
+              "train": 931
             },
             "3": {
-              "adjusted_mae": 7.23691,
-              "candidate": 0.76748,
-              "games": 247,
-              "holdout": 327,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 7.18763,
+              "adjusted_mae": 7.23552,
+              "candidate": 0.76827,
+              "games": 248,
+              "holdout": 329,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 7.18931,
               "reason": "insufficient consistent improvement",
-              "samples": 1250,
+              "samples": 1257,
               "shift": 0.0,
-              "train": 920
+              "train": 928
             }
           },
           "contexts": {
             "bench regular": {
-              "games": 6,
-              "holdout": 63,
+              "games": 7,
+              "holdout": 11,
               "reason": "collecting independent games",
-              "samples": 67,
+              "samples": 78,
               "shift": 0.0,
               "train": 4
             },
@@ -7483,10 +7669,10 @@
               "train": 0
             },
             "starter regular": {
-              "games": 6,
-              "holdout": 46,
+              "games": 7,
+              "holdout": 10,
               "reason": "collecting independent games",
-              "samples": 52,
+              "samples": 62,
               "shift": 0.0,
               "train": 6
             },
@@ -7506,11 +7692,11 @@
           ],
           "version": "memory_1"
         },
-        "samples": 150,
+        "samples": 171,
         "selected": "A"
       },
       "NBA PTS": {
-        "bias": 0.0258,
+        "bias": 0.0444,
         "breakdown": {
           "absent teammates": {
             "average_miss": 0.4904,
@@ -7524,199 +7710,199 @@
             "samples": 31
           },
           "availability": {
-            "average_miss": 0.3148,
+            "average_miss": 0.0814,
             "mae": {
-              "A": 4.49092,
-              "B": 4.53636,
-              "C": 4.55054,
-              "D": 4.25724,
-              "E": 4.37766
+              "A": 4.3546,
+              "B": 4.54962,
+              "C": 4.3825,
+              "D": 4.18673,
+              "E": 4.29369
             },
-            "samples": 110
+            "samples": 131
           },
           "bench": {
-            "average_miss": 0.4563,
+            "average_miss": 0.2819,
             "mae": {
-              "A": 3.62525,
-              "B": 3.59529,
-              "C": 3.66333,
-              "D": 3.53305,
-              "E": 3.59502
+              "A": 3.54446,
+              "B": 3.55,
+              "C": 3.57016,
+              "D": 3.43559,
+              "E": 3.49823
             },
-            "samples": 85
+            "samples": 96
           },
           "starter": {
-            "average_miss": 0.0422,
+            "average_miss": -0.1265,
             "mae": {
-              "A": 4.7659,
-              "B": 5.01538,
-              "C": 4.75736,
-              "D": 4.60037,
-              "E": 4.66006
+              "A": 4.72152,
+              "B": 5.17067,
+              "C": 4.68567,
+              "D": 4.66244,
+              "E": 4.71443
             },
-            "samples": 65
+            "samples": 75
           }
         },
         "comparison": {
           "filtered": {
             "losses": 0,
             "pushes": 0,
-            "skipped": 98,
+            "skipped": 113,
             "wins": 0
           },
-          "lines": 98,
+          "lines": 113,
           "unfiltered": {
-            "losses": 40,
+            "losses": 48,
             "pushes": 0,
             "skipped": 0,
-            "wins": 58
+            "wins": 65
           }
         },
         "disagreement_review": {
           "agreement": {
-            "games": 7,
-            "losses": 22,
+            "games": 8,
+            "losses": 28,
             "no_side": 0,
             "pushes": 0,
-            "rows": 56,
-            "wins": 34
+            "rows": 66,
+            "wins": 38
           },
           "applied_to_picks": false,
           "candidate_passed": false,
           "disagreement": {
-            "games": 7,
-            "losses": 18,
+            "games": 8,
+            "losses": 20,
             "no_side": 0,
             "pushes": 0,
-            "rows": 42,
-            "wins": 24
+            "rows": 47,
+            "wins": 27
           },
-          "eligible": 98,
+          "eligible": 113,
           "excluded": 0,
-          "holdout_examples_needed": 19,
-          "holdout_games_needed": 3,
+          "holdout_examples_needed": 45,
+          "holdout_games_needed": 7,
           "reason": "insufficient independent disagreement cases",
           "reason_outcomes": {
             "availability": {
-              "games": 6,
-              "losses": 11,
+              "games": 7,
+              "losses": 14,
               "no_side": 0,
               "pushes": 0,
-              "rows": 18,
-              "wins": 7
+              "rows": 25,
+              "wins": 11
             },
             "calibration pending": {
-              "games": 7,
-              "losses": 40,
+              "games": 8,
+              "losses": 48,
               "no_side": 0,
               "pushes": 0,
-              "rows": 98,
-              "wins": 58
+              "rows": 113,
+              "wins": 65
             },
             "game script changes lean": {
-              "games": 7,
-              "losses": 12,
+              "games": 8,
+              "losses": 13,
               "no_side": 0,
               "pushes": 0,
-              "rows": 32,
-              "wins": 20
+              "rows": 35,
+              "wins": 22
             },
             "model disagreement": {
-              "games": 7,
-              "losses": 18,
+              "games": 8,
+              "losses": 20,
               "no_side": 0,
               "pushes": 0,
-              "rows": 42,
-              "wins": 24
+              "rows": 47,
+              "wins": 27
             },
             "research only": {
-              "games": 6,
-              "losses": 30,
+              "games": 7,
+              "losses": 38,
               "no_side": 0,
               "pushes": 0,
-              "rows": 73,
-              "wins": 43
+              "rows": 88,
+              "wins": 50
             },
             "thin edge": {
-              "games": 7,
-              "losses": 17,
+              "games": 8,
+              "losses": 20,
               "no_side": 0,
               "pushes": 0,
-              "rows": 53,
-              "wins": 36
+              "rows": 60,
+              "wins": 40
             }
           },
           "research_only": true,
-          "total": 98,
+          "total": 113,
           "train_examples_needed": 189,
           "train_games_needed": 18
         },
-        "games": 7,
-        "holdout": 109,
+        "games": 8,
+        "holdout": 21,
         "mae": {
-          "A": 4.11953,
-          "B": 4.21067,
-          "C": 4.13741,
-          "D": 3.99556,
-          "E": 4.05654
+          "A": 4.06071,
+          "B": 4.26082,
+          "C": 4.05942,
+          "D": 3.97368,
+          "E": 4.03165
         },
         "memory": {
           "bands": {
             "0": {
-              "adjusted_mae": 3.60584,
-              "candidate": -0.95,
-              "games": 247,
-              "holdout": 343,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 3.93869,
+              "adjusted_mae": 3.53333,
+              "candidate": -0.975,
+              "games": 248,
+              "holdout": 346,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 3.85607,
               "reason": "recent deterioration",
-              "samples": 1323,
+              "samples": 1333,
               "shift": 0.0,
-              "train": 973
+              "train": 987
             },
             "1": {
-              "adjusted_mae": 4.54406,
+              "adjusted_mae": 4.5706,
               "candidate": -1.025,
-              "games": 245,
-              "holdout": 279,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 4.61624,
+              "games": 246,
+              "holdout": 274,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 4.64036,
               "reason": "insufficient consistent improvement",
-              "samples": 1197,
-              "shift": 0.0,
-              "train": 914
-            },
-            "2": {
-              "adjusted_mae": 4.61408,
-              "candidate": -0.18039,
-              "games": 245,
-              "holdout": 276,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 4.61611,
-              "reason": "insufficient consistent improvement",
-              "samples": 1177,
-              "shift": 0.0,
-              "train": 893
-            },
-            "3": {
-              "adjusted_mae": 5.8971,
-              "candidate": 0.29345,
-              "games": 247,
-              "holdout": 314,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 5.89365,
-              "reason": "insufficient consistent improvement",
-              "samples": 1243,
+              "samples": 1198,
               "shift": 0.0,
               "train": 924
+            },
+            "2": {
+              "adjusted_mae": 4.63469,
+              "candidate": -0.15801,
+              "games": 246,
+              "holdout": 275,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 4.63526,
+              "reason": "insufficient consistent improvement",
+              "samples": 1181,
+              "shift": 0.0,
+              "train": 906
+            },
+            "3": {
+              "adjusted_mae": 5.8651,
+              "candidate": 0.27115,
+              "games": 248,
+              "holdout": 314,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 5.85876,
+              "reason": "insufficient consistent improvement",
+              "samples": 1249,
+              "shift": 0.0,
+              "train": 935
             }
           },
           "contexts": {
             "bench regular": {
-              "games": 6,
-              "holdout": 63,
+              "games": 7,
+              "holdout": 11,
               "reason": "collecting independent games",
-              "samples": 67,
+              "samples": 78,
               "shift": 0.0,
               "train": 4
             },
@@ -7729,10 +7915,10 @@
               "train": 0
             },
             "starter regular": {
-              "games": 6,
-              "holdout": 46,
+              "games": 7,
+              "holdout": 10,
               "reason": "collecting independent games",
-              "samples": 52,
+              "samples": 62,
               "shift": 0.0,
               "train": 6
             },
@@ -7752,11 +7938,11 @@
           ],
           "version": "memory_1"
         },
-        "samples": 150,
+        "samples": 171,
         "selected": "A"
       },
       "NBA REB": {
-        "bias": -0.3221,
+        "bias": -0.2976,
         "breakdown": {
           "absent teammates": {
             "average_miss": -0.29,
@@ -7770,199 +7956,199 @@
             "samples": 31
           },
           "availability": {
-            "average_miss": -0.138,
+            "average_miss": -0.1198,
             "mae": {
-              "A": 1.68663,
-              "B": 1.86,
-              "C": 1.67577,
-              "D": 1.70709,
-              "E": 1.74299
+              "A": 1.76097,
+              "B": 1.94046,
+              "C": 1.74931,
+              "D": 1.77535,
+              "E": 1.81627
             },
-            "samples": 110
+            "samples": 131
           },
           "bench": {
-            "average_miss": -0.0895,
+            "average_miss": 0.0112,
             "mae": {
-              "A": 1.39356,
-              "B": 1.45882,
-              "C": 1.38748,
-              "D": 1.49409,
-              "E": 1.43125
+              "A": 1.45623,
+              "B": 1.51875,
+              "C": 1.45332,
+              "D": 1.54441,
+              "E": 1.49997
             },
-            "samples": 85
+            "samples": 96
           },
           "starter": {
-            "average_miss": -0.2466,
+            "average_miss": -0.3364,
             "mae": {
-              "A": 2.04998,
-              "B": 2.31692,
-              "C": 2.0579,
-              "D": 2.07217,
-              "E": 2.14726
+              "A": 2.09413,
+              "B": 2.37867,
+              "C": 2.09341,
+              "D": 2.10956,
+              "E": 2.17911
             },
-            "samples": 65
+            "samples": 75
           }
         },
         "comparison": {
           "filtered": {
             "losses": 0,
             "pushes": 0,
-            "skipped": 74,
+            "skipped": 87,
             "wins": 0
           },
-          "lines": 74,
+          "lines": 87,
           "unfiltered": {
-            "losses": 25,
+            "losses": 32,
             "pushes": 3,
             "skipped": 0,
-            "wins": 46
+            "wins": 52
           }
         },
         "disagreement_review": {
           "agreement": {
-            "games": 7,
-            "losses": 16,
+            "games": 8,
+            "losses": 21,
             "no_side": 0,
             "pushes": 2,
-            "rows": 47,
-            "wins": 29
+            "rows": 55,
+            "wins": 32
           },
           "applied_to_picks": false,
           "candidate_passed": false,
           "disagreement": {
-            "games": 7,
-            "losses": 9,
+            "games": 8,
+            "losses": 11,
             "no_side": 0,
             "pushes": 1,
-            "rows": 27,
-            "wins": 17
+            "rows": 32,
+            "wins": 20
           },
-          "eligible": 74,
+          "eligible": 87,
           "excluded": 0,
-          "holdout_examples_needed": 33,
-          "holdout_games_needed": 3,
+          "holdout_examples_needed": 45,
+          "holdout_games_needed": 7,
           "reason": "insufficient independent disagreement cases",
           "reason_outcomes": {
             "availability": {
-              "games": 6,
-              "losses": 5,
+              "games": 7,
+              "losses": 8,
               "no_side": 0,
               "pushes": 1,
-              "rows": 12,
-              "wins": 6
+              "rows": 18,
+              "wins": 9
             },
             "calibration pending": {
-              "games": 7,
-              "losses": 25,
+              "games": 8,
+              "losses": 32,
               "no_side": 0,
               "pushes": 3,
-              "rows": 74,
-              "wins": 46
+              "rows": 87,
+              "wins": 52
             },
             "game script changes lean": {
-              "games": 7,
-              "losses": 7,
-              "no_side": 0,
-              "pushes": 1,
-              "rows": 24,
-              "wins": 16
-            },
-            "model disagreement": {
-              "games": 7,
+              "games": 8,
               "losses": 9,
               "no_side": 0,
               "pushes": 1,
-              "rows": 27,
-              "wins": 17
+              "rows": 26,
+              "wins": 16
+            },
+            "model disagreement": {
+              "games": 8,
+              "losses": 11,
+              "no_side": 0,
+              "pushes": 1,
+              "rows": 32,
+              "wins": 20
             },
             "research only": {
-              "games": 6,
-              "losses": 18,
+              "games": 7,
+              "losses": 25,
               "no_side": 0,
               "pushes": 1,
-              "rows": 55,
-              "wins": 36
+              "rows": 68,
+              "wins": 42
             },
             "thin edge": {
-              "games": 7,
-              "losses": 12,
+              "games": 8,
+              "losses": 15,
               "no_side": 0,
               "pushes": 1,
-              "rows": 36,
-              "wins": 23
+              "rows": 40,
+              "wins": 24
             }
           },
           "research_only": true,
-          "total": 74,
+          "total": 87,
           "train_examples_needed": 190,
           "train_games_needed": 18
         },
-        "games": 7,
-        "holdout": 109,
+        "games": 8,
+        "holdout": 21,
         "mae": {
-          "A": 1.678,
-          "B": 1.83067,
-          "C": 1.67799,
-          "D": 1.74459,
-          "E": 1.74152
+          "A": 1.73601,
+          "B": 1.89591,
+          "C": 1.73406,
+          "D": 1.79228,
+          "E": 1.79784
         },
         "memory": {
           "bands": {
             "0": {
-              "adjusted_mae": 1.31985,
+              "adjusted_mae": 1.31364,
               "candidate": -0.35,
-              "games": 246,
-              "holdout": 346,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 1.40984,
+              "games": 247,
+              "holdout": 349,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 1.40387,
               "reason": "validated on later games",
-              "samples": 1331,
+              "samples": 1339,
               "shift": -0.35,
-              "train": 980
+              "train": 990
             },
             "1": {
-              "adjusted_mae": 1.75501,
+              "adjusted_mae": 1.76826,
               "candidate": -0.4,
-              "games": 246,
-              "holdout": 295,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 1.81901,
+              "games": 247,
+              "holdout": 290,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 1.83199,
               "reason": "validated on later games",
-              "samples": 1187,
+              "samples": 1190,
               "shift": -0.4,
-              "train": 882
+              "train": 900
             },
             "2": {
-              "adjusted_mae": 2.07049,
+              "adjusted_mae": 2.06753,
               "candidate": -0.475,
-              "games": 244,
-              "holdout": 296,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 2.13967,
+              "games": 245,
+              "holdout": 295,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 2.13855,
               "reason": "insufficient consistent improvement",
-              "samples": 1233,
+              "samples": 1238,
               "shift": 0.0,
-              "train": 933
+              "train": 943
             },
             "3": {
-              "adjusted_mae": 2.56424,
-              "candidate": -0.38374,
-              "games": 247,
+              "adjusted_mae": 2.57402,
+              "candidate": -0.36154,
+              "games": 248,
               "holdout": 275,
-              "holdout_from": "2026-12-06T03:00:00+00:00",
-              "mae": 2.49705,
+              "holdout_from": "2026-12-06T20:30:00+00:00",
+              "mae": 2.51964,
               "reason": "insufficient consistent improvement",
-              "samples": 1189,
+              "samples": 1194,
               "shift": 0.0,
-              "train": 909
+              "train": 919
             }
           },
           "contexts": {
             "bench regular": {
-              "games": 6,
-              "holdout": 63,
+              "games": 7,
+              "holdout": 11,
               "reason": "collecting independent games",
-              "samples": 67,
+              "samples": 78,
               "shift": 0.0,
               "train": 4
             },
@@ -7975,10 +8161,10 @@
               "train": 0
             },
             "starter regular": {
-              "games": 6,
-              "holdout": 46,
+              "games": 7,
+              "holdout": 10,
               "reason": "collecting independent games",
-              "samples": 52,
+              "samples": 62,
               "shift": 0.0,
               "train": 6
             },
@@ -7998,7 +8184,7 @@
           ],
           "version": "memory_1"
         },
-        "samples": 150,
+        "samples": 171,
         "selected": "A"
       },
       "NFL ANY_TD": {
@@ -9272,10 +9458,10 @@
       "experimental market": 162,
       "game script changes lean": 8,
       "line moved against projection": 48,
-      "model disagreement": 433,
-      "old line": 31,
+      "model disagreement": 432,
+      "old line": 28,
       "research only": 31,
-      "thin edge": 396
+      "thin edge": 395
     },
     "uncalibrated_cards": 932,
     "validated_cohorts": 0
@@ -9283,20 +9469,40 @@
   "production_predictions_changed": false,
   "provider_requests": 0,
   "recovery_dispatch": {
-    "attempted": false,
+    "attempted": true,
     "enabled": true,
     "provider_credits_requested": 0,
-    "reason": "NO_RECOVERY_CANDIDATE",
-    "results": [],
+    "results": [
+      {
+        "reason": "LAST_SCAN_SUCCEEDED_REQUIRE_NEW_EVIDENCE",
+        "state": "DEFERRED",
+        "workflow": "nfl-historical-proof.yml"
+      },
+      {
+        "attempted_at": "2026-12-17T03:12:00.177281+00:00",
+        "reason": "REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA",
+        "state": "DISPATCH_ACCEPTED",
+        "workflow": "nba-odds-current-balance.yml"
+      }
+    ],
     "successful_recovery_verified": false
   },
   "recovery_plan": {
-    "candidates": [],
+    "candidates": [
+      {
+        "reason": "RECOVER_EXACT_ORIGINAL_NFL_PROOF_IF_LAST_SCAN_FAILED",
+        "workflow": "nfl-historical-proof.yml"
+      },
+      {
+        "reason": "REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA",
+        "workflow": "nba-odds-current-balance.yml"
+      }
+    ],
     "credit_spending_allowed": false,
     "errors": [],
     "existing_free_plan": {
       "active_standard_source": "nba_odds_github_board.json",
-      "checked_at": "2026-12-17T02:55:27.331205+00:00",
+      "checked_at": "2026-12-17T03:12:00.177281+00:00",
       "credit_spending_allowed": false,
       "date_eastern": "2026-12-16",
       "dispatch_candidates": [],
@@ -9314,51 +9520,52 @@
     "release:public_unified_browser",
     "release:nba_production",
     "release:nba_capture",
+    "release:nba_grading",
     "release:nfl_grading"
   ],
   "schema": 1,
   "source_evidence": {
     "browser": {
-      "age_minutes": 5.3,
+      "age_minutes": 6.9,
       "ok": true,
-      "sha256": "c7d6e94c940f70d285ad1ccede734f69bf260c6eea398c4c5e50e7cfcecee692",
-      "timestamp": "2026-12-17T02:50:12.016463+00:00"
+      "sha256": "91bfb176e1a8c04431bcf6437897584b63714b51d6c2c9a5093d496c641d9788",
+      "timestamp": "2026-12-17T03:05:08.666934+00:00"
     },
     "capture": {
-      "age_minutes": 6.1,
+      "age_minutes": 7.9,
       "ok": true,
-      "sha256": "ac4ad8bd008598fdd9067fb32cbedcc2e4bc68ffcf91d1ad5a10d94f42629aa6",
-      "timestamp": "2026-12-17T02:49:18.826135+00:00"
+      "sha256": "5a2debfde3d30b8e51431914fd81fb0b9365986f33d5804ba1893f4305a7d739",
+      "timestamp": "2026-12-17T03:04:05.934521+00:00"
     },
     "comparison": {
-      "age_minutes": 2.1,
+      "age_minutes": 9.8,
       "ok": true,
-      "sha256": "cd6f1ac033f2bc0fa78741b788c394c87307d840b1c38dcb9c4b51fb11d18fba",
-      "timestamp": "2026-12-17T02:53:21.200270+00:00"
+      "sha256": "a6e30733e0d1880511cbd44aeb3d81d6cead23657d401d4d32e87f641702b17b",
+      "timestamp": "2026-12-17T03:02:12.603989+00:00"
     },
     "injury": {
-      "age_minutes": 8.3,
+      "age_minutes": 24.9,
       "ok": true,
       "sha256": "f02ac5fdbf6ebec9d6dcd7f25c160a5a93ee4864e7e9b67dfb8f9b71dfd1ba2c",
       "timestamp": "2026-12-17T02:47:06.902468+00:00"
     },
     "learning": {
-      "age_minutes": 3.5,
+      "age_minutes": 6.5,
       "ok": true,
-      "sha256": "4d5e860303ba84bfc290a6459fdac5824d8830a16c66818bf9573be6779e9462",
-      "timestamp": "2026-12-17T02:51:55.717711+00:00"
+      "sha256": "fb3385d13fb090ebc5900496f3c62193c211a84bdb09ee42358f161aa6e23a71",
+      "timestamp": "2026-12-17T03:05:29.697243+00:00"
     },
     "production": {
-      "age_minutes": 0.2,
+      "age_minutes": 2.2,
       "ok": true,
-      "sha256": "5ff910ef12012e2049125d1b4516fbbe21ed298f7a95bafc201971f7bd7530cd",
-      "timestamp": "2026-12-17T02:55:15.700648+00:00"
+      "sha256": "dcf6119dfba736d70bcea339749dd447749bf15973387f1d75f25433a278bced",
+      "timestamp": "2026-12-17T03:09:48.036393+00:00"
     },
     "release": {
-      "age_minutes": 0.2,
+      "age_minutes": 2.2,
       "ok": true,
-      "sha256": "b300b380f71136f1de2b206e2e3a3bc024c3443ca3d0d06ac381b1d85d8b2848",
-      "timestamp": "2026-12-17T02:55:17.133431+00:00"
+      "sha256": "09b7e74e47841ba4a15ddf16b9f978e0e0dbf41b4ccd598163dc6c45ea463729",
+      "timestamp": "2026-12-17T03:09:49.694242+00:00"
     }
   },
   "status": "DEGRADED"
