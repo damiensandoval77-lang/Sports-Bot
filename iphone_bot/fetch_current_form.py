@@ -60,7 +60,57 @@ def compact(value):
 
 LOG_FIELDS=["date","opponent","PTS","REB","AST","PRA","MIN"]
 
+def reconcile_official_form(games, cache):
+    """Correct current inputs only from unique exact official final rows.
+
+    The original source export and immutable pretip archives are never edited.
+    DNPs, ambiguous identity and unverified rows cannot supply player stats.
+    """
+    from iphone_bot.verified_final_cache import verified_row
+    from iphone_bot.nba_market_projection_join import name
+    if not isinstance(cache, dict) or cache.get("version") != 1 or not isinstance(cache.get("rows"), list):
+        return []
+    indexed = defaultdict(list)
+    for row in cache["rows"]:
+        if isinstance(row, dict) and row.get("source") == "NBA_CDN_FINAL" and row.get("nba_person_id"):
+            indexed[str(row["nba_person_id"]), row.get("date")].append(row)
+    corrected = {}
+    for game in games:
+        candidates = indexed.get((game["id"], game["date"]), [])
+        if len(candidates) != 1:
+            continue
+        row = candidates[0]
+        if (not verified_row(row) or row.get("dnp_final_verified") is True
+                or row["team"] != game["team"] or row["opponent"] != game["opponent"]
+                or name(row["player"]) != name(game["player"])):
+            continue
+        keys = ("PTS", "REB", "AST", "PRA")
+        values = {k: float(row[k]) for k in keys}
+        if not all(v.is_integer() for v in values.values()):
+            continue
+        before = {k: game[k] for k in keys}
+        if before == values:
+            continue
+        game.update(values)
+        # Do not retain incompatible third-party opportunity components.
+        if game.get("OREB") is not None and game.get("DREB") is not None and game["OREB"]+game["DREB"] != game["REB"]:
+            game["OREB"] = game["DREB"] = None
+        if all(game.get(k) is not None for k in ("FGM","FG3M","FTM")) and 2*game["FGM"]+game["FG3M"]+game["FTM"] != game["PTS"]:
+            for k in ("FGM","FGA","FG3M","FG3A","FTM","FTA"):
+                game[k] = None
+        corrected[game["id"],game["date"]] = {
+            "player_id": game["id"], "player": game["player"], "date": game["date"],
+            "team": game["team"], "opponent": game["opponent"],
+            "official_game_id": row["source_game_id"], "source": "NBA_CDN_FINAL",
+            "before": before, "official": values}
+    return [corrected[k] for k in sorted(corrected)]
+
+
 def main():
+    # Support the existing direct-script and module entrypoints.
+    if __package__ in (None, ""):
+        import sys
+        sys.path.insert(0, str(ROOT))
     listing=json.loads(fetch(API))
     versions=[]
     for item in listing:
@@ -131,6 +181,11 @@ def main():
         latest=max(latest,date) if latest else date
     if not latest or (today-latest).days>5:
         raise ValueError("Latest player game is too old for current dashboard")
+    try:
+        cache = json.loads((ROOT/"docs/verified_final_player_cache.json").read_text())
+    except (OSError, ValueError):
+        cache = {}
+    corrections = reconcile_official_form(local_games, cache)
     players=[]
     for ident,dates in by_player.items():
         games=[dates[k] for k in sorted(dates)]
@@ -169,6 +224,7 @@ def main():
         "is_ai":False,"is_prizepicks":False,
         "log_fields":LOG_FIELDS,"log_games":LOG_GAMES,
         "disclaimer":"Observed completed-game statistics only. Public third-party data may lag official NBA corrections. L5/L10 need five/ten games. Not AI projections, PrizePicks lines, or calibrated betting probabilities.",
+        "official_stat_reconciliations":corrections,
         "players":players}
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(payload,separators=(",",":"))+"\n")
