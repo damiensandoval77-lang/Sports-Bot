@@ -15,19 +15,21 @@
       "P0": 30,
       "P1": 120
     },
-    "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+    "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
     "schema": 1,
-    "supervisor_escalations": [],
+    "supervisor_escalations": [
+      "release:nba_grading"
+    ],
     "supervisors": {
       "data_supervisor": {
         "escalations": [
           "release:nba_capture"
         ],
-        "open": 1,
+        "open": 2,
         "overdue": 1,
         "reopened": 0,
         "reports_to": "CEO",
-        "state": "WAITING",
+        "state": "DEGRADED",
         "unverified": 0,
         "verified_closed_episodes": 0,
         "waiting_for_evidence": 0,
@@ -64,11 +66,12 @@
           "release:unified_artifacts",
           "release:public_unified_browser",
           "release:nba_production",
+          "release:nba_grading",
           "release:nfl_grading"
         ],
-        "open": 5,
+        "open": 6,
         "overdue": 4,
-        "reopened": 0,
+        "reopened": 1,
         "reports_to": "CEO",
         "state": "DEGRADED",
         "unverified": 0,
@@ -84,7 +87,7 @@
     },
     "tasks": {
       "comparison:401910119": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -100,7 +103,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910122": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -116,7 +119,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910126": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -132,7 +135,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910129": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": null,
@@ -148,7 +151,7 @@
         "verified_closed_episodes": 1
       },
       "production:ai_forecasts": {
-        "age_minutes_at_review": 29.9,
+        "age_minutes_at_review": 60.6,
         "episode": 1,
         "episode_observed_from": "2026-12-17T04:02:50.545595+00:00",
         "escalated_to": null,
@@ -164,7 +167,7 @@
         "verified_closed_episodes": 1
       },
       "production:current_standard_model_comparisons": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": null,
@@ -180,7 +183,7 @@
         "verified_closed_episodes": 1
       },
       "production:nightly_grades": {
-        "age_minutes_at_review": 0.0,
+        "age_minutes_at_review": 30.7,
         "episode": 1,
         "episode_observed_from": "2026-12-17T04:32:47.080018+00:00",
         "escalated_to": null,
@@ -195,8 +198,24 @@
         "state": "OPEN",
         "verified_closed_episodes": 0
       },
+      "production:season_calendar": {
+        "age_minutes_at_review": 0.0,
+        "episode": 1,
+        "episode_observed_from": "2026-12-17T05:03:28.791624+00:00",
+        "escalated_to": null,
+        "last_counted_closed_episode": null,
+        "last_verified_closure_at": null,
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "overdue": false,
+        "owner": "statistics_agent",
+        "priority": "P1",
+        "reports_to": "data_supervisor",
+        "review_target_minutes": 120,
+        "state": "OPEN",
+        "verified_closed_episodes": 0
+      },
       "release:nba_capture": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -212,10 +231,10 @@
         "verified_closed_episodes": 0
       },
       "release:nba_grading": {
-        "age_minutes_at_review": 80.8,
-        "episode": 2,
-        "episode_observed_from": "2026-12-17T03:12:00.177281+00:00",
-        "escalated_to": null,
+        "age_minutes_at_review": 0.0,
+        "episode": 3,
+        "episode_observed_from": "2026-12-17T05:03:28.791624+00:00",
+        "escalated_to": "quality_supervisor",
         "last_counted_closed_episode": 2,
         "last_verified_closure_at": "2026-12-17T04:32:47.080018+00:00",
         "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
@@ -224,11 +243,11 @@
         "priority": "P1",
         "reports_to": "quality_supervisor",
         "review_target_minutes": 120,
-        "state": "CLEARED_FROM_REPORT",
+        "state": "OPEN",
         "verified_closed_episodes": 2
       },
       "release:nba_production": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -244,7 +263,7 @@
         "verified_closed_episodes": 0
       },
       "release:nfl_grading": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -260,7 +279,7 @@
         "verified_closed_episodes": 0
       },
       "release:public_unified_browser": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -276,7 +295,7 @@
         "verified_closed_episodes": 0
       },
       "release:unified_artifacts": {
-        "age_minutes_at_review": 356.1,
+        "age_minutes_at_review": 386.8,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "CEO",
@@ -300,13 +319,14 @@
             "public_unified_browser",
             "nba_production",
             "nba_capture",
+            "nba_grading",
             "nfl_grading"
           ],
           "healthy_streak_hours": 0.0,
           "release_certified": false,
           "required_consecutive_hours": 72
         },
-        "oldest_active_minutes": 356.1,
+        "oldest_active_minutes": 386.8,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -350,18 +370,22 @@
           "errors": [],
           "existing_free_plan": {
             "active_standard_source": "nba_odds_github_board.json",
-            "checked_at": "2026-12-17T04:32:47.080018+00:00",
+            "checked_at": "2026-12-17T05:03:28.791624+00:00",
             "credit_spending_allowed": false,
-            "date_eastern": "2026-12-16",
+            "date_eastern": "2026-12-17",
             "dispatch_candidates": [],
-            "grades_unresolved": 0,
+            "grades_unresolved": 88,
             "grades_unresolved_by_date": {
-              "2026-12-15": 0
+              "2026-12-16": 88
             },
             "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
             "stale_source_count": 0
           },
-          "existing_readiness_targets": []
+          "existing_readiness_targets": [
+            "nba-season-horizon-audit.yml",
+            "nightly_settlement_health.yml",
+            "grade_frozen_ai_forecasts.yml"
+          ]
         },
         "oldest_active_minutes": null,
         "open": 0,
@@ -377,8 +401,10 @@
         "evidence": {
           "checks": {
             "nba_grading": {
-              "issues": [],
-              "state": "READY"
+              "issues": [
+                "GRADING_INCOMPLETE:2026-12-16"
+              ],
+              "state": "DEGRADED"
             },
             "nfl_grading": {
               "issues": [
@@ -393,12 +419,12 @@
             }
           },
           "release_evidence": {
-            "nba_frozen_comparisons": 1206,
+            "nba_frozen_comparisons": 59,
             "nba_missing_due_games": 0,
             "nba_operational": false,
             "nba_primary_certified": false,
-            "nba_saved_lines": 1245,
-            "nba_slate": "2026-12-16",
+            "nba_saved_lines": 53,
+            "nba_slate": "2026-12-17",
             "nba_verified_history_exclusions_upcoming": 0,
             "nba_waiting_games": 3,
             "nfl_archived_ungraded": 24,
@@ -414,10 +440,10 @@
             "nfl_retryable": 0
           }
         },
-        "oldest_active_minutes": 356.1,
-        "open": 2,
+        "oldest_active_minutes": 386.8,
+        "open": 3,
         "overdue": 1,
-        "reopened": 0,
+        "reopened": 1,
         "reports_to": "quality_supervisor",
         "state": "DEGRADED",
         "unverified": 0,
@@ -427,10 +453,10 @@
       "injury_agent": {
         "evidence": {
           "availability_flags": null,
-          "nba_listed_players": 111,
+          "nba_listed_players": 12,
           "nba_official_confirmed": true,
           "nfl_independent_injury_verification": "NOT_IMPLEMENTED",
-          "report_issued_at": "2026-12-17T04:30:00+00:00"
+          "report_issued_at": "2026-12-17T05:00:00+00:00"
         },
         "oldest_active_minutes": null,
         "open": 0,
@@ -2780,29 +2806,29 @@
       "line_collector": {
         "evidence": {
           "capture_summary": {
-            "games_with_frozen_ai": 13,
-            "games_with_frozen_research_comparisons": 13,
+            "games_with_frozen_ai": 3,
+            "games_with_frozen_research_comparisons": 2,
             "games_with_line_backed_models": 0,
-            "games_with_saved_source_quotes": 13,
-            "schedule_games": 13,
-            "total_ai_only": 1288,
-            "total_ai_only_graded": 1040,
-            "total_frozen_research_comparisons": 1206,
+            "games_with_saved_source_quotes": 2,
+            "schedule_games": 3,
+            "total_ai_only": 300,
+            "total_ai_only_graded": 0,
+            "total_frozen_research_comparisons": 59,
             "total_line_backed": 0,
             "total_line_backed_graded": 0,
-            "total_quotes": 1245,
-            "total_standard_source_quotes": 1245,
-            "waiting_games": 0
+            "total_quotes": 53,
+            "total_standard_source_quotes": 53,
+            "waiting_games": 1
           },
           "missing_due_games": 0,
           "provider_board_complete": false,
           "quote_only_by_reason": {},
-          "source_quotes": 0,
+          "source_quotes": 53,
           "unresolved_quotes": 0,
           "verified_history_exclusions": 0,
-          "waiting_games": 0
+          "waiting_games": 3
         },
-        "oldest_active_minutes": 356.1,
+        "oldest_active_minutes": 386.8,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -2814,23 +2840,23 @@
       },
       "nba_analyst": {
         "evidence": {
-          "line_cards": 50,
+          "line_cards": 53,
           "market_count": 4,
           "missing_projection": 0,
-          "no_line_cards": 246,
+          "no_line_cards": 243,
           "reason_counts": {
-            "calibration pending": 50,
-            "game script changes lean": 12,
-            "model disagreement": 12,
-            "old line": 27,
-            "research only": 50,
+            "calibration pending": 53,
+            "game script changes lean": 11,
+            "model disagreement": 11,
+            "old line": 49,
+            "research only": 53,
             "thin edge": 22
           },
-          "research_only": 50,
-          "uncalibrated": 50,
+          "research_only": 53,
+          "uncalibrated": 53,
           "unexplained_uncalibrated": 0
         },
-        "oldest_active_minutes": 356.1,
+        "oldest_active_minutes": 386.8,
         "open": 0,
         "overdue": 3,
         "reopened": 0,
@@ -2872,8 +2898,8 @@
         "evidence": {
           "recurring_incidents": 1,
           "states": {
-            "CLEARED_FROM_REPORT": 4,
-            "OPEN": 6,
+            "CLEARED_FROM_REPORT": 3,
+            "OPEN": 8,
             "UNVERIFIED": 3
           }
         },
@@ -2890,18 +2916,18 @@
       "statistics_agent": {
         "evidence": {
           "ai_forecasts": {
-            "age_minutes": 27.5,
-            "artifact_age_minutes": 27.5,
+            "age_minutes": 58.7,
+            "artifact_age_minutes": 58.7,
             "artifact_generated_at": "2026-12-17T04:04:30.880640+00:00",
-            "oldest_row_age_minutes": null,
-            "oldest_upcoming_capture": null,
+            "oldest_row_age_minutes": 58.7,
+            "oldest_upcoming_capture": "2026-12-17T04:04:30.880640+00:00",
             "reasons": [],
-            "required": false,
+            "required": true,
             "state": "READY",
-            "verified_upcoming_rows": 0
+            "verified_upcoming_rows": 296
           },
           "schedule": {
-            "age_minutes": 27.6,
+            "age_minutes": 58.7,
             "reasons": [],
             "required": true,
             "state": "READY"
@@ -2912,12 +2938,12 @@
             "stadiums": "2026-12-16T11:17:07.873012+00:00"
           }
         },
-        "oldest_active_minutes": null,
-        "open": 0,
+        "oldest_active_minutes": 0.0,
+        "open": 1,
         "overdue": 0,
         "reopened": 0,
         "reports_to": "data_supervisor",
-        "state": "READY",
+        "state": "DEGRADED",
         "unverified": 0,
         "verified_closed_episodes": 0,
         "waiting_for_evidence": 0
@@ -2963,7 +2989,7 @@
             ]
           }
         },
-        "oldest_active_minutes": 356.1,
+        "oldest_active_minutes": 386.8,
         "open": 2,
         "overdue": 2,
         "reopened": 0,
@@ -2976,9 +3002,9 @@
     }
   },
   "automatic_recovery_performed": false,
-  "checked_at": "2026-12-17T04:32:47.080018+00:00",
+  "checked_at": "2026-12-17T05:03:28.791624+00:00",
   "executive": {
-    "chief_of_staff_queue": 9,
+    "chief_of_staff_queue": 11,
     "departments": {
       "CFO": {
         "approved_handoffs": [],
@@ -3024,7 +3050,7 @@
         "program": "audit_recovery_budget",
         "program_owner": "budget_analyst",
         "queue": [],
-        "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+        "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
         "verified_closed_episodes": 0,
         "workers": [
           "budget_analyst"
@@ -3033,11 +3059,11 @@
       "CIO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 8,
+        "distinct_evidence_reviews": 9,
         "escalate_to_deputy": false,
         "execution_results": [],
         "execution_status": "NO_AUTHORIZED_ACTION",
-        "fingerprint": "243b5f11d7b544fd9a31f8b9fe4f92b83d5c3364bfc7b5a1390700b88eb8a7c1",
+        "fingerprint": "2ba3c6ad50924183045034efa80ecf576d6e7997b9244d7381b83370b43f0215",
         "metrics": {
           "overdue": 8,
           "recovery_errors": [],
@@ -3053,7 +3079,7 @@
         "program": "audit_automation_and_incidents",
         "program_owner": "automation_engineer",
         "queue": [],
-        "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+        "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
         "verified_closed_episodes": 0,
         "workers": [
           "reliability_agent",
@@ -3066,22 +3092,22 @@
       "COO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 8,
+        "distinct_evidence_reviews": 9,
         "escalate_to_deputy": true,
         "execution_results": [],
         "execution_status": "NO_AUTHORIZED_ACTION",
-        "fingerprint": "8b487bd3228b8635e3fc16ddc2f261edd79610cbb604a49409caba8ac8966bd4",
+        "fingerprint": "e7707667a50d2cb5e3671022697106a43be871a05cd9bed659ac1afd950396f0",
         "metrics": {
-          "games_with_quotes": 13,
+          "games_with_quotes": 2,
           "missing_due_games": 0,
           "provider_complete": false,
-          "quotes": 0,
-          "slate_comparisons": 1206,
-          "slate_games": 13,
-          "slate_quotes": 1245,
+          "quotes": 53,
+          "slate_comparisons": 59,
+          "slate_games": 3,
+          "slate_quotes": 53,
           "unresolved": 0
         },
-        "open_assignments": 1,
+        "open_assignments": 2,
         "overdue_assignments": 1,
         "performance_blockers": [
           "OVERDUE_ASSIGNMENTS",
@@ -3094,6 +3120,15 @@
         "queue": [
           {
             "closure": "Fresh independent evidence required",
+            "id": "production:season_calendar",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": false,
+            "owner": "statistics_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          },
+          {
+            "closure": "Fresh independent evidence required",
             "id": "release:nba_capture",
             "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
             "overdue": true,
@@ -3102,7 +3137,7 @@
             "state": "OPEN"
           }
         ],
-        "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+        "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
         "verified_closed_episodes": 0,
         "workers": [
           "line_collector",
@@ -3120,7 +3155,7 @@
           }
         ],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 8,
+        "distinct_evidence_reviews": 9,
         "escalate_to_deputy": true,
         "execution_results": [
           {
@@ -3130,13 +3165,14 @@
           }
         ],
         "execution_status": "DEFERRED",
-        "fingerprint": "2e25a28e964d54eff19c07dbdd3d366cce802dc96d418319da902f8b204bd38d",
+        "fingerprint": "e68e1e51fbfbe8831dcc6ee7bbc43f14ffcad1908df7e84c8aaee73bef6efed5",
         "metrics": {
           "blocking": [
             "unified_artifacts",
             "public_unified_browser",
             "nba_production",
             "nba_capture",
+            "nba_grading",
             "nfl_grading"
           ],
           "browser_render_verified": true,
@@ -3144,7 +3180,7 @@
           "nfl_missing_provenance": 400,
           "nfl_retryable": 0
         },
-        "open_assignments": 5,
+        "open_assignments": 6,
         "overdue_assignments": 4,
         "performance_blockers": [
           "OVERDUE_ASSIGNMENTS",
@@ -3193,6 +3229,15 @@
           },
           {
             "closure": "Fresh independent evidence required",
+            "id": "release:nba_grading",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": false,
+            "owner": "grading_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          },
+          {
+            "closure": "Fresh independent evidence required",
             "id": "release:nfl_grading",
             "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
             "overdue": true,
@@ -3201,7 +3246,7 @@
             "state": "OPEN"
           }
         ],
-        "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+        "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
         "verified_closed_episodes": 2,
         "workers": [
           "grading_agent",
@@ -3213,11 +3258,11 @@
       "CRO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 8,
+        "distinct_evidence_reviews": 9,
         "escalate_to_deputy": false,
         "execution_results": [],
         "execution_status": "NO_AUTHORIZED_ACTION",
-        "fingerprint": "3e4ecd41790c46ff4dc9d754fd65a1718afbe323fd9bfc8e847dab99ec53c1c5",
+        "fingerprint": "3f9e8cb2a746026cfce8904d9183984e09603a78083c83f4ac563071e5145b6e",
         "metrics": {
           "challenger_passed": 0,
           "hold_reasons": {
@@ -3238,7 +3283,7 @@
         "program": "review_holdout_evidence",
         "program_owner": "backtesting_analyst",
         "queue": [],
-        "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+        "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
         "verified_closed_episodes": 0,
         "workers": [
           "learning_agent",
@@ -3249,25 +3294,25 @@
       "CTO": {
         "approved_handoffs": [],
         "audit_state": "EXECUTED",
-        "distinct_evidence_reviews": 8,
+        "distinct_evidence_reviews": 9,
         "escalate_to_deputy": true,
         "execution_results": [],
         "execution_status": "NO_AUTHORIZED_ACTION",
-        "fingerprint": "bf7d2ac35affbb1c381efb556f15978ace9b46b6426b720ecf0a808f2eb51c06",
+        "fingerprint": "60b2707a27522d4eb8b4caaa4a78b1aff752de223e51544303243ccd5712889f",
         "metrics": {
           "groups": 30,
           "reasons": {
             "at line": 2,
-            "calibration pending": 951,
+            "calibration pending": 954,
             "experimental market": 162,
-            "game script changes lean": 12,
+            "game script changes lean": 11,
             "line moved against projection": 48,
-            "model disagreement": 438,
-            "old line": 27,
-            "research only": 50,
+            "model disagreement": 437,
+            "old line": 49,
+            "research only": 53,
             "thin edge": 405
           },
-          "uncalibrated_cards": 951,
+          "uncalibrated_cards": 954,
           "validated": 0
         },
         "open_assignments": 3,
@@ -3309,7 +3354,7 @@
             "state": "UNVERIFIED"
           }
         ],
-        "reviewed_at": "2026-12-17T04:32:47.080018+00:00",
+        "reviewed_at": "2026-12-17T05:03:28.791624+00:00",
         "verified_closed_episodes": 3,
         "workers": [
           "nba_analyst",
@@ -3437,6 +3482,7 @@
             "public_unified_browser",
             "nba_production",
             "nba_capture",
+            "nba_grading",
             "nfl_grading"
           ],
           "healthy_streak_hours": 0.0,
@@ -3473,18 +3519,22 @@
           "errors": [],
           "existing_free_plan": {
             "active_standard_source": "nba_odds_github_board.json",
-            "checked_at": "2026-12-17T04:32:47.080018+00:00",
+            "checked_at": "2026-12-17T05:03:28.791624+00:00",
             "credit_spending_allowed": false,
-            "date_eastern": "2026-12-16",
+            "date_eastern": "2026-12-17",
             "dispatch_candidates": [],
-            "grades_unresolved": 0,
+            "grades_unresolved": 88,
             "grades_unresolved_by_date": {
-              "2026-12-15": 0
+              "2026-12-16": 88
             },
             "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
             "stale_source_count": 0
           },
-          "existing_readiness_targets": []
+          "existing_readiness_targets": [
+            "nba-season-horizon-audit.yml",
+            "nightly_settlement_health.yml",
+            "grade_frozen_ai_forecasts.yml"
+          ]
         },
         "responsibility": "Coordinate existing credit-free recovery paths; do not buy lines.",
         "state": "WAITING"
@@ -3493,8 +3543,10 @@
         "evidence": {
           "checks": {
             "nba_grading": {
-              "issues": [],
-              "state": "READY"
+              "issues": [
+                "GRADING_INCOMPLETE:2026-12-16"
+              ],
+              "state": "DEGRADED"
             },
             "nfl_grading": {
               "issues": [
@@ -3509,12 +3561,12 @@
             }
           },
           "release_evidence": {
-            "nba_frozen_comparisons": 1206,
+            "nba_frozen_comparisons": 59,
             "nba_missing_due_games": 0,
             "nba_operational": false,
             "nba_primary_certified": false,
-            "nba_saved_lines": 1245,
-            "nba_slate": "2026-12-16",
+            "nba_saved_lines": 53,
+            "nba_slate": "2026-12-17",
             "nba_verified_history_exclusions_upcoming": 0,
             "nba_waiting_games": 3,
             "nfl_archived_ungraded": 24,
@@ -3536,10 +3588,10 @@
       "injury_agent": {
         "evidence": {
           "availability_flags": null,
-          "nba_listed_players": 111,
+          "nba_listed_players": 12,
           "nba_official_confirmed": true,
           "nfl_independent_injury_verification": "NOT_IMPLEMENTED",
-          "report_issued_at": "2026-12-17T04:30:00+00:00"
+          "report_issued_at": "2026-12-17T05:00:00+00:00"
         },
         "responsibility": "Use authentic NBA injury evidence; no inferred unlisted or NFL availability.",
         "state": "OBSERVED"
@@ -5875,47 +5927,47 @@
       "line_collector": {
         "evidence": {
           "capture_summary": {
-            "games_with_frozen_ai": 13,
-            "games_with_frozen_research_comparisons": 13,
+            "games_with_frozen_ai": 3,
+            "games_with_frozen_research_comparisons": 2,
             "games_with_line_backed_models": 0,
-            "games_with_saved_source_quotes": 13,
-            "schedule_games": 13,
-            "total_ai_only": 1288,
-            "total_ai_only_graded": 1040,
-            "total_frozen_research_comparisons": 1206,
+            "games_with_saved_source_quotes": 2,
+            "schedule_games": 3,
+            "total_ai_only": 300,
+            "total_ai_only_graded": 0,
+            "total_frozen_research_comparisons": 59,
             "total_line_backed": 0,
             "total_line_backed_graded": 0,
-            "total_quotes": 1245,
-            "total_standard_source_quotes": 1245,
-            "waiting_games": 0
+            "total_quotes": 53,
+            "total_standard_source_quotes": 53,
+            "waiting_games": 1
           },
           "missing_due_games": 0,
           "provider_board_complete": false,
           "quote_only_by_reason": {},
-          "source_quotes": 0,
+          "source_quotes": 53,
           "unresolved_quotes": 0,
           "verified_history_exclusions": 0,
-          "waiting_games": 0
+          "waiting_games": 3
         },
         "responsibility": "Reconcile fixtures and saved standard markets; never infer provider completeness.",
         "state": "OBSERVED"
       },
       "nba_analyst": {
         "evidence": {
-          "line_cards": 50,
+          "line_cards": 53,
           "market_count": 4,
           "missing_projection": 0,
-          "no_line_cards": 246,
+          "no_line_cards": 243,
           "reason_counts": {
-            "calibration pending": 50,
-            "game script changes lean": 12,
-            "model disagreement": 12,
-            "old line": 27,
-            "research only": 50,
+            "calibration pending": 53,
+            "game script changes lean": 11,
+            "model disagreement": 11,
+            "old line": 49,
+            "research only": 53,
             "thin edge": 22
           },
-          "research_only": 50,
-          "uncalibrated": 50,
+          "research_only": 53,
+          "uncalibrated": 53,
           "unexplained_uncalibrated": 0
         },
         "responsibility": "Review sport-specific coverage and errors; do not force predictions.",
@@ -5946,8 +5998,8 @@
         "evidence": {
           "recurring_incidents": 1,
           "states": {
-            "CLEARED_FROM_REPORT": 4,
-            "OPEN": 6,
+            "CLEARED_FROM_REPORT": 3,
+            "OPEN": 8,
             "UNVERIFIED": 3
           }
         },
@@ -5957,18 +6009,18 @@
       "statistics_agent": {
         "evidence": {
           "ai_forecasts": {
-            "age_minutes": 27.5,
-            "artifact_age_minutes": 27.5,
+            "age_minutes": 58.7,
+            "artifact_age_minutes": 58.7,
             "artifact_generated_at": "2026-12-17T04:04:30.880640+00:00",
-            "oldest_row_age_minutes": null,
-            "oldest_upcoming_capture": null,
+            "oldest_row_age_minutes": 58.7,
+            "oldest_upcoming_capture": "2026-12-17T04:04:30.880640+00:00",
             "reasons": [],
-            "required": false,
+            "required": true,
             "state": "READY",
-            "verified_upcoming_rows": 0
+            "verified_upcoming_rows": 296
           },
           "schedule": {
-            "age_minutes": 27.6,
+            "age_minutes": 58.7,
             "reasons": [],
             "required": true,
             "state": "READY"
@@ -5980,7 +6032,7 @@
           }
         },
         "responsibility": "Verify source freshness and independent fixture/forecast inputs.",
-        "state": "READY"
+        "state": "DEGRADED"
       },
       "website_agent": {
         "evidence": {
@@ -6085,11 +6137,12 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 1,
+        "distinct_observations": 2,
         "episodes": 1,
         "evidence": {
           "reasons": [
-            "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
+            "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED",
+            "PREVIOUS_DAY_AI_GRADING_INCOMPLETE"
           ],
           "state": "DEGRADED"
         },
@@ -6103,11 +6156,30 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 11,
+        "distinct_observations": 1,
         "episodes": 1,
         "evidence": {
           "reasons": [
-            "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
+            "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
+          ],
+          "state": "BLOCKED"
+        },
+        "first_seen": "2026-12-17T05:03:28.791624+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "statistics_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "data_supervisor",
+        "task_id": "production:season_calendar"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 12,
+        "episodes": 1,
+        "evidence": {
+          "reasons": [
+            "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS",
+            "CURRENT_SLATE_WAITING_FOR_CAPTURE"
           ],
           "state": "DEGRADED"
         },
@@ -6121,12 +6193,33 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 11,
+        "distinct_observations": 5,
+        "episodes": 3,
+        "evidence": {
+          "reasons": [
+            "GRADING_INCOMPLETE:2026-12-16"
+          ],
+          "state": "DEGRADED"
+        },
+        "first_seen": "2026-12-17T02:32:45.137759+00:00",
+        "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+        "owner": "grading_agent",
+        "priority": "P1",
+        "state": "OPEN",
+        "supervisor": "quality_supervisor",
+        "task_id": "release:nba_grading"
+      },
+      {
+        "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
+        "distinct_observations": 12,
         "episodes": 1,
         "evidence": {
           "reasons": [
             "NBA_PRODUCTION_NOT_READY",
-            "NBA_FAILED_NIGHTLY_GRADES"
+            "NBA_FAILED_SEASON_CALENDAR",
+            "NBA_FAILED_NIGHTLY_GRADES",
+            "NBA_FAILED_PRIZEPICKS_LINES",
+            "NBA_FAILED_PREGAME_CAPTURE"
           ],
           "state": "DEGRADED"
         },
@@ -6140,7 +6233,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 11,
+        "distinct_observations": 12,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -6159,7 +6252,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 11,
+        "distinct_observations": 12,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -6178,7 +6271,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 11,
+        "distinct_observations": 12,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -6206,7 +6299,7 @@
       }
     ],
     "chief": {
-      "assignments": 10,
+      "assignments": 12,
       "paid_llm_calls": 0,
       "primary_predictions_certified": false,
       "release_certified": false,
@@ -6215,7 +6308,7 @@
     "note": "Roles coordinate existing worker evidence. No new predictive accuracy, paid requests, or model promotion is claimed.",
     "supervisors": {
       "data_supervisor": {
-        "state": "WAITING",
+        "state": "DEGRADED",
         "workers": [
           "line_collector",
           "statistics_agent",
@@ -6249,9 +6342,20 @@
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
       "evidence": {
         "reasons": [
-          "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
+          "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED",
+          "PREVIOUS_DAY_AI_GRADING_INCOMPLETE"
         ],
         "state": "DEGRADED"
+      },
+      "source": "production"
+    },
+    "production:season_calendar": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
+        ],
+        "state": "BLOCKED"
       },
       "source": "production"
     },
@@ -6259,7 +6363,18 @@
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
       "evidence": {
         "reasons": [
-          "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
+          "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS",
+          "CURRENT_SLATE_WAITING_FOR_CAPTURE"
+        ],
+        "state": "DEGRADED"
+      },
+      "source": "release"
+    },
+    "release:nba_grading": {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "evidence": {
+        "reasons": [
+          "GRADING_INCOMPLETE:2026-12-16"
         ],
         "state": "DEGRADED"
       },
@@ -6270,7 +6385,10 @@
       "evidence": {
         "reasons": [
           "NBA_PRODUCTION_NOT_READY",
-          "NBA_FAILED_NIGHTLY_GRADES"
+          "NBA_FAILED_SEASON_CALENDAR",
+          "NBA_FAILED_NIGHTLY_GRADES",
+          "NBA_FAILED_PRIZEPICKS_LINES",
+          "NBA_FAILED_PREGAME_CAPTURE"
         ],
         "state": "DEGRADED"
       },
@@ -7049,6 +7167,7 @@
           "calibration pending": 6,
           "game script changes lean": 2,
           "model disagreement": 1,
+          "old line": 6,
           "research only": 6,
           "thin edge": 1
         },
@@ -7064,7 +7183,7 @@
           "calibration pending": 17,
           "game script changes lean": 4,
           "model disagreement": 2,
-          "old line": 10,
+          "old line": 17,
           "research only": 17,
           "thin edge": 6
         },
@@ -7073,35 +7192,35 @@
         "unexplained_uncalibrated": 0
       },
       "NBA PTS": {
-        "line_cards": 17,
+        "line_cards": 19,
         "missing_projection": 0,
-        "no_line_cards": 57,
+        "no_line_cards": 55,
         "reasons": {
-          "calibration pending": 17,
-          "game script changes lean": 5,
-          "model disagreement": 4,
-          "old line": 10,
-          "research only": 17,
+          "calibration pending": 19,
+          "game script changes lean": 4,
+          "model disagreement": 3,
+          "old line": 16,
+          "research only": 19,
           "thin edge": 10
         },
-        "research_only": 17,
-        "uncalibrated": 17,
+        "research_only": 19,
+        "uncalibrated": 19,
         "unexplained_uncalibrated": 0
       },
       "NBA REB": {
-        "line_cards": 10,
+        "line_cards": 11,
         "missing_projection": 0,
-        "no_line_cards": 64,
+        "no_line_cards": 63,
         "reasons": {
-          "calibration pending": 10,
+          "calibration pending": 11,
           "game script changes lean": 1,
           "model disagreement": 5,
-          "old line": 7,
-          "research only": 10,
+          "old line": 10,
+          "research only": 11,
           "thin edge": 5
         },
-        "research_only": 10,
-        "uncalibrated": 10,
+        "research_only": 11,
+        "uncalibrated": 11,
         "unexplained_uncalibrated": 0
       },
       "NFL ANY_TD": {
@@ -7362,7 +7481,7 @@
         "unexplained_uncalibrated": 0
       }
     },
-    "line_cards": 951,
+    "line_cards": 954,
     "malformed_cards": 0,
     "market_memory": {
       "NBA AST": {
@@ -9677,7 +9796,7 @@
         "selected": "A"
       }
     },
-    "no_line_cards": 246,
+    "no_line_cards": 243,
     "note": "Reasons overlap. No-line projections are not proof of missing provider offers. Flags are not independently verified PASS decisions.",
     "reason_actions": {
       "at line": "Investigate unknown flag; do not promote.",
@@ -9692,16 +9811,16 @@
     },
     "reason_counts": {
       "at line": 2,
-      "calibration pending": 951,
+      "calibration pending": 954,
       "experimental market": 162,
-      "game script changes lean": 12,
+      "game script changes lean": 11,
       "line moved against projection": 48,
-      "model disagreement": 438,
-      "old line": 27,
-      "research only": 50,
+      "model disagreement": 437,
+      "old line": 49,
+      "research only": 53,
       "thin edge": 405
     },
-    "uncalibrated_cards": 951,
+    "uncalibrated_cards": 954,
     "validated_cohorts": 0
   },
   "production_predictions_changed": false,
@@ -9730,69 +9849,75 @@
     "errors": [],
     "existing_free_plan": {
       "active_standard_source": "nba_odds_github_board.json",
-      "checked_at": "2026-12-17T04:32:47.080018+00:00",
+      "checked_at": "2026-12-17T05:03:28.791624+00:00",
       "credit_spending_allowed": false,
-      "date_eastern": "2026-12-16",
+      "date_eastern": "2026-12-17",
       "dispatch_candidates": [],
-      "grades_unresolved": 0,
+      "grades_unresolved": 88,
       "grades_unresolved_by_date": {
-        "2026-12-15": 0
+        "2026-12-16": 88
       },
       "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
       "stale_source_count": 0
     },
-    "existing_readiness_targets": []
+    "existing_readiness_targets": [
+      "nba-season-horizon-audit.yml",
+      "nightly_settlement_health.yml",
+      "grade_frozen_ai_forecasts.yml"
+    ]
   },
   "recurring_incidents": [
+    "production:nightly_grades",
     "release:unified_artifacts",
     "release:public_unified_browser",
     "release:nba_production",
     "release:nba_capture",
+    "release:nba_grading",
     "release:nfl_grading"
   ],
   "schema": 1,
   "source_evidence": {
     "browser": {
-      "age_minutes": 12.9,
+      "age_minutes": 14.1,
       "ok": true,
-      "sha256": "3718ca49cd6fd29f26a1053c8b7aad5c61a8d9f04ab34b2d56694a5442bda8ef",
-      "timestamp": "2026-12-17T04:19:51.168534+00:00"
+      "sha256": "d87fc9083d39189e6de5aa14b5602ea0221808ccf3e396dbdc65b29932b2b45b",
+      "timestamp": "2026-12-17T04:49:20.403809+00:00"
     },
     "capture": {
-      "age_minutes": 13.7,
-      "ok": true,
-      "sha256": "2817c6b59aee2554fbcf1e2de0645b327e094d499c01f4c377a7e65e479150d0",
-      "timestamp": "2026-12-17T04:19:04.026902+00:00"
-    },
-    "comparison": {
       "age_minutes": 0.6,
       "ok": true,
-      "sha256": "6b16568e7853c6c3c969f6703166f11dbd7d473ec465c0175069c33922c41a7c",
-      "timestamp": "2026-12-17T04:32:12.413024+00:00"
+      "sha256": "4c48e848756aac76ab0cfd98738ab6675f3fc170af4f9e6f51bcceaaa062cca4",
+      "timestamp": "2026-12-17T05:02:51.549526+00:00"
+    },
+    "comparison": {
+      "age_minutes": 1.3,
+      "ok": true,
+      "sha256": "e509732aee7a010e7a9039d1b713e0ec9a02481873ae31bf45f8d913a079360d",
+      "timestamp": "2026-12-17T05:02:08.646266+00:00"
     },
     "injury": {
-      "age_minutes": 0.8,
+      "age_minutes": 1.4,
       "ok": true,
-      "sha256": "245994549373e586d05c6fd8483df05142d740b2a5879c27896c3e055b2acb39",
-      "timestamp": "2026-12-17T04:31:59.192201+00:00"
+      "sha256": "e2ddce8c49558d3858cd1072db77e5c912393c7346b820da9390dbd8898f1617",
+      "timestamp": "2026-12-17T05:02:03.786188+00:00"
     },
     "learning": {
-      "age_minutes": 0.7,
+      "age_minutes": 0.4,
       "ok": true,
-      "sha256": "4ba645b1aec43c087265e9b50f734bc901a59f77ed8be84b98a9459a50f4b996",
-      "timestamp": "2026-12-17T04:32:04.394813+00:00"
+      "sha256": "db31a227af52bfaf8eb0a232ccf65032bffc73fc9389ae29329f3d05229f0020",
+      "timestamp": "2026-12-17T05:03:04.739610+00:00"
     },
     "production": {
-      "age_minutes": 0.8,
+      "age_minutes": 0.3,
       "ok": true,
-      "sha256": "3d129c932050cefee54deb59b842a23f16eea6261ac6ec0726fc74985a3c4495",
-      "timestamp": "2026-12-17T04:32:01.637544+00:00"
+      "sha256": "ade0ca1077e36f2a4115c505a032ad349aae8781df4d1bc4f7cd4416754d4585",
+      "timestamp": "2026-12-17T05:03:11.563483+00:00"
     },
     "release": {
-      "age_minutes": 0.7,
+      "age_minutes": 0.3,
       "ok": true,
-      "sha256": "dd34529ff0d40578542e8603a46306811ac0fd5bf4afbcd960487f6ba86127f0",
-      "timestamp": "2026-12-17T04:32:02.696178+00:00"
+      "sha256": "60b64983ae2868db14f3bd4cc717e612b77bab2e190499174a1233d48f70835c",
+      "timestamp": "2026-12-17T05:03:12.505315+00:00"
     }
   },
   "status": "DEGRADED"
