@@ -147,6 +147,33 @@ def review_frozen_probabilities(archive, finals, ids, now):
                 counts=dict(counts), groups={k:policy.calibration(v)[0] for k,v in sorted(groups.items())})
 
 
+
+def select_nfl_calibration(selected, key, evidence, kickoff):
+    """Choose the first eligible frozen decision, independent of CSV row order.
+
+    Selection uses only identity, pregame capture and attestations, never
+    the final outcome. Conflicting same-time observations are withheld.
+    """
+    if (not evidence or evidence.get("evidence_cohort")!="event_attested/training_support_attested"):
+        return
+    capture=stamp(evidence.get("capture"))
+    start=stamp(kickoff)
+    if not capture or not start or capture>=start:
+        raise ValueError("invalid attested NFL decision time")
+    row=dict(evidence,start=kickoff)
+    previous=selected.get(key)
+    if previous is None or capture<previous[0]:
+        selected[key]=(capture,row)
+    elif capture==previous[0] and previous[1]!=row:
+        selected[key]=(capture,None)
+
+def nfl_calibration_cohorts(selected):
+    groups=defaultdict(list)
+    for _,row in sorted(selected.values(),key=lambda item:item[0]):
+        if row is not None:
+            groups["NFL "+row["market"]+"|"+row["model"]].append(row)
+    return groups
+
 def labels(games, groups, now, examples=None):
     """Exclude unverifiable finals, duplicate identities and DNPs from residual learning."""
     final = {}
@@ -154,6 +181,7 @@ def labels(games, groups, now, examples=None):
     cohorts = defaultdict(list)
     actuals = {}
     inactive = set()
+    nfl_calibration = {}
     for r in read(DOCS / "ai_forecast_actual_ledger.json")["records"]:
         capture, start = stamp(r["captured_at"]), stamp(r["start"])
         if not (
@@ -235,6 +263,9 @@ def labels(games, groups, now, examples=None):
                     continue
             elif not x["evidence_cohort"].startswith("event_attested/"):
                 continue
+            # Grade de-duplication and calibration eligibility are independent.
+            # A point-only/legacy row must not hide an eligible frozen decision.
+            select_nfl_calibration(nfl_calibration,k,x,g["kickoff_utc"])
             if k in final:
                 if final[k] != number(r["actual"]):
                     raise ValueError("conflicting NFL final")
@@ -242,10 +273,8 @@ def labels(games, groups, now, examples=None):
             final[k] = number(r["actual"])
             if number(r["proj"]) is not None:
                 residuals[k] = final[k] - number(r["proj"])
-            if x and x["evidence_cohort"] == "event_attested/training_support_attested":
-                cohorts["NFL " + r["target"] + "|" + x["model"]].append(
-                    dict(x, start=g["kickoff_utc"])
-                )
+    for cohort, rows in nfl_calibration_cohorts(nfl_calibration).items():
+        cohorts[cohort].extend(rows)
     for (team, pid), rows in groups.items():
         for p in rows:
             for stat, field in nfl.EXTRA.items():
