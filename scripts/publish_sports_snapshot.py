@@ -29,6 +29,7 @@ EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "
                        "docs/ai_no_line_pregame_archive.json", "docs/ai_forecast_actual_ledger.json",
                        "docs/current_form.json", "docs/ai_projection_form_evidence.json"),
          "readiness": (
+             "research/intelligence_comparison_history.py",
              "docs/prizepicks_site.json",
              "docs/nightly_grade_health.json",
              "docs/live_player_tracking.json",

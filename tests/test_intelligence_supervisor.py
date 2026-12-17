@@ -48,3 +48,24 @@ class SupervisorTests(unittest.TestCase):
         self.assertNotIn("capture:a",a)
         self.assertIn("capture:b",a)
 if __name__=="__main__": unittest.main()
+
+class ComparisonHistoryTests(unittest.TestCase):
+    def test_exact_historical_receipt_closes_only_original_ids(self):
+        from research.intelligence_comparison_history import recent_receipts
+        now=datetime(2026,12,17,18,tzinfo=timezone.utc)
+        uid="a"*64
+        game={"game_id":"g","start":(now+timedelta(hours=1)).isoformat(),
+              "source_quotes":1,"unresolved_quotes":0,"original_pretip_archive_proof":True,
+              "resolved_quote_ids":[uid]}
+        old={"incidents":{"comparison:g":{"state":"UNVERIFIED","source":"production",
+            "last_seen":(now-timedelta(minutes=5)).isoformat(),
+            "evidence":{"unresolved_quotes":1,"unresolved_quote_ids":[uid],"start":game["start"]}}}}
+        report={"checked_at":now.isoformat(),"active_standard_source":{"errors":[],"games":[game]}}
+        receipts=recent_receipts({},report,now)
+        after=now+timedelta(hours=2)
+        prod={"comparison_resolution_receipts":receipts,"active_standard_source":{"games":[]}}
+        self.assertEqual(s.remember(old,{},{"production":prod},{"production":{"ok":True}},after)["incidents"]["comparison:g"]["state"],"CLEARED_FROM_REPORT")
+        receipts["g"]["resolved_quote_ids"]=["b"*64]
+        self.assertEqual(s.remember(old,{},{"production":prod},{"production":{"ok":True}},after)["incidents"]["comparison:g"]["state"],"UNVERIFIED")
+        self.assertFalse(recent_receipts({},{"checked_at":now.isoformat(),"active_standard_source":{"errors":["bad"],"games":[game]}},now))
+        self.assertFalse(recent_receipts({},{"checked_at":after.isoformat(),"active_standard_source":{"games":[game]}},after))
