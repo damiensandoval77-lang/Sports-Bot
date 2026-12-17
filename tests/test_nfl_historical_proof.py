@@ -25,3 +25,15 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(matches,{})
         self.assertEqual(scanned,[])
         f.assert_called_once_with("x","latest_2026.json")
+
+    def test_authenticated_git_object_read(self):
+        from unittest.mock import patch
+        import subprocess
+        ref=r.REFS[0]
+        blob=b'{"season":2026}'
+        with patch.object(r.subprocess,"run",return_value=subprocess.CompletedProcess([],0)) as run, patch.object(r.subprocess,"check_output",side_effect=[str(len(blob)).encode(),blob]) as output:
+            self.assertEqual(r.fetcher()(ref,"latest_2026.json"),blob)
+            self.assertEqual(run.call_count,1)
+            self.assertEqual(output.call_args_list[-1].args[0],["git","show",ref+":docs/nfl/data/latest_2026.json"])
+        with self.assertRaises(ValueError):
+            r.fetcher()(ref,"../../secret")
