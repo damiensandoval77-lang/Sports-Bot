@@ -90,3 +90,8 @@ def audit(receipt, now):
         return result
     except (KeyError,TypeError,ValueError,AttributeError,OverflowError):
         return result
+
+
+def audit_board(board, now):
+    partner=board.get("partner_coverage") if isinstance(board,dict) else None
+    return audit(partner.get("raw_scope_receipt",{}) if isinstance(partner,dict) else {},now)
