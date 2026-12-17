@@ -9,7 +9,17 @@ OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/"
            "comparisons": COMPARISONS,
            "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json"),
            "lifecycle": ("docs/pregame_lifecycle_readiness.json",),
-           "readiness": ("docs/production_readiness.json","docs/dames-picks/app_release_gate.json",
+           "capture": ("docs/tonight_capture_gradeability.json", "docs/primary_model_missing_diagnostics.json"),
+           # Both capture reports read the immutable source board, exact forecast
+         # history, current eligibility inputs, and the independent calendars.
+         # A change to any of these requires a fresh computation, not a rebase.
+         "capture": ("docs/nba/", "docs/nfl/data/", "docs/nba_season_schedule_2026_27.json",
+                     "docs/verified_official_nba_fixtures.json", "docs/current_form.json",
+                     "docs/ai_projection_form_evidence.json", "docs/ai_no_line_pregame_archive.json",
+                     "docs/ai_forecast_actual_ledger.json", "docs/prizepicks_pregame_line_archive.json",
+                     "docs/lagged_matchup_all_market_ledger.json", "docs/lagged_matchup_live_all_markets.json",
+                     "docs/standard_quote_ai_research_archive.json", "src/"),
+         "readiness": ("docs/production_readiness.json","docs/dames-picks/app_release_gate.json",
                          "docs/nba_scoreboard_independent.json","docs/nba_player_tracking_independent.json")}
 SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nba_schedule.json",
           "docs/injury_context.json", "docs/ai_projection_fallback.json", "docs/verified_final_player_cache.json",
