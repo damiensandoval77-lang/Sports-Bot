@@ -759,6 +759,7 @@ def main():
                   "verified_nba_roster_departures.json",f"nba/standard-quotes/{now.astimezone(ET).date()}.json"])
     yesterday = (now.astimezone(ET).date()-dt.timedelta(days=1)).isoformat()
     names.extend(["production_grading_reconciliation.json","official_nba_game_ids.json",
+                  "nba/verified_historical_start_revisions.json",
                   "nba_prospective_comparison_audit.json","verified_final_player_cache.json",
                   f"nba/standard-quotes/{yesterday}.json"])
     inputs={}
