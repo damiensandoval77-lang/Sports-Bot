@@ -25,7 +25,7 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -39,7 +39,9 @@ jobs:
         with:
           node-version: '22'
       - name: Verify exact original proof and apply only validated matches
-        run: python scripts/recover_nfl_historical_proof.py --apply --output "$RUNNER_TEMP/nfl-recovery.json"
+        env:
+          NFL_PRIVATE_READ_TOKEN: ${{ secrets.NFL_PRIVATE_READ_T0KEN }}
+        run: python scripts/recover_nfl_historical_proof.py --include-private --apply --output "$RUNNER_TEMP/nfl-recovery.json"
       - name: Publish only validated NFL evidence changes
         run: |
           set -euo pipefail
