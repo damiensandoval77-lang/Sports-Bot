@@ -8,7 +8,9 @@ COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_s
 OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json"),
            "comparisons": COMPARISONS,
            "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json"),
-           "lifecycle": ("docs/pregame_lifecycle_readiness.json",)}
+           "lifecycle": ("docs/pregame_lifecycle_readiness.json",),
+           "readiness": ("docs/production_readiness.json","docs/dames-picks/app_release_gate.json",
+                         "docs/nba_scoreboard_independent.json","docs/nba_player_tracking_independent.json")}
 SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nba_schedule.json",
           "docs/injury_context.json", "docs/ai_projection_fallback.json", "docs/verified_final_player_cache.json",
           "docs/official_nba_game_ids.json", "docs/verified_nba_roster_departures.json",
@@ -25,7 +27,32 @@ EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "
                        "docs/nba_season_schedule_2026_27.json", "docs/verified_official_nba_fixtures.json",
                        "docs/nba/verified_historical_start_revisions.json",
                        "docs/ai_no_line_pregame_archive.json", "docs/ai_forecast_actual_ledger.json",
-                       "docs/current_form.json", "docs/ai_projection_form_evidence.json")}
+                       "docs/current_form.json", "docs/ai_projection_form_evidence.json"),
+         "readiness": (
+             "docs/prizepicks_site.json",
+             "docs/nightly_grade_health.json",
+             "docs/live_player_tracking.json",
+             "docs/data.json",
+             "docs/ai_comparisons.json",
+             "docs/verified_official_nba_fixtures.json",
+             "docs/ai_prizepicks_quick_join_health.json",
+             "docs/tonight_capture_gradeability.json",
+             "docs/dames-picks/browser_readiness.json",
+             "docs/dames-picks/published_pick_settlement.json",
+             "docs/nba_schedule_horizon_audit.json",
+             "docs/automatic_line_coverage.json",
+             "docs/current_form.json",
+             "docs/ai_projection_form_evidence.json",
+             "docs/ai_no_line_pregame_archive.json",
+             "docs/nba/standard-quotes/",
+             "docs/production_grading_reconciliation.json",
+             "docs/nba/verified_historical_start_revisions.json",
+             "docs/nba_prospective_comparison_audit.json",
+             "docs/dames-picks/index.html",
+             "docs/dames-picks/unified_readiness.json",
+             "docs/ai_forecast_coverage_audit.json",
+             "docs/nfl/data/",
+         )}
 
 
 def matches(path, patterns):
