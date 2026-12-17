@@ -2,6 +2,8 @@
 from collections import Counter
 from hashlib import sha256
 import json
+from datetime import datetime, timedelta
+from research.intelligence_team import HISTORICAL_PROOF, BROWSER_RECHECK, ODDS_BALANCE
 
 DEPARTMENTS = {
     "COO": ("line_collector","statistics_agent","injury_agent","data_recovery","data_integrity_analyst"),
@@ -13,7 +15,59 @@ DEPARTMENTS = {
 }
 HANDOFF_OWNER = {"phase1-free-recovery.yml":"COO",
                  "nba-current-exact-line-comparisons.yml":"CTO",
-                 "model-learning.yml":"CRO"}
+                 "model-learning.yml":"CRO", HISTORICAL_PROOF:"CQO", BROWSER_RECHECK:"CQO", ODDS_BALANCE:"CFO"}
+def budget_evidence(root, now):
+    """Use existing quota receipts, never make a paid request."""
+    report={}
+    for name,path in (("odds","docs/odds_account_balance.json"),("prizepicks","docs/prizepicks_account_balance.json")):
+        try:
+            d=json.loads((root/path).read_text())
+            t=datetime.fromisoformat(d["checked_at"].replace("Z","+00:00"))
+            fresh=timedelta(minutes=-5)<=now-t<=timedelta(hours=24)
+            remaining=d.get("remaining_credits")
+            verified=(d.get("balance_verified") is True if name=="odds" else
+                      d.get("status")=="AUTHENTICATED_RESPONSE" and d.get("http_status")==200)
+            report[name]={"checked_at":d["checked_at"],"fresh":fresh,
+                "verified":bool(fresh and verified and type(remaining) is int and remaining>=0),
+                "remaining":remaining,"used":d.get("used_credits"),"last_cost":d.get("last_request_cost",d.get("credit_cost"))}
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            report[name]={"fresh":False,"verified":False}
+    return report
+
+def repair_candidates(plan,data,meta):
+    """Act only on specific actionable evidence; preserve the shared free cap."""
+    out={**plan,"candidates":list(plan.get("candidates",[]))}
+    def add(workflow,reason):
+        if not any(c.get("workflow")==workflow for c in out["candidates"]):
+            out["candidates"].append({"workflow":workflow,"reason":reason})
+    release=data.get("release",{}).get("evidence",{})
+    if meta.get("release",{}).get("ok") and type(release.get("nfl_missing_provenance_reported")) is int and release["nfl_missing_provenance_reported"]>0:
+        add(HISTORICAL_PROOF,"RECOVER_EXACT_ORIGINAL_NFL_PROOF_IF_LAST_SCAN_FAILED")
+    browser=data.get("browser",{})
+    if meta.get("browser",{}).get("ok"):
+        for sport in ("NBA","NFL"):
+            r=browser.get(sport,{}).get("market_render",{})
+            if (browser.get("browser_render_verified") is not True or
+                (type(r.get("expected")) is int and r.get("expected")!=r.get("rendered")) or
+                any(type(r.get(k)) is int and r[k]>0 for k in ("missing","duplicates","hidden","unexpected"))):
+                add(BROWSER_RECHECK,"REAL_BROWSER_RENDER_FAILURE")
+                break
+    if data.get("budget") is not None and not data["budget"].get("odds",{}).get("verified"):
+        add(ODDS_BALANCE,"REFRESH_ZERO_COST_ODDS_ACCOUNT_QUOTA")
+    return out
+
+def annotate_execution(executive,recovery):
+    """Record actual dispatcher decisions; never count a launch as a repair."""
+    for e,department in executive["departments"].items():
+        department["execution_results"]=[r for r in recovery.get("results",[]) if HANDOFF_OWNER.get(r.get("workflow"))==e]
+        if department.get("approved_handoffs") and not department["execution_results"]:
+            department["execution_status"]=recovery.get("reason","NOT_SELECTED_THIS_RUN")
+        elif department["execution_results"]:
+            department["execution_status"]=department["execution_results"][-1].get("state","UNVERIFIED")
+        else:
+            department["execution_status"]="NO_AUTHORIZED_ACTION"
+    executive["verified_repair_from_dispatch"]=False
+
 def audit(data, meta, prediction, team, reviews, plan, previous, now):
     """Execute six evidence audits, allocate work, preserve previous observations.
     No network, writes, model promotion, or independent recovery dispatch here.
@@ -25,6 +79,11 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
     evidence=release.get("evidence") or {}
     cohorts=pred.get("calibration_cohorts") or {}
     tasks=reviews.get("tasks",{})
+    budget=data.get("budget",{})
+    capture=data.get("capture",{}).get("summary",{})
+    browser=data.get("browser",{})
+    renders=[browser.get(s,{}).get("market_render",{}) for s in ("NBA","NFL")]
+    rendered_ok=browser.get("browser_render_verified") is True and all(type(r.get("expected")) is int and r["expected"]==r.get("rendered") and all(r.get(k)==0 for k in ("missing","duplicates","hidden","unexpected")) for r in renders)
     workers={w:e for e,ws in DEPARTMENTS.items() for w in ws}
     org={"CEO":{"reports_to":None},"Deputy CEO":{"reports_to":"CEO"},
          "Chief of Staff":{"reports_to":"CEO"}}
@@ -43,22 +102,22 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
       "COO":("reconcile_captured_quotes","data_integrity_analyst",
          {"quotes":board.get("source_quotes"),"unresolved":board.get("unresolved_quotes"),
           "missing_due_games":board.get("missing_due_games"),
-          "provider_complete":board.get("provider_board_complete")},["production"]),
+          "provider_complete":board.get("provider_board_complete"),"slate_quotes":capture.get("total_standard_source_quotes"),"slate_comparisons":capture.get("total_frozen_research_comparisons"),"slate_games":capture.get("schedule_games"),"games_with_quotes":capture.get("games_with_saved_source_quotes")},["production"]+ (["capture"] if "capture" in meta else [])),
       "CTO":("evaluate_model_coverage","calibration_agent",
          {"groups":len(cohorts),"validated":sum(c.get("validated") is True for c in cohorts.values()),
           "uncalibrated_cards":pred.get("uncalibrated_cards"),"reasons":pred.get("reason_counts")},["learning"]),
       "CQO":("audit_release_and_grades","regression_tester",
          {"blocking":release.get("blocking_checks"),"nfl_invalid":evidence.get("nfl_invalid_fixtures"),
           "nfl_missing_provenance":evidence.get("nfl_missing_provenance_reported"),
-          "nfl_retryable":evidence.get("nfl_retryable")},["release"]),
+          "nfl_retryable":evidence.get("nfl_retryable"),"browser_render_verified":rendered_ok},["release","browser"]),
       "CFO":("audit_recovery_budget","budget_analyst",
          {"credit_spending_allowed":plan.get("credit_spending_allowed"),
           "approved_candidates":len(plan.get("candidates",[])),
-          "paid_calls_by_this_audit":0,"actual_provider_usage_verified":False},[]),
+          "paid_calls_by_this_audit":0,"actual_provider_usage_verified":all(budget.get(k,{}).get("verified") is True for k in ("odds","prizepicks")),"quota_receipts":budget,"monthly_odds_limit":450,"daily_odds_limit":12,"daily_usage_verified":False},[]),
       "CRO":("review_holdout_evidence","backtesting_analyst",
          {"markets":len(pred.get("market_memory") or {}),
           "hold_reasons":dict(Counter(c.get("reason","unknown") for c in cohorts.values() if not c.get("validated"))),
-          "validated_cohorts":pred.get("validated_cohorts")},["learning"]),
+          "validated_cohorts":pred.get("validated_cohorts"),"settled":data.get("learning",{}).get("counts",{}).get("settled"),"challenger_passed":sum(c.get("shadow_challenger",{}).get("candidate_passed") is True for c in cohorts.values())},["learning"]),
       "CIO":("audit_automation_and_incidents","automation_engineer",
          {"stale_sources":[k for k,v in meta.items() if not v.get("ok")],
           "unverified":sum(t.get("state")=="UNVERIFIED" for t in tasks.values()),
@@ -73,7 +132,22 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
         fresh=old.get("fingerprint")!=fingerprint
         queue=incident_queue[e]
         candidates=[c for c in plan.get("candidates",[]) if HANDOFF_OWNER.get(c.get("workflow"))==e]
-        departments[e]={"workers":list(DEPARTMENTS[e]),"program":name,"program_owner":owner,
+        owned=[t for t in tasks.values() if workers.get(t.get("owner"),"CIO")==e]
+        closed=sum(t.get("verified_closed_episodes",0) for t in owned)
+        overdue=sum(bool(t.get("overdue")) for t in queue)
+        blockers=[]
+        if not valid: blockers.append("SOURCE_UNVERIFIED")
+        if overdue: blockers.append("OVERDUE_ASSIGNMENTS")
+        if queue: blockers.append("UNRESOLVED_ASSIGNMENTS")
+        if e=="COO" and metrics.get("provider_complete") is not True: blockers.append("PROVIDER_COMPLETENESS_UNVERIFIED")
+        if e=="CTO" and (not cohorts or metrics["validated"]<metrics["groups"]): blockers.append("CALIBRATION_NOT_VALIDATED")
+        if e=="CQO" and (metrics.get("blocking") or not rendered_ok): blockers.append("RELEASE_NOT_VERIFIED")
+        if e=="CFO" and (not metrics["actual_provider_usage_verified"] or not metrics["daily_usage_verified"]): blockers.append("BUDGET_USAGE_UNVERIFIED")
+        if e=="CRO" and (not metrics.get("validated_cohorts") or not metrics.get("challenger_passed")): blockers.append("MODEL_IMPROVEMENT_NOT_VALIDATED")
+        if e=="CIO" and (metrics["overdue"] or metrics["unverified"] or metrics["stale_sources"] or metrics["recovery_errors"]): blockers.append("UNRESOLVED_RELIABILITY_WORK")
+        departments[e]={"performance_state":"BLOCKED" if blockers else "VERIFIED_READY",
+            "performance_blockers":blockers,"verified_closed_episodes":closed,
+            "open_assignments":len(queue),"overdue_assignments":overdue,"workers":list(DEPARTMENTS[e]),"program":name,"program_owner":owner,
             "audit_state":"EXECUTED" if valid else "BLOCKED_ON_SOURCE",
             "metrics":metrics,"fingerprint":fingerprint,"distinct_evidence_reviews":old.get("distinct_evidence_reviews",0)+int(fresh and valid),
             "queue":queue,"approved_handoffs":candidates,
@@ -88,5 +162,7 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
     report={"schema":4,"organization":org,"departments":departments,
         "deputy_queue":[e for e,v in departments.items() if v["escalate_to_deputy"]],
         "chief_of_staff_queue":sum(len(v["queue"]) for v in departments.values()),
+        "outcome_ready_departments":sum(v["performance_state"]=="VERIFIED_READY" for v in departments.values()),
+        "outcome_blocked_departments":[e for e,v in departments.items() if v["performance_state"]=="BLOCKED"],
         "note":"Six recurring audits execute locally. Handoffs share the existing bounded dispatcher; no new autonomous code editing or model promotion."}
     return report,routed
