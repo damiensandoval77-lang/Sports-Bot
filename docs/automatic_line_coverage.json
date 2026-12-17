@@ -1,7 +1,7 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-17T16:53:26.418805+00:00",
-  "status": "CAPTURE_GAPS",
+  "generated_at": "2026-12-17T17:00:30.870877+00:00",
+  "status": "OBSERVED_CAPTURE_RECEIPT",
   "scope": {
     "from_date_eastern": "2026-12-16",
     "through_date_eastern": "2026-12-19",
@@ -25,9 +25,9 @@
     "nfl_published_season_games": 272
   },
   "scheduled_games": 35,
-  "games_with_capture_proof": 15,
+  "games_with_capture_proof": 16,
   "capture_due_games": 13,
-  "capture_due_games_missing": 1,
+  "capture_due_games_missing": 0,
   "all_scheduled_games_captured": false,
   "all_players_and_lines_verified": false,
   "provider_coverage": {
@@ -68,7 +68,6 @@
   },
   "input_errors": [],
   "excluded_quote_reasons": {
-    "NBA_EXACT_FIXTURE_MISMATCH": 666,
     "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 462
   },
   "games": [
@@ -778,9 +777,7 @@
       "date_eastern": "2026-12-16",
       "started": true,
       "capture_due": true,
-      "exclusions": {
-        "NBA_EXACT_FIXTURE_MISMATCH": 666
-      },
+      "exclusions": {},
       "collector_attempts": [
         {
           "claimed_at": "2026-12-16T04:27:15.416999+00:00",
@@ -829,21 +826,47 @@
           }
         }
       ],
-      "provider_quotes_observed": 0,
-      "source_player_labels": 0,
-      "markets": {},
+      "verified_historical_start_revision": {
+        "game_id": "401910129",
+        "official_game_id": "0022600380",
+        "date_eastern": "2026-12-16",
+        "away": "Los Angeles Lakers",
+        "home": "Minnesota Timberwolves",
+        "away_abbreviation": "LAL",
+        "home_abbreviation": "MIN",
+        "original_start": "2026-12-17T02:30:00+00:00",
+        "revised_start": "2026-12-17T02:47:00+00:00",
+        "original_observed_at": "2026-12-12T14:56:59.992767+00:00",
+        "revised_observed_at": "2026-12-17T14:13:17.995791+00:00",
+        "original_commit": "d02a71005e70a46bbd5d401c8e2fbb8400e1602b",
+        "revised_commit": "8dbdc607d30a555255d64807f04ba4a1285ef4d7",
+        "original_blob": "1865ccc9f37421ea56f580142482bd628c1774a0",
+        "revised_blob": "6756815924941dcdc0b74af372e43e787a092e9b",
+        "source": "sportsdataverse hoopR 2026-27 ESPN-sourced regular-season schedule",
+        "source_path": "docs/nba_season_schedule_2026_27.json"
+      },
+      "provider_quotes_observed": 115,
+      "source_player_labels": 16,
+      "markets": {
+        "player_assists": 10,
+        "player_points": 41,
+        "player_points_rebounds_assists": 41,
+        "player_rebounds": 23
+      },
       "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": false,
+      "originally_saved_pretip_quotes": 115,
+      "quotes_with_model_projection": 107,
+      "quotes_without_model_projection": 8,
+      "game_has_capture_proof": true,
       "missing_reasons": [
-        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
-        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF"
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
       ],
-      "evidence_kinds": [],
-      "first_source_capture": null,
-      "last_source_capture": null,
+      "evidence_kinds": [
+        "original_pretip_archive",
+        "shared_board"
+      ],
+      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
+      "last_source_capture": "2026-12-17T02:16:35.630130+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
