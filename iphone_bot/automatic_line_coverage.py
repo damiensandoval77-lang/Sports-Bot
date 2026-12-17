@@ -18,6 +18,7 @@ from iphone_bot.nba_standard_quote_archive import (
     ET, SCHEMA as NBA_ARCHIVE_SCHEMA, digest, identity, moment, valid_quote,
     validate_archive)
 from iphone_bot.nba_prospective_comparisons import valid_comparison
+from iphone_bot.nba_partner_scope import audit as audit_partner_scope
 from iphone_bot.historical_start_revision import historical_revision
 from iphone_bot.season_schedule_baseline import validate as validate_season, reconcile_window
 from scripts.nfl_quote_only import SCHEMA as NFL_QUOTE_SCHEMA, valid_record
@@ -315,6 +316,7 @@ def build(nba_schedule, board, nba_archives, nfl_schedule, nfl_current,
         "all_players_and_lines_verified": False,
         "provider_coverage": {
             "NBA": {"provider_board_complete": False, "collector_status": board.get("status"),
+                     "partner_returned_scope": audit_partner_scope((board.get("partner_coverage") or {}).get("raw_scope_receipt",{}),now),
                     "limitation": "Bounded per-event requests do not enumerate every provider player or market.",
                     "credit_upper_bounds": board.get("credit_upper_bounds")},
             "NFL": {"fresh_current_provider_receipt_complete": nfl_complete,
