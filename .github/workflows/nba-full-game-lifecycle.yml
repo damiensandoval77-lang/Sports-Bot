@@ -19,6 +19,8 @@ on:
       - 'iphone_bot/tests/test_nba_full_game_lifecycle.cjs'
       - 'iphone_bot/tests/test_nba_full_game_lifecycle_grading.py'
       - 'iphone_bot/pregame_lifecycle_readiness.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_lifecycle_snapshot_publication.py'
       - 'iphone_bot/current_nba_capture_audit.py'
       - 'iphone_bot/current_standard_source_health.py'
       - 'iphone_bot/tests/test_current_nba_capture_audit.py'
@@ -33,6 +35,8 @@ on:
       - 'iphone_bot/tests/test_nba_full_game_lifecycle.cjs'
       - 'iphone_bot/tests/test_nba_full_game_lifecycle_grading.py'
       - 'iphone_bot/pregame_lifecycle_readiness.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_lifecycle_snapshot_publication.py'
       - 'iphone_bot/current_nba_capture_audit.py'
       - 'iphone_bot/current_standard_source_health.py'
       - 'iphone_bot/tests/test_current_nba_capture_audit.py'
@@ -66,6 +70,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_archive_prizepicks_pregame_lines.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_grade_frozen_ai_forecasts.py' -v
           python -m py_compile iphone_bot/verify_live_pregame_line_browser.py
+          python -m unittest discover -s tests -p 'test_lifecycle_snapshot_publication.py' -v
       - name: Confirm mobile page and live tracker parse
         run: |
           node --check docs/live-prop-tracker.js
@@ -108,7 +113,7 @@ jobs:
             git add docs/pregame_lifecycle_readiness.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Record objective next NBA slate preflight status'
-            if git push origin HEAD:main; then exit 0; fi
+            if python scripts/publish_sports_snapshot.py lifecycle; then exit 0; fi
           done
           exit 1
       - name: Block green readiness when the next slate is missing saved sources
