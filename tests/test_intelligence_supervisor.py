@@ -50,6 +50,21 @@ class SupervisorTests(unittest.TestCase):
 if __name__=="__main__": unittest.main()
 
 class ComparisonHistoryTests(unittest.TestCase):
+    def test_legacy_replay_requires_original_fingerprint_and_count(self):
+        from hashlib import sha256
+        from unittest.mock import patch
+        from research import intelligence_comparison_history as history
+        self.assertEqual(history.OLD,"d3539b1da1e5ca96a544ab9f44e604b910e85ef3")
+        self.assertEqual(history.OLD_REPORT_SHA256,"90aee77d5480b3ab34889b39036b71214437283a023930d2ff0c5ac3255681cc")
+        raw=b"original historical report"
+        digest=sha256(raw).hexdigest()
+        pending={"comparison:401910119":{"last_fingerprint":digest,"evidence":{"unresolved_quotes":6}},
+                 "comparison:401910122":{"last_fingerprint":digest,"evidence":{"unresolved_quotes":4}},
+                 "comparison:401910126":{"last_fingerprint":"b"*64,"evidence":{"unresolved_quotes":6}}}
+        with patch.object(history,"OLD_REPORT_SHA256",digest):
+            self.assertEqual(set(history.matching_legacy_incidents(pending,raw)),{"comparison:401910119"})
+            self.assertEqual(history.matching_legacy_incidents(pending,raw+b"\n"),{})
+
     def test_exact_historical_receipt_closes_only_original_ids(self):
         from research.intelligence_comparison_history import recent_receipts
         now=datetime(2026,12,17,18,tzinfo=timezone.utc)

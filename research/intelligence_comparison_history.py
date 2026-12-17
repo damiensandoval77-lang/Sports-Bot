@@ -8,7 +8,11 @@ from iphone_bot.nba_standard_quote_archive import identity, moment, valid_quote,
 from iphone_bot.nba_prospective_comparisons import valid_comparison
 from iphone_bot.nba_model_eligibility import short_history
 
-OLD="de4277ec0cfb13539da41fd8b3805ecf9905c89b"
+# This is the exact readiness snapshot observed by the supervisor before
+# its 23:10:37 UTC memory update. The following 23:10:35 main commit was
+# published after the supervisor's checkout and has a different fingerprint.
+OLD="d3539b1da1e5ca96a544ab9f44e604b910e85ef3"
+OLD_REPORT_SHA256="90aee77d5480b3ab34889b39036b71214437283a023930d2ff0c5ac3255681cc"
 LATER="5ee7549daa5df1604de3817c8736ae128afa3f41"
 TARGETS={"401910119":6,"401910122":5,"401910126":6}
 DAY="2026-12-16"
@@ -78,6 +82,15 @@ def historical_proof(old_report, board, later_report, schedule, inputs, now):
                 "observed_at":after.isoformat(),"original_unresolved":count,"proofs":proofs}
     return result
 
+def matching_legacy_incidents(pending, raw):
+    """Require the same original report bytes and per-fixture count as memory."""
+    digest=sha256(raw).hexdigest()
+    if digest != OLD_REPORT_SHA256:
+        return {}
+    return {k:v for k,v in pending.items() if v.get("last_fingerprint")==digest
+            and v.get("evidence",{}).get("unresolved_quotes")==TARGETS[k.split(":",1)[1]]}
+
+
 def recover_legacy(root, previous, now):
     pending={k:v for k,v in previous.get("incidents",{}).items()
              if k.startswith("comparison:") and k.split(":",1)[1] in TARGETS
@@ -100,16 +113,19 @@ def recover_legacy(root, previous, now):
                 raise ValueError("Historical comparison source size mismatch")
             return raw
         raw=read(OLD,"production_readiness.json")
-        eligible={k:v for k,v in pending.items() if v.get("last_fingerprint")==sha256(raw).hexdigest()
-                  and v.get("evidence",{}).get("unresolved_quotes")==TARGETS[k.split(":",1)[1]]}
+        eligible=matching_legacy_incidents(pending,raw)
         if not eligible:
+            print("Historical comparison replay: no exact original report fingerprint matched")
             return {}
         decode=lambda ref,name:json.loads(read(ref,name))
         proofs=historical_proof(json.loads(raw),decode(OLD,"nba_odds_github_board.json"),
             decode(LATER,"production_readiness.json"),decode(LATER,"nba_schedule.json"),
             {name:decode(LATER,name) for name in PROOF_INPUTS},now)
-        return {k:v for k,v in proofs.items() if k in eligible}
-    except (OSError,ValueError,TypeError,KeyError,AttributeError,subprocess.SubprocessError):
+        verified={k:v for k,v in proofs.items() if k in eligible}
+        print(f"Historical comparison replay: {len(verified)}/{len(eligible)} exact incident proofs verified")
+        return verified
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,subprocess.SubprocessError) as exc:
+        print("Historical comparison replay could not verify original evidence:",type(exc).__name__)
         return {}
 
 def recent_receipts(previous, report, now):
