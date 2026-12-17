@@ -22,3 +22,7 @@ Calibration groups separate markets and probability sources. Its fit uses earlie
 ## Operations
 
 Run python -m unittest discover -s tests -p 'test_model_learning*.py' offline. In a clean production checkout run python -m learning.feeds followed by python -m learning.pipeline. Only the workflow publishes the resulting forecasts and receipts. Inspect issues, coverage, held and counts in the [public results](https://damiensandoval77-lang.github.io/Sports-Bot/model_learning.json). A missing or late final stays pending. The workflow raises an alert on research rows more than 12 hours past start without evidence. A failed source refresh retains the previous observation time. The UI drops comparisons after 90 minutes without a current report. Never advance a time stamp by hand.
+
+## Shadow improvement work
+
+Every learning run now evaluates a fixed, regularized probability-shrinkage challenger using earlier games only and the same independent-game, supported-bin and chronological validation requirements. It compares the later Brier score against raw and existing calibration on identical records. A separate disagreement experiment chooses the best candidate (including a median ensemble) on earlier disagreement cases and measures later-game MAE, directional outcomes, overlapping abstention reasons, and sample deficits. Both remain shadow-only; no promotion, changed quote, grade, or weakened release gate. The executive report carries these experiments and sample shortages for the research department.

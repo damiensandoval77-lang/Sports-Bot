@@ -6,7 +6,7 @@ import json
 import os
 from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
-from . import nba, nfl, policy, memory
+from . import nba, nfl, policy, memory, shadow
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
@@ -354,6 +354,7 @@ def build(now, state, store, enabled=True):
     functions = {}
     for c, obs in cohorts.items():
         cal[c], functions[c] = policy.calibration(obs)
+        cal[c]["shadow_challenger"] = shadow.calibration_challenger(obs,cal[c])
     context = nba.build_context(now, state)
 
     def stream():
@@ -415,6 +416,7 @@ def build(now, state, store, enabled=True):
             policy.select(scored[m], enabled),
             memory=memory.fit(examples[m], scored[m]),
             comparison=policy.compare(lines[m]),
+            disagreement_review=shadow.disagreement_review(lines[m]),
             errors=len(prior[m]),
             bias=round(nba.avg(prior[m][-600:]), 4) if prior[m] else None,
             breakdown=policy.breakdown(scored[m]),
