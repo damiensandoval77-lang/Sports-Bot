@@ -47,3 +47,21 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn("7ea55fc6677ff0ed4bab35072f8f5f2b10868ceb",r.REFS)
         with patch.object(r,"REFS",("bad",)):
             with self.assertRaises(ValueError):r.fetcher()
+
+    def test_private_fetch_is_pinned_bounded_and_uses_existing_relay(self):
+        import re
+        self.assertTrue(r.PRIVATE_REFS)
+        self.assertEqual(len(r.PRIVATE_REFS),len(set(r.PRIVATE_REFS)))
+        self.assertFalse(set(r.PRIVATE_REFS)&set(r.REFS))
+        self.assertTrue(all(re.fullmatch(r"[a-f0-9]{40}",x) for x in r.PRIVATE_REFS))
+        public=Mock(return_value=b"public")
+        private=Mock(return_value=b"private")
+        fetch=r.combined_fetcher("test-token",public,private)
+        self.assertEqual(fetch(r.REFS[0],"latest_2026.json"),b"public")
+        self.assertEqual(fetch(r.PRIVATE_REFS[0],"latest_2026_00.csv"),b"private")
+        private.assert_called_once_with("latest_2026_00.csv","test-token",r.PRIVATE_REFS[0])
+        for ref,name in ((r.PRIVATE_REFS[0],"../../secret"),("0"*40,"latest_2026.json")):
+            with self.assertRaises(ValueError):fetch(ref,name)
+        with self.assertRaises(ValueError):r.combined_fetcher("",public,private)
+        private.return_value=b"x"*(16*1024*1024+1)
+        with self.assertRaises(ValueError):fetch(r.PRIVATE_REFS[0],"latest_2026.json")
