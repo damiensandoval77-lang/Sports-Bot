@@ -14,17 +14,17 @@ test("reject old or mismatched row even if player name matches",()=>{
 });
 test("never extrapolate an estimate or offer a stale recommendation",()=>{
  assert.match(decision(q,now),/More.*60% calibrated/);
- assert.match(decision(q,now+7200000),/PASS.*old line/);
- assert.match(decision({...q,calibrated:null},now),/PASS.*pending/);
- assert.match(decision({...q,reasons:["availability"]},now),/PASS.*availability/);
+ assert.match(decision(q,now+7200000),/Stale line/);
+ assert.match(decision({...q,calibrated:null},now),/Calibration pending/);
+ assert.match(decision({...q,reasons:["availability"]},now),/Availability hold/);
  assert.equal(decision({...q,line:null},now),"Projection only");
 });
 test("NBA learning honors original observation age and keeps shared research neutral",()=>{
  const r={...q,observed:new Date(now-30*60000).toISOString()};
- assert.equal(decision(r,now),"PASS · old line");
- assert.equal(decision({...q,research_only:true},now),"PASS · research only");
- assert.equal(decision({...q,provider_start:q.start},now),"PASS · research only");
- assert.equal(decision({...q,observed:q.saved},now),"PASS · old line");
+ assert.equal(decision(r,now),"Stale line");
+ assert.equal(decision({...q,research_only:true},now),"Research only · not certified");
+ assert.equal(decision({...q,provider_start:q.start},now),"Research only · not certified");
+ assert.equal(decision({...q,observed:q.saved},now),"Stale line");
 });
 test("NFL threshold and labels have to match even in quote-only markets",()=>{
  const nfl={...q,sport:"NFL",stat:"Longest Reception"};
@@ -33,3 +33,5 @@ test("NFL threshold and labels have to match even in quote-only markets",()=>{
  assert.ok(!matches(nfl,{...row,line:12},"NFL",now));
  assert.ok(!matches(nfl,{...row,stat:"Receiving Yards"},"NFL",now));
 });
+
+test("valid low confidence is a genuine abstention, not missing calibration",()=>{assert.equal(decision({...q,calibrated:.53},now),"PASS · insufficient edge");assert.equal(decision({...q,calibrated:null,reasons:["calibration pending"]},now),"Calibration pending");});

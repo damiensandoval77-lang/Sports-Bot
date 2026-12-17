@@ -21,10 +21,11 @@ function matches(q,r,league,now){
 function decision(q,now){
  if(q.line==null)return "Projection only";
  const observed=when(q.observed??q.capture),windowMs=q.sport==="NBA"?30*60000:12*3600000;
- if(!(observed<=when(q.capture)&&when(q.capture)<=now&&now-observed<windowMs))return "PASS · old line";
- if(q.research_only===true||q.sport==="NBA"&&q.provider_start)return "PASS · research only";
- if(q.reasons.length)return "PASS · "+q.reasons.join(" · ");
- if(!valid(q.calibrated)||q.calibrated<.56||q.calibrated>1||![1,-1].includes(q.side))return "PASS · calibration pending";
+ if(!(observed<=when(q.capture)&&when(q.capture)<=now&&now-observed<windowMs))return "Stale line";
+ if(q.research_only===true||q.sport==="NBA"&&q.provider_start)return "Research only · not certified";
+ if(q.reasons.length){const label=q.reasons.includes("availability")?"Availability hold":q.reasons.includes("calibration pending")?"Calibration pending":q.reasons.includes("experimental market")?"Experimental market":"PASS";return [label,...q.reasons.filter(r=>r!=="calibration pending")].join(" · ");}
+ if(!valid(q.calibrated)||q.calibrated>1||q.calibrated<0)return "Calibration pending";
+ if(q.calibrated<.56||![1,-1].includes(q.side))return "PASS · insufficient edge";
  return (q.side===1?"More":"Less")+" · "+pct(q.calibrated)+" calibrated";
 }
 const api={ok,matches,decision};

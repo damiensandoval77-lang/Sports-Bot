@@ -200,7 +200,7 @@
    if(["QUESTIONABLE","DOUBTFUL"].includes(report)&&x.kind==="FROZEN_PRETIP_COMPARISON"&&
       ["AVAILABLE","PROBABLE","not_listed","QUESTIONABLE","DOUBTFUL"].includes(x.availability?.status)){
     const reason=report==="QUESTIONABLE"?"Questionable":"Doubtful";
-    return {...player,projection:x.projection,signal:{text:"PASS",color:"neutral",side:null},estimate:null,
+    return {...player,projection:x.projection,signal:{text:"Availability hold",color:"neutral",side:null},estimate:null,
      researchOnly:true,paused:reason,estimateLabel:"Model estimate",unknown:"Paused",
      estimateNote:reason+". The saved line and projection are shown without a lean or hit estimate.",
      forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:false};
@@ -230,7 +230,7 @@
   const reason=now>=tip?"Archived":now-seen>=30*60000?"Old line":"Research only";
   const detail=probabilityOK?note(x.forecast_captured_at,p.push).replace("the displayed side","the projected side"):
    "Projection captured "+x.forecast_captured_at+". No compatible pregame probability reference.";
-  return {projection:x.projection,signal:{text:"PASS",color:"neutral",side:null},estimate,
+  return {projection:x.projection,signal:{text:now>=tip?"Archived":now-seen>=30*60000?"Stale line":!signal.side?"PASS · thin edge":"Research only",color:"neutral",side:null},estimate,
    researchOnly:true,estimateLabel:"Model estimate",
    unknown:signal.side?"Unavailable":"No lean",estimateNote:reason+". "+detail,
    forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:now>=tip,
