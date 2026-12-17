@@ -74,8 +74,8 @@ def predictions(data):
         g["missing_projection"] += not numeric((card.get("models") or {}).get(card.get("chosen"))) if isinstance(card.get("models"),dict) else 1
         g["reasons"].update(why)
         reasons.update(why)
-    cohorts = {k:{f:v[f] for f in ("validated","reason","samples","train_games","holdout_games","raw_brier","adjusted_brier","incumbent_brier") if f in v} for k,v in data["calibration"].items() if isinstance(v,dict)}
-    markets = {k:{f:v[f] for f in ("bias","mae","samples","games","holdout","selected","comparison","memory","breakdown") if f in v} for k,v in data["markets"].items() if isinstance(v,dict)}
+    cohorts = {k:{f:v[f] for f in ("validated","reason","samples","train_games","holdout_games","raw_brier","adjusted_brier","incumbent_brier","shadow_challenger") if f in v} for k,v in data["calibration"].items() if isinstance(v,dict)}
+    markets = {k:{f:v[f] for f in ("bias","mae","samples","games","holdout","selected","comparison","memory","breakdown","disagreement_review") if f in v} for k,v in data["markets"].items() if isinstance(v,dict)}
     return {"groups":dict(groups),"malformed_cards":malformed,"line_cards":sum(g["line_cards"] for g in groups.values()),"no_line_cards":sum(g["no_line_cards"] for g in groups.values()),"uncalibrated_cards":sum(g["uncalibrated"] for g in groups.values()),"reason_counts":dict(reasons),"reason_actions":{r:REMEDIES.get(r,"Investigate unknown flag; do not promote.") for r in reasons},"calibration_cohorts":cohorts,"validated_cohorts":sum(c.get("validated") is True for c in cohorts.values()),"market_memory":markets,"note":"Reasons overlap. No-line projections are not proof of missing provider offers. Flags are not independently verified PASS decisions."}
 
 def detect(data,meta):
