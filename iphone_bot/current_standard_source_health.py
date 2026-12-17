@@ -7,7 +7,7 @@ separately. This module makes no provider request and creates no predictions.
 import datetime as dt
 from collections import Counter
 
-from iphone_bot.nba_standard_quote_archive import moment, valid_quote
+from iphone_bot.nba_standard_quote_archive import moment, valid_quote, identity as quote_identity
 from iphone_bot.nba_prospective_comparisons import valid_comparison
 from iphone_bot.nba_model_eligibility import short_history
 from iphone_bot.nba_partner_scope import audit_board as audit_partner_scope
@@ -126,7 +126,7 @@ def check(board, schedule, coverage, now, *, inputs=None):
             "source_quotes": 0, "frozen_research_comparisons": 0,
             "original_pretip_archive_proof": bool(matching_receipt and receipt.get("originally_saved_pretip_quotes", 0) > 0),
             "verified_abstentions": [], "reviewed_after_capture": 0,
-            "_identities": set()}
+            "unresolved_quote_ids": [], "resolved_quote_ids": [], "_identities": set()}
     rejected = Counter()
     for quote in board["quotes"]:
         captured = moment(quote.get("captured_at")) if isinstance(quote, dict) else None
@@ -149,16 +149,21 @@ def check(board, schedule, coverage, now, *, inputs=None):
             continue
         game["_identities"].add(identity)
         game["source_quotes"] += 1
+        uid=quote_identity(quote)
         model = quote.get("model_attachment")
         attached = moment(model.get("attached_at")) if isinstance(model, dict) else None
         if attached and attached <= now and valid_comparison(quote, attached):
             game["frozen_research_comparisons"] += 1
+            game["resolved_quote_ids"].append(uid)
             if model.get("prequote_review"):
                 game["reviewed_after_capture"] += 1
         elif inputs and "model_attachment" not in quote:
             proof = short_history(quote, fixtures[game["game_id"]], inputs, now)
             if proof:
                 game["verified_abstentions"].append(proof)
+                game["resolved_quote_ids"].append(uid)
+        if uid not in game["resolved_quote_ids"]:
+            game["unresolved_quote_ids"].append(uid)
     for game in games.values():
         game.pop("_identities")
         game["unresolved_quotes"] = (game["source_quotes"] - game["frozen_research_comparisons"]
