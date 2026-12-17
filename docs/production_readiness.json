@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-17T18:20:10.985271+00:00",
+  "checked_at": "2026-12-17T18:32:07.996803+00:00",
   "game_date_eastern": "2026-12-17",
-  "status": "WAITING_FOR_CAPTURE",
+  "status": "DEGRADED",
   "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
@@ -15,36 +15,36 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 14.2
+      "age_minutes": 26.1
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 186.8
+      "age_minutes": 198.8
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 14.1,
+      "age_minutes": 26.1,
       "artifact_generated_at": "2026-12-17T18:06:03.060515+00:00",
-      "artifact_age_minutes": 14.1,
+      "artifact_age_minutes": 26.1,
       "oldest_upcoming_capture": "2026-12-17T18:06:03.060515+00:00",
-      "oldest_row_age_minutes": 14.1,
+      "oldest_row_age_minutes": 26.1,
       "verified_upcoming_rows": 284
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.3
+      "age_minutes": 13.2
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.3
+      "age_minutes": 11.4
     },
     "scoreboard": {
       "state": "READY",
@@ -59,25 +59,12 @@
       "age_minutes": null
     },
     "nightly_grades": {
-      "state": "READY",
+      "state": "DEGRADED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 1.9,
-      "shared_evidence": {
-        "date_eastern": "2026-12-16",
-        "games": 13,
-        "original_quotes": 1245,
-        "source_observations": 7636,
-        "quotes_without_forecast": 39,
-        "comparisons": 1206,
-        "graded": 1140,
-        "verified_dnp": 66,
-        "ai_graded": 1104,
-        "ai_excluded": 184,
-        "research_only": true,
-        "provider_board_complete": false,
-        "legacy_capture_missing": true
-      }
+      "reasons": [
+        "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
+      ],
+      "age_minutes": 13.8
     },
     "prizepicks_lines": {
       "state": "WAITING",
@@ -85,7 +72,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 3.2,
+      "age_minutes": 0.5,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -136,7 +123,7 @@
             "PTS": {
               "state": "saved",
               "lines": 14,
-              "latest_capture": "2026-12-17T18:01:33.206137+00:00",
+              "latest_capture": "2026-12-17T18:31:31.396022+00:00",
               "projections_without_verified_match": 9
             },
             "REB": {
@@ -175,7 +162,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 0.2
+      "age_minutes": 12.2
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -195,7 +182,9 @@
     }
   },
   "blocking_components": [],
-  "degraded_components": [],
+  "degraded_components": [
+    "nightly_grades"
+  ],
   "waiting_components": [
     "prizepicks_lines",
     "player_market_capture",
@@ -204,7 +193,7 @@
   "active_standard_source": {
     "status": "WAITING_FOR_CAPTURE",
     "errors": [],
-    "observed_at": "2026-12-17T18:16:59.847959+00:00",
+    "observed_at": "2026-12-17T18:31:37.460012+00:00",
     "games": [
       {
         "game_id": "401910130",
@@ -234,7 +223,7 @@
           "5b500c89ab98794f89b8b992018067c0246c203e9af69607bcd5f5c5a1081b7f",
           "8a10f1eae4ed8676f0e3277c9ce8391351972d2982fa7e86bc4a6092c634542a",
           "6c4c8bcc7d7da96792c500e488e9ac04c9b16af64a4a42fd69aefe1e6cfef89d",
-          "57fa14d5e8607a4d54e07143b829e5c35ac77e8a8ade02f64cb043d627d89e43",
+          "2d7b30e1397e034fc75e6499acaa255e6dd5b4a5d2257cfe6c19db101d5514da",
           "094af61d39a4d288541380140998170432f6a995213f20de9322e12a88c8194a",
           "ad9feffd64ea7a8de1ff10e1a5d327555098765b7c8817c905177dda4c016162",
           "959c3c07910754164476260c3a81182689d693a21b890302639a993802848178",
@@ -427,7 +416,7 @@
         "unresolved_quote_ids": [],
         "resolved_quote_ids": [
           "0de92f5b2a767d635e364b1508142b628b37b6fe4d3c0705f500be791f683c97",
-          "bfd531cc1a7d66a90600b7d37163e39ae3d216bcd81210c51b2b906e76dbfd1c",
+          "8519c9f0b5a65ae58fe9848567e06bca67529061ce90346f597bd96fcd1e6912",
           "82b63be399aba95f695f384896c3f7f1d76c6fcac5d808d5266753f63f715e89",
           "6bfb30b916097db1668eb6b2cdc5bff95dcdebe335c8e8635e45eefc8214d406",
           "bebeafffd016d5b1054c875ee64e446ff7d5fd5914d676d2415d7a9d42cd52b2",
@@ -489,31 +478,31 @@
       "provider_board_complete": false,
       "source_scope": "NBA league 7, single_stat=true, standard full-game single-player two-sided offers",
       "declared_count_verified": false,
-      "checked_at": "2026-12-17T18:16:55.949592+00:00",
-      "returned_rows": 2616,
-      "standard_rows": 550,
-      "standard_quotes_verified": 370,
+      "checked_at": "2026-12-17T18:31:31.396022+00:00",
+      "returned_rows": 2690,
+      "standard_rows": 558,
+      "standard_quotes_verified": 378,
       "quote_only_or_supported_by_stat": {
         "Pts+Rebs+Asts": 41,
-        "Pts+Asts": 31,
+        "Pts+Asts": 30,
         "Pts+Rebs": 35,
         "Points": 41,
-        "Two Pointers Attempted": 22,
-        "Rebs+Asts": 28,
-        "FG Attempted": 21,
+        "Two Pointers Attempted": 24,
+        "Rebs+Asts": 27,
+        "FG Attempted": 22,
+        "FG Made": 20,
         "Rebounds": 24,
-        "Two Pointers Made": 11,
-        "Free Throws Attempted": 21,
-        "FG Made": 18,
-        "Free Throws Made": 11,
-        "3-PT Attempted": 9,
-        "Assists": 13,
+        "Two Pointers Made": 13,
+        "Free Throws Attempted": 22,
+        "Free Throws Made": 14,
+        "3-PT Attempted": 10,
+        "Assists": 12,
         "Personal Fouls": 8,
-        "Blks+Stls": 10,
-        "Steals": 4,
+        "Blks+Stls": 9,
+        "Steals": 2,
         "3-PT Made": 11,
-        "Blocked Shots": 4,
-        "Turnovers": 7
+        "Turnovers": 9,
+        "Blocked Shots": 4
       },
       "excluded_standard_by_reason": {
         "ineligible_offer": 180
@@ -533,7 +522,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 45864.8
+      "age_minutes": 45876.8
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -544,7 +533,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 0.2
+      "age_minutes": 12.2
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -552,13 +541,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 0.2
+      "age_minutes": 12.2
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.2
+      "age_minutes": 12.2
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -569,7 +558,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 57268.0
+      "age_minutes": 57279.9
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -583,17 +572,17 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 4987.6
+      "age_minutes": 4999.5
     }
   },
   "required_checks": 11,
-  "passing_required_checks": 8,
+  "passing_required_checks": 7,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
       "game_id": "401910130",
       "start": "2026-12-18T00:00:00+00:00",
-      "checked_at": "2026-12-17T18:20:10.985271+00:00",
+      "checked_at": "2026-12-17T18:32:07.996803+00:00",
       "resolved_quote_ids": [
         "fbffe809963b354900111b71f6b2c7bf58586252373cb28647905d27e4daba19",
         "881ba53ed755f6628edf82ac9b7aa1e0b8b8d3938b1596c817c7093e05130f90",
@@ -609,7 +598,7 @@
         "5b500c89ab98794f89b8b992018067c0246c203e9af69607bcd5f5c5a1081b7f",
         "8a10f1eae4ed8676f0e3277c9ce8391351972d2982fa7e86bc4a6092c634542a",
         "6c4c8bcc7d7da96792c500e488e9ac04c9b16af64a4a42fd69aefe1e6cfef89d",
-        "57fa14d5e8607a4d54e07143b829e5c35ac77e8a8ade02f64cb043d627d89e43",
+        "2d7b30e1397e034fc75e6499acaa255e6dd5b4a5d2257cfe6c19db101d5514da",
         "094af61d39a4d288541380140998170432f6a995213f20de9322e12a88c8194a",
         "ad9feffd64ea7a8de1ff10e1a5d327555098765b7c8817c905177dda4c016162",
         "959c3c07910754164476260c3a81182689d693a21b890302639a993802848178",
@@ -641,7 +630,7 @@
     "401910131": {
       "game_id": "401910131",
       "start": "2026-12-18T00:00:00+00:00",
-      "checked_at": "2026-12-17T18:20:10.985271+00:00",
+      "checked_at": "2026-12-17T18:32:07.996803+00:00",
       "resolved_quote_ids": [
         "03b16d5cf669f04576e9ca767f5242e6953fa1948cc6caf9462e2c6698e790eb",
         "4d27416ad939ae6c2834db58d9364f96deb1ed68c758467ef6492e8713441cd8",
@@ -706,10 +695,10 @@
     "401910132": {
       "game_id": "401910132",
       "start": "2026-12-18T02:00:00+00:00",
-      "checked_at": "2026-12-17T18:20:10.985271+00:00",
+      "checked_at": "2026-12-17T18:32:07.996803+00:00",
       "resolved_quote_ids": [
         "0de92f5b2a767d635e364b1508142b628b37b6fe4d3c0705f500be791f683c97",
-        "bfd531cc1a7d66a90600b7d37163e39ae3d216bcd81210c51b2b906e76dbfd1c",
+        "8519c9f0b5a65ae58fe9848567e06bca67529061ce90346f597bd96fcd1e6912",
         "82b63be399aba95f695f384896c3f7f1d76c6fcac5d808d5266753f63f715e89",
         "6bfb30b916097db1668eb6b2cdc5bff95dcdebe335c8e8635e45eefc8214d406",
         "bebeafffd016d5b1054c875ee64e446ff7d5fd5914d676d2415d7a9d42cd52b2",
