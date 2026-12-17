@@ -13,7 +13,7 @@ class ProductionLiveRecoveryContract(unittest.TestCase):
         self.assertLess(segment.index("git reset --hard origin/main"),nba)
         self.assertLess(nba,release)
         self.assertLess(release,stage)
-        self.assertLess(stage,segment.index("git push origin HEAD:main"))
+        self.assertLess(stage,segment.index("python scripts/publish_sports_snapshot.py readiness"))
 
     def test_live_player_refresh_runs_before_readiness(self):
         text=(ROOT/".github/workflows/production_readiness.yml").read_text()
