@@ -54,6 +54,7 @@ def audit(receipt, now):
         if (receipt["schema"] != SCHEMA or receipt["source_scope"] != SCOPE
                 or not checked or not timedelta() <= now-checked <= timedelta(minutes=90)
                 or not isinstance(rows,list) or not isinstance(pages,list) or not pages
+                or type(receipt["declared_pages"]) is not int
                 or len(pages) != receipt["declared_pages"]
                 or not all(type(v) is int and v >= 0 for v in [raw,nonstandard,unknown,*pages])
                 or sum(pages) != raw or len(rows)+nonstandard+unknown != raw):
