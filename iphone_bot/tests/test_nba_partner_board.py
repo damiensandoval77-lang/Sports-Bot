@@ -112,6 +112,9 @@ class Partner(TestCase):
         self.assertFalse(archive.valid_quote(q,self.now))
         for mutation in (
             lambda x:x.update(declared_total_count=None),
+            lambda x:x.update(declared_pages=True),
+            lambda x:x.update(declared_pages=2),
+            lambda x:x.update(page_counts=[True]),
             lambda x:x["standard_rows"].pop(),
             lambda x:x["standard_rows"][1].update(provider_projection_id="1002"),
             lambda x:x["standard_rows"][1]["quote"].update(market_key="player_points"),
