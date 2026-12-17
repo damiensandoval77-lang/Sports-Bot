@@ -124,7 +124,12 @@ class ActiveFeedScopeTests(unittest.TestCase):
         with patch.object(audit,'load',side_effect=load):
             result=audit.check_artifacts()
         self.assertNotIn('data.json',loaded)
-        self.assertIn('prizepicks_site.json',loaded)
+        if original('production_readiness.json').get('active_standard_source') is not None:
+            self.assertIn('nba_odds_github_board.json',loaded)
+            self.assertNotIn('ai_prizepicks_quick_join.json',loaded)
+            self.assertNotIn('prizepicks_site.json',loaded)
+        else:
+            self.assertIn('prizepicks_site.json',loaded)
         self.assertEqual(result['status'],'DEGRADED')
         self.assertTrue(any(x['code']=='PRIMARY_FROZEN_MODEL_INCOMPLETE' and x['level']=='critical' for x in result['checks']))
 
@@ -134,3 +139,20 @@ class ActiveFeedScopeTests(unittest.TestCase):
         self.assertIn('set -o pipefail',src)
         self.assertIn('python -m iphone_bot.audit_failure_domains | tee out/feed-health.json',src)
         self.assertIn("if: always() && github.event_name != 'pull_request'",src)
+
+
+class SharedSourceResultTests(unittest.TestCase):
+    def test_reconciled_wait_is_not_full_readiness(self):
+        from iphone_bot.audit_failure_domains import active_source_result
+        active={"status":"WAITING_FOR_CAPTURE","errors":[],"source_quotes":2,
+                "frozen_research_comparisons":1,"verified_history_exclusions":1,
+                "unresolved_quotes":0,"missing_due_games":0,"waiting_games":1,
+                "games":[{"source_quotes":2,"frozen_research_comparisons":1,
+                          "original_pretip_archive_proof":True}]}
+        self.assertEqual(active_source_result(active)[:2],("warning","SCHEDULED_CAPTURE_WAIT"))
+        for change in ({"errors":["stale"]},{"missing_due_games":1},{"unresolved_quotes":1},
+                       {"source_quotes":3},{"games":[{"source_quotes":2}]},{"status":"UNKNOWN"},
+                       {"frozen_research_comparisons":True}):
+            self.assertEqual(active_source_result({**active,**change})[0],"critical")
+        active.update(status="OBSERVED_STANDARD_QUOTES",waiting_games=0)
+        self.assertEqual(active_source_result(active)[:2],("ok","SHARED_RESEARCH_OBSERVED"))
