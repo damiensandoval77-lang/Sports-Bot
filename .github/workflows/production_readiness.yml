@@ -32,6 +32,8 @@ on:
     branches: [main]
     paths:
       - 'iphone_bot/production_readiness.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_readiness_snapshot_publication.py'
       - 'iphone_bot/shared_nightly_evidence.py'
       - 'iphone_bot/historical_start_revision.py'
       - 'docs/nba/verified_historical_start_revisions.json'
@@ -50,6 +52,8 @@ on:
   pull_request:
     paths:
       - 'iphone_bot/production_readiness.py'
+      - 'scripts/publish_sports_snapshot.py'
+      - 'tests/test_readiness_snapshot_publication.py'
       - 'iphone_bot/shared_nightly_evidence.py'
       - 'iphone_bot/historical_start_revision.py'
       - 'docs/nba/verified_historical_start_revisions.json'
@@ -96,6 +100,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_readiness_recovery.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_production_live_recovery_workflow.py' -v
           python -m unittest iphone_bot.tests.test_app_release_gate -v
+          python -m unittest discover -s tests -p 'test_readiness_snapshot_publication.py' -v
       - name: Recover independent scoreboard before readiness evaluation
         id: scoreboard_repair
         if: github.event_name != 'pull_request'
@@ -159,7 +164,7 @@ jobs:
             git add docs/dames-picks/app_release_gate.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Verify NBA feeds and combined NBA/NFL release status'
-            if git push origin HEAD:main; then
+            if python scripts/publish_sports_snapshot.py readiness; then
               jq -r '"Whole app release " + .status + " · " + (.healthy_streak_hours|tostring) + "/" + (.required_consecutive_hours|tostring) + " hours", (.blocking_checks[] | "- " + .)' docs/dames-picks/app_release_gate.json >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
