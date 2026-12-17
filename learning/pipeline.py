@@ -6,7 +6,7 @@ import json
 import os
 from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
-from . import nba, nfl, policy, memory, shadow
+from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
@@ -525,6 +525,7 @@ def build(now, state, store, enabled=True):
         markets=rules,
         calibration=cal,
         nba_frozen_probability_review=review,
+        nba_sparse_history_shadow=nba_sparse_shadow.evaluate(state.get('hoops',{}).get('data',{}),now) if context else None,
         counts=counts,
         cards=cards,
     )
