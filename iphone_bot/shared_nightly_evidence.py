@@ -45,13 +45,29 @@ def verify(files, day, now):
     frozen = files["comparison_archive"]
     comparisons = models.validate_archive(frozen)
     audit = files["nba_prospective_comparison_audit.json"]
-    if (audit["schema"] != "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1" or audit["archive_sha256"] != models.digest(frozen)
-            or audit["research_only"] is not True or not models.moment(audit["generated_at"])
-            or models.moment(audit["generated_at"]) > now):
+    audited_at = models.moment(audit["generated_at"])
+    if (audit["schema"] != "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1"
+            or audit["research_only"] is not True or not audited_at or audited_at > now):
         raise ValueError("stale comparison report")
     outcomes = {o["comparison_id"]:o for o in audit["outcomes"]}
-    if len(outcomes) != len(audit["outcomes"]) or outcomes.keys() != comparisons.keys():
+    if len(outcomes) != len(audit["outcomes"]) or not outcomes.keys() <= comparisons.keys():
         raise ValueError("missing or duplicate comparison outcome")
+    # The current collector can append new, later-day pretip comparisons between
+    # the final-cache audit and this readiness check. Reconstruct the precise
+    # previously audited archive and verify its hash rather than treating every
+    # append as a failed previous-night settlement. Missing target/older-day
+    # evidence, modified records, deleted records and non-append edits still fail.
+    unaudited = comparisons.keys() - outcomes.keys()
+    for k in unaudited:
+        record = comparisons[k]
+        record_day = models.moment(record["quote"]["event_start"]).astimezone(models.ET).date().isoformat()
+        saved_at = models.moment(record["frozen_at"])
+        if record_day <= day or not saved_at or not audited_at < saved_at <= now:
+            raise ValueError("missing or duplicate comparison outcome")
+    audited_archive = {**frozen, "records": [r for r in frozen["records"]
+                                           if r["comparison_id"] in outcomes]}
+    if audit["archive_sha256"] != models.digest(audited_archive):
+        raise ValueError("stale comparison report")
     # Coverage counts distinct offers. The archive keeps every observation,
     # including a second receipt at the same price.
     offers, modeled, matched = set(), set(), set()

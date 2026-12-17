@@ -124,6 +124,47 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(f,DAY,AFTER)
 
+    def test_later_slate_append_does_not_invalidate_verified_previous_day(self):
+        f=fixtures()
+        q=quote()
+        q.update(event_id="b"*32, canonical_game_id="401910104",
+                 event_start="2026-12-15T00:00:00Z",
+                 observed_at="2026-12-14T23:29:00Z", captured_at="2026-12-14T23:30:00Z")
+        q["model_attachment"].update(event_id=q["event_id"], canonical_game_id=q["canonical_game_id"],
+            event_start=q["event_start"], forecast_start=q["event_start"],
+            quote_observed_at=q["observed_at"], quote_captured_at=q["captured_at"],
+            attached_at=q["captured_at"], forecast_captured_at="2026-12-14T23:00:00Z",
+            probability=None)
+        now=pc.moment("2026-12-14T23:31:00Z")
+        f["comparison_archive"]=pc.freeze([q],f["comparison_archive"],now)
+        self.assertEqual(len(f["comparison_archive"]["records"]),2)
+        f["production_grading_reconciliation.json"]["checked_at"]=now.isoformat()
+        f["automatic_line_coverage.json"]["generated_at"]=now.isoformat()
+        self.assertEqual(verify(f,DAY,now)["graded"],1)
+        # Missing later-day records are allowed only if actually frozen after
+        # the audit. A report claiming to cover that time cannot omit them.
+        f["nba_prospective_comparison_audit.json"]["generated_at"]=now.isoformat()
+        with self.assertRaises(ValueError):
+            verify(f,DAY,now)
+
+    def test_missing_same_day_record_and_rewritten_archive_fail_closed(self):
+        f=fixtures()
+        q=quote()
+        q["line"]=11
+        q["model_attachment"]["line"]=11
+        f["comparison_archive"]=pc.freeze([q],f["comparison_archive"],PRETIP)
+        self.assertEqual(len(f["comparison_archive"]["records"]),2)
+        with self.assertRaises(ValueError):
+            verify(f,DAY,AFTER)
+        f=fixtures()
+        # Even a structurally valid changed record must not reconstruct the
+        # exact archive that was audited.
+        record=f["comparison_archive"]["records"][0]
+        record["quote"]["model_attachment"]["projection"]=13
+        record["source_sha256"]=pc.digest(record["quote"])
+        with self.assertRaisesRegex(ValueError,"stale comparison report"):
+            verify(f,DAY,AFTER)
+
     def test_missing_game_final_and_corruption_are_failures(self):
         for change in (
             lambda d:d["official_nba_game_ids.json"]["games"].append(dict(date=DAY,away="UTA",home="PHX")),
