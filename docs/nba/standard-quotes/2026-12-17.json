@@ -1,7 +1,7 @@
 {
   "schema": "NBA_SOURCE_VERIFIED_STANDARD_QUOTE_ARCHIVE_V1",
   "date_eastern": "2026-12-17",
-  "generated_at": "2026-12-17T03:01:27.255948+00:00",
+  "generated_at": "2026-12-17T03:16:31.588902+00:00",
   "source": "nba_standard_board",
   "quote_sources": [
     "prizepicks_partner"
@@ -4601,6 +4601,121 @@
                 4332
               ],
               "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
+      "quote_id": "97571610a6a76f553919ea17e3d992d34e58f8daea51a82581f293e7839c3c05",
+      "archived_at": "2026-12-17T03:16:31.588902+00:00",
+      "source_sha256": "97e474fecb8ce7adf65cf41b21a75803a6f345cde88ef85ba45603747282f8e9",
+      "quote": {
+        "league": "NBA",
+        "source": "prizepicks_partner",
+        "bookmaker": "prizepicks",
+        "event_id": "pp:205272",
+        "canonical_game_id": "401910132",
+        "event_start": "2026-12-18T02:00:00+00:00",
+        "matchup": "Atlanta Hawks @ Denver Nuggets",
+        "player": "Kingston Flemings",
+        "provider_player_id": "355176",
+        "provider_projection_id": "18247193",
+        "provider_team": "ATL",
+        "provider_opponent": "DEN",
+        "provider_updated_at": "2026-12-16T22:06:03.201-05:00",
+        "provider_start_time": "2026-12-17T21:00:00.000-05:00",
+        "market_key": "player_points_rebounds_assists",
+        "line": 23.5,
+        "observed_at": "2026-12-17T03:16:31.227842+00:00",
+        "captured_at": "2026-12-17T03:16:31.227842+00:00",
+        "is_standard": true,
+        "odds_type": "standard",
+        "allowed_wager_types": "under_or_over",
+        "is_promo": false,
+        "duration": "Full",
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-17T03:16:31.238940+00:00",
+          "forecast_captured_at": "2026-12-17T01:50:09.099640+00:00",
+          "quote_captured_at": "2026-12-17T03:16:31.227842+00:00",
+          "quote_observed_at": "2026-12-17T03:16:31.227842+00:00",
+          "event_id": "pp:205272",
+          "canonical_game_id": "401910132",
+          "event_start": "2026-12-18T02:00:00+00:00",
+          "forecast_start": "2026-12-18T02:00:00+00:00",
+          "matchup": "Atlanta Hawks @ Denver Nuggets",
+          "forecast_game": "Atlanta Hawks @ Denver Nuggets",
+          "player": "Kingston Flemings",
+          "forecast_player": "Kingston Flemings",
+          "player_id": "1643412",
+          "team": "ATL",
+          "away_team": "ATL",
+          "home_team": "DEN",
+          "market_key": "player_points_rebounds_assists",
+          "stat": "PRA",
+          "line": 23.5,
+          "projection": 20.362196184813158,
+          "model_reference": "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b",
+          "error_reference_id": "3c092385e3a8a8e72f0e7e7d84dac00ccea2d1edea5d5d7e05cb95ffe55348ab",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-17T02:45:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_09_45PM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "3c092385e3a8a8e72f0e7e7d84dac00ccea2d1edea5d5d7e05cb95ffe55348ab",
+            "model_reference": "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "716ee6d31935b203f6086c31ce8706c45eaf017334b13aa0da1483719069d181",
+            "reference_generated_at": "2026-12-17T01:50:09.099640+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1448,
+              "less": 2884,
+              "push": 0
+            },
+            "more": 0.33425669436749766,
+            "less": 0.6657433056325023,
+            "push": 0.0,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 2,
+              "cuts": [
+                11.00079611461135,
+                16.239831656397083,
+                23.563733690932814
+              ],
+              "lower": 16.239831656397083,
+              "upper": 23.563733690932814,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "dff76ee0642ccba16a76e6949e422cc33c8919aed7635bf777d5efa312d5d123",
               "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
             }
           }
