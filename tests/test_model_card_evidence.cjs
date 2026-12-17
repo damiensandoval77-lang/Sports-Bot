@@ -23,11 +23,11 @@ function quote(){
  return q;
 }
 test('NBA research keeps the projected side probability but cannot give a pick',()=>{
- const q=quote(),x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.signal.text,'PASS');a.equal(x.estimate,.35);
+ const q=quote(),x=cards.nba(q,now);a.equal(x.projection,12);a.equal(x.signal.text,'Research only');a.equal(x.estimate,.35);
  a.equal(x.signal.side,null);a.equal(x.researchOnly,true);
  a.equal(x.estimateLabel,'Model estimate');a.match(x.estimateNote,/10.0% push/);
- q.model_attachment.projection=8;const under=cards.nba(q,now);a.equal(under.signal.text,'PASS');a.equal(under.estimate,.55);
- q.model_attachment.projection=10.1;a.equal(cards.nba(q,now).signal.text,'PASS');a.equal(cards.nba(q,now).estimate,null);
+ q.model_attachment.projection=8;const under=cards.nba(q,now);a.equal(under.signal.text,'Research only');a.equal(under.estimate,.55);
+ q.model_attachment.projection=10.1;a.equal(cards.nba(q,now).signal.text,'PASS · thin edge');a.equal(cards.nba(q,now).estimate,null);
 });
 test('NBA requires exact original player, stat, game, line and pretip sources',()=>{
  for(const [key,value] of Object.entries({player:'Other Player',canonical_game_id:'different',event_id:'b'.repeat(32),market_key:'player_assists',line:11,captured_at:'2026-12-14T02:01:00Z'})){
@@ -186,4 +186,8 @@ test('partner receipt requires the same two teams, observed two-sided standard p
    {duration:"Half"},{is_promo:true},{allowed_wager_types:"over"},{provider_start_time:q.captured_at},
    {provider_updated_at:q.event_start},{provider_player_id:""},{odds_type:"demon"},{event_id:"bad"}])
    a.equal(cards.nba({...q,...bad},now),null);
+});
+
+test('research labels distinguish stale and archived comparisons without promoting picks',()=>{
+ const q=quote();for(const [at,label] of [[Date.parse('2026-12-14T02:00:00Z'),'Archived']]){const x=cards.nba(q,at);a.equal(x.signal.text,label);a.equal(x.signal.side,null);a.equal(x.researchOnly,true);}
 });

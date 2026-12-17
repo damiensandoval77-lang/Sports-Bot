@@ -79,7 +79,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(lab.locator("#detail-line")).to_have_text("3.5")
         expect(lab.locator("#model-proj")).to_have_text("4.0")
         expect(lab.locator("#model-estimate")).to_have_text("57%")
-        expect(lab.locator("#detail-lean")).to_have_text("PASS")
+        expect(lab.locator("#detail-lean")).to_have_text("Research only")
         expect(lab.locator("#detail-estimate-context")).to_contain_text("research only")
         expect(lab.locator("#detail-status")).to_contain_text("Saved")
         expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
@@ -131,7 +131,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(lab.locator("#detail-status")).to_contain_text("Archived")
         expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
         expect(lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")).to_have_text("57%")
-        expect(lab.locator("#detail-lean")).to_have_text("PASS")
+        expect(lab.locator("#detail-lean")).to_have_text("Archived")
         expect(proof).to_contain_text("Archived")
         assert page.locator("#ds5-top-cards article").count()==0
 
@@ -456,7 +456,7 @@ def verify_live_market_cards(browser, viewport, url, production):
             modeled = market.locator(".simple-player-card").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
-            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("PASS")
+            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Research only")
             expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
             expect(modeled.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(modeled.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title", re.compile("Uncalibrated.*10.0% push"))
@@ -493,7 +493,7 @@ def verify_live_market_cards(browser, viewport, url, production):
             same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(same.locator("dd")).to_have_text(["21","19.0"])
-            expect(same.locator(".ds5-nfl-lean")).to_have_text("PASS")
+            expect(same.locator(".ds5-nfl-lean")).to_have_text("Research only")
             expect(same.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(detail).to_contain_text("Model saved Dec 13")
             detail.get_by_role("button",name="Close",exact=True).click()
