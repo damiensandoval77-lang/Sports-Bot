@@ -6,7 +6,7 @@
       "P0": 30,
       "P1": 120
     },
-    "reviewed_at": "2026-12-17T01:54:17.525435+00:00",
+    "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
     "schema": 1,
     "supervisor_escalations": [
       "comparison:401910119",
@@ -27,7 +27,7 @@
         "overdue": 1,
         "reopened": 0,
         "reports_to": "CEO",
-        "state": "WAITING",
+        "state": "OBSERVED",
         "unverified": 0,
         "verified_closed_episodes": 0,
         "waiting_for_evidence": 0,
@@ -84,7 +84,7 @@
     },
     "tasks": {
       "comparison:401910119": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "model_supervisor",
@@ -100,7 +100,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910122": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "model_supervisor",
@@ -116,7 +116,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910126": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "model_supervisor",
@@ -132,7 +132,7 @@
         "verified_closed_episodes": 0
       },
       "comparison:401910129": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": null,
@@ -148,7 +148,7 @@
         "verified_closed_episodes": 1
       },
       "production:current_standard_model_comparisons": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": null,
@@ -164,7 +164,7 @@
         "verified_closed_episodes": 1
       },
       "release:nba_capture": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "data_supervisor",
@@ -180,7 +180,7 @@
         "verified_closed_episodes": 0
       },
       "release:nba_production": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "quality_supervisor",
@@ -196,7 +196,7 @@
         "verified_closed_episodes": 0
       },
       "release:nfl_grading": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "quality_supervisor",
@@ -212,7 +212,7 @@
         "verified_closed_episodes": 0
       },
       "release:public_unified_browser": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "quality_supervisor",
@@ -228,7 +228,7 @@
         "verified_closed_episodes": 0
       },
       "release:unified_artifacts": {
-        "age_minutes_at_review": 197.6,
+        "age_minutes_at_review": 213.5,
         "episode": 1,
         "episode_observed_from": "2026-12-16T22:36:40.623826+00:00",
         "escalated_to": "quality_supervisor",
@@ -258,7 +258,7 @@
           "release_certified": false,
           "required_consecutive_hours": 72
         },
-        "oldest_active_minutes": 197.6,
+        "oldest_active_minutes": 213.5,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -292,34 +292,21 @@
       },
       "data_recovery": {
         "evidence": {
-          "candidates": [
-            {
-              "reason": "EXISTING_FREE_PLANNER_HAS_PENDING_TASKS",
-              "targets": [
-                "nba-current-exact-line-comparisons.yml"
-              ],
-              "workflow": "phase1-free-recovery.yml"
-            }
-          ],
+          "candidates": [],
           "credit_spending_allowed": false,
           "errors": [],
           "existing_free_plan": {
             "active_standard_source": "nba_odds_github_board.json",
-            "checked_at": "2026-12-17T01:54:17.525435+00:00",
+            "checked_at": "2026-12-17T02:10:10.494039+00:00",
             "credit_spending_allowed": false,
             "date_eastern": "2026-12-16",
-            "dispatch_candidates": [
-              {
-                "reason": "CURRENT_SAVED_SOURCE_REQUIRES_FREE_COMPARISON_REPLAY",
-                "workflow": "nba-current-exact-line-comparisons.yml"
-              }
-            ],
+            "dispatch_candidates": [],
             "grades_unresolved": 0,
             "grades_unresolved_by_date": {
               "2026-12-15": 0
             },
             "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
-            "stale_source_count": 1
+            "stale_source_count": 0
           },
           "existing_readiness_targets": []
         },
@@ -328,7 +315,7 @@
         "overdue": 0,
         "reopened": 0,
         "reports_to": "data_supervisor",
-        "state": "WAITING",
+        "state": "OBSERVED",
         "unverified": 0,
         "verified_closed_episodes": 0,
         "waiting_for_evidence": 0
@@ -374,7 +361,7 @@
             "nfl_retryable": 0
           }
         },
-        "oldest_active_minutes": 197.6,
+        "oldest_active_minutes": 213.5,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -1758,7 +1745,7 @@
           "verified_history_exclusions": 3,
           "waiting_games": 0
         },
-        "oldest_active_minutes": 197.6,
+        "oldest_active_minutes": 213.5,
         "open": 1,
         "overdue": 1,
         "reopened": 0,
@@ -1787,7 +1774,7 @@
           "uncalibrated": 76,
           "unexplained_uncalibrated": 0
         },
-        "oldest_active_minutes": 197.6,
+        "oldest_active_minutes": 213.5,
         "open": 0,
         "overdue": 3,
         "reopened": 0,
@@ -1847,18 +1834,18 @@
       "statistics_agent": {
         "evidence": {
           "ai_forecasts": {
-            "age_minutes": 50.3,
-            "artifact_age_minutes": 50.3,
-            "artifact_generated_at": "2026-12-17T00:59:27.942805+00:00",
-            "oldest_row_age_minutes": 50.3,
-            "oldest_upcoming_capture": "2026-12-17T00:59:27.942805+00:00",
+            "age_minutes": 16.7,
+            "artifact_age_minutes": 16.7,
+            "artifact_generated_at": "2026-12-17T01:50:09.099640+00:00",
+            "oldest_row_age_minutes": 16.7,
+            "oldest_upcoming_capture": "2026-12-17T01:50:09.099640+00:00",
             "reasons": [],
             "required": true,
             "state": "READY",
-            "verified_upcoming_rows": 80
+            "verified_upcoming_rows": 76
           },
           "schedule": {
-            "age_minutes": 50.4,
+            "age_minutes": 16.7,
             "reasons": [],
             "required": true,
             "state": "READY"
@@ -1920,7 +1907,7 @@
             ]
           }
         },
-        "oldest_active_minutes": 197.6,
+        "oldest_active_minutes": 213.5,
         "open": 2,
         "overdue": 2,
         "reopened": 0,
@@ -1933,7 +1920,340 @@
     }
   },
   "automatic_recovery_performed": false,
-  "checked_at": "2026-12-17T01:54:17.525435+00:00",
+  "checked_at": "2026-12-17T02:10:10.494039+00:00",
+  "executive": {
+    "chief_of_staff_queue": 8,
+    "departments": {
+      "CFO": {
+        "approved_handoffs": [],
+        "audit_state": "EXECUTED",
+        "distinct_evidence_reviews": 1,
+        "escalate_to_deputy": false,
+        "fingerprint": "a4a104bce40974d37ff615d7f4d94545af83e9f76ca7cdf05b977fe128144bb0",
+        "metrics": {
+          "actual_provider_usage_verified": false,
+          "approved_candidates": 0,
+          "credit_spending_allowed": false,
+          "paid_calls_by_this_audit": 0
+        },
+        "program": "audit_recovery_budget",
+        "program_owner": "budget_analyst",
+        "queue": [],
+        "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
+        "workers": [
+          "budget_analyst"
+        ]
+      },
+      "CIO": {
+        "approved_handoffs": [],
+        "audit_state": "EXECUTED",
+        "distinct_evidence_reviews": 1,
+        "escalate_to_deputy": false,
+        "fingerprint": "541a6d3f984f1e042f0a85ae77afa6be8e4c9fcfcf6078250c0626ec8f3c4e79",
+        "metrics": {
+          "overdue": 8,
+          "recovery_errors": [],
+          "stale_sources": [],
+          "unverified": 3
+        },
+        "program": "audit_automation_and_incidents",
+        "program_owner": "automation_engineer",
+        "queue": [],
+        "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
+        "workers": [
+          "reliability_agent",
+          "root_cause_investigator",
+          "repair_engineer",
+          "automation_engineer",
+          "incident_commander"
+        ]
+      },
+      "COO": {
+        "approved_handoffs": [],
+        "audit_state": "EXECUTED",
+        "distinct_evidence_reviews": 1,
+        "escalate_to_deputy": true,
+        "fingerprint": "bbd51613e181181af7f00de42311467a43fe046b5c40f819b138c7278af4ffaf",
+        "metrics": {
+          "missing_due_games": 0,
+          "provider_complete": false,
+          "quotes": 43,
+          "unresolved": 0
+        },
+        "program": "reconcile_captured_quotes",
+        "program_owner": "data_integrity_analyst",
+        "queue": [
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "release:nba_capture",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": true,
+            "owner": "line_collector",
+            "priority": "P1",
+            "state": "OPEN"
+          }
+        ],
+        "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
+        "workers": [
+          "line_collector",
+          "statistics_agent",
+          "injury_agent",
+          "data_recovery",
+          "data_integrity_analyst"
+        ]
+      },
+      "CQO": {
+        "approved_handoffs": [],
+        "audit_state": "EXECUTED",
+        "distinct_evidence_reviews": 1,
+        "escalate_to_deputy": true,
+        "fingerprint": "fdf03dfac532d8c2ed9a70105316da2ef66fc5cb0d4a7ce3e26b8786f0f8b325",
+        "metrics": {
+          "blocking": [
+            "unified_artifacts",
+            "public_unified_browser",
+            "nba_production",
+            "nba_capture",
+            "nfl_grading"
+          ],
+          "nfl_invalid": 24,
+          "nfl_missing_provenance": 400,
+          "nfl_retryable": 0
+        },
+        "program": "audit_release_and_grades",
+        "program_owner": "regression_tester",
+        "queue": [
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "release:unified_artifacts",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": true,
+            "owner": "website_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          },
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "release:public_unified_browser",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": true,
+            "owner": "website_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          },
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "release:nba_production",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": true,
+            "owner": "audit_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          },
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "release:nfl_grading",
+            "next_action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+            "overdue": true,
+            "owner": "grading_agent",
+            "priority": "P1",
+            "state": "OPEN"
+          }
+        ],
+        "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
+        "workers": [
+          "grading_agent",
+          "audit_agent",
+          "website_agent",
+          "regression_tester"
+        ]
+      },
+      "CRO": {
+        "approved_handoffs": [],
+        "audit_state": "EXECUTED",
+        "distinct_evidence_reviews": 1,
+        "escalate_to_deputy": false,
+        "fingerprint": "24ba2cd8de81a4dd76adfd6961575d3e5a8cee44eab287b0e60945b90b79cfee",
+        "metrics": {
+          "hold_reasons": {
+            "improvement inconsistent across games": 2,
+            "insufficient independent games or examples": 27,
+            "worse than existing calibration on later games": 1
+          },
+          "markets": 23,
+          "validated_cohorts": 0
+        },
+        "program": "review_holdout_evidence",
+        "program_owner": "backtesting_analyst",
+        "queue": [],
+        "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
+        "workers": [
+          "learning_agent",
+          "model_research_scientist",
+          "backtesting_analyst"
+        ]
+      },
+      "CTO": {
+        "approved_handoffs": [],
+        "audit_state": "EXECUTED",
+        "distinct_evidence_reviews": 1,
+        "escalate_to_deputy": true,
+        "fingerprint": "fa85ca4df9780f62da858e47e1e0ef12ac2ed63cbf2e2f4ead3e79b061b1b0fb",
+        "metrics": {
+          "groups": 30,
+          "reasons": {
+            "at line": 2,
+            "calibration pending": 977,
+            "experimental market": 162,
+            "game script changes lean": 22,
+            "line moved against projection": 49,
+            "model disagreement": 437,
+            "old line": 41,
+            "research only": 76,
+            "thin edge": 417
+          },
+          "uncalibrated_cards": 977,
+          "validated": 0
+        },
+        "program": "evaluate_model_coverage",
+        "program_owner": "calibration_agent",
+        "queue": [
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "comparison:401910119",
+            "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+            "overdue": true,
+            "owner": "nba_analyst",
+            "priority": "P1",
+            "state": "UNVERIFIED"
+          },
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "comparison:401910122",
+            "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+            "overdue": true,
+            "owner": "nba_analyst",
+            "priority": "P1",
+            "state": "UNVERIFIED"
+          },
+          {
+            "closure": "Fresh independent evidence required",
+            "id": "comparison:401910126",
+            "next_action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
+            "overdue": true,
+            "owner": "nba_analyst",
+            "priority": "P1",
+            "state": "UNVERIFIED"
+          }
+        ],
+        "reviewed_at": "2026-12-17T02:10:10.494039+00:00",
+        "workers": [
+          "nba_analyst",
+          "nfl_analyst",
+          "calibration_agent"
+        ]
+      }
+    },
+    "deputy_queue": [
+      "COO",
+      "CTO",
+      "CQO"
+    ],
+    "note": "Six recurring audits execute locally. Handoffs share the existing bounded dispatcher; no new autonomous code editing or model promotion.",
+    "organization": {
+      "CEO": {
+        "reports_to": null
+      },
+      "CFO": {
+        "reports_to": "CEO"
+      },
+      "CIO": {
+        "reports_to": "CEO"
+      },
+      "COO": {
+        "reports_to": "CEO"
+      },
+      "CQO": {
+        "reports_to": "CEO"
+      },
+      "CRO": {
+        "reports_to": "CEO"
+      },
+      "CTO": {
+        "reports_to": "CEO"
+      },
+      "Chief of Staff": {
+        "reports_to": "CEO"
+      },
+      "Deputy CEO": {
+        "reports_to": "CEO"
+      },
+      "audit_agent": {
+        "reports_to": "CQO"
+      },
+      "automation_engineer": {
+        "reports_to": "CIO"
+      },
+      "backtesting_analyst": {
+        "reports_to": "CRO"
+      },
+      "budget_analyst": {
+        "reports_to": "CFO"
+      },
+      "calibration_agent": {
+        "reports_to": "CTO"
+      },
+      "data_integrity_analyst": {
+        "reports_to": "COO"
+      },
+      "data_recovery": {
+        "reports_to": "COO"
+      },
+      "grading_agent": {
+        "reports_to": "CQO"
+      },
+      "incident_commander": {
+        "reports_to": "CIO"
+      },
+      "injury_agent": {
+        "reports_to": "COO"
+      },
+      "learning_agent": {
+        "reports_to": "CRO"
+      },
+      "line_collector": {
+        "reports_to": "COO"
+      },
+      "model_research_scientist": {
+        "reports_to": "CRO"
+      },
+      "nba_analyst": {
+        "reports_to": "CTO"
+      },
+      "nfl_analyst": {
+        "reports_to": "CTO"
+      },
+      "regression_tester": {
+        "reports_to": "CQO"
+      },
+      "reliability_agent": {
+        "reports_to": "CIO"
+      },
+      "repair_engineer": {
+        "reports_to": "CIO"
+      },
+      "root_cause_investigator": {
+        "reports_to": "CIO"
+      },
+      "statistics_agent": {
+        "reports_to": "COO"
+      },
+      "website_agent": {
+        "reports_to": "CQO"
+      }
+    },
+    "schema": 4
+  },
   "management": {
     "agents": {
       "audit_agent": {
@@ -1969,39 +2289,26 @@
       },
       "data_recovery": {
         "evidence": {
-          "candidates": [
-            {
-              "reason": "EXISTING_FREE_PLANNER_HAS_PENDING_TASKS",
-              "targets": [
-                "nba-current-exact-line-comparisons.yml"
-              ],
-              "workflow": "phase1-free-recovery.yml"
-            }
-          ],
+          "candidates": [],
           "credit_spending_allowed": false,
           "errors": [],
           "existing_free_plan": {
             "active_standard_source": "nba_odds_github_board.json",
-            "checked_at": "2026-12-17T01:54:17.525435+00:00",
+            "checked_at": "2026-12-17T02:10:10.494039+00:00",
             "credit_spending_allowed": false,
             "date_eastern": "2026-12-16",
-            "dispatch_candidates": [
-              {
-                "reason": "CURRENT_SAVED_SOURCE_REQUIRES_FREE_COMPARISON_REPLAY",
-                "workflow": "nba-current-exact-line-comparisons.yml"
-              }
-            ],
+            "dispatch_candidates": [],
             "grades_unresolved": 0,
             "grades_unresolved_by_date": {
               "2026-12-15": 0
             },
             "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
-            "stale_source_count": 1
+            "stale_source_count": 0
           },
           "existing_readiness_targets": []
         },
         "responsibility": "Coordinate existing credit-free recovery paths; do not buy lines.",
-        "state": "WAITING"
+        "state": "OBSERVED"
       },
       "grading_agent": {
         "evidence": {
@@ -3468,18 +3775,18 @@
       "statistics_agent": {
         "evidence": {
           "ai_forecasts": {
-            "age_minutes": 50.3,
-            "artifact_age_minutes": 50.3,
-            "artifact_generated_at": "2026-12-17T00:59:27.942805+00:00",
-            "oldest_row_age_minutes": 50.3,
-            "oldest_upcoming_capture": "2026-12-17T00:59:27.942805+00:00",
+            "age_minutes": 16.7,
+            "artifact_age_minutes": 16.7,
+            "artifact_generated_at": "2026-12-17T01:50:09.099640+00:00",
+            "oldest_row_age_minutes": 16.7,
+            "oldest_upcoming_capture": "2026-12-17T01:50:09.099640+00:00",
             "reasons": [],
             "required": true,
             "state": "READY",
-            "verified_upcoming_rows": 80
+            "verified_upcoming_rows": 76
           },
           "schedule": {
-            "age_minutes": 50.4,
+            "age_minutes": 16.7,
             "reasons": [],
             "required": true,
             "state": "READY"
@@ -3596,7 +3903,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 3,
+        "distinct_observations": 4,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -3614,7 +3921,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 3,
+        "distinct_observations": 4,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -3632,7 +3939,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 3,
+        "distinct_observations": 4,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -3651,7 +3958,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 3,
+        "distinct_observations": 4,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -3670,7 +3977,7 @@
       },
       {
         "closure_rule": "Fresh independent source evidence; never a successful dispatch alone.",
-        "distinct_observations": 3,
+        "distinct_observations": 4,
         "episodes": 1,
         "evidence": {
           "reasons": [
@@ -3707,7 +4014,7 @@
     "note": "Roles coordinate existing worker evidence. No new predictive accuracy, paid requests, or model promotion is claimed.",
     "supervisors": {
       "data_supervisor": {
-        "state": "WAITING",
+        "state": "OBSERVED",
         "workers": [
           "line_collector",
           "statistics_agent",
@@ -5678,44 +5985,26 @@
     "attempted": false,
     "enabled": true,
     "provider_credits_requested": 0,
-    "results": [
-      {
-        "reason": "WORKFLOW_COOLDOWN",
-        "state": "DEFERRED",
-        "workflow": "phase1-free-recovery.yml"
-      }
-    ],
+    "reason": "NO_RECOVERY_CANDIDATE",
+    "results": [],
     "successful_recovery_verified": false
   },
   "recovery_plan": {
-    "candidates": [
-      {
-        "reason": "EXISTING_FREE_PLANNER_HAS_PENDING_TASKS",
-        "targets": [
-          "nba-current-exact-line-comparisons.yml"
-        ],
-        "workflow": "phase1-free-recovery.yml"
-      }
-    ],
+    "candidates": [],
     "credit_spending_allowed": false,
     "errors": [],
     "existing_free_plan": {
       "active_standard_source": "nba_odds_github_board.json",
-      "checked_at": "2026-12-17T01:54:17.525435+00:00",
+      "checked_at": "2026-12-17T02:10:10.494039+00:00",
       "credit_spending_allowed": false,
       "date_eastern": "2026-12-16",
-      "dispatch_candidates": [
-        {
-          "reason": "CURRENT_SAVED_SOURCE_REQUIRES_FREE_COMPARISON_REPLAY",
-          "workflow": "nba-current-exact-line-comparisons.yml"
-        }
-      ],
+      "dispatch_candidates": [],
       "grades_unresolved": 0,
       "grades_unresolved_by_date": {
         "2026-12-15": 0
       },
       "note": "Coordinator dispatches existing free-source workflows only; rate limiting and duplicate checks occur in GitHub Actions.",
-      "stale_source_count": 1
+      "stale_source_count": 0
     },
     "existing_readiness_targets": []
   },
@@ -5729,46 +6018,46 @@
   "schema": 1,
   "source_evidence": {
     "browser": {
-      "age_minutes": 4.0,
+      "age_minutes": 9.2,
       "ok": true,
-      "sha256": "68e1a4707d9d7d61d1657a527cab5f254ef4415d2fcce77da537ffe28c7bcdd3",
-      "timestamp": "2026-12-17T01:50:15.858296+00:00"
+      "sha256": "2a439c7ef9a0431ba351ac155b5e965af7236dd40bb41b81e4d1a0ac98b69faa",
+      "timestamp": "2026-12-17T02:00:55.908338+00:00"
     },
     "capture": {
-      "age_minutes": 4.7,
+      "age_minutes": 10.0,
       "ok": true,
-      "sha256": "492a80c2e0955cf5819c86852336f6fa2234420bef55e89d7bf91e8af47c2190",
-      "timestamp": "2026-12-17T01:49:38.293621+00:00"
+      "sha256": "78388cd3537361786c1dd19e8cfa8429cca8e4c4587321f44994669f61413a4a",
+      "timestamp": "2026-12-17T02:00:11.690095+00:00"
     },
     "comparison": {
-      "age_minutes": 6.8,
+      "age_minutes": 11.9,
       "ok": true,
-      "sha256": "fa6fdc8dd9bab1b248affdb50ca99180d3759e19af807176948fd072c1fb4228",
-      "timestamp": "2026-12-17T01:47:29.792053+00:00"
+      "sha256": "061834d9b12146b6610fb90189212c3f1b1e3c8545489cff053f3934e649c570",
+      "timestamp": "2026-12-17T01:58:16.696766+00:00"
     },
     "injury": {
-      "age_minutes": 7.0,
+      "age_minutes": 22.9,
       "ok": true,
       "sha256": "dae5e63cfdce4e60bd04d277fe0eb4613bba41374b4d3b826c71a06276d0caf4",
       "timestamp": "2026-12-17T01:47:16.512039+00:00"
     },
     "learning": {
-      "age_minutes": 2.6,
+      "age_minutes": 8.5,
       "ok": true,
-      "sha256": "f29e5839ffa95e9cc4c8e54be815c7487dcf0d8c0add61684b5c7caf6454cfa6",
-      "timestamp": "2026-12-17T01:51:42.897412+00:00"
+      "sha256": "adce5d69dbe7fe4da3cc4f8c5d0def360412b2a5b14c98fa464a095cc45d2f4f",
+      "timestamp": "2026-12-17T02:01:39.900096+00:00"
     },
     "production": {
-      "age_minutes": 4.5,
+      "age_minutes": 3.3,
       "ok": true,
-      "sha256": "7d675e56a9f7462c65368a7fe389a6d970d06c2b100317794ed3dc1c1215f75f",
-      "timestamp": "2026-12-17T01:49:48.095342+00:00"
+      "sha256": "6b8d46c5b9450623994eb7dbb8207f011c43cd13339e28e8ca6aa6fd16090d57",
+      "timestamp": "2026-12-17T02:06:51.361577+00:00"
     },
     "release": {
-      "age_minutes": 4.4,
+      "age_minutes": 3.2,
       "ok": true,
-      "sha256": "60cadba11de03c974e8a3854d39b75d346c6e16f6935dfd8be00fc2b2e3c3e58",
-      "timestamp": "2026-12-17T01:49:50.972346+00:00"
+      "sha256": "7df30c74a42ba45659a9d8c5f6d7ea1a56ce2ffbda629e2a2877512b05bb6c8e",
+      "timestamp": "2026-12-17T02:06:55.729585+00:00"
     }
   },
   "status": "DEGRADED"
