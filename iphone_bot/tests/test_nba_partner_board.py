@@ -89,6 +89,44 @@ class Partner(TestCase):
         with self.assertRaises(ValueError):
             board.collect(self.games,fetch,lambda:self.now)
 
+    def test_returned_scope_accounts_for_unmodeled_standard_offers_without_modeling_them(self):
+        from iphone_bot.nba_partner_scope import audit
+        extra=deepcopy(self.row)
+        extra["id"]="1003"
+        extra["attributes"]["stat_type"]="Fantasy Score"
+        extra["attributes"]["line_score"]=31.5
+        self.body["data"].append(extra)
+        self.body["meta"]["total_count"]=2
+        modeled,receipt=board.collect(self.games,lambda n:self.body,lambda:self.now)
+        self.assertEqual(len(modeled),1)
+        raw=receipt["raw_scope_receipt"]
+        result=audit(raw,self.now)
+        self.assertTrue(result["returned_scope_complete"])
+        self.assertFalse(result["provider_board_complete"])
+        self.assertEqual(result["quote_only_or_supported_by_stat"],{"Points":1,"Fantasy Score":1})
+        q=raw["standard_rows"][1]["quote"]
+        self.assertTrue(q["quote_only"])
+        self.assertEqual(q["line"],31.5)
+        self.assertIsNone(q["market_key"])
+        self.assertIsNone(q["model_projection"])
+        self.assertFalse(archive.valid_quote(q,self.now))
+        for mutation in (
+            lambda x:x.update(declared_total_count=None),
+            lambda x:x["standard_rows"].pop(),
+            lambda x:x["standard_rows"][1].update(provider_projection_id="1002"),
+            lambda x:x["standard_rows"][1]["quote"].update(market_key="player_points"),
+            lambda x:x["standard_rows"][1]["quote"].update(hit_estimate=99),
+        ):
+            bad=deepcopy(raw)
+            mutation(bad)
+            self.assertFalse(audit(bad,self.now)["returned_scope_complete"])
+        self.assertFalse(audit(raw,self.now+timedelta(minutes=91))["returned_scope_complete"])
+        extra["attributes"]["allowed_wager_types"]="over"
+        _,receipt=board.collect(self.games,lambda n:self.body,lambda:self.now)
+        result=audit(receipt["raw_scope_receipt"],self.now)
+        self.assertFalse(result["returned_scope_complete"])
+        self.assertEqual(result["excluded_standard_by_reason"],{"ineligible_offer":1})
+
     def test_refresh_preserves_original_on_partial_feed_and_deduplicates_cross_source(self):
         q, = self.capture()
         self.assertFalse(board.due(q,q,self.now+timedelta(minutes=12)))
