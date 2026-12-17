@@ -62,8 +62,10 @@ class LifecyclePublicationTests(unittest.TestCase):
         for path in ("docs/nba_odds_github_board.json","docs/nba_schedule.json",
                      "docs/nba_season_schedule_2026_27.json","docs/verified_official_nba_fixtures.json",
                      "docs/nba/standard-quotes/a.json","docs/nfl/data/latest_2026.csv",
-                     "docs/nfl/data/frozen_pick_history_2026.csv.gz","docs/odds_compact.json",
-                     "docs/odds_fetch_status.json","docs/ai_pregame_archive.json",
+                     "docs/nfl/data/frozen_pick_history_2026.csv.gz","docs/current_form.json",
+                     "docs/ai_projection_form_evidence.json","docs/ai_no_line_pregame_archive.json",
+                     "docs/ai_forecast_actual_ledger.json","docs/nba/verified_historical_start_revisions.json",
+                     "data/nba/research/exact_line_model_comparisons.json",
                      "iphone_bot/automatic_line_coverage.py","scripts/reconcile_nfl_picks.py"):
             self.assertTrue(pub.matches(path,patterns),path)
         self.assertFalse(pub.matches("docs/production_readiness.json",patterns))
