@@ -5,6 +5,7 @@ from collections import defaultdict
 from iphone_bot import nba_odds_github_collector as collector
 from iphone_bot.nba_standard_quote_archive import PARTNER, moment, valid_quote
 from iphone_bot.nba_market_projection_join import MARKETS
+from iphone_bot.nba_partner_scope import SCHEMA as SCOPE_SCHEMA, SCOPE, valid_scope_quote
 import json
 from collections import Counter
 from urllib.request import Request, build_opener
@@ -40,7 +41,7 @@ def fixtures(schedule, now):
     return {k:v[0] for k,v in matches.items()}
 
 
-def parse(row, included, games, now):
+def parse(row, included, games, now, *, raw_scope=False):
     def related(obj, key, kind):
         ref = obj["relationships"][key]["data"]
         if ref["type"] != kind:
@@ -48,8 +49,9 @@ def parse(row, included, games, now):
         return included[kind, str(ref["id"])]
 
     a = row["attributes"]
-    market = STATS.get(a.get("stat_type"))
-    if not market or a.get("odds_type") != "standard":
+    stat = a.get("stat_type")
+    market = STATS.get(stat)
+    if (not market and not raw_scope) or a.get("odds_type") != "standard":
         return None, "other_market_or_tier"
     if (row["type"] != "projection" or a.get("allowed_wager_types") != "under_or_over"
             or a.get("is_promo") is not False or a.get("is_live") is not False
@@ -85,6 +87,9 @@ def parse(row, included, games, now):
              is_standard=True, odds_type=a["odds_type"], allowed_wager_types=a["allowed_wager_types"],
              is_promo=False, duration="Full", player_identity_verified=False,
              model_projection=None, hit_estimate=None, grade=None)
+    if raw_scope:
+        q.update(raw_stat_type=stat, quote_only=market is None)
+        return (q, None) if valid_scope_quote(q, now) else (None, "invalid_quote_or_timestamp")
     return (q, None) if valid_quote(q, now) else (None, "invalid_quote_or_timestamp")
 
 
@@ -96,6 +101,8 @@ def collect(games, fetch=read_page, clock=collector.clock):
     breakdown = defaultdict(Counter)
     listed = set()
     seen = set()
+    scope_rows, page_counts = [], []
+    nonstandard = unclassified = 0
     page = 1
     while True:
         body = fetch(page)
@@ -107,6 +114,7 @@ def collect(games, fetch=read_page, clock=collector.clock):
                 or meta["total_pages"] != pages or meta.get("total_count") != total
                 or not isinstance(body["data"], list) or (pages > 1 and not body["data"])):
             raise ValueError("invalid pagination")
+        page_counts.append(len(body["data"]))
         included = {}
         for obj in body["included"]:
             key = obj["type"], str(obj["id"])
@@ -131,6 +139,18 @@ def collect(games, fetch=read_page, clock=collector.clock):
             if rid in seen:
                 raise ValueError("repeated projection")
             seen.add(rid)
+            attributes = row.get("attributes")
+            tier = attributes.get("odds_type") if isinstance(attributes,dict) else None
+            if tier == "standard":
+                try:
+                    scoped, exclusion = parse(row,included,games,now,raw_scope=True)
+                except (KeyError,ValueError,AttributeError,TypeError):
+                    scoped, exclusion = None, "malformed"
+                scope_rows.append(dict(provider_projection_id=rid,quote=scoped,reason=exclusion))
+            elif isinstance(tier,str) and tier:
+                nonstandard += 1
+            else:
+                unclassified += 1
             try:
                 ref = str(row["relationships"]["game"]["data"]["id"])
                 if ref in fixtures_by_id:
@@ -165,6 +185,9 @@ def collect(games, fetch=read_page, clock=collector.clock):
             reasons["ambiguous_or_closing"] += len(quotes)
     return result, dict(checked_at=now.isoformat(), status="observed", pages=pages,
                         raw=len(seen), rejected=dict(reasons), accepted=len(result), provider_board_complete=False,
+                        raw_scope_receipt=dict(schema=SCOPE_SCHEMA,source_scope=SCOPE,checked_at=now.isoformat(),
+                            declared_pages=pages,declared_total_count=total,page_counts=page_counts,returned_rows=len(seen),
+                            nonstandard_rows=nonstandard,unclassified_rows=unclassified,standard_rows=scope_rows),
                         raw_games=dict(raw), listed_games=sorted(listed),
                         offer_types={gid:dict(counts) for gid,counts in breakdown.items()})
 
@@ -334,7 +357,7 @@ def run(publish=False, injury_refresh=False):
         missing = Counter((q["provider_team"], q["player"]) for q in changes if not q.get("model_attachment"))
         print("NBA_UNMATCHED", missing.most_common(30))
     receipt.update(games={}, last_success=receipt["checked_at"], new_observations=len(changes))
-    print("NBA_VALIDATION", receipt)
+    print("NBA_VALIDATION", {k:v for k,v in receipt.items() if k!="raw_scope_receipt"})
     for (away, home, start), g in games.items():
         gid = str(g["id"])
         subset = [q for q in rows if q["canonical_game_id"] == gid]

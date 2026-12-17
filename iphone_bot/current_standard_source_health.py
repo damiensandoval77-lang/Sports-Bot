@@ -10,6 +10,7 @@ from collections import Counter
 from iphone_bot.nba_standard_quote_archive import moment, valid_quote
 from iphone_bot.nba_prospective_comparisons import valid_comparison
 from iphone_bot.nba_model_eligibility import short_history
+from iphone_bot.nba_partner_scope import audit_board as audit_partner_scope
 from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
     APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES)
 
@@ -185,5 +186,6 @@ def check(board, schedule, coverage, now, *, inputs=None):
         "unresolved_quotes": sum(g["unresolved_quotes"] for g in games.values()),
         "frozen_research_comparisons": sum(g["frozen_research_comparisons"] for g in games.values()),
         "rejected_quotes": dict(rejected), "provider_board_complete": False,
+        "partner_returned_scope": audit_partner_scope(board,now),
         "model_estimates_are_calibrated": False,
         "scope": "Published standard source quotes and exact frozen research comparisons; not every roster player or market."}
