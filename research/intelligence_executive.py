@@ -32,7 +32,49 @@ def budget_evidence(root, now):
                 "remaining":remaining,"used":d.get("used_credits"),"last_cost":d.get("last_request_cost",d.get("credit_cost"))}
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             report[name]={"fresh":False,"verified":False}
+    report["odds_usage"]=odds_usage_evidence(root,now)
     return report
+
+def odds_usage_evidence(root, now):
+    """Recompute the collector's conservative bounds from persisted quota evidence.
+
+    The provider reports a monthly counter, not an exact daily counter. Never
+    label the bound as actual spend or infer coverage of a different provider.
+    """
+    from datetime import timezone
+    from iphone_bot.nba_odds_github_collector import credit_upper_bounds, effective_daily_cap, MAX_MONTH
+    invalid = {"verified": False, "reason": "CURRENT_DAILY_LEDGER_UNVERIFIED"}
+    try:
+        now = now.astimezone(timezone.utc)
+        month, day = now.strftime("%Y-%m"), now.date().isoformat()
+        board = json.loads((root/"docs/nba_odds_github_board.json").read_text())
+        ledger = board["provider_ledger"][month]
+        bounds = board["credit_upper_bounds"]
+        observed = datetime.fromisoformat(ledger["last_observed_at"].replace("Z","+00:00"))
+        generated = datetime.fromisoformat(board["generated_at"].replace("Z","+00:00"))
+        used, remaining = ledger["last_used"], ledger["last_remaining"]
+        baseline = ledger["daily_baselines"][day]
+        cap = effective_daily_cap(now)
+        if (not all(type(x) is int and x >= 0 for x in (used, remaining, baseline))
+            or baseline > used or observed.date() != now.date()
+            or not now-timedelta(hours=24) <= observed <= generated <= now
+            or now-generated > timedelta(minutes=60)
+            or board.get("budget_halt") or bounds["month_utc"] != month
+            or bounds["day_utc"] != day or bounds["monthly_cap"] != MAX_MONTH
+            or bounds["daily_cap"] != cap):
+            return invalid
+        calculated = credit_upper_bounds(board, used, now)
+        if (calculated is None or any(type(x) is not int or x < 0 for x in calculated)
+            or tuple(calculated) != (bounds["monthly"], bounds["daily"])):
+            return invalid
+        monthly, daily = calculated
+        return {"verified": True, "within_caps": monthly <= MAX_MONTH and daily <= cap,
+                "as_of": observed.isoformat(), "board_generated_at": generated.isoformat(),
+                "daily_upper_bound": daily, "monthly_upper_bound": monthly,
+                "daily_cap": cap, "monthly_cap": MAX_MONTH,
+                "scope": "CONSERVATIVE_COLLECTOR_BOUNDS_NOT_EXACT_ACCOUNT_SPEND"}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return invalid
 
 def repair_candidates(plan,data,meta):
     """Act only on specific actionable evidence; preserve the shared free cap."""
@@ -113,7 +155,8 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
       "CFO":("audit_recovery_budget","budget_analyst",
          {"credit_spending_allowed":plan.get("credit_spending_allowed"),
           "approved_candidates":len(plan.get("candidates",[])),
-          "paid_calls_by_this_audit":0,"actual_provider_usage_verified":all(budget.get(k,{}).get("verified") is True for k in ("odds","prizepicks")),"quota_receipts":budget,"monthly_odds_limit":450,"daily_odds_limit":12,"daily_usage_verified":False},[]),
+          "paid_calls_by_this_audit":0,"actual_provider_usage_verified":all(budget.get(k,{}).get("verified") is True for k in ("odds","prizepicks")),"quota_receipts":budget,"monthly_odds_limit":450,"daily_odds_limit":12,"daily_usage_verified":budget.get("odds_usage",{}).get("verified") is True,
+          "daily_budget_within_caps":budget.get("odds_usage",{}).get("within_caps") is True},[]),
       "CRO":("review_holdout_evidence","backtesting_analyst",
          {"markets":len(pred.get("market_memory") or {}),
           "hold_reasons":dict(Counter(c.get("reason","unknown") for c in cohorts.values() if not c.get("validated"))),
@@ -143,6 +186,7 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
         if e=="CTO" and (not cohorts or metrics["validated"]<metrics["groups"]): blockers.append("CALIBRATION_NOT_VALIDATED")
         if e=="CQO" and (metrics.get("blocking") or not rendered_ok): blockers.append("RELEASE_NOT_VERIFIED")
         if e=="CFO" and (not metrics["actual_provider_usage_verified"] or not metrics["daily_usage_verified"]): blockers.append("BUDGET_USAGE_UNVERIFIED")
+        if e=="CFO" and metrics["daily_usage_verified"] and not metrics["daily_budget_within_caps"]: blockers.append("BUDGET_CAP_EXCEEDED")
         if e=="CRO" and (not metrics.get("validated_cohorts") or not metrics.get("challenger_passed")): blockers.append("MODEL_IMPROVEMENT_NOT_VALIDATED")
         if e=="CIO" and (metrics["overdue"] or metrics["unverified"] or metrics["stale_sources"] or metrics["recovery_errors"]): blockers.append("UNRESOLVED_RELIABILITY_WORK")
         departments[e]={"performance_state":"BLOCKED" if blockers else "VERIFIED_READY",
