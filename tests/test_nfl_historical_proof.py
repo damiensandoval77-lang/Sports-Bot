@@ -37,3 +37,13 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(output.call_args_list[-1].args[0],["git","show",ref+":docs/nfl/data/latest_2026.json"])
         with self.assertRaises(ValueError):
             r.fetcher()(ref,"../../secret")
+
+    def test_all_pinned_refs_are_full_and_unique(self):
+        import re
+        from unittest.mock import patch
+        self.assertEqual(len(r.REFS),21)
+        self.assertEqual(len(set(r.REFS)),21)
+        self.assertTrue(all(re.fullmatch(r"[a-f0-9]{40}", x) for x in r.REFS))
+        self.assertIn("7ea55fc6677ff0ed4bab35072f8f5f2b10868ceb",r.REFS)
+        with patch.object(r,"REFS",("bad",)):
+            with self.assertRaises(ValueError):r.fetcher()

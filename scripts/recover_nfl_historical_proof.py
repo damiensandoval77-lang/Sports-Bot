@@ -40,7 +40,7 @@ REFS = (
     "dfc6fcc345a2802b4bb013bc8e637fb449f64ed3",
     "b2ed9fcde18b3065e07bc40046b0f7928f3166ca",
     "c8161e298f77c2f5fc4ef964444b2aa09779505c",
-    "7ea55fc6677ff0ed4bab35072f8f2b10868ceb",
+    "7ea55fc6677ff0ed4bab35072f8f5f2b10868ceb",
 )
 BASE_FIELDS = tuple(k for k in FIELDS if k not in EVIDENCE_FIELDS)
 
@@ -71,6 +71,8 @@ console.log(JSON.stringify(input.map(x=>proofGroup(x.row,x.start))));"""
     return result
 
 def fetcher():
+    if len(set(REFS))!=len(REFS) or not all(re.fullmatch(r"[a-f0-9]{40}", ref) for ref in REFS):
+        raise ValueError("Historical source commit list contains invalid or duplicate IDs")
     received=0
     def fetch(ref,name):
         nonlocal received
