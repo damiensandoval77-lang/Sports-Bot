@@ -1,7 +1,7 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-17T14:02:16.992074+00:00",
-  "status": "OBSERVED_CAPTURE_RECEIPT",
+  "generated_at": "2026-12-17T16:53:26.418805+00:00",
+  "status": "CAPTURE_GAPS",
   "scope": {
     "from_date_eastern": "2026-12-16",
     "through_date_eastern": "2026-12-19",
@@ -20,14 +20,14 @@
       "2026-12-18"
     ],
     "nba_calendar_source": "validated_season_calendar_with_daily_fixture_corrections",
-    "nba_calendar_generated_at": "2026-12-12T14:56:59.992767+00:00",
+    "nba_calendar_generated_at": "2026-12-17T14:13:17.995791+00:00",
     "nba_published_schedule_complete": true,
     "nfl_published_season_games": 272
   },
   "scheduled_games": 35,
-  "games_with_capture_proof": 16,
+  "games_with_capture_proof": 15,
   "capture_due_games": 13,
-  "capture_due_games_missing": 0,
+  "capture_due_games_missing": 1,
   "all_scheduled_games_captured": false,
   "all_players_and_lines_verified": false,
   "provider_coverage": {
@@ -68,6 +68,7 @@
   },
   "input_errors": [],
   "excluded_quote_reasons": {
+    "NBA_EXACT_FIXTURE_MISMATCH": 666,
     "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 462
   },
   "games": [
@@ -773,11 +774,13 @@
       "game": "Los Angeles Lakers @ Minnesota Timberwolves",
       "away": "Los Angeles Lakers",
       "home": "Minnesota Timberwolves",
-      "start": "2026-12-17T02:30:00+00:00",
+      "start": "2026-12-17T02:47:00+00:00",
       "date_eastern": "2026-12-16",
       "started": true,
       "capture_due": true,
-      "exclusions": {},
+      "exclusions": {
+        "NBA_EXACT_FIXTURE_MISMATCH": 666
+      },
       "collector_attempts": [
         {
           "claimed_at": "2026-12-16T04:27:15.416999+00:00",
@@ -826,28 +829,21 @@
           }
         }
       ],
-      "provider_quotes_observed": 115,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 10,
-        "player_points": 41,
-        "player_points_rebounds_assists": 41,
-        "player_rebounds": 23
-      },
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
       "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 115,
-      "quotes_with_model_projection": 107,
-      "quotes_without_model_projection": 8,
-      "game_has_capture_proof": true,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
       "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF"
       ],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T02:16:35.630130+00:00",
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -862,17 +858,17 @@
       "capture_due": false,
       "exclusions": {},
       "collector_attempts": [],
-      "provider_quotes_observed": 49,
+      "provider_quotes_observed": 56,
       "source_player_labels": 14,
       "markets": {
-        "player_assists": 2,
+        "player_assists": 6,
         "player_points": 18,
-        "player_points_rebounds_assists": 21,
-        "player_rebounds": 8
+        "player_points_rebounds_assists": 23,
+        "player_rebounds": 9
       },
-      "current_fresh_quotes": 37,
-      "originally_saved_pretip_quotes": 49,
-      "quotes_with_model_projection": 49,
+      "current_fresh_quotes": 40,
+      "originally_saved_pretip_quotes": 56,
+      "quotes_with_model_projection": 56,
       "quotes_without_model_projection": 0,
       "game_has_capture_proof": true,
       "missing_reasons": [],
@@ -881,7 +877,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-17T04:31:24.520556+00:00",
-      "last_source_capture": "2026-12-17T13:16:31.742355+00:00",
+      "last_source_capture": "2026-12-17T16:16:28.924183+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -896,18 +892,18 @@
       "capture_due": false,
       "exclusions": {},
       "collector_attempts": [],
-      "provider_quotes_observed": 68,
+      "provider_quotes_observed": 76,
       "source_player_labels": 19,
       "markets": {
-        "player_assists": 5,
-        "player_points": 26,
-        "player_points_rebounds_assists": 26,
-        "player_rebounds": 11
+        "player_assists": 7,
+        "player_points": 27,
+        "player_points_rebounds_assists": 28,
+        "player_rebounds": 14
       },
-      "current_fresh_quotes": 47,
-      "originally_saved_pretip_quotes": 68,
-      "quotes_with_model_projection": 62,
-      "quotes_without_model_projection": 6,
+      "current_fresh_quotes": 50,
+      "originally_saved_pretip_quotes": 76,
+      "quotes_with_model_projection": 69,
+      "quotes_without_model_projection": 7,
       "game_has_capture_proof": true,
       "missing_reasons": [
         "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
@@ -917,7 +913,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-17T05:31:37.417132+00:00",
-      "last_source_capture": "2026-12-17T13:16:31.742355+00:00",
+      "last_source_capture": "2026-12-17T16:16:28.924183+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -997,17 +993,17 @@
       "capture_due": false,
       "exclusions": {},
       "collector_attempts": [],
-      "provider_quotes_observed": 63,
+      "provider_quotes_observed": 72,
       "source_player_labels": 15,
       "markets": {
-        "player_assists": 6,
-        "player_points": 25,
+        "player_assists": 9,
+        "player_points": 27,
         "player_points_rebounds_assists": 22,
-        "player_rebounds": 10
+        "player_rebounds": 14
       },
-      "current_fresh_quotes": 36,
-      "originally_saved_pretip_quotes": 63,
-      "quotes_with_model_projection": 63,
+      "current_fresh_quotes": 42,
+      "originally_saved_pretip_quotes": 72,
+      "quotes_with_model_projection": 72,
       "quotes_without_model_projection": 0,
       "game_has_capture_proof": true,
       "missing_reasons": [],
@@ -1016,7 +1012,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-17T00:31:33.757212+00:00",
-      "last_source_capture": "2026-12-17T13:16:31.742355+00:00",
+      "last_source_capture": "2026-12-17T16:16:28.924183+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
