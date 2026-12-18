@@ -1,19 +1,19 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-18T04:36:58.155092+00:00",
+  "generated_at": "2026-12-18T05:02:39.128029+00:00",
   "status": "OBSERVED_CAPTURE_RECEIPT",
   "scope": {
-    "from_date_eastern": "2026-12-16",
-    "through_date_eastern": "2026-12-19",
+    "from_date_eastern": "2026-12-17",
+    "through_date_eastern": "2026-12-20",
     "current_quote_max_age_hours": 6,
     "capture_due_minutes_before_start": 30,
     "denominator": "Games present in the independent published schedules within this window.",
     "offer_count_definition": "Distinct source player label, game, raw market and line across observed captures; repeated identical offers count once.",
     "nba_published_dates_eastern": [
-      "2026-12-16",
       "2026-12-17",
       "2026-12-18",
-      "2026-12-19"
+      "2026-12-19",
+      "2026-12-20"
     ],
     "nba_rolling_dates_eastern": [
       "2026-12-17",
@@ -24,9 +24,9 @@
     "nba_published_schedule_complete": true,
     "nfl_published_season_games": 272
   },
-  "scheduled_games": 35,
-  "games_with_capture_proof": 31,
-  "capture_due_games": 17,
+  "scheduled_games": 44,
+  "games_with_capture_proof": 30,
+  "capture_due_games": 4,
   "capture_due_games_missing": 0,
   "all_scheduled_games_captured": false,
   "all_players_and_lines_verified": false,
@@ -97,807 +97,9 @@
   },
   "input_errors": [],
   "excluded_quote_reasons": {
-    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 462
+    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 8761
   },
   "games": [
-    {
-      "sport": "NBA",
-      "game_id": "401910117",
-      "game": "Washington Wizards @ Boston Celtics",
-      "away": "Washington Wizards",
-      "home": "Boston Celtics",
-      "start": "2026-12-17T00:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:14:43.827772+00:00",
-          "outcome": "no_verified_rows",
-          "rows": 0,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "book_missing_or_ambiguous"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 87,
-      "source_player_labels": 17,
-      "markets": {
-        "player_assists": 5,
-        "player_points": 31,
-        "player_points_rebounds_assists": 33,
-        "player_rebounds": 18
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 87,
-      "quotes_with_model_projection": 87,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-16T23:46:40.188540+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910118",
-      "game": "LA Clippers @ Charlotte Hornets",
-      "away": "LA Clippers",
-      "home": "Charlotte Hornets",
-      "start": "2026-12-17T00:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 64,
-      "source_player_labels": 17,
-      "markets": {
-        "player_assists": 3,
-        "player_points": 23,
-        "player_points_rebounds_assists": 31,
-        "player_rebounds": 7
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 64,
-      "quotes_with_model_projection": 64,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-16T23:46:40.188540+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910119",
-      "game": "Phoenix Suns @ Detroit Pistons",
-      "away": "Phoenix Suns",
-      "home": "Detroit Pistons",
-      "start": "2026-12-17T00:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T23:31:58.755176+00:00",
-          "outcome": "verified",
-          "rows": 44,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "unrequested_markets": [],
-          "market_outcomes": {
-            "player_points": "source_sample_verified",
-            "player_rebounds": "source_sample_verified",
-            "player_assists": "source_sample_verified",
-            "player_points_rebounds_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 14,
-            "player_rebounds": 11,
-            "player_assists": 4,
-            "player_points_rebounds_assists": 15
-          }
-        }
-      ],
-      "provider_quotes_observed": 86,
-      "source_player_labels": 17,
-      "markets": {
-        "player_assists": 9,
-        "player_points": 29,
-        "player_points_rebounds_assists": 34,
-        "player_rebounds": 14
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 86,
-      "quotes_with_model_projection": 74,
-      "quotes_without_model_projection": 12,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-16T23:46:40.188540+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910120",
-      "game": "Golden State Warriors @ Indiana Pacers",
-      "away": "Golden State Warriors",
-      "home": "Indiana Pacers",
-      "start": "2026-12-17T00:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:14:49.977366+00:00",
-          "outcome": "verified",
-          "rows": 1,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 1,
-            "player_points_rebounds_assists": 0
-          }
-        },
-        {
-          "claimed_at": "2026-12-16T23:32:12.133301+00:00",
-          "outcome": "verified",
-          "rows": 6,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 6,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 120,
-      "source_player_labels": 17,
-      "markets": {
-        "player_assists": 14,
-        "player_points": 43,
-        "player_points_rebounds_assists": 46,
-        "player_rebounds": 17
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 120,
-      "quotes_with_model_projection": 120,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-16T23:46:40.188540+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910121",
-      "game": "Cleveland Cavaliers @ Orlando Magic",
-      "away": "Cleveland Cavaliers",
-      "home": "Orlando Magic",
-      "start": "2026-12-17T00:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T06:01:37.104969+00:00",
-          "outcome": "no_verified_rows",
-          "rows": 0,
-          "requested_markets": [
-            "player_points"
-          ],
-          "unrequested_markets": [
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_points": "book_missing_or_ambiguous"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 78,
-      "source_player_labels": 14,
-      "markets": {
-        "player_assists": 8,
-        "player_points": 26,
-        "player_points_rebounds_assists": 27,
-        "player_rebounds": 17
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 78,
-      "quotes_with_model_projection": 78,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T07:31:32.276983+00:00",
-      "last_source_capture": "2026-12-16T23:46:40.188540+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910122",
-      "game": "Dallas Mavericks @ Brooklyn Nets",
-      "away": "Dallas Mavericks",
-      "home": "Brooklyn Nets",
-      "start": "2026-12-17T00:30:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:14:56.477924+00:00",
-          "outcome": "no_verified_rows",
-          "rows": 0,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "book_missing_or_ambiguous"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 90,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 3,
-        "player_points": 31,
-        "player_points_rebounds_assists": 39,
-        "player_rebounds": 17
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 90,
-      "quotes_with_model_projection": 83,
-      "quotes_without_model_projection": 7,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T00:16:27.715275+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910123",
-      "game": "San Antonio Spurs @ Toronto Raptors",
-      "away": "San Antonio Spurs",
-      "home": "Toronto Raptors",
-      "start": "2026-12-17T00:30:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T05:31:34.159896+00:00",
-          "outcome": "verified",
-          "rows": 4,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "unrequested_markets": [],
-          "market_outcomes": {
-            "player_points": "source_sample_verified",
-            "player_rebounds": "source_sample_verified",
-            "player_assists": "source_sample_verified",
-            "player_points_rebounds_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 1,
-            "player_rebounds": 1,
-            "player_assists": 1,
-            "player_points_rebounds_assists": 1
-          }
-        }
-      ],
-      "provider_quotes_observed": 122,
-      "source_player_labels": 17,
-      "markets": {
-        "player_assists": 9,
-        "player_points": 44,
-        "player_points_rebounds_assists": 49,
-        "player_rebounds": 20
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 122,
-      "quotes_with_model_projection": 122,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T05:31:36.347970+00:00",
-      "last_source_capture": "2026-12-17T00:16:27.715275+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910124",
-      "game": "Utah Jazz @ Chicago Bulls",
-      "away": "Utah Jazz",
-      "home": "Chicago Bulls",
-      "start": "2026-12-17T01:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:27:09.947980+00:00",
-          "outcome": "no_verified_rows",
-          "rows": 0,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "book_missing_or_ambiguous"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 106,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 8,
-        "player_points": 39,
-        "player_points_rebounds_assists": 40,
-        "player_rebounds": 19
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 106,
-      "quotes_with_model_projection": 106,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T00:46:30.207527+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910125",
-      "game": "Miami Heat @ Memphis Grizzlies",
-      "away": "Miami Heat",
-      "home": "Memphis Grizzlies",
-      "start": "2026-12-17T01:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 79,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 6,
-        "player_points": 29,
-        "player_points_rebounds_assists": 29,
-        "player_rebounds": 15
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 79,
-      "quotes_with_model_projection": 79,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T00:46:30.207527+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910126",
-      "game": "New York Knicks @ New Orleans Pelicans",
-      "away": "New York Knicks",
-      "home": "New Orleans Pelicans",
-      "start": "2026-12-17T01:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:27:04.094606+00:00",
-          "outcome": "verified",
-          "rows": 1,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 1,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 84,
-      "source_player_labels": 14,
-      "markets": {
-        "player_assists": 10,
-        "player_points": 27,
-        "player_points_rebounds_assists": 33,
-        "player_rebounds": 14
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 84,
-      "quotes_with_model_projection": 72,
-      "quotes_without_model_projection": 12,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T00:46:30.207527+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910127",
-      "game": "Sacramento Kings @ Oklahoma City Thunder",
-      "away": "Sacramento Kings",
-      "home": "Oklahoma City Thunder",
-      "start": "2026-12-17T01:00:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:15:02.710090+00:00",
-          "outcome": "verified",
-          "rows": 2,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 2,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 92,
-      "source_player_labels": 15,
-      "markets": {
-        "player_assists": 5,
-        "player_points": 26,
-        "player_points_rebounds_assists": 41,
-        "player_rebounds": 20
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 92,
-      "quotes_with_model_projection": 92,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T00:46:30.207527+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910128",
-      "game": "Milwaukee Bucks @ Houston Rockets",
-      "away": "Milwaukee Bucks",
-      "home": "Houston Rockets",
-      "start": "2026-12-17T01:30:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T03:34:42.213231+00:00",
-          "outcome": "no_verified_rows",
-          "rows": 0,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "unrequested_markets": [],
-          "market_outcomes": {
-            "player_points": "book_missing_or_ambiguous",
-            "player_rebounds": "book_missing_or_ambiguous",
-            "player_assists": "book_missing_or_ambiguous",
-            "player_points_rebounds_assists": "book_missing_or_ambiguous"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        },
-        {
-          "claimed_at": "2026-12-17T01:16:42.951393+00:00",
-          "outcome": "verified",
-          "rows": 43,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "unrequested_markets": [],
-          "market_outcomes": {
-            "player_points": "source_sample_verified",
-            "player_rebounds": "source_sample_verified",
-            "player_assists": "source_sample_verified",
-            "player_points_rebounds_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 14,
-            "player_rebounds": 8,
-            "player_assists": 5,
-            "player_points_rebounds_assists": 16
-          }
-        }
-      ],
-      "provider_quotes_observed": 122,
-      "source_player_labels": 22,
-      "markets": {
-        "player_assists": 8,
-        "player_points": 38,
-        "player_points_rebounds_assists": 50,
-        "player_rebounds": 26
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 122,
-      "quotes_with_model_projection": 122,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T04:46:21.798648+00:00",
-      "last_source_capture": "2026-12-17T01:16:46.302556+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910129",
-      "game": "Los Angeles Lakers @ Minnesota Timberwolves",
-      "away": "Los Angeles Lakers",
-      "home": "Minnesota Timberwolves",
-      "start": "2026-12-17T02:47:00+00:00",
-      "date_eastern": "2026-12-16",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-16T04:27:15.416999+00:00",
-          "outcome": "no_verified_rows",
-          "rows": 0,
-          "requested_markets": [
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_assists": "book_missing_or_ambiguous"
-          },
-          "verified_rows_by_market": {
-            "player_points": 0,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        },
-        {
-          "claimed_at": "2026-12-17T01:17:00.336114+00:00",
-          "outcome": "verified",
-          "rows": 41,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "unrequested_markets": [],
-          "market_outcomes": {
-            "player_points": "source_sample_verified",
-            "player_rebounds": "source_sample_verified",
-            "player_assists": "source_sample_verified",
-            "player_points_rebounds_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 15,
-            "player_rebounds": 8,
-            "player_assists": 4,
-            "player_points_rebounds_assists": 14
-          }
-        }
-      ],
-      "verified_historical_start_revision": {
-        "game_id": "401910129",
-        "official_game_id": "0022600380",
-        "date_eastern": "2026-12-16",
-        "away": "Los Angeles Lakers",
-        "home": "Minnesota Timberwolves",
-        "away_abbreviation": "LAL",
-        "home_abbreviation": "MIN",
-        "original_start": "2026-12-17T02:30:00+00:00",
-        "revised_start": "2026-12-17T02:47:00+00:00",
-        "original_observed_at": "2026-12-12T14:56:59.992767+00:00",
-        "revised_observed_at": "2026-12-17T14:13:17.995791+00:00",
-        "original_commit": "d02a71005e70a46bbd5d401c8e2fbb8400e1602b",
-        "revised_commit": "8dbdc607d30a555255d64807f04ba4a1285ef4d7",
-        "original_blob": "1865ccc9f37421ea56f580142482bd628c1774a0",
-        "revised_blob": "6756815924941dcdc0b74af372e43e787a092e9b",
-        "source": "sportsdataverse hoopR 2026-27 ESPN-sourced regular-season schedule",
-        "source_path": "docs/nba_season_schedule_2026_27.json"
-      },
-      "provider_quotes_observed": 115,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 10,
-        "player_points": 41,
-        "player_points_rebounds_assists": 41,
-        "player_rebounds": 23
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 115,
-      "quotes_with_model_projection": 107,
-      "quotes_without_model_projection": 8,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-16T02:45:49.645990+00:00",
-      "last_source_capture": "2026-12-17T02:16:35.630130+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
     {
       "sport": "NBA",
       "game_id": "401910130",
@@ -1931,6 +1133,995 @@
       "home": "Denver Nuggets",
       "start": "2026-12-20T02:00:00+00:00",
       "date_eastern": "2026-12-19",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_ATL_WAS",
+      "game": "ATL @ WAS",
+      "away": "ATL",
+      "home": "WAS",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 123,
+      "source_player_labels": 18,
+      "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "Fantasy Score": 9,
+        "Kicking Points": 1,
+        "Longest Completion": 2,
+        "Longest Reception": 9,
+        "Longest Rush": 4,
+        "Pass Attempts": 6,
+        "Pass Completions": 6,
+        "Pass Yards": 10,
+        "Pass+Rush Yds": 6,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Punts Inside 20": 1,
+        "Rec Targets": 6,
+        "Receiving Yards": 22,
+        "Receptions": 6,
+        "Rush Attempts": 3,
+        "Rush TDs": 1,
+        "Rush Yards": 13,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 4,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 70,
+      "originally_saved_pretip_quotes": 123,
+      "quotes_with_model_projection": 89,
+      "quotes_without_model_projection": 34,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_BAL_PIT",
+      "game": "BAL @ PIT",
+      "away": "BAL",
+      "home": "PIT",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 160,
+      "source_player_labels": 22,
+      "markets": {
+        "Anytime TDs": 1,
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "FG Made": 1,
+        "Fantasy Score": 17,
+        "INT": 1,
+        "Kicking Points": 1,
+        "Longest Completion": 2,
+        "Longest Reception": 13,
+        "Longest Rush": 5,
+        "Pass Attempts": 3,
+        "Pass Completions": 4,
+        "Pass Yards": 9,
+        "Pass+Rush Yds": 8,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Rec Targets": 13,
+        "Receiving Yards": 30,
+        "Receptions": 14,
+        "Rush Attempts": 4,
+        "Rush Yards": 11,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 9,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 109,
+      "originally_saved_pretip_quotes": 160,
+      "quotes_with_model_projection": 121,
+      "quotes_without_model_projection": 39,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_CIN_CAR",
+      "game": "CIN @ CAR",
+      "away": "CIN",
+      "home": "CAR",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 168,
+      "source_player_labels": 20,
+      "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "FG Made": 1,
+        "Fantasy Score": 14,
+        "INT": 2,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 13,
+        "Longest Rush": 8,
+        "Pass Attempts": 5,
+        "Pass Completions": 4,
+        "Pass TDs": 1,
+        "Pass Yards": 12,
+        "Pass+Rush Yds": 12,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Rec Targets": 10,
+        "Receiving Yards": 27,
+        "Receptions": 8,
+        "Rush Attempts": 6,
+        "Rush Yards": 16,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 11,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 99,
+      "originally_saved_pretip_quotes": 168,
+      "quotes_with_model_projection": 122,
+      "quotes_without_model_projection": 46,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_CLE_NYG",
+      "game": "CLE @ NYG",
+      "away": "CLE",
+      "home": "NYG",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 120,
+      "source_player_labels": 17,
+      "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "FG Made": 2,
+        "Fantasy Score": 6,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 9,
+        "Longest Rush": 4,
+        "Pass Attempts": 6,
+        "Pass Completions": 4,
+        "Pass Yards": 8,
+        "Pass+Rush Yds": 8,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Rec Targets": 6,
+        "Receiving Yards": 24,
+        "Receptions": 4,
+        "Rush Attempts": 5,
+        "Rush Yards": 13,
+        "Rush Yards Per Carry": 1,
+        "Rush Yards in First 5 Attempts": 1,
+        "Rush+Rec Yds": 5,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 57,
+      "originally_saved_pretip_quotes": 120,
+      "quotes_with_model_projection": 87,
+      "quotes_without_model_projection": 33,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_IND_TEN",
+      "game": "IND @ TEN",
+      "away": "IND",
+      "home": "TEN",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 130,
+      "source_player_labels": 19,
+      "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "FG Made": 1,
+        "Fantasy Score": 13,
+        "INT": 1,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 12,
+        "Longest Rush": 4,
+        "Pass Attempts": 4,
+        "Pass Completions": 2,
+        "Pass TDs": 1,
+        "Pass Yards": 6,
+        "Pass+Rush Yds": 4,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Punts Inside 20": 2,
+        "Rec Targets": 11,
+        "Receiving Yards": 30,
+        "Receptions": 6,
+        "Rush Attempts": 6,
+        "Rush TDs": 1,
+        "Rush Yards": 8,
+        "Rush Yards Per Carry": 1,
+        "Rush Yards in First 5 Attempts": 1,
+        "Rush+Rec Yds": 2,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 85,
+      "originally_saved_pretip_quotes": 130,
+      "quotes_with_model_projection": 83,
+      "quotes_without_model_projection": 47,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_JAX_HOU",
+      "game": "JAX @ HOU",
+      "away": "JAX",
+      "home": "HOU",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 98,
+      "source_player_labels": 18,
+      "markets": {
+        "Completion Percentage": 1,
+        "Completions in First 10 Pass Attempts": 1,
+        "Fantasy Score": 9,
+        "Kicking Points": 1,
+        "Longest Reception": 8,
+        "Pass Attempts": 3,
+        "Pass Completions": 3,
+        "Pass TDs": 1,
+        "Pass Yards": 4,
+        "Pass+Rush Yds": 4,
+        "Passer Rating": 1,
+        "Punts": 2,
+        "Rec Targets": 8,
+        "Receiving Yards": 30,
+        "Receptions": 8,
+        "Rush Attempts": 2,
+        "Rush Yards": 6,
+        "Rush Yards Per Carry": 1,
+        "Rush Yards in First 5 Attempts": 1,
+        "Rush+Rec Yds": 3,
+        "Sacks Taken": 1
+      },
+      "current_fresh_quotes": 63,
+      "originally_saved_pretip_quotes": 98,
+      "quotes_with_model_projection": 77,
+      "quotes_without_model_projection": 21,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_MIA_GB",
+      "game": "MIA @ GB",
+      "away": "MIA",
+      "home": "GB",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 100,
+      "source_player_labels": 18,
+      "markets": {
+        "Completion Percentage": 1,
+        "Completions in First 10 Pass Attempts": 1,
+        "FG Made": 1,
+        "Fantasy Score": 7,
+        "INT": 1,
+        "Kicking Points": 1,
+        "Longest Completion": 2,
+        "Longest Reception": 9,
+        "Longest Rush": 3,
+        "Pass Attempts": 3,
+        "Pass Completions": 3,
+        "Pass Yards": 3,
+        "Pass+Rush Yds": 4,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Punts Inside 20": 1,
+        "Rec Targets": 5,
+        "Receiving Yards": 24,
+        "Receptions": 8,
+        "Rush Attempts": 3,
+        "Rush Yards": 7,
+        "Rush Yards Per Carry": 1,
+        "Rush Yards in First 5 Attempts": 1,
+        "Rush+Rec Yds": 6,
+        "Sacks Taken": 1
+      },
+      "current_fresh_quotes": 60,
+      "originally_saved_pretip_quotes": 100,
+      "quotes_with_model_projection": 61,
+      "quotes_without_model_projection": 39,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_NO_TB",
+      "game": "NO @ TB",
+      "away": "NO",
+      "home": "TB",
+      "start": "2026-12-20T18:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 151,
+      "source_player_labels": 22,
+      "markets": {
+        "Completion Percentage": 1,
+        "Fantasy Score": 14,
+        "INT": 2,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 13,
+        "Longest Rush": 6,
+        "Pass Attempts": 3,
+        "Pass Completions": 4,
+        "Pass TDs": 1,
+        "Pass Yards": 11,
+        "Pass+Rush Yds": 7,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Punts Inside 20": 1,
+        "Rec Targets": 11,
+        "Receiving Yards": 34,
+        "Receptions": 9,
+        "Rush Attempts": 6,
+        "Rush Yards": 12,
+        "Rush Yards Per Carry": 1,
+        "Rush Yards in First 5 Attempts": 1,
+        "Rush+Rec Yds": 5,
+        "Sacks Taken": 1
+      },
+      "current_fresh_quotes": 86,
+      "originally_saved_pretip_quotes": 151,
+      "quotes_with_model_projection": 112,
+      "quotes_without_model_projection": 39,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910149",
+      "game": "Washington Wizards @ Brooklyn Nets",
+      "away": "Washington Wizards",
+      "home": "Brooklyn Nets",
+      "start": "2026-12-20T20:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910150",
+      "game": "Houston Rockets @ Toronto Raptors",
+      "away": "Houston Rockets",
+      "home": "Toronto Raptors",
+      "start": "2026-12-20T20:30:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910151",
+      "game": "Phoenix Suns @ Memphis Grizzlies",
+      "away": "Phoenix Suns",
+      "home": "Memphis Grizzlies",
+      "start": "2026-12-20T21:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_NYJ_ARI",
+      "game": "NYJ @ ARI",
+      "away": "NYJ",
+      "home": "ARI",
+      "start": "2026-12-20T21:05:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 129,
+      "source_player_labels": 19,
+      "markets": {
+        "Completion Percentage": 1,
+        "FG Made": 1,
+        "Fantasy Score": 14,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 12,
+        "Longest Rush": 4,
+        "Pass Attempts": 3,
+        "Pass Completions": 4,
+        "Pass TDs": 1,
+        "Pass Yards": 7,
+        "Pass+Rush Yds": 5,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Punts Inside 20": 2,
+        "Rec Targets": 14,
+        "Receiving Yards": 25,
+        "Receptions": 10,
+        "Rush Attempts": 2,
+        "Rush Yards": 8,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 2,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 91,
+      "originally_saved_pretip_quotes": 129,
+      "quotes_with_model_projection": 82,
+      "quotes_without_model_projection": 47,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_DAL_LA",
+      "game": "DAL @ LA",
+      "away": "DAL",
+      "home": "LA",
+      "start": "2026-12-20T21:25:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 123,
+      "source_player_labels": 17,
+      "markets": {
+        "Anytime TDs": 1,
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "FG Made": 2,
+        "Fantasy Score": 13,
+        "Kicking Points": 2,
+        "Longest Completion": 1,
+        "Longest Reception": 10,
+        "Longest Rush": 4,
+        "Pass Attempts": 2,
+        "Pass Completions": 2,
+        "Pass Yards": 5,
+        "Pass+Rush Yds": 3,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Rec Targets": 11,
+        "Receiving Yards": 23,
+        "Receptions": 7,
+        "Rush Attempts": 4,
+        "Rush TDs": 1,
+        "Rush Yards": 11,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 7,
+        "Sacks Taken": 2
+      },
+      "current_fresh_quotes": 85,
+      "originally_saved_pretip_quotes": 123,
+      "quotes_with_model_projection": 87,
+      "quotes_without_model_projection": 36,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_DEN_LV",
+      "game": "DEN @ LV",
+      "away": "DEN",
+      "home": "LV",
+      "start": "2026-12-20T21:25:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 147,
+      "source_player_labels": 19,
+      "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "Fantasy Score": 14,
+        "INT": 2,
+        "Kicking Points": 2,
+        "Longest Completion": 2,
+        "Longest Reception": 13,
+        "Longest Rush": 5,
+        "Pass Attempts": 5,
+        "Pass Completions": 2,
+        "Pass TDs": 1,
+        "Pass Yards": 5,
+        "Pass+Rush Yds": 6,
+        "Passer Rating": 2,
+        "Punts": 2,
+        "Punts Inside 20": 2,
+        "Rec Targets": 15,
+        "Receiving Yards": 32,
+        "Receptions": 5,
+        "Rush Attempts": 4,
+        "Rush Yards": 13,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 6,
+        "Sacks Taken": 1
+      },
+      "current_fresh_quotes": 94,
+      "originally_saved_pretip_quotes": 147,
+      "quotes_with_model_projection": 109,
+      "quotes_without_model_projection": 38,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910152",
+      "game": "Utah Jazz @ Cleveland Cavaliers",
+      "away": "Utah Jazz",
+      "home": "Cleveland Cavaliers",
+      "start": "2026-12-20T23:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910153",
+      "game": "Sacramento Kings @ Miami Heat",
+      "away": "Sacramento Kings",
+      "home": "Miami Heat",
+      "start": "2026-12-20T23:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910154",
+      "game": "Oklahoma City Thunder @ Atlanta Hawks",
+      "away": "Oklahoma City Thunder",
+      "home": "Atlanta Hawks",
+      "start": "2026-12-21T00:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910155",
+      "game": "San Antonio Spurs @ New Orleans Pelicans",
+      "away": "San Antonio Spurs",
+      "home": "New Orleans Pelicans",
+      "start": "2026-12-21T00:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910156",
+      "game": "Detroit Pistons @ Boston Celtics",
+      "away": "Detroit Pistons",
+      "home": "Boston Celtics",
+      "start": "2026-12-21T01:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910157",
+      "game": "Golden State Warriors @ Milwaukee Bucks",
+      "away": "Golden State Warriors",
+      "home": "Milwaukee Bucks",
+      "start": "2026-12-21T01:00:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_15_DET_MIN",
+      "game": "DET @ MIN",
+      "away": "DET",
+      "home": "MIN",
+      "start": "2026-12-21T01:20:00+00:00",
+      "date_eastern": "2026-12-20",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 165,
+      "source_player_labels": 17,
+      "markets": {
+        "Completion Percentage": 2,
+        "Completions in First 10 Pass Attempts": 2,
+        "Consecutive Pass Completions": 2,
+        "FG Made": 1,
+        "Fantasy Score": 18,
+        "INT": 1,
+        "Kicking Points": 1,
+        "Longest Completion": 2,
+        "Longest Reception": 12,
+        "Longest Rush": 5,
+        "Pass Attempts": 4,
+        "Pass Completions": 4,
+        "Pass Yards": 16,
+        "Pass+Rush Yds": 10,
+        "Passer Rating": 2,
+        "Punts": 1,
+        "Punts Inside 20": 1,
+        "Rec Targets": 11,
+        "Receiving Yards": 36,
+        "Receptions": 5,
+        "Rush Attempts": 6,
+        "Rush Yards": 13,
+        "Rush Yards Per Carry": 2,
+        "Rush Yards in First 5 Attempts": 2,
+        "Rush+Rec Yds": 6
+      },
+      "current_fresh_quotes": 83,
+      "originally_saved_pretip_quotes": 165,
+      "quotes_with_model_projection": 122,
+      "quotes_without_model_projection": 43,
+      "game_has_capture_proof": true,
+      "missing_reasons": [
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
+      ],
+      "evidence_kinds": [
+        "frozen_modeled_csv",
+        "pinned_quote_only_receipt",
+        "validated_modeled_snapshot"
+      ],
+      "first_source_capture": "2026-12-14T21:15:11.598725+00:00",
+      "last_source_capture": "2026-12-18T01:04:14.434823+00:00",
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910158",
+      "game": "Indiana Pacers @ LA Clippers",
+      "away": "Indiana Pacers",
+      "home": "LA Clippers",
+      "start": "2026-12-21T03:00:00+00:00",
+      "date_eastern": "2026-12-20",
       "started": false,
       "capture_due": false,
       "exclusions": {},
