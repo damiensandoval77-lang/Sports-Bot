@@ -405,9 +405,10 @@ function install(){
  show.append(controls,actions,gameDetail,h("h3","Saved players and games"),items,notice);watch.append(show);
  let lastSport="", requestedGame=null,modelOnlyArchive=null,modelOnlyState="";
  function loadModelOnly(){
+  if(modelOnlyState==="loading")return;
   modelOnlyState="loading";
   // The same public archive the homepage already uses; no provider request.
-  fetch(new URL("ai_no_line_pregame_archive.json",pubRoot),{signal:AbortSignal.timeout(12000)})
+  fetch(new URL("ai_no_line_pregame_archive.json",pubRoot),{cache:"no-store",signal:AbortSignal.timeout(12000)})
    .then(r=>{if(!r.ok)throw Error("Unavailable");return r.json();})
    .then(data=>{
     if(data?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(data.predictions))throw Error("Invalid published archive");
@@ -439,7 +440,10 @@ function install(){
    if(!p.length&&sport==="NBA"){
     if(!modelOnlyState)loadModelOnly();
     if(modelOnlyState==="loading")gameDetail.append(h("p","Checking published model-only forecasts…"));
-    if(modelOnlyState==="unavailable")gameDetail.append(h("p","Model-only forecast archive unavailable. No values inferred."));
+    if(modelOnlyState==="unavailable"){
+     gameDetail.append(h("p","Model-only forecast archive unavailable. No values inferred."),
+      btn("Retry forecasts",()=>{loadModelOnly();updateWatch();}));
+    }
     if(modelOnlyState==="ready"){
      const fallback=exactGameModelOnly(modelOnlyArchive,g,now,(row,game,time)=>window.DS5OfficialAvailability?.out(row,game,time)===true);
      p=fallback.rows;modelOnly=p.length>0;
