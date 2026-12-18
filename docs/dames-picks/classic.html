@@ -342,13 +342,15 @@ async function refresh(){
  const captureSummary=nbaCaptureSummary(state.health.capture,state.nbaScheduleData,
   nbaSharedQuotes.status==="fulfilled"?nbaSharedQuotes.value:null);
  state.health.captureText=captureSummary.text;
- if(captureSummary.error)errors.push(captureSummary.error);
+ if(captureSummary.error)errors.push("NBA: "+captureSummary.error.replace(/^NBA[: ]+/, ""));
  if(!state.health.gradeCoverage)errors.push("NBA historical grade audit unavailable");
  else if(state.health.gradeCoverage.stale)errors.push("NBA grading audit stale");
  if(health.status==="fulfilled"&&health.value.standard_settled===0)errors.push("NFL final-grade coverage unverified");
  const nflCoverageWarning=m.nflSettlementCoverageWarning?.(state.nfl,gradedNFL.value,schedule.value,state.nflHealth)??
   (state.nflHealth?.standard_settled>state.nfl.filter(p=>p.grade==="GRADED"&&p.hit!==null).length?"NFL published standard grades not fully displayed":null);
- if(nflCoverageWarning)errors.push(nflCoverageWarning);
+ if(/^NFL: \d+ historical grades withheld/.test(nflCoverageWarning||"")){
+  state.health.nflHistoricalWarning=nflCoverageWarning;
+ }else if(nflCoverageWarning)errors.push(nflCoverageWarning);
  state.errors=errors;state.updated=new Date();state.loading=false;render();
  if(state.picked){const current=rows().find(x=>m.key(x)===m.key(state.picked));if(current){state.picked=current;renderDetail()}}
  if(state.gamePicked){const current=state.liveGames.find(x=>x.sport===state.gamePicked.sport&&x.gameId===state.gamePicked.gameId);if(current){state.gamePicked=current;renderGameDetail()}}
@@ -417,6 +419,25 @@ function renderPlayerCards(picks, tile){
   return '<article class="classic-player-card"><header class="classic-player-title"><h3>'+escapeText(p.player)+'</h3><span>'+escapeText(p.team)+'</span></header><div class="classic-market-grid">'+group.map(tile).join("")+'</div></article>';
  }).join("");
 }
+function classicStatusIssues(status,league=status.league,mode=status.mode){
+ const errors=(status.errors||[]).filter(issue=>{
+  const sport=String(issue).match(/^(NBA|NFL)(?:[:\s]|$)/)?.[1];
+  return !sport||sport===league;
+ });
+ if(league==="NFL"&&mode==="tracker"&&status.health?.nflHistoricalWarning){
+  errors.push(status.health.nflHistoricalWarning);
+ }
+ return errors;
+}
+function classicStatusContext(status){
+ const health=status.health;
+ if(status.league!=="NBA")return [];
+ return [health?.captureText||"NBA capture pending",
+  health?.gradeCoverage?health.gradeCoverage.day+" NBA AI-only: "+
+   health.gradeCoverage.graded+" graded, "+health.gradeCoverage.pending+
+   " pending, "+health.gradeCoverage.voided+" exclusions":
+   "Historical NBA AI-only grades unverified"];
+}
 function render(){
  refreshNBAQuoteNotice();
  window.DamesShortHistory?.render($("trained-short-history"),state.shortHistoryFeed,{league:state.league,mode:state.mode,now:Date.now(),term:$("query").value});
@@ -430,14 +451,13 @@ function render(){
   el.textContent=msg;el.hidden=!msg;el.dataset.missing=coverage?String(coverage.missing.length):"";el.dataset.games=coverage?String(coverage.games):"";}
  const passCount=state.mode==="board"?items.filter(isPassed).length:0;
  $("section-title").textContent=state.mode==="board"?"Pregame board"+(passCount?" · "+passCount+" passed":""):state.mode==="live"?(state.league==="NBA"?"Today’s games":"Live and upcoming games"):state.mode==="tracker"?"Frozen pick tracker":"Saved props";
- $("status").textContent=(state.updated?"Checked "+state.updated.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"")+
- (state.errors.length?" · ISSUES: "+state.errors.join(" · "):"")+
- " · "+(state.health?.captureText||"NBA capture pending")+
- " · "+(state.health?.gradeCoverage?state.health.gradeCoverage.day+
- " NBA AI-only: "+state.health.gradeCoverage.graded+" graded, "+
- state.health.gradeCoverage.pending+" pending, "+state.health.gradeCoverage.voided+
- " exclusions":"Historical NBA AI-only grades unverified")+
- " · Live values show only fresh verified player snapshots";
+ const issues=classicStatusIssues(state);
+ $("status").textContent=[
+  state.updated?"Checked "+state.updated.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"",
+  issues.length?"ISSUES: "+issues.join(" · "):"",
+  ...classicStatusContext(state),
+  "Live values show only fresh verified player snapshots"
+ ].filter(Boolean).join(" · ");
  if(state.mode==="live"){renderLiveGames();return}
  $("cards").innerHTML=items.length?renderPlayerCards(items,p=>marketTile(p)):'<div class="empty">No '+escapeText(state.league)+' '+(state.mode==="board"?"upcoming frozen predictions":state.mode==="live"?"recently started records":state.mode==="saved"?"saved props":"archived forecasts")+' available from the current published feed. No sample data is substituted.</div>';
  for(const b of $("cards").querySelectorAll("[data-id]"))b.onclick=()=>open(b.dataset.id);
