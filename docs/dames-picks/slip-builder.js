@@ -49,7 +49,9 @@
     } catch { return null; }
   }
   function initialSide(record) {
-    const value = record.learning?.side ?? record.signal?.side;
+    if (object(record.slipSelection)) return [1,-1].includes(record.slipSelection.side)?record.slipSelection.side:1;
+    if (record.researchOnly === true) return finite(record.projection)&&record.projection<record.line-.25?-1:1;
+    const value = record.signal?.side ?? record.learning?.side;
     return value === -1 || /^(?:less|under)$/i.test(String(value)) ? -1 : 1;
   }
   function restore(value) {
@@ -94,17 +96,89 @@
     let certified = false;
     try { certified = qualified?.(q, now) === true; } catch { /* Missing qualification stays research. */ }
     let calibrationProof=false;try{calibrationProof=calibrationVerified?.(q)===true;}catch{}
-    const calibrated = certified && calibrationProof && (q.models[q.chosen]-q.line)*q.side>0 &&
+    const calibrated = calibrationProof && (q.models[q.chosen]-q.line)*q.side>0 &&
       probability(q.calibrated) && q.calibrated + q.push_probability <= 1 + 1e-9;
     const original = calibrated ? q.calibrated : q.p, opposite = leg.side !== q.probability_side;
     const p = opposite ? Math.max(0, 1 - original - q.push_probability) : original;
     return {ok:true, probability:p, push:q.push_probability, opposite, kind:calibrated ? "calibrated" : "raw",
-      certified:calibrated && !opposite, research_only:!calibrated || opposite || q.research_only === true,
+      certified:certified && calibrated && !opposite, research_only:!certified || !calibrated || opposite || q.research_only === true,
       label:(calibrated ? "Calibrated" : "Raw model") + " " + sideName(leg.side),
       reason:opposite ? "Opposite-side chance = 1 − original win chance − explicit push chance." :
         calibrated ? "Exact selected-side calibrated estimate." : "Research estimate; calibration has not cleared the current gate.",
       model:q.chosen, fixture:q.fixture || q.game, stat:q.stat, observed:q.observed, capture:q.capture,
       source:q.source || "Published model", model_revision:q.revision || null, q};
+  }
+  function selectedForecast(record) {
+    if (Object.hasOwn(record,"slipSelection")) return record.slipSelection;
+    // Existing browser drafts also retain the original quote attachment. Do
+    // not silently migrate those forecasts to today's newly loaded learner.
+    if (record.researchOnly === true || object(record.learning)) {
+      const x=record.rawQuote?.model_attachment;
+      return {schema:"DAMES_SELECTED_FORECAST_V1",source:record.researchOnly===true?"frozen_comparison":"published_display",
+        side:finite(record.projection)&&Math.abs(record.projection-record.line)>.25?Math.sign(record.projection-record.line):null,
+        projection:finite(record.projection)?record.projection:null,estimate:probability(record.estimate)?record.estimate:null,
+        conditional_on_playing:record.researchOnly===true?true:null,forecast_captured_at:record.forecastCapturedAt||null,
+        model_reference:x?.model_reference||null,probability_reference:x?.error_reference_id||null};
+    }
+    return null;
+  }
+  function learningIdentity(q) {
+    if(!object(q))return null;
+    return [q.sport,id(q.game),time(q.start),id(q.pid),q.team,q.stat,q.line,q.chosen,q.models?.[q.chosen],q.side,
+      q.p,q.push_probability,q.calibrated,q.cohort,q.revision,q.source_model,q.probability_revision,
+      q.probability_side,q.probability_line,q.probability_model,q.probability_cohort,
+      time(q.observed),time(q.capture),time(q.saved),q.source,q.quote_id,q.period,q.bookmaker,q.is_standard];
+  }
+  function selectedProbability(leg, current, evidence, modelCards, now) {
+    const selection=selectedForecast(leg.record);
+    if(selection===null&&!Object.hasOwn(leg.record,"slipSelection"))return evidence;
+    const paused=reason=>({...evidence,ok:false,probability:null,push:null,certified:false,research_only:true,
+      reason,current_model:evidence.ok?{probability:evidence.probability,push:evidence.push,kind:evidence.kind,
+        model:evidence.model,revision:evidence.model_revision,projection:evidence.q?.models?.[evidence.model],
+        published_at:evidence.q?.saved,forecast_capture:evidence.q?.capture,source:evidence.source}:null});
+    if(!object(selection)||selection.schema!=="DAMES_SELECTED_FORECAST_V1"||
+        !["frozen_comparison","learning","published_display"].includes(selection.source)||
+        !(selection.side===null||[1,-1].includes(selection.side))||
+        !(selection.estimate===null||probability(selection.estimate))||
+        !(selection.projection===null||finite(selection.projection)))
+      return paused("The selected forecast receipt needs review.");
+    const display={source:selection.source,side:leg.side,projection:selection.projection,
+      probability:leg.side===selection.side?selection.estimate:null,conditional_on_playing:selection.conditional_on_playing,
+      forecast_captured_at:selection.forecast_captured_at,model_reference:selection.model_reference||null,
+      probability_reference:selection.probability_reference||null};
+    if(selection.source==="frozen_comparison"){
+      const raw=leg.record.rawQuote,x=raw?.model_attachment,c=identity(leg.record,leg.league);let view=null;
+      try{view=modelCards?.nba?.(raw,now);}catch{}
+      const bound=leg.league==="NBA"&&leg.record.sourceVerified===true&&view&&x&&
+        id(raw.canonical_game_id)===c.game&&time(raw.event_start)===time(c.start)&&raw.line===c.line&&
+        view.playerId===c.playerId&&view.team===c.team&&x.stat===c.stat&&
+        time(raw.captured_at)===time(leg.record.capturedAt)&&time(raw.observed_at)===time(leg.record.seen)&&
+        time(view.forecastCapturedAt)===time(selection.forecast_captured_at)&&view.projection===selection.projection&&
+        x.model_reference===selection.model_reference&&x.error_reference_id===selection.probability_reference&&
+        view.estimate===selection.estimate&&!view.paused&&
+        (selection.side===null?Math.abs(selection.projection-c.line)<=.25+1e-9:
+          selection.side===Math.sign(selection.projection-c.line))&&
+        view.probabilityEvidence?.conditional_on_playing===true&&
+        ["more","less","push"].every(key=>probability(view.probabilityEvidence[key])&&
+          view.probabilityEvidence[key]===x.probability?.[key]);
+      if(!bound)return {...paused("The selected frozen forecast is unavailable or no longer matches its receipt."),
+        display:{...display,probability:null}};
+      // These source probabilities explicitly condition on participation. Keep
+      // their exact More/Less/push states for display, never as unconditional EV.
+      return {...paused("The selected forecast is conditional on playing; payout probability is unavailable."),
+        kind:"frozen_conditional",display:{...display,probability:x.probability[leg.side===1?"more":"less"],
+          push:x.probability.push,conditional_on_playing:true,verified:true}};
+    }
+    if(selection.source==="learning"){
+      const frozen=leg.record.learning;
+      if(evidence.ok&&same(learningIdentity(frozen),learningIdentity(evidence.q))&&
+          selection.conditional_on_playing===false&&selection.side===frozen.side&&
+          selection.projection===frozen.models?.[frozen.chosen]&&selection.estimate===frozen.calibrated&&
+          time(selection.forecast_captured_at)===time(frozen.saved)&&evidence.kind==="calibrated")
+        return {...evidence,display:{...display,probability:evidence.probability,push:evidence.push,verified:true}};
+      return {...paused("The selected model's probability is no longer verified unchanged. The latest learner is shown in source details."),display};
+    }
+    return {...paused("The selected card has no verified unconditional win and push probabilities."),display};
   }
   function evaluateStates(legs, format, payouts, math, reversions = null) {
     return math?.evaluateStates?.(legs, format, payouts, reversions) ||
@@ -161,6 +235,7 @@
       reference_books:view.reference_books,reference_observed_at:view.reference_observed_at,
       blend_validated:validated,used_for_probability:false,
       reason:validated?"The prospective blend passed its frozen-sample study; production promotion remains separate.":"Market and blend probabilities are research comparisons, not validated replacements."};
+    if(leg.display)return {...leg,market:{...market,reason:"Market and blend comparisons do not replace the selected forecast."}};
     if(!validated||!formula||!probability(blendPush)||view.blend_probability+blendPush>1+1e-9||!probability(market.blend_probability))
       return {...leg,market:{...market,reason:validated?"The blend study passed, but an exact blend weight and explicit market push evidence are required before using it.":market.reason}};
     return {...leg,probability:market.blend_probability,push:blendPush,kind:"validated_blend",certified:false,research_only:true,
@@ -286,7 +361,8 @@
         catch { return {...base,reason:"The current model or availability evidence is unavailable."}; }
         if(hold)return {...base,reason:String(hold)};
         const evidence={...base,...modelProbability(leg,current,q,at,qualify,calibration)};
-        return marketEvidence(evidence,marketReport,marketApi,at);
+        const selected=selectedProbability(leg,current,evidence,options.modelCards||root.DS5ModelCards,at);
+        return selected.ok?marketEvidence(selected,marketReport,marketApi,at):selected;
       });
       const n=legs.length, format=n+"_"+draft.format, preset=m?.basePayouts?.(n,draft.format)||null;
       const result={count:n,format,stake:draft.stake,legs,qualified:false,research_only:true,payout_verified:false,
@@ -350,7 +426,7 @@
       storageMessage:()=>storageMessage,refresh:()=>options.onRefresh?.(),
       acceptStored:value=>{const restored=restore(value);draft=restored.draft;options.onChange?.({count:draft.legs.length,reason:"Draft updated in another tab."});}};
   }
-  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,modelProbability,marketEvidence,evaluateStates,findOffer,createStore};
+  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,modelProbability,selectedForecast,selectedProbability,marketEvidence,evaluateStates,findOffer,createStore};
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(!root.document)return;
   const doc=root.document;
@@ -405,7 +481,12 @@
       const pick=make("div","slip-builder-choice"),label=make("strong","slip-builder-line",c.label+" "+c.line),sides=make("div","slip-builder-sides");sides.setAttribute("role","group");sides.setAttribute("aria-label",c.player+" "+c.label+" direction");
       for(const side of[1,-1]){const button=make("button","",sideName(side));button.type="button";button.dataset.slipAction="side";button.dataset.side=String(side);button.setAttribute("aria-pressed",String(leg.side===side));button.setAttribute("aria-label",sideName(side)+" for "+c.player+" "+c.label);button.addEventListener("click",()=>store.setSide(leg.key,side));sides.append(button);}
       pick.append(label,sides);
-      const chance=make("p","slip-builder-chance",leg.ok?sideName(leg.side)+" chance "+pct(leg.probability)+" · "+(leg.kind==="validated_blend"?"Validated research blend":leg.kind==="calibrated"?"Calibrated estimate":"Raw model · research"):"Estimate unavailable · "+leg.reason);
+      const shown=leg.display;
+      const selectedText=shown&&finite(shown.probability)?sideName(leg.side)+" "+Math.round(shown.probability*100)+"% · "+
+        (shown.source==="frozen_comparison"?"Selected frozen forecast":leg.ok?"Selected model":"Saved card estimate")+
+        (shown.conditional_on_playing===true?" · conditional on playing":!leg.ok?" · needs review":""):
+        shown?"Selected estimate unavailable · "+leg.reason:null;
+      const chance=make("p","slip-builder-chance",selectedText||(leg.ok?sideName(leg.side)+" chance "+pct(leg.probability)+" · "+(leg.kind==="validated_blend"?"Validated research blend":leg.kind==="calibrated"?"Calibrated estimate":"Raw model · research"):"Estimate unavailable · "+leg.reason));
       row.append(heading,pick,chance);list.append(row);
     }
     summary.replaceChildren(make("strong","slip-builder-verdict",analysis.title),make("p","slip-builder-reason",analysis.reason));
@@ -420,6 +501,13 @@
     if(finite(analysis.expected_return))content.append(make("p","","Expected return "+roi(analysis.expected_return)+" · Any return "+pct(analysis.any_return_probability)+" · Full loss "+pct(analysis.full_loss_probability)+"."));
     if(finite(analysis.stress_return))content.append(make("p","","If every win chance is 2 points lower: "+roi(analysis.stress_return)+" expected return. This is a sensitivity scenario, not a confidence interval."));
     for(const leg of analysis.legs){const saved=state.legs.find(x=>x.key===leg.key);content.append(make("p","",leg.contract.player+" · saved "+sideName(leg.side)+" "+leg.contract.line+" "+leg.contract.label+" · source captured "+stamp(saved.record.capturedAt)+(leg.ok?" · model "+leg.model+" · push chance "+pct(leg.push)+". "+leg.reason:". "+leg.reason)));
+      if(leg.display)content.append(make("p","",leg.contract.player+" · selected forecast "+stamp(leg.display.forecast_captured_at)+
+        " · projection "+(finite(leg.display.projection)?leg.display.projection.toFixed(1):"—")+" · "+sideName(leg.side)+" "+pct(leg.display.probability)+
+        (leg.display.conditional_on_playing===true?" conditional on playing. Participation uncertainty is not included in payout math.":".")+
+        (leg.display.model_reference?" Model reference "+leg.display.model_reference+"; probability reference "+leg.display.probability_reference+".":"")));
+      if(leg.current_model)content.append(make("p","slip-builder-market",leg.contract.player+" · latest learner comparison: "+sideName(leg.side)+" "+pct(leg.current_model.probability)+
+        " · projection "+(finite(leg.current_model.projection)?leg.current_model.projection.toFixed(1):"—")+" · model "+leg.current_model.model+
+        " ("+(leg.current_model.revision||"unversioned")+") · published "+stamp(leg.current_model.published_at)+". Separate evidence; not used for this selected forecast."));
       if(leg.market)content.append(make("p","slip-builder-market",sideName(leg.side)+" evidence · model "+pct(leg.market.model_probability)+" · market "+pct(leg.market.market_probability)+" · "+(leg.market.blend_validated?"validated research blend ":"research blend ")+pct(leg.market.blend_probability)+". "+leg.market.reason));}
     for(const assumption of analysis.assumptions)content.append(make("p","",assumption));
     const previous=details.querySelector(".slip-builder-detail-content");if(previous)previous.replaceWith(content);else details.append(content);

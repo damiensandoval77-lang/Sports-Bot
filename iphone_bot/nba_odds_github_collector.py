@@ -853,8 +853,18 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
 def git(*args,check=True):
     result=subprocess.run(["git",*args],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     if check and result.returncode:
-        raise RuntimeError("git operation failed: "+args[0])
+        raise RuntimeError("git operation failed: "+args[0]+": "+git_failure_detail(result))
     return result
+
+def git_failure_detail(result):
+    """Keep the remote rejection visible without exposing credential strings."""
+    value=str(result.stderr or result.stdout or "No Git diagnostic returned")
+    value=re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://)[^\s/@]+(?::[^\s/@]*)?@",r"\1[redacted]@",value)
+    value=re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s?#]+)[?#][^\s]*",r"\1?[redacted]",value)
+    value=re.sub(r"(?im)(authorization\s*[:=]\s*)[^\r\n]+",r"\1[redacted]",value)
+    value=re.sub(r"(?i)\b(basic|bearer)\s+[^\s]+",r"\1 [redacted]",value)
+    value=re.sub(r"\b(?:gh[pousr]_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+)\b","[redacted]",value)
+    return value[-1600:].strip()
 
 def persist(state):
     now=clock()
@@ -878,14 +888,25 @@ def persist(state):
     git("add",str(BOARD.relative_to(ROOT)),str(archive_path.relative_to(ROOT)),
         *(str(path.relative_to(ROOT)) for path in quote_paths+reference_paths))
     git("commit","-m","Publish guarded NBA standard prop collector receipt")
-    for _ in range(3):
-        if git("push","origin","HEAD:main",check=False).returncode==0:
+    # Three successful rebases permit four pushes. The former loop performed
+    # its last rebase then discarded that publishable snapshot without a push.
+    # Retry publication only: the provider response and debit stay unchanged.
+    for attempt in range(4):
+        pushed=git("push","origin","HEAD:main",check=False)
+        if pushed.returncode==0:
             return
+        print("NBA_PUBLICATION",json.dumps(dict(operation="push",attempt=attempt+1,
+              exit_code=pushed.returncode,detail=git_failure_detail(pushed))),flush=True)
+        if attempt==3:
+            break
         git("fetch","origin","main")
-        if git("rebase","origin/main",check=False).returncode:
+        rebased=git("rebase","origin/main",check=False)
+        if rebased.returncode:
+            print("NBA_PUBLICATION",json.dumps(dict(operation="rebase",attempt=attempt+1,
+                  exit_code=rebased.returncode,detail=git_failure_detail(rebased))),flush=True)
             git("rebase","--abort",check=False)
             raise RuntimeError("snapshot publication conflict; no retry of provider")
-    raise RuntimeError("snapshot publication failed")
+    raise RuntimeError("snapshot publication failed after four pushes; no retry of provider")
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

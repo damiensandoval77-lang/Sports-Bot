@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from datetime import datetime,timezone
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from sync_private_nfl_snapshot import sync,validate_payload,resolve_source_commit,request_bytes,github_json,PrivateAccessRejected
 COMMIT="a"*40
@@ -32,6 +33,103 @@ def payload(rows=8,capture=CAPTURE):
                 "verified_model_standard_rows":rows,"unmatched_provider_standard_offers":0,
                 "identity_matched_provider_standard_offers":rows,"unmatched":[]}).encode()}
 class TestNFLSync(unittest.TestCase):
+    def audited_payload(self, checked="2026-11-09T18:00:00+00:00", pending=8):
+        data=payload()
+        manifest=json.loads(data["latest_2026.json"])
+        manifest["health"]={"captured_at":CAPTURE,"rows":8,"games":2,"players":8,"ok":True}
+        manifest["pipeline_health"]={"checked_at":checked,"latest_capture":CAPTURE,
+            "status":"needs_review","grading":{"missing_lines":pending}}
+        data["latest_2026.json"]=json.dumps(manifest).encode()
+        return data
+
+    def test_later_same_capture_audit_refreshes_only_metadata_after_exact_byte_proof(self):
+        now=datetime(2026,11,9,21,tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder);old=self.audited_payload()
+            sync(lambda n:old[n],out,source_commit=COMMIT,now=now)
+            before=(out/NAME).read_bytes(); quote=(out/"standard_quote_only_2026.json").read_bytes()
+            newer=self.audited_payload("2026-11-09T20:00:00+00:00",pending=12)
+            fetched=[]
+            def fetch(name):
+                fetched.append(name);return newer[name]
+            with patch("reconcile_nfl_picks.run") as archive:
+                result=sync(fetch,out,source_commit=COMMIT,now=now)
+                archive.assert_not_called()
+            self.assertEqual(result["reason"],"health_metadata_refresh")
+            self.assertIn(NAME,fetched)
+            published=json.loads((out/"latest_2026.json").read_text())
+            self.assertEqual(published["captured_at"],CAPTURE)
+            self.assertEqual(published["pipeline_health"]["grading"]["missing_lines"],12)
+            self.assertEqual((out/NAME).read_bytes(),before)
+            self.assertEqual((out/"standard_quote_only_2026.json").read_bytes(),quote)
+            self.assertFalse(sync(fetch,out,source_commit=COMMIT,now=now)["changed"])
+
+    def test_health_refresh_rejects_invalid_chronology_or_capture_provenance(self):
+        now=datetime(2026,11,9,21,tzinfo=timezone.utc)
+        changes=[("pipeline_health","checked_at","2026-11-09T22:00:00+00:00"),
+            ("pipeline_health","checked_at","2026-11-09T20:00:00"),
+            ("pipeline_health","checked_at","2026-11-09T16:00:00+00:00"),
+            ("pipeline_health","checked_at","2026-11-09T18:00:00+00:00"),
+            ("pipeline_health","checked_at","2026-11-09T17:30:00+00:00"),
+            ("pipeline_health","latest_capture","2026-11-09T18:30:00+00:00"),
+            ("health","captured_at","2026-11-09T18:30:00+00:00"),
+            ("health","rows",7), ("health","rows",True)]
+        for section,key,value in changes:
+            with self.subTest(section=section,key=key,value=value), tempfile.TemporaryDirectory() as folder:
+                out=Path(folder);old=self.audited_payload()
+                sync(lambda n:old[n],out,source_commit=COMMIT,now=now)
+                before={p.name:p.read_bytes() for p in out.iterdir()}
+                bad=self.audited_payload("2026-11-09T20:00:00+00:00",pending=0)
+                m=json.loads(bad["latest_2026.json"]);m[section][key]=value
+                bad["latest_2026.json"]=json.dumps(m).encode()
+                self.assertFalse(sync(lambda n:bad[n],out,source_commit=COMMIT,now=now)["changed"])
+                self.assertEqual(before,{p.name:p.read_bytes() for p in out.iterdir()})
+
+    def test_same_capture_changed_source_forecast_cannot_be_relabelled_as_health_refresh(self):
+        now=datetime(2026,11,9,21,tzinfo=timezone.utc)
+        for changed in ("chunk","manifest"):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as folder:
+                out=Path(folder);old=self.audited_payload()
+                sync(lambda n:old[n],out,source_commit=COMMIT,now=now)
+                before={p.name:p.read_bytes() for p in out.iterdir()}
+                newer=self.audited_payload("2026-11-09T20:00:00+00:00")
+                if changed=="chunk":newer[NAME]=newer[NAME].replace(b"60.5",b"61.5")
+                else:
+                    m=json.loads(newer["latest_2026.json"]);m["rows"]=9
+                    newer["latest_2026.json"]=json.dumps(m).encode()
+                with self.assertRaisesRegex(ValueError,"Same-capture private NFL"):
+                    sync(lambda n:newer[n],out,source_commit=COMMIT,now=now)
+                self.assertEqual(before,{p.name:p.read_bytes() for p in out.iterdir()})
+
+    def test_failed_same_capture_source_download_preserves_last_good_metadata(self):
+        now=datetime(2026,11,9,21,tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder);old=self.audited_payload()
+            sync(lambda n:old[n],out,source_commit=COMMIT,now=now)
+            before={p.name:p.read_bytes() for p in out.iterdir()}
+            newer=self.audited_payload("2026-11-09T20:00:00+00:00")
+            def fail(name):
+                if name==NAME:raise OSError("source download failed")
+                return newer[name]
+            with self.assertRaisesRegex(OSError,"source download failed"):
+                sync(fail,out,source_commit=COMMIT,now=now)
+            self.assertEqual(before,{p.name:p.read_bytes() for p in out.iterdir()})
+
+    def test_future_new_capture_cannot_replace_verified_published_forecasts(self):
+        now=datetime(2026,11,9,21,tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder);old=payload()
+            sync(lambda n:old[n],out,source_commit=COMMIT,now=now)
+            before={p.name:p.read_bytes() for p in out.iterdir()}
+            future=payload(capture="2026-11-09T21:00:01+00:00")
+            fetched=[]
+            def fetch(name):
+                fetched.append(name);return future[name]
+            with self.assertRaisesRegex(ValueError,"future private NFL capture"):
+                sync(fetch,out,source_commit=COMMIT,now=now)
+            self.assertEqual(fetched,["latest_2026.json"])
+            self.assertEqual(before,{p.name:p.read_bytes() for p in out.iterdir()})
+
     def test_atomic_verified_copy_and_idempotence(self):
         with tempfile.TemporaryDirectory() as folder:
             data=payload()

@@ -123,8 +123,30 @@ def validate_payload(manifest,content):
     if not game_ids:raise ValueError("No games represented by private odds snapshot")
     return total
 
-def sync(fetch, dest=DEST, source_commit=None):
+def newer_health_metadata(local, incoming, now):
+    """Accept a later audit of the same frozen capture, never a new prediction."""
+    old=local.get("pipeline_health") or {}
+    audit=incoming.get("pipeline_health")
+    health=incoming.get("health")
+    if not isinstance(audit,dict) or not isinstance(health,dict):return None
+    checked=timestamp(audit.get("checked_at"))
+    previous=timestamp(old.get("checked_at")) if isinstance(old,dict) else None
+    capture=timestamp(local.get("captured_at"))
+    if (not checked or not capture or not capture<=checked<=now or
+        (previous and checked<=previous) or
+        timestamp(audit.get("latest_capture"))!=capture or
+        timestamp(health.get("captured_at"))!=capture or
+        type(health.get("rows")) is not int or health["rows"]!=local.get("rows")):
+        return None
+    return dict(local,health=health,pipeline_health=audit)
+
+
+def sync(fetch, dest=DEST, source_commit=None, now=None):
+    now=now or datetime.now(timezone.utc)
     manifest=json.loads(fetch(f"latest_{YEAR}.json").decode("utf-8"))
+    capture=timestamp(manifest.get("captured_at"))
+    if not capture or capture>now:
+        raise ValueError("Invalid or future private NFL capture; preserve frozen snapshot")
     filenames=manifest.get("files",[])
     if not isinstance(filenames,list) or not filenames or len(filenames)>40:
         raise ValueError("Invalid manifest; not downloading anything")
@@ -143,6 +165,8 @@ def sync(fetch, dest=DEST, source_commit=None):
         quotes=build_quote_only(manifest,blobs,coverage,schedule,source_commit,previous)
         return json.dumps(quotes,sort_keys=True,indent=2)+"\n"
 
+    local=None
+    complete=False
     if existing.exists():
         try:
             local=json.loads(existing.read_text(encoding="utf-8"))
@@ -161,19 +185,37 @@ def sync(fetch, dest=DEST, source_commit=None):
                         validate_payload(local,local_data)
                     except (OSError,ValueError,UnicodeError):
                         complete=False
-                if complete:
-                    if old_time==new_time:
-                        quotes=quote_export(local_data)
-                        if not quote_path.exists() or quote_path.read_text(encoding="utf-8")!=quotes:
-                            temp=quote_path.with_suffix(".tmp")
-                            temp.write_text(quotes,encoding="utf-8")
-                            os.replace(temp,quote_path)
-                            print("Preserved verified provider quotes without inventing unsupported NFL models")
-                            return {"changed":True,"rows":local.get("rows",0),"reason":"quote_only_refresh"}
-                    print("Published NFL odds are already as recent as the private snapshot; no overwrite")
-                    return {"changed":False,"rows":local.get("rows",0),"reason":"already_current"}
         except (OSError,ValueError,TypeError):
-            pass
+            complete=False
+    if complete:
+        if old_time==new_time:
+            # Equal capture timestamps do not imply equal data. A later health
+            # check must retain the exact frozen manifest and source CSV bytes.
+            immutable=lambda value:{k:v for k,v in value.items() if k not in ("health","pipeline_health")}
+            if immutable(local)!=immutable(manifest):
+                raise ValueError("Same-capture private NFL manifest changed; preserve frozen snapshot")
+            updated=newer_health_metadata(local,manifest,now)
+            if updated is not None:
+                source_blobs={name:fetch(name) for name in filenames}
+                validate_payload(manifest,source_blobs)
+                if source_blobs!=local_data:
+                    raise ValueError("Same-capture private NFL chunks changed; preserve frozen snapshot")
+            quotes=quote_export(local_data)
+            quote_changed=not quote_path.exists() or quote_path.read_text(encoding="utf-8")!=quotes
+            if quote_changed or updated is not None:
+                with tempfile.TemporaryDirectory(prefix="private-nfl-metadata-",dir=str(dest)) as folder:
+                    stage=Path(folder)
+                    if quote_changed:
+                        (stage/QUOTE_ONLY_FILENAME).write_text(quotes,encoding="utf-8")
+                    if updated is not None:
+                        (stage/existing.name).write_text(json.dumps(updated,indent=2)+"\n",encoding="utf-8")
+                    if quote_changed:os.replace(stage/QUOTE_ONLY_FILENAME,quote_path)
+                    if updated is not None:os.replace(stage/existing.name,existing)
+                reason=("health_and_quote_refresh" if quote_changed else "health_metadata_refresh") if updated is not None else "quote_only_refresh"
+                print("Refreshed verified NFL audit/quote metadata; frozen predictions unchanged")
+                return {"changed":True,"rows":local.get("rows",0),"reason":reason}
+        print("Published NFL odds are already as recent as the private snapshot; no overwrite")
+        return {"changed":False,"rows":local.get("rows",0),"reason":"already_current"}
     blobs={name:fetch(name) for name in filenames}
     total=validate_payload(manifest,blobs)
     quotes=quote_export(blobs)

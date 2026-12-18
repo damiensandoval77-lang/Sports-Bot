@@ -206,6 +206,8 @@ def from_root(root, now=None, upcoming_only=False):
     day = now.astimezone(ET).date()
     evidence = {k:read(root, "docs/"+k) for k in ("current_form.json","ai_projection_form_evidence.json",
         "verified_nba_roster_departures.json", "verified_final_player_cache.json",
+        "nba_season_schedule_2026_27.json", "official_nba_game_ids.json",
+        "nba/verified_historical_start_revisions.json",
         "ai_projection_fallback.json", f"nba/standard-quotes/{day}.json",
         f"nba/standard-quotes/{day+dt.timedelta(days=1)}.json")}
     evidence["ai_no_line_pregame_archive.json"] = archive

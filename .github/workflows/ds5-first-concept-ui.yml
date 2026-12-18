@@ -121,7 +121,7 @@ jobs:
           import os, hashlib
           from pathlib import Path
           base='https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/'
-          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','slip-builder.js','slip-builder.css','player-detail.css',
+          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','slip-builder.js','slip-builder.css','model-card-evidence.js','model-learning.js','player-detail.css',
                   'concept-3-connected.js','ds5-v1.js','game-lines.js','slate-context.js','results-watchlist.js']
           expected={name:hashlib.sha256((Path('docs/dames-picks')/name).read_bytes()).hexdigest() for name in assets}
           for path,digest in expected.items():

@@ -332,6 +332,8 @@ def refresh(now, fetch=get):
         },
     )
     state["errors"] = errors
+    from .nfl_final_markets import refresh as refresh_final_markets
+    refresh_final_markets(state, games, now, fetch)
     save(CACHE / "feeds.json", state)
     return state
 

@@ -1,6 +1,7 @@
 import copy
 import datetime as dt
 import json
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +48,22 @@ def final():
 PRETIP = pc.moment("2026-12-14T01:32:00Z")
 AFTER = pc.moment("2026-12-14T05:00:00Z")
 INDEX = [dict(date="2026-12-13", away="NOP", home="SAC", game_id="0022600423")]
+
+
+def transfer_evidence():
+    return {"status":"OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED","roster_departures":[{
+        "status":"OFFICIAL_TRADE_VERIFIED","player_id":"1629627","player":"Zion Williamson",
+        "departed_team":"NOP","destination_team":"SAC","effective_at":"2026-12-14T01:45:00Z",
+        "observed_at":"2026-12-14T04:59:00Z","sources":[
+            "https://www.nba.com/pelicans/news/verified-test-trade",
+            "https://www.nba.com/kings/news/verified-test-trade",
+            "https://www.nba.com/player/1629627/zion-williamson"]}]}
+
+
+def complete_absence():
+    return [{**final(),"player":"Verified Player "+str(i),"nba_person_id":str(100+i),
+             "team":team,"opponent":opponent} for i,(team,opponent) in
+            enumerate([("NOP","SAC")]*5+[("SAC","NOP")]*5)]
 
 
 class ProspectiveComparisonsTests(unittest.TestCase):
@@ -173,6 +190,60 @@ class ProspectiveComparisonsTests(unittest.TestCase):
         self.assertEqual(self.audit([])["outcomes"][0]["status"], "PENDING_VERIFIED_FINAL")
         zero = {**final(), "PTS": 0, "PRA": 8}
         self.assertEqual(self.audit([zero])["outcomes"][0]["actual"], 0)
+
+    def test_verified_former_team_transfer_is_separate_from_dnp_and_grades(self):
+        frozen=self.frozen();before=copy.deepcopy(frozen)
+        report=pc.audit(frozen,complete_absence(),INDEX,AFTER,departure_evidence=transfer_evidence())
+        result=report["outcomes"][0]
+        self.assertEqual(result["status"],"EXCLUDED_VERIFIED_TRANSFER")
+        self.assertIsNone(result["actual"])
+        self.assertTrue(result["grade_excluded"])
+        self.assertNotIn("direction_result",result)
+        self.assertNotIn("brier_multiclass",result)
+        self.assertEqual(report["summary"]["verified_transfer_exclusions"],1)
+        self.assertEqual(report["summary"]["verified_dnp_voids"],0)
+        self.assertEqual(report["summary"]["projection_samples"],0)
+        self.assertEqual(report["summary"]["probability_samples"],0)
+        self.assertEqual(result["verified_nonparticipation_evidence"]["original_start"],quote()["event_start"])
+        self.assertEqual(frozen,before)
+
+    def test_transfer_needs_exact_final_absence_and_valid_pretip_transaction(self):
+        frozen=self.frozen()
+        def status(rows,evidence,index=INDEX,now=AFTER):
+            return pc.audit(frozen,rows,index,now,departure_evidence=evidence)["outcomes"][0]["status"]
+        good=transfer_evidence()
+        self.assertEqual(status(complete_absence(),{}),"PENDING_VERIFIED_FINAL")
+        self.assertEqual(status(complete_absence()[:-1],good),"PENDING_VERIFIED_FINAL")
+        self.assertEqual(status(complete_absence(),good,[]),"PENDING_VERIFIED_FINAL")
+        self.assertEqual(status(complete_absence(),good,now=PRETIP),"PENDING_VERIFIED_FINAL")
+        self.assertEqual(status([{**r,"source_game_id":"0022609999"} for r in complete_absence()],good),"PENDING_VERIFIED_FINAL")
+        for field,value in (("player_id","999"),("player","Other Player"),("departed_team","BOS"),
+                            ("effective_at","2026-12-14T02:01:00Z"),("observed_at","2026-12-14T05:01:00Z"),
+                            ("sources",["https://example.com/unverified"])):
+            bad=copy.deepcopy(good);bad["roster_departures"][0][field]=value
+            with self.subTest(field=field):
+                self.assertEqual(status(complete_absence(),bad),"PENDING_VERIFIED_FINAL")
+        bad=copy.deepcopy(good)
+        bad["roster_departures"].append({**bad["roster_departures"][0],"destination_team":"BOS"})
+        self.assertEqual(status(complete_absence(),bad),"PENDING_VERIFIED_FINAL")
+        self.assertEqual(status(complete_absence()+[final()],good),"GRADED_RESEARCH")
+        dnp={**final(),"dnp_final_verified":True,"dnp_reason":"Inactive"}
+        self.assertEqual(status(complete_absence()+[dnp],good),"VOID_VERIFIED_DNP")
+        conflicting={**final(),"nba_person_id":"999"}
+        self.assertEqual(status(complete_absence()+[conflicting],good),"CONFLICTING_FINAL_EVIDENCE")
+        for row in ({**final(),"MIN":None},{**final(),"source_game_id":"0022609999"},
+                    {**final(),"player":"Other Label","MIN":None}):
+            with self.subTest(contradiction=row):
+                self.assertEqual(status(complete_absence()+[row],good),"PENDING_VERIFIED_FINAL")
+
+    def test_multiclass_brier_explicitly_uses_stable_compensated_sum(self):
+        values=[(.3,1),(.5,0),(.2,0)]
+        expected=math.fsum((p-y)**2 for p,y in values)
+        report=self.audit()
+        self.assertEqual(report["outcomes"][0]["brier_multiclass"].hex(),expected.hex())
+        self.assertEqual(report["outcomes"][0]["brier_multiclass"].hex(),"0x1.8f5c28f5c28f5p-1")
+        self.assertEqual(report["multiclass_brier_summation"],"MATH_FSUM_V1")
+        self.assertIs(self.audit(previous=report),report)
 
     def test_wrong_final_source_fixture_player_namespace_or_nonfinal_never_grades(self):
         for field, value in [("team", "LAC"), ("opponent", "BOS"), ("date", "2026-12-14"),

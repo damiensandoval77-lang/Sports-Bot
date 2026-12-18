@@ -198,7 +198,7 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary};return;}
+if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -241,7 +241,7 @@ function context(sport,{rows,audit,queue,health}){
  }else{
   const summary=audit?.summary,states=summary?.statuses;
   parts.push(audit?.research_only===true&&states&&Number.isFinite(date(audit.generated_at))?
-   "Separate exact-line research through "+dateET(audit.generated_at)+" ET · "+(states.GRADED_RESEARCH||0)+" graded · "+(states.PENDING_VERIFIED_FINAL||0)+" awaiting finals":"Research grades unavailable");
+   "Separate exact-line research through "+dateET(audit.generated_at)+" ET · "+(states.GRADED_RESEARCH||0)+" graded · "+(states.VOID_VERIFIED_DNP||0)+" verified DNP voids · "+(states.EXCLUDED_VERIFIED_TRANSFER||0)+" verified transfers excluded · "+(states.PENDING_VERIFIED_FINAL||0)+" awaiting finals":"Research grades unavailable");
   const results=summary?.direction_results;
   if(audit?.research_only===true&&Number.isFinite(date(audit.generated_at))&&results&&
      [results.HIT,results.MISS,results.PUSH,results.PASS].every(n=>Number.isSafeInteger(n)&&n>=0)&&

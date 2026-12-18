@@ -8,6 +8,7 @@ COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_s
 OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
                          "data/model_lab/slips.json", "docs/slip_value.json",
                          "data/model_lab/market_learning.json", "docs/market_intelligence.json"),
+           "form": ("docs/current_form.json",),
            "comparisons": COMPARISONS,
            "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json"),
            "lifecycle": ("docs/pregame_lifecycle_readiness.json",),
@@ -20,6 +21,8 @@ SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nb
           "data/nba/research/exact_line_model_comparisons.json", "docs/nba_odds_github_board.json")
 EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "data/nfl/private/",
                       "data/nba/tracking/", "data/model_lab/", "docs/market_quote_collection.json"),
+         "form": ("docs/nba_season_schedule_2026_27.json",
+                  "docs/nba/verified_historical_start_revisions.json"),
          "comparisons": ("docs/ai_no_line_pregame_archive.json", "docs/nba/standard-quotes/",
                          "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json"),
          "coverage": ("docs/nba/standard-quotes/", "docs/nfl/data/",

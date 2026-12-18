@@ -115,7 +115,10 @@ def recompute_active_source(now):
         inputs={p:load(p) for p in ("current_form.json","ai_no_line_pregame_archive.json",
                 "ai_projection_fallback.json","ai_projection_form_evidence.json",
                 "verified_final_player_cache.json","verified_nba_roster_departures.json",
+                "official_nba_game_ids.json",
+                "nba/verified_historical_start_revisions.json",
                 f"nba/standard-quotes/{day}.json")}
+        inputs["nba_season_schedule_2026_27.json"]=season
         return check(load("nba_odds_github_board.json"),{"games":games},
                      load("automatic_line_coverage.json"),now,inputs=inputs)
     except (ValueError,KeyError,TypeError,AttributeError,OverflowError) as exc:

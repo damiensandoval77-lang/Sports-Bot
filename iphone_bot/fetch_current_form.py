@@ -2,6 +2,8 @@
 
 Source: xtheredshirtx/fanduel-player-data, NBA/csv. The project states these
 are third-party NBA box-score extracts; not associated with FanDuel.
+Missing recent dates may be supplemented by complete, exact official final
+boxscore receipts. The public CSV's source version is preserved separately.
 This is observational player form, not AI probabilities or wagers.
 """
 import csv
@@ -124,7 +126,8 @@ def main():
     if (today-version).days>5:
         raise ValueError(f"Source export is stale: {version} (more than 5 days)")
     print("Downloading public NBA player logs:",filename,flush=True)
-    reader=csv.DictReader(io.StringIO(fetch(RAW+filename).decode("utf-8-sig")))
+    csv_bytes=fetch(RAW+filename)
+    reader=csv.DictReader(io.StringIO(csv_bytes.decode("utf-8-sig")))
     required={"Date","Player","ID","Team","Opp","Season","Points","Rebounds","Assists","Minutes"}
     missing=required-set(reader.fieldnames or [])
     if missing:
@@ -186,6 +189,24 @@ def main():
     except (OSError, ValueError):
         cache = {}
     corrections = reconcile_official_form(local_games, cache)
+    # Missing newer games require complete official dated slates, not a newer
+    # timestamp on an old CSV. Preserve the CSV version and explicit receipts.
+    from iphone_bot.official_form_supplement import collect as supplement
+    def saved(path):
+        try:return json.loads(path.read_text())
+        except (OSError,ValueError):return {}
+    csv_latest=latest
+    csv_count=sum(len(v) for v in by_player.values())
+    extra,official_supplement=supplement(local_games,version,
+        saved(ROOT/"docs/nba_season_schedule_2026_27.json"),
+        saved(ROOT/"docs/official_nba_game_ids.json"),saved(OUT),
+        dt.datetime.now(dt.timezone.utc),
+        revisions=saved(ROOT/"docs/nba/verified_historical_start_revisions.json"))
+    for game in extra:
+        date=dt.date.fromisoformat(game["date"])
+        by_player[game["id"]][date]=game
+        local_games.append(game)
+        latest=max(latest,date)
     players=[]
     for ident,dates in by_player.items():
         games=[dates[k] for k in sorted(dates)]
@@ -216,15 +237,19 @@ def main():
         raise ValueError(f"Insufficient observations: {len(players)} players, {total} player-games")
     payload={"updated_at":dt.datetime.now(dt.timezone.utc).isoformat(),
         "source_version":str(version),"latest_game_date":str(latest),
+        "csv_latest_game_date":str(csv_latest),"csv_observed_player_games":csv_count,
+        "csv_source_sha256":__import__("hashlib").sha256(csv_bytes).hexdigest(),
         "season":"2026-27","completed_games":None,"box_score_games":None,
         "failed_game_count":rejected,"observed_player_games":total,
         "player_count":len(players),
-        "source":"Public NBA player-game CSV published by xtheredshirtx/fanduel-player-data",
+        "source":("Public NBA player-game CSV published by xtheredshirtx/fanduel-player-data"
+                  + ("; newer complete slates supplemented by verified official NBA final boxes" if extra else "")),
         "source_url":"https://github.com/xtheredshirtx/fanduel-player-data/tree/main/NBA/csv",
         "is_ai":False,"is_prizepicks":False,
         "log_fields":LOG_FIELDS,"log_games":LOG_GAMES,
         "disclaimer":"Observed completed-game statistics only. Public third-party data may lag official NBA corrections. L5/L10 need five/ten games. Not AI projections, PrizePicks lines, or calibrated betting probabilities.",
         "official_stat_reconciliations":corrections,
+        "official_form_supplement":official_supplement,
         "players":players}
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(payload,separators=(",",":"))+"\n")

@@ -243,7 +243,7 @@ def freeze_board(rows, now=None, root=ROOT):
     return path
 
 
-def resolve_final(record, rows, game_ids, now):
+def resolve_final(record, rows, game_ids, now, departure_evidence=None):
     quote = record["quote"]
     x = quote["model_attachment"]
     result = {"comparison_id": record["comparison_id"], "status": "PENDING_VERIFIED_FINAL"}
@@ -280,6 +280,41 @@ def resolve_final(record, rows, game_ids, now):
             continue
         matches.append(row)
     if not matches:
+        if departure_evidence:
+            from iphone_bot.verified_pretip_trade import verified_roster_departure_rows
+            # Adapt the immutable model's original forecast identity to the
+            # established departure verifier. The actual quote/line remains
+            # unchanged; this never manufactures a no-line archive record.
+            forecast = dict(player_id=x["player_id"], player=x["forecast_player"], team=x["team"],
+                            game=quote["matchup"], start=quote["event_start"],
+                            captured_at=x["forecast_captured_at"], is_pregame_prediction=True, line=None)
+            same_fixture = [r for r in rows if isinstance(r,dict) and r.get("date") == day
+                            and (r.get("team"),r.get("opponent")) in ((x["team"],opponent),(opponent,x["team"]))]
+            exact = [r for r in same_fixture
+                     if ((r.get("source") == "NBA_CDN_FINAL" and len(nba_ids) == 1
+                           and str(r.get("source_game_id")) in nba_ids)
+                          or (r.get("source") == "ESPN_FINAL" and re.fullmatch(r"401\d{6}",canonical)
+                              and str(r.get("source_game_id")) == canonical))]
+            # Retain conflicting former-team person presence even when its
+            # stat parse or provider game ID is unsuitable for grading. The
+            # established absence verifier must not lose that contradiction.
+            departures = verified_roster_departure_rows([forecast],same_fixture,departure_evidence,now=now)
+            if len(departures) == 1:
+                transfer = departures[0]
+                proof = transfer["verified_nonparticipation_evidence"]
+                if not any(r.get("source") == proof["final_source"]
+                           and str(r.get("source_game_id")) == str(proof["source_game_id"])
+                           and verified_row(r) for r in exact):
+                    return result
+                supporting = {digest(r):r for r in exact if verified_row(r)
+                              and r["source"] == proof["final_source"]
+                              and str(r["source_game_id"]) == str(proof["source_game_id"])}
+                evidence = [{"source":r["source"],"source_game_id":str(r["source_game_id"]),
+                             "source_row_sha256":key} for key,r in sorted(supporting.items())]
+                return {**result,"status":"EXCLUDED_VERIFIED_TRANSFER","actual":None,
+                        "grade_excluded":True,"reason":transfer["reason"],
+                        "verified_nonparticipation_evidence":proof,
+                        "transfer_evidence_sha256":digest(transfer),"final_evidence":evidence}
         return result
     signatures = {("DNP",) if r.get("dnp_final_verified") is True else
                   ("PLAYED", *(float(r[k]) for k in ("PTS", "REB", "AST", "PRA", "MIN"))) for r in matches}
@@ -301,7 +336,9 @@ def resolve_final(record, rows, game_ids, now):
     p = x.get("probability")
     if p is not None:
         graded["brier_more"] = (p["more"]-int(outcome == "more"))**2
-        graded["brier_multiclass"] = sum((p[k]-int(outcome == k))**2 for k in ("more", "less", "push"))
+        # Explicit compensated summation is stable across Python 3.11/3.12;
+        # built-in sum changed its float accumulation algorithm in 3.12.
+        graded["brier_multiclass"] = math.fsum((p[k]-int(outcome == k))**2 for k in ("more", "less", "push"))
         if side != "PASS":
             graded.update(selected_probability=p[side.lower()], selected_won=int(side.lower() == outcome),
                           selected_brier=(p[side.lower()]-int(side.lower() == outcome))**2)
@@ -315,7 +352,10 @@ def summarize(outcomes):
     directions = Counter(r["direction_result"] for r in played)
     directional_sample = directions["HIT"]+directions["MISS"]
     avg = lambda rows, field: round(mean(r[field] for r in rows), 7) if rows else None
-    return {"records": len(outcomes), "statuses": dict(sorted(Counter(r["status"] for r in outcomes).items())),
+    statuses = Counter(r["status"] for r in outcomes)
+    return {"records": len(outcomes), "statuses": dict(sorted(statuses.items())),
+            "verified_transfer_exclusions":statuses["EXCLUDED_VERIFIED_TRANSFER"],
+            "verified_dnp_voids":statuses["VOID_VERIFIED_DNP"],
             "projection_samples": len(played), "mae": avg(played, "absolute_error"),
             "mean_error": avg(played, "projection_error"), "probability_samples": len(probability),
             "brier_more": avg(probability, "brier_more"), "brier_multiclass": avg(probability, "brier_multiclass"),
@@ -327,10 +367,10 @@ def summarize(outcomes):
             "directional_hit_rate_excluding_push": round(directions["HIT"]/directional_sample, 7) if directional_sample else None}
 
 
-def audit(archive, final_rows, game_ids, now=None, previous=None):
+def audit(archive, final_rows, game_ids, now=None, previous=None, departure_evidence=None):
     now = now or dt.datetime.now(UTC)
     records = validate_archive(archive)
-    outcomes = [resolve_final(r, final_rows, game_ids, now) for r in archive["records"]]
+    outcomes = [resolve_final(r, final_rows, game_ids, now, departure_evidence) for r in archive["records"]]
     by_stat, by_model = defaultdict(list), defaultdict(list)
     for result in outcomes:
         x = records[result["comparison_id"]]["quote"]["model_attachment"]
@@ -339,7 +379,8 @@ def audit(archive, final_rows, game_ids, now=None, previous=None):
     result = {"schema": "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1", "research_only": True,
               "calibrated": False, "archive_sha256": digest(archive),
               "sampling_policy": "One first-durable-pretip comparison per game/player/team/stat/line; repeated captures never replace it",
-              "probability_policy": "Strict unconditional More/Less/Push; selected-side Brier counts push as a nonwin; verified DNP is void",
+              "probability_policy": "More/Less/Push probabilities are not conditioned on a non-push outcome; evaluation population is verified appearances. Selected-side Brier counts push as a nonwin; verified DNP is void and verified former-team transfers are separately excluded",
+              "multiclass_brier_summation":"MATH_FSUM_V1",
               "limitations": ["Descriptive prospective evidence, not proof of calibrated accuracy or a wagering edge",
                               "Different lines and stats from the same game are correlated, not independent samples",
                               "No historical backfill, model refitting, official pick grades, or Top5 promotion"],
@@ -361,7 +402,8 @@ def main():
     if cache.get("version") != 1 or index.get("version") != 1:
         raise ValueError("Verified cache/index version unavailable")
     path = ROOT/REPORT
-    result = audit(archive, cache["rows"], index["games"], previous=read_json(path, {}))
+    result = audit(archive, cache["rows"], index["games"], previous=read_json(path, {}),
+                   departure_evidence=read_json(ROOT/"docs/verified_nba_roster_departures.json", {}))
     path.write_text(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False)+"\n")
     print(json.dumps(result["summary"], sort_keys=True))
 

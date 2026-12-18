@@ -103,7 +103,7 @@ def nba_offers(now):
         )
 
 
-def review_frozen_probabilities(archive, finals, ids, now):
+def review_frozen_probabilities(archive, finals, ids, now, departure_evidence=None):
     """Score the actual pretip distribution independently of challenger residuals.
 
     Never assign today's fit to an older line. Each game/player/stat supplies
@@ -142,7 +142,7 @@ def review_frozen_probabilities(archive, finals, ids, now):
         family=p.get("conditioning",{}).get("parent_reference_id",p["reference_id"])
         k="|".join((x["stat"],p["method"],p["model_reference"],family))
         group=groups[k]
-        result=comparison.resolve_final(r,finals,ids,now)
+        result=comparison.resolve_final(r,finals,ids,now,departure_evidence)
         counts[result["status"]]+=1
         if result["status"]!="GRADED_RESEARCH":
             continue
@@ -180,7 +180,7 @@ def nfl_calibration_cohorts(selected):
             groups["NFL "+row["market"]+"|"+row["model"]].append(row)
     return groups
 
-def labels(games, groups, now, examples=None):
+def labels(games, groups, now, examples=None, final_market_state=None):
     """Exclude unverifiable finals, duplicate identities and DNPs from residual learning."""
     final = {}
     residuals = {}
@@ -303,6 +303,11 @@ def labels(games, groups, now, examples=None):
             if (*row, stat) not in actuals:
                 final[*row, stat] = "excluded"
     final.update(actuals)
+    from .nfl_final_markets import final_actuals
+    for k, value in final_actuals(final_market_state or {}, games, now).items():
+        if k in final and final[k] != value:
+            raise ValueError("Verified NFL extended final conflicts with existing outcome")
+        final[k] = value
     prior = defaultdict(list)
     personal = defaultdict(list)
     for k in sorted(residuals, key=lambda k: k[2]):
@@ -386,14 +391,15 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
     nh = nfl.history(state, games, now)
     groups, names, defense = nh or ({}, {}, {})
     examples = defaultdict(list)
-    final, prior, personal, cohorts = labels(games, groups, now, examples)
+    final, prior, personal, cohorts = labels(games, groups, now, examples, state)
     if slip_context is not None:
         slip_context["finals"] = final
     scored, lines, counts = settle(store, final, cohorts, now)
     review = review_frozen_probabilities(
         read(DOCS.parent / comparison.ARCHIVE),
         read(DOCS / "verified_final_player_cache.json")["rows"],
-        read(DOCS / "official_nba_game_ids.json")["games"], now)
+        read(DOCS / "official_nba_game_ids.json")["games"], now,
+        read(DOCS / "verified_nba_roster_departures.json", {}))
     rules = {}
     cal = {}
     functions = {}

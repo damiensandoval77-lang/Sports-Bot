@@ -106,14 +106,50 @@
   if(Number.isFinite(stamp(r.providerStart))&&stamp(r.providerStart)<=now)return blocked("This source line has closed.");
   return {enabled:true,reason:"Choose More or Less in Slip. Saved lines need rechecking before use."};
  }
- function addToSlip(record,league,builder,resolve,now=Date.now()){
+ // The card and the draft must name the same forecast, including when the
+ // separately loaded learner has a newer estimate for the same price.
+ function marketPresentation(r,league,q,learning=root.DS5Learning,now=Date.now()){
+  const market={market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
+   estimateLabel:finite(r.estimate)?"Uncalibrated estimate":r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown};
+  let source=r.researchOnly===true?"frozen_comparison":"published_display",side=null,conditional=null;
+  if(q&&!r.researchOnly){
+   if(q.chosen!=="A"&&finite(r.projection)){
+    market.projection=q.models?.[q.chosen];market.estimate=null;market.estimateNote="Selected from verified results";
+    market.estimateLabel="Hit estimate";market.unknown="Calibration pending";source="learning";
+   }
+   if(q.line!=null&&finite(market.projection)){
+    const verdict=learning?.decision?.(q,now)||"Calibration pending",qualified=learning?.qualified?.(q,now)===true;
+    market.signal=qualified?{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"}:{text:verdict.split(" · ")[0],color:"neutral",side:null};
+    if(finite(q.calibrated)&&q.calibrated>=0&&q.calibrated<=1&&[1,-1].includes(q.side)&&
+       finite(q.models?.[q.chosen])&&learning?.calibrationVerified?.(q)===true){
+     market.projection=q.models[q.chosen];
+     market.estimate=q.calibrated;market.estimateLabel="Calibrated "+(q.side===1?"More":"Less");
+     market.estimateNote="Estimated chance of winning, with pushes counted as non-wins";
+     source="learning";side=q.side;conditional=false;
+    }
+   }
+  }
+  if(![1,-1].includes(side)&&finite(market.projection)&&finite(r.line)&&Math.abs(market.projection-r.line)>.25+1e-9)
+   side=market.projection>r.line?1:-1;
+  if(source==="frozen_comparison"||/conditional on the player playing/i.test(market.estimateNote||""))conditional=true;
+  market.selection={schema:"DAMES_SELECTED_FORECAST_V1",source,side,projection:finite(market.projection)?market.projection:null,
+   estimate:finite(market.estimate)?market.estimate:null,label:market.estimateLabel||"Model estimate",conditional_on_playing:conditional,
+   forecast_captured_at:source==="learning"?q.saved:r.forecastCapturedAt||null,
+   model_reference:source==="frozen_comparison"?r.rawQuote?.model_attachment?.model_reference||null:null,
+   probability_reference:source==="frozen_comparison"?r.rawQuote?.model_attachment?.error_reference_id||null:null};
+  market.selectedLearning=q||null;
+  return market;
+ }
+ function addToSlip(record,league,builder,resolve,now=Date.now(),presentation=null){
   const eligibility=slipEligibility(record,league,now);
   if(!eligibility.enabled)return {ok:false,reason:eligibility.reason,count:builder?.count?.()||0};
   if(typeof builder?.add!=="function"||typeof builder?.contains!=="function")return {ok:false,reason:"Slip builder is loading.",count:0};
   if(builder.contains(record,league))return {ok:false,reason:"Already in your slip. Change More/Less or remove it in Slip.",count:builder.count?.()||0};
-  // Keep the exact selected-model record separate from the tile's conditional,
-  // rounded display estimate. The builder validates this evidence again.
-  const result=builder.add({...record,learning:typeof resolve==="function"?resolve(record,league)||null:null},league);
+  const q=presentation?presentation.selectedLearning:!record.paused&&typeof resolve==="function"?resolve(record,league)||null:null;
+  const selected=presentation?.selection||marketPresentation(record,league,q,root.DS5Learning,now).selection;
+  // Preserve the presentation and its full source separately. A conditional
+  // display percentage is never promoted to an unconditional payout input.
+  const result=builder.add({...record,learning:q,slipSelection:selected},league);
   return {...result,count:builder.count?.()||0};
  }
  function boardScope(source,day,{market={},now=Date.now()}={}){
@@ -237,7 +273,7 @@
   return first&&records.every(r=>r.status===first.status&&r.capturedAt===first.capturedAt&&r.captureLabel===first.captureLabel)?
    {status:first.status,capturedAt:first.capturedAt,captureLabel:first.captureLabel}:null;
  }
- const api={etDay,nextDay,selectGames,buildSlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,addToSlip,boardScope};
+ const api={etDay,nextDay,selectGames,buildSlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -289,12 +325,12 @@
     button.setAttribute("aria-description",button.title);
    }
   }
-  function slipControl(record,league){
+  function slipControl(record,league,presentation){
    const button=node("button","simple-slip-add","+");button.type="button";button.dataset.action="add-to-slip";
    button.dataset.stat=record.stat;button.dataset.line=finite(record.line)?String(record.line):"";
    button.setAttribute("aria-label","Add "+record.player+" "+record.stat+" to slip");button.setAttribute("aria-pressed","false");
    button.addEventListener("click",()=>{
-    const result=addToSlip(record,league,root.DamesSlipBuilder,(r,sport)=>root.DS5Learning?.resolve(r,sport),Date.now());
+    const result=addToSlip(record,league,root.DamesSlipBuilder,(r,sport)=>root.DS5Learning?.resolve(r,sport),Date.now(),presentation);
     slipNotice.hidden=false;slipNotice.textContent=result.ok?"Added "+record.player+" · "+displayMarket(record.stat,record.market)+" "+record.line+
      " to Slip ("+result.count+" pick"+(result.count===1?"":"s")+"). Choose More or Less there.":result.reason||"This prop could not be added.";
     updateSlipControls();
@@ -313,21 +349,7 @@
   function card(group,league){
    const markets=group.records.map(r=>{
     const q=!r.paused&&root.DS5Learning?.resolve(r,league);
-    const market={market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
-     estimateLabel:finite(r.estimate)?"Uncalibrated estimate":r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown};
-    if(!q||r.researchOnly)return market;
-    if(q.chosen!=="A"&&finite(r.projection)){
-     market.projection=q.models[q.chosen];market.estimate=null;market.estimateNote="Selected from verified results";
-     market.estimateLabel="Hit estimate";market.unknown="Calibration pending";
-    }
-    if(q.line==null||!finite(market.projection))return market;
-    const now=Date.now(),verdict=root.DS5Learning.decision(q,now),qualified=root.DS5Learning.qualified?.(q,now)===true;
-    market.signal=qualified?{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"}:{text:verdict.split(" · ")[0],color:"neutral",side:null};
-    if(finite(q.calibrated)&&root.DS5Learning.calibrationVerified?.(q)===true){
-     market.estimate=q.calibrated;market.estimateLabel="Calibrated "+(q.side===1?"More":"Less");
-     market.estimateNote="Estimated chance of winning, with pushes counted as non-wins";
-    }
-    return market;
+    return marketPresentation(r,league,q,root.DS5Learning,Date.now());
    });
    const el=root.DS5PlayerMarketCard({player:group.player,context:matchup(group.game)+" · "+time(group.game.start),markets,className:"simple-player-card"});
    el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
@@ -369,7 +391,7 @@
     const badgeText=tile.querySelector(".ds5-nfl-lean")?.textContent||"";
     if(!finite(markets[i].estimate)&&/^(Quote only|Projection only|Calibration pending|Pass|Model stale|No line)$/i.test(badgeText))
      tile.querySelector(".ds5-nfl-hit-estimate")?.remove();
-    tile.append(slipControl(r,league));
+    tile.append(slipControl(r,league,markets[i]));
    });
    const actions=node("div","simple-card-actions"),research=node("button","","View player");research.type="button";
    research.setAttribute("aria-label","View "+group.player+" player details");

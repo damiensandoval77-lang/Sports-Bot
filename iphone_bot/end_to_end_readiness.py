@@ -175,14 +175,17 @@ def main():
     day = now.astimezone(ZoneInfo("America/New_York")).date()
     schedule = load("docs/nba_schedule.json")
     inputs = {path: load("docs/"+path) for path in (
-        "current_form.json", "ai_no_line_pregame_archive.json", "ai_projection_fallback.json",
+        "current_form.json", "ai_projection_form_evidence.json",
+        "ai_no_line_pregame_archive.json", "ai_projection_fallback.json",
         "verified_final_player_cache.json", "verified_nba_roster_departures.json",
+        "nba_season_schedule_2026_27.json", "official_nba_game_ids.json",
+        "nba/verified_historical_start_revisions.json",
         f"nba/standard-quotes/{day}.json")}
     evidence = shared_evidence(schedule, load("docs/nba_odds_github_board.json"),
                                load("docs/automatic_line_coverage.json"), inputs, now)
     report = evaluate(schedule, {}, load("docs/production_readiness.json"),
                       load("docs/ai_forecast_grade_status.json"), now=now, shared=evidence,
-                      season=load("docs/nba_season_schedule_2026_27.json"))
+                      season=inputs["nba_season_schedule_2026_27.json"])
     out=ROOT/"out/end-to-end-readiness.json"
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,indent=2)+"\n")

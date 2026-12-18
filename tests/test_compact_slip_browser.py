@@ -25,9 +25,28 @@ def verify_builder(browser, viewport, base):
     page.on("pageerror", lambda error: errors.append(str(error)))
     quote = json.loads((ROOT / "tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
     fixture = json.loads((ROOT / "tests/fixtures/ds5_detail_nba_forecasts_20261214.json").read_text())
+    original = next(row for row in quote["quotes"] if row.get("model_attachment"))
+    attachment = original["model_attachment"]
+    # A fresh learner intentionally disagrees with the visible frozen forecast.
+    # The draft must preserve the card, not silently adopt this opposite side.
+    learner = {
+        "sport": "NBA", "game": original["canonical_game_id"], "start": original["event_start"],
+        "provider_start": original["event_start"], "pid": attachment["player_id"],
+        "player": original["player"], "team": attachment["team"], "stat": "AST", "line": original["line"],
+        "chosen": "A", "models": dict.fromkeys("ABCDE", 1.5), "side": -1, "p": .68,
+        "push_probability": 0, "calibrated": None, "cohort": "v1|NBA AST|A",
+        "probability_cohort": "v1|NBA AST|A", "probability_side": -1,
+        "probability_line": original["line"], "probability_model": "A", "probability_revision": None,
+        "revision": "memory_1", "observed": original["observed_at"], "capture": original["captured_at"],
+        "saved": "2026-12-14T01:41:00Z", "source": original["source"], "bookmaker": "prizepicks",
+        "is_standard": True, "period": "full_game", "reasons": ["calibration pending"], "context": {"flags": []},
+    }
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
     fixture_availability(page, "NOP", "1629627", "2026-12-14T01:30:00Z")
     page.route("**/nba_odds_github_board.json", lambda route: route.fulfill(json=quote))
+    page.route("**/model_learning.json", lambda route: route.fulfill(json={
+        "schema": "DAMES_LEARNING_V1", "generated": learner["saved"], "cards": [learner],
+        "calibration": {}, "markets": {}, "counts": {}, "coverage": {}, "issues": []}))
     page.route("**/nba_schedule.json", lambda route: route.fulfill(json={
         "games": fixture["games"], "coverage_complete": True, "dates_eastern": ["2026-12-13"]}))
     page.route("**/ai_no_line_pregame_archive.json", lambda route: route.fulfill(json={
@@ -48,9 +67,11 @@ def verify_builder(browser, viewport, base):
         assert nav_box and nav_box["y"] > viewport["height"] * .75, "Navigation must stay at the bottom"
         expect(page.locator("#app-today #dames-slip-value")).to_have_count(0)
         expect(page.locator("#app-today #dames-market-check")).to_have_count(0)
-        tile = page.locator('#app-props-list article[data-player="Zion Williamson"] [data-stat="AST"]')
+        tile = page.locator('#app-props-list article[data-player="Zion Williamson"] .ds5-nfl-market-tile[data-stat="AST"]')
         add = tile.locator("button.simple-slip-add")
         expect(add).to_be_enabled(timeout=45000)
+        page.wait_for_function("window.DS5Learning?.version?.() === '2026-12-14T01:41:00Z'")
+        expect(tile).to_contain_text("57%")
         box = add.bounding_box()
         assert box and box["width"] >= 44 and box["height"] >= 44, "Add needs a usable phone target"
         add.click()
@@ -68,12 +89,20 @@ def verify_builder(browser, viewport, base):
         expect(row).to_have_count(1)
         expect(row).to_contain_text("Zion Williamson")
         expect(row).to_contain_text("3.5")
+        expect(row).to_contain_text("More 57%")
+        expect(row).to_contain_text("conditional on playing")
+        expect(row.locator('[data-slip-action="side"][data-side="1"]')).to_have_attribute("aria-pressed", "true")
+        assert page.evaluate("DamesSlipBuilder.analyze().legs[0].probability") is None
+        source_details = page.locator(".slip-builder-details")
+        assert not source_details.evaluate("node => node.open")
+        assert "latest learner comparison: More 32.0%" in source_details.text_content()
         less = row.locator('[data-slip-action="side"][data-side="-1"]')
         for control in row.locator("button").all():
             box = control.bounding_box()
             assert box and box["width"] >= 44 and box["height"] >= 44, "Slip controls need usable phone targets"
         less.click()
         expect(less).to_have_attribute("aria-pressed", "true")
+        expect(row).to_contain_text("Less 43%")
         page.get_by_label("Slip format", exact=True).select_option("flex")
         page.get_by_label("Hypothetical stake", exact=True).fill("17.50")
         # The route, exact selected line, direction, format and amount survive reload.
@@ -83,6 +112,7 @@ def verify_builder(browser, viewport, base):
         expect(row).to_have_count(1)
         expect(row).to_contain_text("Zion Williamson")
         expect(row).to_contain_text("3.5")
+        expect(row).to_contain_text("Less 43%", timeout=45000)
         expect(row.locator('[data-slip-action="side"][data-side="-1"]')).to_have_attribute("aria-pressed", "true")
         expect(page.get_by_label("Slip format", exact=True)).to_have_value("flex")
         expect(page.get_by_label("Hypothetical stake", exact=True)).to_have_value("17.5")

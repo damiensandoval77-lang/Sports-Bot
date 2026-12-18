@@ -3,6 +3,9 @@ const assert=require("node:assert/strict");
 const builder=require("../docs/dames-picks/slip-builder.js");
 const math=require("../docs/dames-picks/slip-value.js");
 const marketApi=require("../docs/dames-picks/market-intelligence.js");
+const today=require("../docs/dames-picks/simple-today.js");
+const modelCards=require("../docs/dames-picks/model-card-evidence.js");
+const savedQuote=require("./fixtures/ds5_lab_20261214_pretip_quotes.json").quotes.find(q=>q.model_attachment);
 const NOW=Date.parse("2026-12-18T01:00:00Z"), ISO=t=>new Date(t).toISOString();
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} != ${b}`);
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -222,4 +225,102 @@ test("blank amount stays unavailable, zero is real zero, and nonfinite inputs ar
  h.store.setStake(0);assert.equal(h.store.analyze().expected_net,0);
  for(const value of[NaN,Infinity,-1,"10",{}])assert.equal(h.store.setStake(value).ok,false);
  assert.equal(h.store.setFormat("parlay").ok,false);
+});
+
+// Use the published attachment schema and its real validator, replacing only
+// the fixture's named player, exact threshold and explicit count distribution.
+function frozenRecord(i,{player,line,projection,more,less,push=0}){
+ const r=record(i,{game:{id:"401910133",start:ISO(NOW+3600000),state:"scheduled"},player,playerId:String(1643000+i),
+  team:"CHA",line,projection,researchOnly:true,source:"the_odds_api",forecastCapturedAt:ISO(NOW-900000)});
+ const raw=clone(savedQuote),x=raw.model_attachment;
+ Object.assign(raw,{canonical_game_id:r.game.id,event_start:r.game.start,matchup:"Oklahoma City Thunder @ Charlotte Hornets",
+  player,line,market_key:"player_points",observed_at:ISO(r.seen),captured_at:r.capturedAt});
+ Object.assign(x,{attached_at:r.capturedAt,forecast_captured_at:r.forecastCapturedAt,quote_captured_at:r.capturedAt,
+  quote_observed_at:raw.observed_at,canonical_game_id:r.game.id,event_start:r.game.start,forecast_start:r.game.start,
+  matchup:raw.matchup,forecast_game:raw.matchup,player,forecast_player:player,player_id:r.playerId,team:r.team,
+  away_team:"OKC",home_team:"CHA",market_key:raw.market_key,stat:r.stat,line,projection,
+  availability:{...x.availability,observed_at:ISO(NOW-1000000)}});
+ Object.assign(x.probability,{sample_size:10000,counts:{more:Math.round(more*10000),less:Math.round(less*10000),push:Math.round(push*10000)},
+  more,less,push,reference_generated_at:r.forecastCapturedAt});
+ r.rawQuote=raw;
+ const view=modelCards.nba(raw,NOW);assert(view,"fixture must pass the actual attachment validator");
+ Object.assign(r,{estimate:view.estimate,estimateNote:view.estimateNote,signal:view.signal});
+ return r;
+}
+function selectedHarness(rows,models){
+ const h=harness([],{modelCards});
+ rows.forEach((r,i)=>h.env.models.set(h.key(r),models[i]));h.board(rows);
+ rows.forEach((r,i)=>assert.equal(today.addToSlip(r,"NBA",h.store,()=>models[i],NOW).ok,true));
+ return h;
+}
+test("Today frozen forecast and side survive a different learner for Stirtz and Miller style cases",()=>{
+ const rows=[frozenRecord(0,{player:"Bennett Stirtz",line:7.5,projection:8.6,more:.54,less:.46}),
+  frozenRecord(1,{player:"Brandon Miller",line:21.5,projection:19.8,more:.39,less:.61})];
+ const qs=[model(rows[0],"NBA",{p:.495,models:{A:9.2}}),model(rows[1],"NBA",{p:.683,side:-1,probability_side:-1,models:{A:18.4}})];
+ const h=selectedHarness(rows,qs),a=h.store.analyze();
+ assert.deepEqual(h.store.snapshot().legs.map(l=>l.side),[1,-1]);
+ assert.deepEqual(a.legs.map(l=>l.display.probability),[.54,.61]);
+ assert.deepEqual(a.legs.map(l=>l.current_model.probability),[.495,.683]);
+ assert.deepEqual(a.legs.map(l=>l.display.projection),[8.6,19.8]);
+ assert(a.legs.every(l=>!l.ok&&l.probability===null&&l.push===null&&l.display.conditional_on_playing===true));
+ assert.equal(a.expected_return,null);assert.equal(a.all_hit_probability,null);assert.equal(a.qualified,false);
+ assert.deepEqual(h.store.snapshot().legs.map(l=>l.record.rawQuote),rows.map(r=>r.rawQuote));
+});
+test("rendered selection wins over an opposite learner and an intervening model refresh",()=>{
+ const r=frozenRecord(0,{player:"Saved forecast",line:7.5,projection:8.6,more:.54,less:.46});
+ const q=model(r,"NBA",{side:-1,probability_side:-1,p:.9,models:{A:6}});
+ const shown=today.marketPresentation(r,"NBA",q,null,NOW),h=harness([],{modelCards});
+ h.env.models.set(h.key(r),q);h.board([r]);
+ assert.equal(today.addToSlip(r,"NBA",h.store,()=>{throw Error("must not replace the rendered receipt");},NOW,shown).ok,true);
+ assert.equal(h.store.snapshot().legs[0].side,1);close(h.store.analyze().legs[0].display.probability,.54);
+ const newer=clone(r);newer.rawQuote.model_attachment.projection=11;newer.projection=11;
+ newer.rawQuote.model_attachment.forecast_captured_at=ISO(NOW-700000);newer.forecastCapturedAt=ISO(NOW-700000);
+ h.board([newer]);h.env.models.set(h.key(r),model(r,"NBA",{p:.7,saved:ISO(NOW)}));
+ close(h.store.analyze().legs[0].display.probability,.54);
+ assert.equal(h.store.snapshot().legs[0].record.rawQuote.model_attachment.projection,8.6);
+ const reloaded=builder.createStore(h.settings);reloaded.updateBoard([newer],"NBA",{authoritative:true,generatedAt:ISO(NOW)});
+ close(reloaded.analyze().legs[0].display.probability,.54);
+});
+test("original PASS keeps explicit conditional states without inventing a learner lean",()=>{
+ const r=frozenRecord(0,{player:"No lean",line:8,projection:8,more:.45,less:.4,push:.15});
+ assert.equal(r.estimate,null);
+ const q=model(r,"NBA",{side:-1,probability_side:-1,p:.8,models:{A:5}}),h=selectedHarness([r],[q]);
+ assert.equal(h.store.snapshot().legs[0].record.slipSelection.side,null);
+ assert.equal(h.store.snapshot().legs[0].side,1,"default user control does not borrow the learner's Less direction");
+ close(h.store.analyze().legs[0].display.probability,.45);
+ h.store.setSide(h.store.snapshot().legs[0].key,-1);const leg=h.store.analyze().legs[0];
+ close(leg.display.probability,.4);close(leg.display.push,.15);assert.equal(leg.probability,null);
+ const broken=clone(h.store.snapshot());broken.legs[0].record.rawQuote.model_attachment.probability.counts.push=0;
+ h.store.acceptStored(broken);assert.equal(h.store.analyze().legs[0].display.probability,null,"null original estimate cannot mask invalid states");
+});
+test("frozen attachment identity, probability proof and original forecast clock cannot be substituted",()=>{
+ for(const change of[
+  r=>r.rawQuote.model_attachment.player_id="999999",
+  r=>r.rawQuote.model_attachment.model_reference="0".repeat(64),
+  r=>r.rawQuote.model_attachment.forecast_captured_at=ISO(NOW-600000),
+  r=>r.rawQuote.model_attachment.probability=null,
+  r=>r.slipSelection.estimate=.99
+ ]){
+  const r=frozenRecord(0,{player:"Frozen identity",line:7.5,projection:8.6,more:.54,less:.46});
+  const h=selectedHarness([r],[model(r)]),draft=h.store.snapshot();change(draft.legs[0].record);h.store.acceptStored(draft);
+  const leg=h.store.analyze().legs[0];assert.equal(leg.ok,false);assert.equal(leg.display.probability,null);assert.equal(leg.probability,null);
+ }
+});
+test("a selected calibrated distribution is exact until its model receipt changes",()=>{
+ const r=record(0,{rawQuote:{source:"fixture"},game:{id:"g0",start:ISO(NOW+3600000),state:"scheduled"}}),q=model(r,"NBA",{calibrated:.65,reasons:[],models:{A:28}});
+ const shown=today.marketPresentation(r,"NBA",q,{calibrationVerified:()=>true,qualified:()=>false},NOW);
+ assert.equal(shown.projection,28,"a calibrated learner probability must display its own point forecast");
+ const h=harness([]);h.env.models.set(h.key(r),q);h.env.calibration=true;h.board([r]);
+ assert.equal(today.addToSlip(r,"NBA",h.store,()=>q,NOW,shown).ok,true);
+ let leg=h.store.analyze().legs[0];close(leg.probability,.65);assert.equal(leg.certified,false);assert.equal(leg.kind,"calibrated");
+ h.store.setSide(h.store.snapshot().legs[0].key,-1);close(h.store.analyze().legs[0].probability,.35);
+ h.store.setSide(h.store.snapshot().legs[0].key,1);
+ h.env.models.set(h.key(r),{...q,p:.7,calibrated:.75,saved:ISO(NOW)});leg=h.store.analyze().legs[0];
+ close(leg.display.probability,.65);close(leg.current_model.probability,.75);assert.equal(leg.probability,null);assert.equal(leg.ok,false);
+});
+test("old drafts retain their frozen attachment instead of migrating to the latest learner",()=>{
+ const r=frozenRecord(0,{player:"Existing draft",line:7.5,projection:8.6,more:.54,less:.46});
+ const h=harness([],{modelCards});h.env.models.set(h.key(r),model(r,"NBA",{p:.9}));h.board([r]);
+ h.store.acceptStored({schema:builder.SCHEMA,format:"power",stake:10,legs:[{league:"NBA",side:1,record:{...r,learning:model(r)}}]});
+ const leg=h.store.analyze().legs[0];close(leg.display.probability,.54);assert.equal(leg.probability,null);
 });

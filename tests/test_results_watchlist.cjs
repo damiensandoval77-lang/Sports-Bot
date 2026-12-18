@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 const fs=require("node:fs");
 const path=require("node:path");
-const {nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly}=require("../docs/dames-picks/results-watchlist.js");
+const {nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly,context}=require("../docs/dames-picks/results-watchlist.js");
 const docs=path.join(__dirname,"../docs");
 const read=name=>fs.readFileSync(path.join(docs,name),"utf8");
 const common={player_id:"id",team:"NYK",game:"NYK @ BOS",stat:"AST",start:"2026-12-13T02:00:00Z",line:7,
@@ -10,6 +10,12 @@ const common={player_id:"id",team:"NYK",game:"NYK @ BOS",stat:"AST",start:"2026-
  pickem_tier:"standard",standard_line_two_sided_verified:true,source_game_id:"exact",
  estimated_hit_chance:{modeled_direction:"More"},final_source:"NBA_CDN_FINAL"};
 const ledger=(records)=>({status:"FROZEN_NEW_AI_ALL_MARKET",records});
+test("research context keeps former-team exclusions distinct from DNP and graded results",()=>{
+ const text=context("NBA",{rows:[],audit:{research_only:true,generated_at:"2026-12-18T05:00:00Z",
+  summary:{statuses:{GRADED_RESEARCH:236,VOID_VERIFIED_DNP:5,EXCLUDED_VERIFIED_TRANSFER:2,PENDING_VERIFIED_FINAL:0}}}}).join(" ");
+ assert.match(text,/236 graded/);assert.match(text,/5 verified DNP voids/);
+ assert.match(text,/2 verified transfers excluded/);assert.match(text,/0 awaiting finals/);
+});
 test("NBA classifies verified push, void, decision and pending without using research replay or alternate tiers",()=>{
  const rows=nbaRows(ledger([
  {...common,grade:"GRADED",actual:8,direction_hit:true},
