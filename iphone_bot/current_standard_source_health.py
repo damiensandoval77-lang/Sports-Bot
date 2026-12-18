@@ -13,6 +13,7 @@ from iphone_bot.nba_prospective_comparisons import valid_comparison
 from iphone_bot.nba_model_eligibility import short_history
 from iphone_bot.nba_market_projection_join import reviewed_match
 from iphone_bot.nba_partner_scope import audit_board as audit_partner_scope
+from iphone_bot.nba_partner_scope import returned_standard_evidence, retained_only
 from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
     APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES)
 
@@ -128,8 +129,10 @@ def check(board, schedule, coverage, now, *, inputs=None):
             "source_quotes": 0, "frozen_research_comparisons": 0,
             "original_pretip_archive_proof": bool(matching_receipt and receipt.get("originally_saved_pretip_quotes", 0) > 0),
             "verified_abstentions": [], "reviewed_after_capture": 0,
+            "retained_saved_only_quotes": 0, "saved_only_quote_ids": [],
             "unresolved_quote_ids": [], "resolved_quote_ids": [], "_identities": set()}
     rejected = Counter()
+    returned = returned_standard_evidence(board, now)
     archives = {}
     def exact_archive_quote(quote):
         day=moment(quote["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
@@ -157,6 +160,13 @@ def check(board, schedule, coverage, now, *, inputs=None):
             continue
         if now-captured > CAPTURE_WINDOW:
             rejected["UPCOMING_SAVED_QUOTE_TOO_OLD_FOR_CURRENT_COVERAGE"] += 1
+            continue
+        if retained_only(quote, returned):
+            # Keep the original source/forecast in its archives and board,
+            # but do not call an offer absent from a verified newer response
+            # current model coverage. A saved_only_ids flag alone is no proof.
+            game["retained_saved_only_quotes"] += 1
+            game["saved_only_quote_ids"].append(quote_identity(quote))
             continue
         identity = (quote["event_id"], quote["player"], quote["market_key"], float(quote["line"]))
         if identity in game["_identities"]:
@@ -205,10 +215,15 @@ def check(board, schedule, coverage, now, *, inputs=None):
         "missing_due_games": len(missing), "waiting_games": len(awaiting),
         "source_quotes": sum(g["source_quotes"] for g in games.values()),
         "verified_history_exclusions": sum(len(g["verified_abstentions"]) for g in games.values()),
+        "retained_saved_only_quotes": sum(g["retained_saved_only_quotes"] for g in games.values()),
         "reviewed_after_capture": sum(g["reviewed_after_capture"] for g in games.values()),
         "unresolved_quotes": sum(g["unresolved_quotes"] for g in games.values()),
         "frozen_research_comparisons": sum(g["frozen_research_comparisons"] for g in games.values()),
         "rejected_quotes": dict(rejected), "provider_board_complete": False,
         "partner_returned_scope": audit_partner_scope(board,now),
+        "currentness_evidence": {"status": "VERIFIED_RETURNED_SCOPE" if returned else "UNVERIFIED",
+            "observed_at": returned["checked_at"].isoformat() if returned else None,
+            "basis": returned["basis"] if returned else None,
+            "scope": "Latest verified endpoint response; saved records remain in their original archives."},
         "model_estimates_are_calibrated": False,
         "scope": "Published standard source quotes and exact frozen research comparisons; not every roster player or market."}

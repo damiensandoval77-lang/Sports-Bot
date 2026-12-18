@@ -666,6 +666,7 @@ def check(now,files):
         unresolved = count - modeled - excluded
         proof_errors = []
         older_verified = 0
+        saved_only_verified = 0
         if modeled and "comparison_archive" in files:
             from iphone_bot import nba_prospective_comparisons as models
             from iphone_bot import nba_standard_quote_archive as source
@@ -674,6 +675,7 @@ def check(now,files):
                 frozen = models.validate_archive(files["comparison_archive"])
                 originals = source.validate_archive(load(f"nba/standard-quotes/{day}.json"),day)
                 ids = {g["game_id"] for g in shared["games"]}
+                saved_only_ids = {uid for g in shared["games"] for uid in g.get("saved_only_quote_ids", [])}
                 checked = set()
                 for q in load("nba_odds_github_board.json")["quotes"]:
                     if q["canonical_game_id"] not in ids or not q.get("model_attachment"):
@@ -698,7 +700,9 @@ def check(now,files):
                     checked.add(key)
                     if not current_capture(q, now):
                         older_verified += 1
-                if len(checked) - older_verified != modeled:
+                    elif source.identity(q) in saved_only_ids:
+                        saved_only_verified += 1
+                if len(checked) - older_verified - saved_only_verified != modeled:
                     raise ValueError("missing frozen evidence")
             except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 proof_errors.append("CURRENT_COMPARISON_ARCHIVE_UNVERIFIED")
@@ -715,6 +719,8 @@ def check(now,files):
         components["current_standard_model_comparisons"].update(
             source_quotes=count, frozen_research_comparisons=modeled,
             older_verified_comparisons=older_verified if not proof_errors else None,
+            saved_only_verified_comparisons=saved_only_verified if not proof_errors else None,
+            retained_saved_only_quotes=shared.get("retained_saved_only_quotes", 0),
             reviewed_after_capture=shared.get("reviewed_after_capture",0),
             quotes_without_forecast=count-modeled, verified_history_exclusions=excluded,
             eligible_quotes=count-excluded, unresolved_quotes=unresolved,

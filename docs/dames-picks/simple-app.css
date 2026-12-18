@@ -36,7 +36,7 @@ body[data-app-shell="simple"] .sport-nav button.selected{background:#b99ce9;colo
 .simple-app select,.simple-app input{width:100%;min-width:0}
 .simple-app label{display:grid;gap:6px;min-width:0;color:#bfb5cd;font-size:12px}
 .simple-games{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 1px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#665677 transparent;margin-bottom:10px}
-.simple-game{display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;flex:0 0 150px;min-height:82px!important;scroll-snap-align:start;border-radius:10px!important;position:relative}
+.simple-game{display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;flex:0 0 150px;min-height:64px!important;scroll-snap-align:start;border-radius:10px!important;position:relative}
 .simple-game strong{font-size:14px}
 .simple-game small{color:#bdb3ce;font-size:12px}
 .simple-game .simple-game-live,.simple-game[data-state=live] small{color:#f6a1ba}
@@ -44,7 +44,19 @@ body[data-app-shell="simple"] .sport-nav button.selected{background:#b99ce9;colo
 .simple-app .simple-game strong{font-size:15px;font-weight:800;color:#fcf9ff}
 .simple-app .simple-game[data-state=live]{border-color:#d37b9c;background:linear-gradient(145deg,#3c2338,#241b30)}
 .simple-app .simple-game:hover{border-color:#c6a5f4;background:linear-gradient(145deg,#3b2a50,#272033)}
-.simple-filters{display:grid;grid-template-columns:minmax(180px,1.5fr) minmax(120px,.8fr) minmax(150px,1fr);gap:10px;margin:10px 0}
+.simple-browse-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:start;gap:8px;position:relative;margin:6px 0}
+.simple-day-picker{width:120px}
+.simple-filter-panel{min-width:0}
+.simple-filter-panel>summary{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border:1px solid #494055;border-radius:10px;background:#25212f;cursor:pointer;font-weight:650;list-style:none}
+.simple-filter-panel>summary::-webkit-details-marker{display:none}
+.simple-filter-panel[open]>summary{border-color:#c4a3ed;background:#362b43}
+.simple-filter-panel>.simple-filters{position:absolute;top:calc(100% + 6px);right:0;z-index:35;width:min(100%,420px);box-sizing:border-box;background:#211c2b;border:1px solid #8b6ca7;border-radius:12px;padding:14px;box-shadow:0 15px 30px #0008}
+.simple-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.simple-filters>.simple-line-mode{grid-column:1/-1;margin:0;width:100%;display:flex}
+.simple-filters>.simple-line-mode button{flex:1}
+.simple-filters>.simple-filters-done{grid-column:1/-1;justify-self:end;min-width:80px;background:#b99ce9;color:#1a1028;font-weight:750}
+.simple-browse-status{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.simple-app .simple-clear-filters{flex:none;min-height:44px;padding:5px 0;background:transparent;border:0;font-size:12px;color:#dcc1fa}
 .simple-line-mode{display:inline-flex;padding:3px;gap:3px;border-radius:12px;background:#24212e;border:1px solid #3d374b;margin:0 0 8px;max-width:100%}
 .simple-app .simple-line-mode button{font-size:13px;font-weight:650;border:0;background:transparent;color:#d4c8e4;padding:8px 12px}
 .simple-app .simple-line-mode button[aria-pressed=true]{background:#b99ce9;color:#1a1028}
@@ -81,7 +93,7 @@ body[data-app-shell="simple"] .sport-nav button.selected{background:#b99ce9;colo
 .simple-card-meta{font-size:12px;color:#bdb4cd;line-height:1.5;margin:7px 0 0}
 .simple-shared-meta{font-size:11px;color:#c2b4d0;padding-top:10px;margin-top:10px;border-top:1px solid #76568f55}
 .simple-card-actions{margin-top:8px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center}
-.simple-card-actions>button{display:flex;align-items:center;justify-content:center;gap:8px;background:#c8a7f2;border-color:#dcbfff;color:#21102f;font-weight:800;white-space:nowrap;box-shadow:0 3px 12px #b473ec24}
+.simple-card-actions>button{display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;border-color:#645075;color:#e5d1fa;font-weight:700;white-space:nowrap;box-shadow:none}
 .simple-card-actions>button::after{content:"→";font-size:18px;line-height:1}
 .simple-app .simple-card-actions>button:hover{background:#dfc3ff;border-color:#ecd9ff;color:#21102f}
 .simple-app .simple-card-actions>button:active{background:#b88ddb}
@@ -92,12 +104,13 @@ body[data-app-shell="simple"] .sport-nav button.selected{background:#b99ce9;colo
 .simple-card-details li{padding:5px 0;overflow-wrap:anywhere}
 .simple-card-details>.learn-panel{margin-top:6px}
 .simple-card-details>.learn-panel>summary{text-align:left}
+.simple-model-note{font-size:11px;color:#c4b6d2;margin:9px 0 0}
 .simple-coverage-details{margin:6px 0 10px;border:1px solid #41364d;border-radius:10px;padding:0 12px;background:#1b1723;color:#c7b9d6;font-size:12px;line-height:1.5}
 .simple-coverage-details>summary{min-height:44px;display:list-item;padding:11px 0;cursor:pointer;font-weight:600}
 .simple-coverage-details :is(p,ul){margin:0 0 10px}
 .simple-slip-notice{font-size:12px;color:#d9c5ef;margin:6px 0}
 .simple-prop-grid article>button{margin-top:12px;width:100%;background:#32273f;color:#ead6ff;border-color:#5b416d;font-weight:650}
-#app-props-status{font-size:13px;color:#bfb6cc;line-height:1.55;margin:10px 0}
+#app-props-status{font-size:12px;color:#bfb6cc;line-height:1.5;margin:5px 0}
 .simple-empty{border:1px dashed #4a3e57;border-radius:14px;padding:28px 20px;text-align:center;color:#bfb5cd;background:#19161f;grid-column:1/-1}
 .simple-empty h2{font-size:19px;color:#eee6fa;margin:0 0 8px}
 .simple-empty p{max-width:520px;margin:4px auto}
@@ -140,6 +153,16 @@ body[data-app-shell="simple"] #app-player-ai #ai{display:block!important;min-wid
 #app-results .ds5-extra-panel{background:#1c1a26;border:1px solid #3d3347;border-radius:14px;margin:0 0 18px;padding:18px;box-shadow:none}
 #app-results .ds5-extra-panel h2{font-size:18px;text-transform:none;letter-spacing:-.2px}
 #app-results .simple-results-detail>summary{display:none}
+#app-results .simple-results-headline{display:flex;align-items:baseline;gap:10px;margin:10px 0 0}
+#app-results .simple-results-headline strong{font-size:42px;letter-spacing:-1.2px;line-height:1.1;color:#f0e2ff;font-variant-numeric:tabular-nums}
+#app-results .simple-results-headline span{font-size:13px}
+#app-results .simple-result-filters{margin:4px 0 8px}
+#app-results .simple-result-filters>summary{font-size:12px;min-height:44px;width:max-content}
+#app-results .simple-result-details{margin-top:14px;border-top:1px solid #4c3d59}
+#app-results .simple-result-details>summary{min-height:44px;font-size:13px}
+#app-results #ds5-results-scope{margin:0}
+#app-results #ds5-results-scope p{font-size:12px;margin:5px 0}
+#app-results #nfl-results-qualification{font-size:12px;color:#d1c1e1}
 #app-results .ds5-extra-panel p{font-size:13px;color:#bcb2cb}
 #app-results .ds5-extra-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 #app-results .ds5-extra-panel dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 6px}
@@ -157,7 +180,7 @@ body[data-app-shell="simple"] #app-player-ai #ai{display:block!important;min-wid
  .simple-view-heading h1,.simple-today-heading h1{font-size:24px}
  .simple-view-heading p,.simple-today-heading p{font-size:13px}
  .simple-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .simple-filters>label:first-child{grid-column:1/-1}
+ .simple-filters>label:first-child{grid-column:auto}
  .simple-prop-grid{grid-template-columns:minmax(0,1fr);gap:12px}
  .simple-prop-grid .ds5-projection-player{padding:12px}
  .simple-prop-grid .ds5-nfl-market-grid{grid-template-columns:minmax(0,1fr)}

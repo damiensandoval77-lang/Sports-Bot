@@ -10,18 +10,33 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.simple_app_contract import open_view
+from test_ds5_first_concept_browser import launch_browser, save_screenshot
 DOCS = ROOT / "docs"
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
+
+def assert_accounting(results):
+    cells=results.locator("#app-results-details > div:not(#app-results-research) > dl > div").evaluate_all("""nodes =>
+        Object.fromEntries(nodes.map(node=>[node.querySelector('dt').textContent,
+            Number(node.querySelector('dd').textContent.replaceAll(',',''))]))""")
+    assert all(isinstance(value,int) and value>=0 for value in cells.values()),cells
+    decisions=cells["Wins"]+cells["Losses"]
+    if decisions:
+        displayed=float(results.locator(".simple-results-headline strong").inner_text().removesuffix("%"))
+        assert abs(displayed-100*cells["Wins"]/decisions)<=.00501,(displayed,cells)
+    else:
+        expect(results.locator(".simple-results-headline")).to_have_count(0)
+        expect(results.get_by_text("No decisions for these filters.",exact=True)).to_be_visible()
+    # Pushes, voids and pending rows remain separate from the decision denominator.
+    assert {"Wins","Losses","Pushes","Voids"}<=cells.keys(),cells
 
 def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=DOCS)) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{server.server_port}"
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True,
-                executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
+            browser = launch_browser(pw)
             page = browser.new_page(viewport={"width":390,"height":844})
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -31,23 +46,43 @@ def main():
             open_view(page,"results")
             results=page.locator("#app-results #ds5-official-results")
             expect(results).to_be_visible()
-            if not results.locator("details").first.evaluate("el=>el.open"):
-                results.locator("summary").click()
-            expect(results.locator("dl")).to_be_visible(timeout=25000)
-            expect(results.get_by_text("Wins", exact=True)).to_be_visible()
-            expect(results.get_by_text("Pushes", exact=True)).to_be_visible()
-            expect(results.get_by_text("Voids", exact=True)).to_be_visible()
-            expect(results.get_by_text("Pending", exact=True)).to_be_visible()
+            outer=results.locator(":scope > details")
+            if not outer.evaluate("el=>el.open"):
+                outer.locator(":scope > summary").click()
+            details=results.locator("#app-results-details")
+            filters=results.locator(".simple-result-filters")
+            grade_counts=details.locator(":scope > div:not(#app-results-research) > dl")
+            expect(details.locator(":scope > summary")).to_have_text("Details")
+            assert not details.evaluate("el=>el.open"), "Diagnostics must start closed"
+            assert not filters.evaluate("el=>el.open"), "Filters must start closed"
+            expect(grade_counts).to_have_count(1,timeout=25000)
+            expect(grade_counts).to_be_hidden()
+            expect(details.locator("#app-results-research")).to_have_count(1)
+            save_screenshot(page,"results")
+            details.locator(":scope > summary").click()
+            expect(grade_counts).to_be_visible(timeout=25000)
+            expect(details.locator(".results-definition")).to_contain_text("Hit rate = wins ÷ (wins + losses)")
+            expect(details.locator(".results-definition")).to_contain_text("Pushes, voids and pending")
+            expect(grade_counts.get_by_text("Wins", exact=True)).to_be_visible()
+            expect(grade_counts.get_by_text("Pushes", exact=True)).to_be_visible()
+            expect(grade_counts.get_by_text("Voids", exact=True)).to_be_visible()
+            expect(grade_counts.get_by_text("Pending", exact=True)).to_be_visible()
+            assert_accounting(results)
+            filters.locator(":scope > summary").click()
             results.get_by_label("Stat").select_option("AST")
-            expect(results.locator("dl")).to_be_visible()
+            expect(grade_counts).to_be_visible()
             results.get_by_label("From (ET)").fill("2099-01-01")
             expect(results.get_by_text("No decisions for these filters.")).to_be_visible()
             page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
             expect(results.get_by_text("No decisions for these filters.")).to_be_visible(timeout=25000)
             expect(results.get_by_label("Stat").locator('option[value="FPTS"]')).to_have_count(1)
             results.get_by_label("From (ET)").fill("")
-            expect(results.get_by_text(" hit rate · ", exact=False)).to_be_visible(timeout=25000)
+            expect(results.locator(".simple-results-headline")).to_be_visible(timeout=25000)
+            expect(results.locator(".simple-results-headline span")).to_have_text("Full ledger hit rate")
+            expect(results.locator("#nfl-results-qualification")).to_be_visible()
             expect(results.locator("#nfl-decision-scope")).to_contain_text("provider and training evidence")
+            assert_accounting(results)
+            expect(details.locator("#app-results-research")).to_have_count(1)
             results.get_by_label("From (ET)").fill("2099-01-01")
             expect(results.locator("#nfl-decision-scope")).to_have_count(0)
             results.get_by_label("From (ET)").fill("")
@@ -63,7 +98,7 @@ def main():
             page.evaluate(fixture)
             page.evaluate("document.dispatchEvent(new Event('ds5:data-updated'))")
             if not watch.locator("details").first.evaluate("el=>el.open"):
-                watch.locator("summary").click()
+                watch.locator(":scope > details > summary").click()
             watch.get_by_label("Game", exact=True).select_option("fixture-game")
             expect(watch.get_by_text("Verified final: AAA 101 · BBB 103")).to_be_visible()
             expect(watch.get_by_text("Fixture Player · AST projection 8.2", exact=False)).to_be_visible()
@@ -74,7 +109,7 @@ def main():
             page.evaluate(fixture)
             page.evaluate("document.dispatchEvent(new Event('ds5:data-updated'))")
             if not watch.locator("details").first.evaluate("el=>el.open"):
-                watch.locator("summary").click()
+                watch.locator(":scope > details > summary").click()
             expect(watch.get_by_role("button",name="Remove Fixture Player")).to_be_visible()
             watch.get_by_role("button",name="View AAA @ BBB",exact=False).click()
             expect(watch.get_by_text("Verified final: AAA 101 · BBB 103")).to_be_visible()

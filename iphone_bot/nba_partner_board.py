@@ -101,7 +101,7 @@ def collect(games, fetch=read_page, clock=collector.clock):
     breakdown = defaultdict(Counter)
     listed = set()
     seen = set()
-    scope_rows, page_counts = [], []
+    scope_rows, page_counts, page_observations = [], [], []
     nonstandard = unclassified = 0
     page = 1
     while True:
@@ -111,7 +111,9 @@ def collect(games, fetch=read_page, clock=collector.clock):
         if page == 1:
             pages, total = meta["total_pages"], meta.get("total_count")
         if (type(pages) is not int or not 1 <= pages <= 6 or meta["current_page"] != page
+                or type(meta["current_page"]) is not int
                 or meta["total_pages"] != pages or meta.get("total_count") != total
+                or (total is not None and (type(total) is not int or total < 0))
                 or not isinstance(body["data"], list) or (pages > 1 and not body["data"])):
             raise ValueError("invalid pagination")
         page_counts.append(len(body["data"]))
@@ -172,6 +174,12 @@ def collect(games, fetch=read_page, clock=collector.clock):
                 reasons[reason] += 1
             else:
                 grouped[collector.snapshot_key(q)].append(q)
+        # Preserve the actual response sequence even when the provider does
+        # not publish a total_count. These are observed IDs and page clocks,
+        # not an assertion that the endpoint exposes its whole catalogue.
+        page_observations.append(dict(current_page=meta["current_page"], total_pages=pages,
+            declared_total_count=total, observed_at=now.isoformat(),
+            returned_projection_ids=[str(row["id"]) for row in body["data"]]))
         if page == pages:
             break
         page += 1
@@ -187,6 +195,7 @@ def collect(games, fetch=read_page, clock=collector.clock):
                         raw=len(seen), rejected=dict(reasons), accepted=len(result), provider_board_complete=False,
                         raw_scope_receipt=dict(schema=SCOPE_SCHEMA,source_scope=SCOPE,checked_at=now.isoformat(),
                             declared_pages=pages,declared_total_count=total,page_counts=page_counts,returned_rows=len(seen),
+                            page_observations=page_observations,
                             nonstandard_rows=nonstandard,unclassified_rows=unclassified,standard_rows=scope_rows),
                         raw_games=dict(raw), listed_games=sorted(listed),
                         offer_types={gid:dict(counts) for gid,counts in breakdown.items()})
@@ -308,6 +317,13 @@ def select_observations(existing, observed, injuries, now, rechecks=()):
                     reason = "post_report_forecast"
                 elif not before.get("probability") and after.get("probability"):
                     reason = "estimate_restored"
+        # A model that did not exist at the earlier quote must wait for a
+        # genuinely new provider response. Once that response is here, the
+        # normal same-line save interval must not discard its first eligible
+        # comparison. Earlier source/archive records remain unchanged.
+        if (reason is None and old and not before and after
+                and valid_comparison(q, now)):
+            reason = "first_eligible_forecast"
         if normal or reason:
             changes.append(q)
             if reason:

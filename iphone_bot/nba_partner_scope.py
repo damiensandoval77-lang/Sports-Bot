@@ -96,3 +96,101 @@ def audit(receipt, now):
 def audit_board(board, now):
     partner=board.get("partner_coverage") if isinstance(board,dict) else None
     return audit(partner.get("raw_scope_receipt",{}) if isinstance(partner,dict) else {},now)
+
+
+def contract_key(quote):
+    """Exact provider identity and threshold; no player-name-only matching."""
+    return (str(quote["canonical_game_id"]), moment(quote["event_start"]), quote["event_id"],
+            quote["provider_player_id"], quote["player"], quote["provider_team"],
+            quote["provider_opponent"], quote["market_key"], float(quote["line"]))
+
+
+def observed_pages_accounted(receipt):
+    """Replay actual page headers, IDs and clocks; no missing count inference."""
+    try:
+        pages = receipt["page_observations"]
+        count = receipt["declared_pages"]
+        checked = moment(receipt["checked_at"])
+        if (type(count) is not int or not 1 <= count <= 6 or not isinstance(pages, list)
+                or len(pages) != count or len(receipt["page_counts"]) != count or not checked):
+            return False
+        identifiers = {}
+        previous = None
+        for index, page in enumerate(pages):
+            observed = moment(page["observed_at"])
+            ids = page["returned_projection_ids"]
+            if (type(page["current_page"]) is not int or page["current_page"] != index+1
+                    or type(page["total_pages"]) is not int or page["total_pages"] != count
+                    or page["declared_total_count"] != receipt["declared_total_count"]
+                    or not observed or not timedelta() <= checked-observed <= timedelta(minutes=5)
+                    or (previous and observed < previous)
+                    or not isinstance(ids,list) or len(ids) != receipt["page_counts"][index]
+                    or (count > 1 and not ids)):
+                return False
+            for pid in ids:
+                if not isinstance(pid,str) or not re.fullmatch(r"[0-9]{1,20}",pid) or pid in identifiers:
+                    return False
+                identifiers[pid] = observed
+            previous = observed
+        if previous != checked or len(identifiers) != receipt["returned_rows"]:
+            return False
+        for row in receipt["standard_rows"]:
+            observed = identifiers.get(row["provider_projection_id"])
+            if not observed:
+                return False
+            q = row.get("quote")
+            if q is not None and (moment(q["observed_at"]) != observed or moment(q["captured_at"]) != observed):
+                return False
+        return True
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return False
+
+
+def returned_standard_evidence(board, now):
+    """A complete recent response can distinguish saved offers from its contents.
+
+    This verifies only the requested endpoint's returned scope, never the
+    provider's entire catalogue. Missing/partial pagination, ambiguous player
+    markets, parser errors or stale evidence cannot erase a currentness hold.
+    A known ineligible offer is an explicit exclusion, not a parser failure.
+    """
+    try:
+        partner = board["partner_coverage"]
+        receipt = partner["raw_scope_receipt"]
+        proof = audit(receipt, now)
+        checked = moment(receipt["checked_at"])
+        declared = proof.get("declared_count_verified") is True
+        pages = receipt.get("declared_total_count") is None and observed_pages_accounted(receipt)
+        if (partner.get("status") != "observed" or not (declared or pages)
+                or proof.get("unclassified_rows") != 0
+                or not checked or moment(partner.get("checked_at")) != checked
+                or moment(partner.get("last_success")) != checked
+                or type(partner.get("pages")) is not int or not 1 <= partner["pages"] <= 6
+                or partner["pages"] != receipt["declared_pages"]
+                or type(partner.get("raw")) is not int or partner["raw"] != receipt["returned_rows"]
+                or any(reason not in {"ineligible_offer", "other_market_or_tier", "not_full_game_single_player"}
+                       for reason in proof.get("excluded_standard_by_reason", {}))):
+            return None
+        rows = [row["quote"] for row in receipt["standard_rows"]
+                if row.get("quote") is not None and row["quote"].get("market_key") is not None]
+        keys = [contract_key(q) for q in rows]
+        # Multiple returned prices for the same provider player/market are
+        # ambiguous even when one happens to match an older retained price.
+        if (type(partner.get("accepted")) is not int or partner["accepted"] != len(rows)
+                or len({key[:-1] for key in keys}) != len(keys)):
+            return None
+        return {"checked_at": checked, "contracts": frozenset(keys), "source_scope": SCOPE,
+                "basis": "DECLARED_TOTAL_COUNT" if declared else "OBSERVED_PAGE_SEQUENCE"}
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return None
+
+
+def retained_only(quote, evidence):
+    """True only when a later verified response did not return this contract."""
+    try:
+        captured = moment(quote.get("captured_at"))
+        return bool(evidence and quote.get("source") == PARTNER and captured
+                    and captured <= evidence["checked_at"]
+                    and contract_key(quote) not in evidence["contracts"])
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return False

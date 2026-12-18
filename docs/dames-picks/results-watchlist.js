@@ -293,9 +293,14 @@ function install(){
  filters.append(field("Sport",league),field("Stat",market),field("From (ET)",from),field("To (ET)",to));
  const count=h("div");count.setAttribute("aria-live","polite");
  const resultsDisclosure=h("details");
- resultsDisclosure.append(h("summary","Explore published results"),h("p","Frozen standard lines only. The hit rate denominator is wins plus losses; pushes, verified inactive voids and pending grades are not decisions. This filtered ledger view is separate from the official summary above."),filters,count);
+ const definition=h("p","Standard lines saved before the game. Hit rate = wins ÷ (wins + losses). Pushes, verified inactive voids and pending grades are not decisions.");definition.className="results-definition";
  const scope=h("div");scope.className="simple-card-meta";scope.id="ds5-results-scope";
- resultsDisclosure.insertBefore(scope,filters);
+ const detailBody=h("div"),diagnostics=h("details"),filterPanel=h("details");
+ diagnostics.id="app-results-details";diagnostics.className="simple-result-details";
+ diagnostics.append(h("summary","Details"),definition,detailBody);
+ filterPanel.className="simple-result-filters";filterPanel.append(h("summary","Filter results"),filters);
+ resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
+ if(simple)resultsDisclosure.append(diagnostics);else resultsDisclosure.insertBefore(definition,scope);
  results.append(resultsDisclosure);
  let generation=0;
  async function drawResults(resetMarket=false,force=false){
@@ -303,13 +308,21 @@ function install(){
   if(!force||resetMarket)count.textContent="Loading published frozen "+sport+" results…";
   try {
    const data=await load(sport,force);if(id!==generation)return;
-   const {rows}=data;scope.replaceChildren(...context(sport,data).map(text=>h("p",text)));
+   const {rows}=data,notes=context(sport,data);
+   scope.replaceChildren(...(simple?notes.slice(0,1):notes).map(text=>h("p",text)));
+   detailBody.replaceChildren(...(simple?notes.slice(1):[]).map(text=>h("p",text)));
    const stat=resetMarket?"":market.value;
    market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=stat;
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
-   count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
+   const headline=h("p");headline.className="simple-results-headline";
+   if(simple&&a.rate!==null){
+    headline.append(h("strong",a.rate.toFixed(2)+"%"),h("span",sport==="NFL"?"Full ledger hit rate":"Hit rate"));
+    count.replaceChildren(headline,h("p",a.win.toLocaleString()+" wins · "+a.loss.toLocaleString()+" losses"));
+    if(from.value||to.value||stat)scope.append(h("p",[stat,from.value?"From "+from.value:"",to.value?"Through "+to.value:""].filter(Boolean).join(" · ")));
+   }else count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
+   const extra=simple?detailBody:count;
    if(sport==="NFL"&&a.decisions){
     const split=nflDecisionScope(rows,filters),note=h("p");
     note.id="nfl-decision-scope";
@@ -320,7 +333,12 @@ function install(){
       (w.decisions?" The full ledger includes "+w.decisions+" withheld from player cards for missing evidence.":"")+
       (l.decisions?" "+l.decisions+" decisions predate these checks.":"");
     }
-    count.append(note);
+    if(simple){
+     const caveat=h("p");caveat.id="nfl-results-qualification";
+     caveat.textContent=!split?"Evidence quality is unavailable. See Details.":split.withheld.decisions||split.legacy.decisions?"Includes decisions with incomplete or older evidence. See Details.":"Provider and training evidence verified.";
+     count.append(caveat);
+    }
+    extra.append(note);
     if(split){
      const breakdown=h("details");
      breakdown.append(h("summary","NFL results by evidence quality"));
@@ -329,7 +347,7 @@ function install(){
       if(row.decisions)breakdown.append(h("p",title+" · "+row.win+" wins, "+row.loss+" losses · "+row.rate.toFixed(2)+"%"));
      }
      breakdown.append(h("p","Only verified inputs have both provider and training evidence. All groups follow the selected dates and stat."));
-     count.append(breakdown);
+     extra.append(breakdown);
     }
    }
    if(sport==="NBA"&&data.audit?.research_only===true&&!from.value&&!to.value&&data.audit.by_stat){
@@ -345,7 +363,7 @@ function install(){
     }
     if(report.children.length>1){
      report.append(h("p","All research dates. Small samples and repeated lines can exaggerate performance. These are not calibrated odds."));
-     count.append(report);
+     extra.append(report);
     }
    }
    const labels={win:"Wins",loss:"Losses",push:"Pushes",voided:"Voids",pending:"Pending"};
@@ -356,8 +374,9 @@ function install(){
    }else if(sport==="NFL"&&invalidFixtures(data.health))labels.pending="Ungraded incl. exclusions";
    const dl=h("dl");
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
-   count.append(dl);
-  }catch{if(id===generation){scope.replaceChildren();count.textContent="Published results unavailable; no counts inferred. ";count.append(btn("Retry",()=>drawResults(true)));}}
+   extra.append(dl);
+   if(simple&&a.pending)count.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
+  }catch{if(id===generation){scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open)drawResults();});
  league.addEventListener("change",()=>drawResults(true));

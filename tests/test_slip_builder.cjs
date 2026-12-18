@@ -324,3 +324,47 @@ test("old drafts retain their frozen attachment instead of migrating to the late
  h.store.acceptStored({schema:builder.SCHEMA,format:"power",stake:10,legs:[{league:"NBA",side:1,record:{...r,learning:model(r)}}]});
  const leg=h.store.analyze().legs[0];close(leg.display.probability,.54);assert.equal(leg.probability,null);
 });
+
+test("simple pick copy preserves exact conditional estimates without supplying payout probability",()=>{
+ const r=frozenRecord(0,{player:"Saved estimate",line:7.5,projection:8.6,more:.54,less:.46});
+ const h=selectedHarness([r],[model(r,"NBA",{p:.9})]),a=h.store.analyze(),before=JSON.stringify(a);
+ assert.deepEqual(builder.legSummary(a.legs[0]),{label:"Model estimate",estimate:.54,validation:"Not yet validated",state:"model"});
+ assert.equal(JSON.stringify(a),before);assert.equal(a.legs[0].probability,null);assert.equal(a.expected_return,null);
+ h.store.setSide(h.store.snapshot().legs[0].key,-1);
+ assert.equal(builder.legSummary(h.store.analyze().legs[0]).estimate,.46);
+ h.env.now=NOW+3600000;
+ assert.deepEqual(builder.legSummary(h.store.analyze().legs[0]),{label:"Game started",estimate:null,validation:"",state:"review"});
+});
+test("simple pick status withholds unsupported or stale percentages",()=>{
+ const h=harness();let a=h.store.analyze();
+ assert.equal(builder.legSummary(a.legs[0]).estimate,.56);
+ h.board([record(0,{line:26.5}),h.records[1]]);a=h.store.analyze();
+ assert.equal(builder.legSummary(a.legs[0]).label,"Line outdated");assert.equal(builder.legSummary(a.legs[0]).estimate,null);
+ assert.equal(builder.legSummary({ok:false,reason:"Missing exact model",display:{probability:.99}}).estimate,null);
+ assert.equal(builder.legSummary({ok:false,reason:"Availability hold: out or doubtful"}).label,"Player unavailable");
+ assert.equal(builder.legSummary({ok:true,probability:0,research_only:true}).estimate,0);
+});
+test("plain assessment cannot promote a positive unvalidated scenario",()=>{
+ const h=harness();for(const q of h.env.models.values())q.p=.9;
+ let a=h.store.analyze();assert(a.expected_return>0);assert.equal(a.qualified,false);
+ assert.equal(builder.slipSummary(a).title,"Estimate not yet validated");
+ h.env.qualified=h.env.calibration=true;
+ for(const q of h.env.models.values())Object.assign(q,{calibrated:.65,reasons:[]});
+ h.env.slips=offered(h);a=h.store.analyze();assert.equal(a.qualified,true);
+ assert.equal(builder.slipSummary(a).title,"Positive model estimate");
+ assert.notEqual(builder.slipSummary({...a,payout_verified:false}).title,"Positive model estimate");
+ assert.equal(builder.slipSummary({count:2,legs:[],status:"dependence"}).title,"Picks share a game or player");
+});
+test("payout display groups equal outcomes and keeps gross returns separate from profit",()=>{
+ const h=harness(Array.from({length:6},(_,i)=>record(i)));h.store.setFormat("flex");
+ const a=h.store.analyze(),before=JSON.stringify(a),rows=builder.payoutRows(a);
+ assert.deepEqual(rows.map(x=>[x.label,x.multiplier,x.total_return]),[
+  ["6 correct",25,250],["5 correct",2,20],["4 correct",.4,4],["0–3 correct",0,0]]);
+ assert.equal(a.payout_verified,false);assert.equal(JSON.stringify(a),before);
+ assert.equal(rows[2].total_return-a.stake,-6,"a $4 partial return on $10 remains a $6 loss");
+ assert(builder.payoutRows({...a,stake:0}).every(x=>x.total_return===0));
+ assert(builder.payoutRows({...a,stake:null}).every(x=>x.total_return===null));
+ assert.deepEqual(builder.payoutRows({...a,payout_vector:[0,0]}),[]);
+ assert.deepEqual(builder.payoutRows({...a,payout_vector:[0,0,0,0,0,0,Infinity]}),[]);
+ assert.deepEqual(builder.payoutRows({count:1,payout_vector:[0,3],stake:10}),[]);
+});

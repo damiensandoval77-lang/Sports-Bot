@@ -57,7 +57,7 @@
    title.id="app-"+view+"-title";title.tabIndex=-1;head.append(title);
    if(copy)head.append(make("p","",copy));panels[view].append(head);return head;
   }
-  heading("players","Find a player. Choose a stat. See the forecast.");
+  heading("players");
   const search=$(".mobile-search");if(search){search.classList.add("simple-player-search");panels.players.append(search);}
   const searchInput=$("#mobile-player-search");
   if(searchInput){searchInput.type="search";searchInput.setAttribute("autocomplete","off");searchInput.placeholder="Search a player";}
@@ -65,16 +65,17 @@
   panels.players.append(searchStatus);
   const playerDetail=make("div","simple-player-detail");playerDetail.id="app-player-detail";
   const recent=$('[aria-label="Recent game performance"]');
-  for(const node of [$("#intelligence"),$("#lab"),recent,$("#splits")])if(node)playerDetail.append(node);
+  for(const node of [$("#intelligence"),$("#lab"),recent])if(node)playerDetail.append(node);
+  const playerEvidence=$("#player-evidence"),splits=$("#splits");if(splits)(playerEvidence||playerDetail).append(splits);
   const ai=$("#ai");
   if(ai){
    const disclosure=make("details","simple-disclosure simple-player-ai");disclosure.id="app-player-ai";
-   disclosure.append(make("summary","","Dame’s AI"),ai);playerDetail.append(disclosure);
+   disclosure.append(make("summary","","Dame’s AI"),ai);(playerEvidence||playerDetail).append(disclosure);
   }
   panels.players.append(playerDetail);
   const playerEmpty=make("div","simple-empty");playerEmpty.id="app-player-empty";
   playerEmpty.append(make("h2","","Who are you looking at?"),make("p","","Search above or open a player from Today."));panels.players.append(playerEmpty);
-  heading("slip","Review your selected picks and compare payouts.");
+  heading("slip");
   const slipBuilder=make("div");slipBuilder.id="slip-builder-mount";
   const slipResearch=make("div","simple-secondary-stack");slipResearch.id="app-slip-research";
   panels.slip.append(slipBuilder,slipResearch);
@@ -94,7 +95,7 @@
   }
   search?.querySelector("button")?.addEventListener("click",searchFeedback);
   searchInput?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFeedback();});
-  heading("live","Follow scores and player totals.");
+  heading("live");
   const stage=make("section","simple-live-stage");stage.id="unified-workspace";
   const liveNotice=make("p","simple-live-status","Loading live games…");liveNotice.setAttribute("role","status");
   const frame=make("iframe");frame.id="unified-frame";frame.title="Live games and player tracking";frame.setAttribute("referrerpolicy","same-origin");
@@ -166,14 +167,14 @@
    if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
    if(event.data?.type==="dames:workspace-detail"&&current==="live")panels.live.querySelector("h1")?.scrollIntoView({block:"start"});
   });
-  heading("results","Saved predictions and verified outcomes.");
+  heading("results");
   const results=$("#ds5-official-results"),watch=$("#ds5-watchlist");
   if(results){results.querySelector("h2").textContent="Prediction results";panels.results.append(results);
    const disclosure=results.querySelector("details");disclosure.classList.add("simple-results-detail");
-   const explanation=disclosure.querySelector("p");if(explanation)explanation.textContent="Standard lines saved before the game. Hit rate = wins ÷ (wins + losses).";
+   const explanation=disclosure.querySelector(".results-definition");if(explanation)explanation.textContent="Standard lines saved before the game. Hit rate = wins ÷ (wins + losses). Pushes, voids and pending grades are excluded from that rate.";
   }
   if(watch){watch.querySelector("h2").textContent="Your watchlist";watch.querySelector("summary").textContent="Saved players and games";panels.results.append(watch);}
-  const resultsResearch=make("div","simple-secondary-stack");resultsResearch.id="app-results-research";panels.results.append(resultsResearch);
+  const resultsResearch=make("div","simple-secondary-stack");resultsResearch.id="app-results-research";($("#app-results-details")||panels.results).append(resultsResearch);
   // Optional context stays subordinate to the single Today list.
   const more=make("div","simple-today-details");
   function disclosure(title,node){const d=make("details","simple-disclosure");d.append(make("summary","",title));if(node)d.append(node);more.append(d);return d;}

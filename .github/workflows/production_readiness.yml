@@ -40,8 +40,10 @@ on:
       - 'docs/nba/verified_historical_start_revisions.json'
       - 'iphone_bot/tests/test_shared_nightly_evidence.py'
       - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/nba_partner_scope.py'
       - 'iphone_bot/nba_model_eligibility.py'
       - 'iphone_bot/tests/test_current_standard_source_health.py'
+      - 'iphone_bot/tests/test_nba_partner_currentness.py'
       - 'iphone_bot/readiness_recovery.py'
       - 'iphone_bot/tests/test_readiness_recovery.py'
       - 'iphone_bot/tests/test_production_readiness.py'
@@ -61,8 +63,10 @@ on:
       - 'docs/nba/verified_historical_start_revisions.json'
       - 'iphone_bot/tests/test_shared_nightly_evidence.py'
       - 'iphone_bot/current_standard_source_health.py'
+      - 'iphone_bot/nba_partner_scope.py'
       - 'iphone_bot/nba_model_eligibility.py'
       - 'iphone_bot/tests/test_current_standard_source_health.py'
+      - 'iphone_bot/tests/test_nba_partner_currentness.py'
       - 'iphone_bot/readiness_recovery.py'
       - 'iphone_bot/tests/test_readiness_recovery.py'
       - 'iphone_bot/tests/test_production_readiness.py'
@@ -98,6 +102,7 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_production_readiness.py' -v
           python -m unittest iphone_bot.tests.test_shared_nightly_evidence -v
           python -m unittest discover -s iphone_bot/tests -p 'test_current_standard_source_health.py' -v
+          python -m unittest iphone_bot.tests.test_nba_partner_currentness -v
           python -m unittest discover -s iphone_bot/tests -p 'test_merge_scoreboard_snapshot.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_readiness_recovery.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_production_live_recovery_workflow.py' -v

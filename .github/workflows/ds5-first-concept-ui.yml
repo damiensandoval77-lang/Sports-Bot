@@ -34,6 +34,7 @@ on:
       - 'docs/dames-picks/concept-3-connected.js'
       - 'docs/dames-picks/unified-shell.js'
       - 'tests/test_ds5_first_concept_browser.py'
+      - 'tests/test_ds5_results_watchlist_browser.py'
       - 'tests/test_simple_today_data.js'
       - 'tests/test_standard_quote_adapters.cjs'
       - 'scripts/simple_app_contract.py'
@@ -70,6 +71,7 @@ on:
       - 'tests/test_ds5_slate_context.cjs'
       - 'docs/dames-picks/concept-3-connected.js'
       - 'tests/test_ds5_first_concept_browser.py'
+      - 'tests/test_ds5_results_watchlist_browser.py'
       - 'tests/test_simple_today_data.js'
       - 'tests/test_standard_quote_adapters.cjs'
       - 'scripts/simple_app_contract.py'
@@ -78,6 +80,13 @@ permissions:
   contents: read
 jobs:
   first-concept:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      DAMES_BROWSER: ${{ matrix.browser }}
+      DS5_SCREENSHOT_DIR: out/simple-ui/${{ matrix.browser }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -106,12 +115,22 @@ jobs:
         id: browser_setup
         run: |
           python -m pip install playwright
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Verify desktop and iPhone DS5 first-concept UI
         run: python tests/test_ds5_first_concept_browser.py
       - name: Verify interactive Slip on desktop and phones
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/test_compact_slip_browser.py
+      - name: Verify compact results and exact hit-rate accounting
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/test_ds5_results_watchlist_browser.py
+      - name: Preserve actual compact app screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: simple-ui-${{ matrix.browser }}-${{ github.run_id }}
+          path: out/simple-ui/
+          retention-days: 14
       - name: Verify public Pages serves the new DS5 assets (not just source)
         if: github.event_name != 'pull_request'
         run: |
@@ -149,7 +168,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ds5-first-concept-desktop-phone
+          name: ds5-first-concept-desktop-phone-${{ matrix.browser }}
           path: /tmp/ds5-first-concept
           if-no-files-found: ignore
           retention-days: 7
