@@ -3,20 +3,31 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '47 16 * * *'
+  pull_request:
+    paths:
+      - '.github/workflows/nba-model-readiness.yml'
+      - 'iphone_bot/check_models.py'
+      - 'iphone_bot/tests/test_model_status_publication.py'
+      - 'scripts/publish_nba_model_status.sh'
 permissions:
-  contents: write
+  contents: read
 jobs:
-  audit:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Inspect model files and training prerequisites
-        run: python3 iphone_bot/check_models.py
-      - name: Publish readiness report
+      - run: python3 -m unittest iphone_bot.tests.test_model_status_publication -v
+  audit:
+    needs: verify
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Recompute and publish model readiness on current main
         run: |
-          if git diff --quiet -- docs/model_status.json && git ls-files --error-unmatch docs/model_status.json >/dev/null 2>&1; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/model_status.json
-          git commit -m "Update AI model readiness status"
-          git push
+          bash scripts/publish_nba_model_status.sh
