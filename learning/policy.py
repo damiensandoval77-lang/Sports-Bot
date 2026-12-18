@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from statistics import fmean, stdev, median
-from math import sqrt, isfinite, floor
+from math import sqrt, isfinite, floor, log
 from .feeds import stamp, dt
 from .nba import avg, clamp
 
@@ -171,6 +171,46 @@ def brier(items, apply):
     return fmean((r["win"] - apply(r["p"])) ** 2 for r in items)
 
 
+def probability_diagnostics(rows, apply=None):
+    """Descriptive reliability, with denominators and no promotion authority."""
+    grouped = defaultdict(list)
+    paired = []
+    for r in rows:
+        p = apply(r["p"]) if apply else r["p"]
+        if type(p) not in (int, float) or not isfinite(p) or not 0 <= p <= 1:
+            continue
+        x = dict(r, evaluated_probability=p)
+        grouped[bucket(p)].append(x)
+        paired.append(x)
+    bins = []
+    for k, values in sorted(grouped.items()):
+        n = len(values)
+        wins = sum(r["win"] for r in values)
+        rate = wins / n
+        z = 1.959963984540054
+        den = 1 + z * z / n
+        mid = (rate + z * z / (2 * n)) / den
+        radius = z * sqrt(rate * (1 - rate) / n + z * z / (4 * n * n)) / den
+        mean = fmean(r["evaluated_probability"] for r in values)
+        bins.append(dict(lower=k / 10, upper=(k + 1) / 10,
+                         samples=n, games=len({r["game"] for r in values}),
+                         mean_probability=round(mean, 6), observed_hit_rate=round(rate, 6),
+                         gap=round(rate - mean, 6),
+                         wilson95=[round(mid - radius, 6), round(mid + radius, 6)]))
+    out = dict(samples=len(paired), games=len({r["game"] for r in paired}), bins=bins,
+               diagnostic_only=True,
+               interval_assumption="Independent rows; shared games reduce effective evidence")
+    if paired:
+        def loss(r):
+            p = min(1 - 1e-12, max(1e-12, r["evaluated_probability"]))
+            return -r["win"] * log(p) - (1 - r["win"]) * log(1 - p)
+        out.update(mean_probability=round(fmean(r["evaluated_probability"] for r in paired), 6),
+                   observed_hit_rate=round(fmean(r["win"] for r in paired), 6),
+                   brier=round(fmean((r["win"] - r["evaluated_probability"]) ** 2 for r in paired), 6),
+                   log_loss=round(fmean(map(loss, paired)), 6))
+    return out
+
+
 def choose_calibrator(train):
     """Only earlier games select a method. The final test stays untouched."""
     early, later = chronological(train)
@@ -199,6 +239,7 @@ def calibration(rows):
                   protocol="nested_chronological_v2", embargoed=len(rows)-len(a)-len(b),
                   train_games=len({r["game"] for r in a}), holdout_games=len({r["game"] for r in b}),
                   reason="insufficient independent games or examples")
+    report["reliability"] = probability_diagnostics(rows)
     if not ample(a, b):
         return report, None
     factory, development = choose_calibrator(a)
@@ -208,6 +249,7 @@ def calibration(rows):
     f, incumbent = factory(a), fit(a)
     paired = [r for r in b if f(r["p"]) is not None]
     report.update(tested=len(paired), tested_games=len({r["game"] for r in paired}))
+    report["holdout_reliability"] = probability_diagnostics(paired, f)
     if not ample(a, paired):
         report["reason"]="insufficient later examples in supported probability bins"
         return report, None
@@ -299,21 +341,28 @@ def assess(q, now, ctx, models, selected, prior, scale, apply):
     if not side:
         reasons.append("at line")
     p = None
+    push_probability = None
     if selected == "A" and side == q.get("direction") and q.get("raw") is not None:
         p = q["raw"]
+        push_probability = q.get("raw_push")
     elif side and len(prior) >= 100:
         # Exact integer push mass is excluded from wins, not from the denominator.
         sample = prior[-1200:]
-        unit = 10 if q["stat"] == "FPTS" else 1
+        # NFL offensive fantasy uses .04 passing and .1 rushing/receiving
+        # yards, so its attainable grid is .02; NBA fantasy uses .1.
+        unit = (50 if q.get("sport") == "NFL" else 10) if q["stat"] == "FPTS" else 1
         p = avg(
             (floor((value + d) * unit + 0.5) / unit - line) * side > 0 for d in sample
+        )
+        push_probability = avg(
+            floor((value + d) * unit + 0.5) / unit == line for d in sample
         )
     estimate = apply(p) if apply and p is not None and not q.get("research_only") else None
     if estimate is None:
         reasons.append("calibration pending")
     elif estimate < 0.56:
         reasons.append("low confidence")
-    return dict(side=side, p=p, calibrated=estimate, reasons=reasons)
+    return dict(side=side, p=p, calibrated=estimate, push_probability=push_probability, reasons=reasons)
 
 
 def breakdown(rows):

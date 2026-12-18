@@ -474,6 +474,15 @@ def offers(games, now, groups, names):
                     direction=direction,
                     source_model=e.get("model_id"),
                     capture=r["captured_at"],
+                    observed=e["observed_at"],
+                    bookmaker="prizepicks",
+                    source="PrizePicks",
+                    is_standard=True,
+                    period="full_game",
+                    quote_id=r.get("projection_id") or None,
+                    raw_push=e.get("modeled_push_probability") if raw is not None else None,
+                    scoring_rules=("PRIZEPICKS_NFL_KICKER_FPTS_V1" if r["position"] == "K"
+                                   else "PRIZEPICKS_NFL_OFFENSIVE_PPR_V1") if r["target"] == "FPTS" else None,
                     uncertain=r["injury"].upper()
                     not in ("", "ACTIVE", "HEALTHY", "AVAILABLE", "NONE")
                     or (e.get("eligibility_context") or {}).get(
@@ -522,4 +531,10 @@ def offers(games, now, groups, names):
             stat=q["stat"],
             line=q["line"],
             capture=q["captured_at"],
+            observed=q.get("observed_at", q["captured_at"]),
+            bookmaker="prizepicks",
+            source=q["source"],
+            is_standard=True,
+            period="full_game",
+            quote_id=str(q["provider_projection_id"]),
         )
