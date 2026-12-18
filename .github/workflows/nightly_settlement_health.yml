@@ -22,6 +22,8 @@ on:
     paths:
       - 'iphone_bot/nightly_settlement_health.py'
       - 'iphone_bot/tests/test_nightly_settlement_health.py'
+      - 'iphone_bot/tests/test_nightly_grade_publication.py'
+      - 'scripts/publish_sports_snapshot.py'
       - '.github/workflows/nightly_settlement_health.yml'
 
 permissions:
@@ -52,6 +54,7 @@ jobs:
         run: |
           python -m unittest discover -s iphone_bot/tests -p 'test_nightly_settlement_health.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_nightly_grade_date_audit.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_nightly_grade_publication.py' -v
       - name: Audit yesterday's saved captures with no paid calls
         id: audit
         if: github.event_name != 'pull_request'
@@ -77,7 +80,9 @@ jobs:
             git add docs/nightly_grade_health.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Publish overnight NBA grade completion audit'
-            if git push origin HEAD:main; then exit 0; fi
+            # Replay only over unrelated commits; evidence changes force recomputation.
+            if python scripts/publish_sports_snapshot.py nightly_grades; then exit 0; fi
+            if [ "$attempt" -lt 5 ]; then sleep "$((attempt + RANDOM % 3))"; fi
           done
           exit 1
       - name: Flag overdue unresolved grades without changing outcomes
