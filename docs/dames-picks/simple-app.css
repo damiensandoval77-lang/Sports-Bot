@@ -49,8 +49,9 @@ body[data-app-shell="simple"] .sport-nav button.selected{background:#b99ce9;colo
 .simple-filter-panel{min-width:0}
 .simple-filter-panel>summary{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border:1px solid #494055;border-radius:10px;background:#25212f;cursor:pointer;font-weight:650;list-style:none}
 .simple-filter-panel>summary::-webkit-details-marker{display:none}
-.simple-filter-panel[open]>summary{border-color:#c4a3ed;background:#362b43}
-.simple-filter-panel>.simple-filters{position:absolute;top:calc(100% + 6px);right:0;z-index:35;width:min(100%,420px);box-sizing:border-box;background:#211c2b;border:1px solid #8b6ca7;border-radius:12px;padding:14px;box-shadow:0 15px 30px #0008}
+.simple-filter-panel[open]{grid-column:1/-1}
+.simple-filter-panel[open]>summary{position:absolute;top:0;right:0;width:110px;box-sizing:border-box;border-color:#c4a3ed;background:#362b43}
+.simple-filter-panel>.simple-filters{width:min(100%,420px);margin-left:auto;box-sizing:border-box;background:#211c2b;border:1px solid #8b6ca7;border-radius:12px;padding:14px}
 .simple-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
 .simple-filters>.simple-line-mode{grid-column:1/-1;margin:0;width:100%;display:flex}
 .simple-filters>.simple-line-mode button{flex:1}
