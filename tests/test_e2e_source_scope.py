@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import Mock
 
-from scripts.e2e_live_site import browser_error_summary, captured_game_keys, expected_today_markets, paginate_today, today_counts_match
+from scripts.e2e_live_site import browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
@@ -117,6 +117,22 @@ class CapturedSourceScopeTests(unittest.TestCase):
         self.assertFalse(scope(dict(report,players=[row,dict(row,status="Available")]))[1])
         self.assertFalse(scope(dict(report,injury_data_verified=False))[1])
         self.assertFalse(scope(report,NOW+dt.timedelta(hours=9))[1])
+
+    def test_board_advance_can_explain_exact_markets_but_not_missing_or_extra_lines(self):
+        previous=dict(generated_at=(NOW-dt.timedelta(minutes=2)).isoformat())
+        refreshed=dict(self.board, generated_at=(NOW-dt.timedelta(minutes=1)).isoformat())
+        valid_keys,_=expected_today_markets(refreshed["quotes"],{},NOW)
+        self.assertEqual(len(valid_keys),2)
+        def compare(board, keys):
+            return exact_refresh_match(previous,board,{},keys,"2026-12-13",NOW)
+        self.assertEqual(compare(refreshed,valid_keys)[1],valid_keys)
+        key=next(iter(valid_keys))
+        wrong_line=valid_keys-{key}|{(*key[:3],key[3]+1)}
+        self.assertIsNone(compare(refreshed,wrong_line))
+        self.assertIsNone(compare(refreshed,valid_keys-{key}))
+        self.assertIsNone(compare(refreshed,valid_keys|{(*key[:3],key[3]+1)}))
+        self.assertIsNone(compare(dict(refreshed, generated_at=previous["generated_at"]),valid_keys))
+        self.assertIsNone(compare(dict(refreshed, generated_at=(NOW+dt.timedelta(seconds=1)).isoformat()),valid_keys))
 
     def test_later_check_preserves_original_pretip_capture(self):
         self.assertEqual(self.keys(now=NOW + dt.timedelta(hours=8)), {self.key})
