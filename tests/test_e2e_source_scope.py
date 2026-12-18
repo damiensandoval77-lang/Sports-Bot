@@ -4,8 +4,9 @@ import datetime as dt
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import Mock
 
-from scripts.e2e_live_site import browser_error_summary, captured_game_keys, expected_today_markets, today_counts_match
+from scripts.e2e_live_site import browser_error_summary, captured_game_keys, expected_today_markets, paginate_today, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
@@ -24,6 +25,37 @@ class BrowserFailureEvidenceTests(unittest.TestCase):
 
     def test_short_error_is_unchanged(self):
         self.assertEqual(browser_error_summary(ValueError("missing view")), "ValueError:missing view")
+
+
+class PhonePaginationTests(unittest.TestCase):
+    def setup_page(self, visibility, counts=(12, 24)):
+        page = Mock()
+        more = Mock()
+        cards = Mock()
+        more.is_visible.side_effect = visibility
+        cards.count.side_effect = counts
+        page.locator.side_effect = {"#app-today .simple-more": more,
+                                    "#app-props-list .simple-player-card": cards}.__getitem__
+        return page, more
+
+    def test_real_taps_wait_for_more_player_cards(self):
+        page, more = self.setup_page([True, True, False])
+        paginate_today(page)
+        self.assertEqual(more.tap.call_count, 2)
+        more.click.assert_not_called()
+        waits = page.wait_for_function.call_args_list
+        self.assertEqual([x.kwargs["arg"][1] for x in waits], [12, 24])
+
+    def test_stalled_or_nonfinishing_pagination_fails_visibly(self):
+        page, more = self.setup_page([True])
+        page.wait_for_function.side_effect = TimeoutError("card count never increased")
+        with self.assertRaisesRegex(TimeoutError, "card count never increased"):
+            paginate_today(page)
+        more.tap.assert_called_once()
+
+        page, _ = self.setup_page([True, True])
+        with self.assertRaisesRegex(RuntimeError, "did not finish"):
+            paginate_today(page, max_pages=1)
 
 
 class CompactCountTests(unittest.TestCase):
