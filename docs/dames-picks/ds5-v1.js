@@ -3,6 +3,32 @@
    Never manufactures game scores, props, probabilities, actuals, or grade counts. */
 (() => {
  "use strict";
+ function createModelArchiveLoader({fetcher,now=()=>Date.now(),url,onChange=()=>{},retryMs=60000,timeoutMs=30000}){
+  // Cache successful immutable evidence; only failed requests may be retried.
+  // Clearing the in-flight promise cannot create a render/finally retry loop.
+  let pending=null,data=null,status="idle",attempts=0,lastAttempt=null,nextRetry=null,error=null;
+  function diagnostics(){return {status,attempts,last_attempt_at:lastAttempt,next_retry_at:nextRetry,error};}
+  function load(force=false){
+   if(pending)return pending;
+   if(status==="ready")return Promise.resolve(data);
+   if(!force&&nextRetry!==null&&now()<nextRetry)return Promise.resolve(null);
+   status="loading";error=null;lastAttempt=now();attempts++;
+   pending=Promise.resolve().then(()=>fetcher(url,{signal:AbortSignal.timeout(timeoutMs)}))
+    .then(response=>{if(!response?.ok)throw Error("archive_http_"+(response?.status||"unavailable"));return response.json();})
+    .then(archive=>{
+     if(archive?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(archive.predictions))throw Error("invalid_archive");
+     data=archive;status="ready";nextRetry=null;return data;
+    })
+    .catch(problem=>{data=null;status="unavailable";nextRetry=now()+retryMs;
+     error=/^(?:archive_http_|invalid_archive)/.test(problem?.message||"")?problem.message:
+      ["AbortError","TimeoutError"].includes(problem?.name)?"archive_timeout":"archive_fetch_failed";return null;})
+    .finally(()=>{pending=null;onChange(diagnostics(),data);});
+   return pending;
+  }
+  return {load,recheck:()=>load(true),snapshot:()=>data,diagnostics};
+ }
+ if(typeof module==="object"&&module.exports)module.exports={createModelArchiveLoader};
+ if(typeof document==="undefined")return;
  const $ = s => document.querySelector(s);
  const el = (tag,cls,txt) => {const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x};
  const num = v => v===null||v===undefined||v===""||!Number.isFinite(Number(v))?null:Number(v);
@@ -436,8 +462,21 @@
     window.DamesSimpleApp.selectPlayer(p.player,p.stat,p.playerId,p.team,game.id):s.selectPlayer?.(p.player,p.stat,p.playerId,p.team));card.append(detail);cards.append(card);
   }
  }
- let modelOnlyPromise,modelOnly,modelArchive,modelGameSignature="",modelStatSignature="",modelLimit=8,modelArchived=false;
+ let modelOnly,modelArchive,modelGameSignature="",modelStatSignature="",modelLimit=8,modelArchived=false;
+ const modelLoader=createModelArchiveLoader({fetcher:(url,options)=>fetch(url,options),
+  url:new URL("../ai_no_line_pregame_archive.json",location.href),
+  onChange:(state,archive)=>{
+   modelArchive=archive;modelOnly=null;
+   if(state.status==="ready"){
+    window.DS5ModelCards?.setRosterDepartures(archive);modelOnly=new Map();
+    for(const p of [...archive.predictions,...(Array.isArray(archive.prediction_versions)?archive.prediction_versions:[])]){
+     const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);
+    }
+   }
+   refresh();document.dispatchEvent(new Event("ds5:model-archive-updated"));
+  }});
  window.DS5ModelOnlySnapshot=()=>modelArchive;
+ window.DS5ModelArchiveStatus=()=>modelLoader.diagnostics();
  const modelHost=$("#ds5-model-only");
  const modelPanel=el("details","");
  modelPanel.open=true;
@@ -477,15 +516,11 @@
   if(!modelHost)return;
   modelHost.hidden=s.league!=="NBA";
   if(modelHost.hidden)return;
-  if(!modelOnlyPromise){
-   modelOnlyPromise=fetch(new URL("../ai_no_line_pregame_archive.json",location.href),{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error("Unavailable");return r.json()})
-    .then(x=>{if(x?.status!=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"||!Array.isArray(x.predictions))throw Error("Invalid archive");window.DS5ModelCards?.setRosterDepartures(x);modelArchive=x;modelOnly=new Map();for(const p of [...x.predictions,...(Array.isArray(x.prediction_versions)?x.prediction_versions:[])]){const day=p&&etDate(p.start);if(!day)continue;if(!modelOnly.has(day))modelOnly.set(day,[]);modelOnly.get(day).push(p);}})
-    .catch(()=>{modelOnly=null;modelArchive=null;}).finally(()=>{refresh();document.dispatchEvent(new Event("ds5:model-archive-updated"));});
-  }
+  modelLoader.load();
   modelList.replaceChildren();
   modelMore.hidden=true;
-  if(modelOnly===undefined){modelNote.textContent="Loading published forecasts…";return;}
-  if(modelOnly===null){modelNote.textContent="The published NBA projection archive is unavailable.";return;}
+  if(modelLoader.diagnostics().status==="loading"){modelNote.textContent="Loading published forecasts…";return;}
+  if(modelOnly==null){modelNote.textContent="The published NBA projection archive is unavailable. Recheck published lines to retry.";return;}
   if(!modelArchived&&window.DS5ModelCards?.rosterStatus()!=="ready"){
    modelNote.textContent=window.DS5ModelCards?.rosterStatus()==="loading"?"Checking published roster evidence…":"Published roster evidence is unavailable. Recheck published lines to retry.";return;
   }
@@ -629,6 +664,9 @@
  }
  document.addEventListener("ds5:data-updated",refresh);
  document.addEventListener("ds5:roster-context-updated",refresh);
+ document.addEventListener("ds5:recheck-published-lines",()=>{
+  if(source()?.league==="NBA"){modelLoader.recheck();refresh();}
+ });
  refresh();
  setInterval(()=>{if(!document.hidden){const s=source();if(s){renderPicks(s,cleanedPicks(s));renderModelOnly(s);}}},30000);
  /* Updates to direct ESPN scores do not alter models or consume paid odds credits. */

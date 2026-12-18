@@ -66,6 +66,11 @@
   const playerDetail=make("div","simple-player-detail");playerDetail.id="app-player-detail";
   const recent=$('[aria-label="Recent game performance"]');
   for(const node of [$("#intelligence"),$("#lab"),recent,$("#splits")])if(node)playerDetail.append(node);
+  const ai=$("#ai");
+  if(ai){
+   const disclosure=make("details","simple-disclosure simple-player-ai");disclosure.id="app-player-ai";
+   disclosure.append(make("summary","","Dame’s AI"),ai);playerDetail.append(disclosure);
+  }
   panels.players.append(playerDetail);
   const playerEmpty=make("div","simple-empty");playerEmpty.id="app-player-empty";
   playerEmpty.append(make("h2","","Who are you looking at?"),make("p","","Search above or open a player from Today."));panels.players.append(playerEmpty);

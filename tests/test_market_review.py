@@ -49,6 +49,28 @@ def offered_inputs():
 
 
 class MarketReviewTests(unittest.TestCase):
+    def test_portfolio_independently_rejects_dependence_inside_one_entry(self):
+        for duplicate in ("game", "fixture", "pid"):
+            candidates, public, _ = offered_inputs()
+            row = public["comparisons"][0]
+            if duplicate == "fixture":
+                for leg in row["legs"]:
+                    leg["fixture"] = "same-canonical-game"
+            else:
+                row["legs"][1][duplicate] = row["legs"][0][duplicate]
+                if duplicate == "game":
+                    row["legs"][1]["fixture"] = row["legs"][0]["fixture"]
+            # Give the allocator coherent identities and a bound offer; it
+            # must enforce dependence itself even if an upstream summary errs.
+            for leg, candidate in zip(row["legs"], candidates):
+                leg["leg_id"] = slip_learning.digest(slip_learning._identity(leg))
+                candidate.update(leg_id=leg["leg_id"], id=market._id(leg))
+            row["payout_quote"]["leg_ids"] = [leg["leg_id"] for leg in row["legs"]]
+            with self.subTest(duplicate=duplicate):
+                plan = market._portfolio_plan(candidates, public, NOW)
+                self.assertEqual(plan["positions"], [])
+                self.assertEqual(plan["allocated_units"], 0)
+
     def test_paper_payoff_comes_from_receipt_not_an_inconsistent_summary(self):
         candidates, public, offer = offered_inputs()
         public["comparisons"][0]["payout_vector"] = [0., 0., 100.]

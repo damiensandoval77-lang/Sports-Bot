@@ -1,6 +1,18 @@
 name: Publish full NBA daily schedule (independent of sportsbook)
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'iphone_bot/fetch_nba_schedule.py'
+      - 'iphone_bot/fetch_hoopr_nba_schedule.py'
+      - 'iphone_bot/season_schedule_baseline.py'
+      - 'iphone_bot/publish_nba_schedule_atomic.py'
+      - 'iphone_bot/audit_nba_schedule_horizon.py'
+      - 'iphone_bot/tests/test_fetch_nba_schedule.py'
+      - 'iphone_bot/tests/test_season_schedule_baseline.py'
+      - 'iphone_bot/tests/test_publish_nba_schedule_atomic.py'
+      - 'iphone_bot/tests/test_audit_nba_schedule_horizon.py'
+      - '.github/workflows/nba-schedule.yml'
   push:
     branches: [main]
     paths:
@@ -9,7 +21,9 @@ on:
       - 'iphone_bot/season_schedule_baseline.py'
       - 'iphone_bot/tests/test_season_schedule_baseline.py'
       - 'iphone_bot/publish_nba_schedule_atomic.py'
+      - 'iphone_bot/audit_nba_schedule_horizon.py'
       - 'iphone_bot/tests/test_publish_nba_schedule_atomic.py'
+      - 'iphone_bot/tests/test_audit_nba_schedule_horizon.py'
       - 'iphone_bot/tests/test_fetch_nba_schedule.py'
       - '.github/workflows/nba-schedule.yml'
   schedule:
@@ -17,7 +31,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: nba-schedule-feed
+  group: ${{ github.event_name == 'pull_request' && format('nba-schedule-test-{0}', github.ref) || 'nba-schedule-feed' }}
   cancel-in-progress: false
 jobs:
   schedule:
@@ -35,12 +49,14 @@ jobs:
           python -m unittest discover -s iphone_bot/tests -p 'test_fetch_nba_schedule.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_season_schedule_baseline.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_publish_nba_schedule_atomic.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_audit_nba_schedule_horizon.py' -v
       - name: Refresh verified full season fixture schedule before private NBA/ESPN fallbacks
+        if: github.event_name != 'pull_request'
         run: |
           pip install pandas pyarrow
           python -u iphone_bot/fetch_hoopr_nba_schedule.py || NBA_SCHEDULE_SOURCE_MODE=auto python -u iphone_bot/fetch_nba_schedule.py
       - name: Publish diagnostic if all schedule providers reject GitHub Actions
-        if: failure()
+        if: failure() && github.event_name != 'pull_request'
         run: |
           if [ ! -f docs/nba_schedule_status.json ]; then exit 0; fi
           git fetch origin main
@@ -92,6 +108,7 @@ jobs:
           print('Validated published full NBA season fixture master:',season['total_games'],'games')
           PY
       - name: Publish daily and full-season fixtures with safe concurrent reconciliation
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           cp docs/nba_schedule.json "$RUNNER_TEMP/new-day.json"
@@ -102,7 +119,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             python -m iphone_bot.publish_nba_schedule_atomic
-            git add docs/nba_schedule.json docs/nba_schedule_status.json docs/nba_season_schedule_2026_27.json
+            git add docs/nba_schedule.json docs/nba_schedule_status.json docs/nba_season_schedule_2026_27.json docs/nba_schedule_horizon_audit.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Refresh complete NBA season and safe daily fixture slate'
             if git push origin HEAD:main; then exit 0; fi

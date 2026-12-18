@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 import json
+import copy
 from datetime import datetime,timezone
 from pathlib import Path
 from scripts.fetch_nfl_live import parse_scoreboard,parse_summary,snapshot
@@ -16,7 +17,9 @@ class NFLLiveTests(unittest.TestCase):
                 {"homeAway":"home","team":{"abbreviation":"MIN"},"score":"3"},
                 {"homeAway":"away","team":{"abbreviation":"BUF"},"score":"0"}]}]}]}
     def summary(self):
-        return {"boxscore":{"players":[{"team":{"abbreviation":"MIN"},
+        contest=copy.deepcopy(self.scoreboard()["events"][0]["competitions"][0])
+        contest.update(id="12345",date=self.game()["kickoff_utc"],status=self.scoreboard()["events"][0]["status"])
+        return {"header":{"id":"12345","competitions":[contest]},"boxscore":{"players":[{"team":{"abbreviation":"MIN"},
              "statistics":[
               {"name":"rushing","labels":["CAR","YDS","AVG","TD"],
                "athletes":[{"athlete":{"id":"55","displayName":"Runner Example"},
@@ -43,6 +46,47 @@ class NFLLiveTests(unittest.TestCase):
         other={**self.game(),"game_id":"2026_11_BUF_MIN",
                "kickoff_utc":"2026-11-24T01:15:00Z"}
         self.assertNotIn(other["game_id"],parse_scoreboard(self.scoreboard(),[other]))
+    def test_nearby_wrong_kickoff_and_reversed_fixture_are_not_same_game(self):
+        for kickoff in ("2026-11-09T01:15:00Z","2026-11-10T01:16:00Z","2026-11-10T01:15:00"):
+            with self.subTest(kickoff=kickoff):
+                self.assertEqual(parse_scoreboard(self.scoreboard(),[{**self.game(),"kickoff_utc":kickoff}]),{})
+        self.assertEqual(parse_scoreboard(self.scoreboard(),[{**self.game(),"away":"MIN","home":"BUF"}]),{})
+
+    def test_ambiguous_schedule_or_conflicting_provider_event_is_withheld(self):
+        self.assertEqual(parse_scoreboard(self.scoreboard(),[self.game(),self.game()]),{})
+        self.assertEqual(parse_scoreboard(self.scoreboard(),[self.game(),{**self.game(),"game_id":"duplicate"}]),{})
+        board=self.scoreboard();other=copy.deepcopy(board["events"][0]);other["id"]="999"
+        board["events"].append(other)
+        self.assertEqual(parse_scoreboard(board,[self.game()]),{})
+
+    def test_wrong_summary_identity_or_stale_final_totals_never_attach(self):
+        for change in ("event","teams","start","missing_header","final_regression","unconfirmed_final"):
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as folder:
+                root=Path(folder);(root/"schedule_2026.json").write_text(json.dumps({"games":[self.game()]}))
+                board=self.scoreboard();summary=self.summary();contest=summary["header"]["competitions"][0]
+                if change=="event":summary["header"]["id"]="999"
+                elif change=="teams":contest["competitors"][0]["team"]["abbreviation"]="CHI"
+                elif change=="start":contest["date"]="2026-11-11T01:15:00Z"
+                elif change=="missing_header":summary.pop("header")
+                elif change=="unconfirmed_final":contest["status"]["type"].update(state="post",completed=False)
+                else:board["events"][0]["status"]["type"].update(state="post",completed=True)
+                result=snapshot(datetime(2026,11,10,1,20,tzinfo=timezone.utc),
+                    fetch=lambda url:summary if "summary?" in url else board,data_dir=root)
+                self.assertEqual(result["status"],"partial_or_unavailable")
+                self.assertEqual(result["games"][0]["players"],[])
+                self.assertEqual(result["games"][0]["player_stats_status"],"source_unavailable")
+
+    def test_newer_final_summary_supplies_its_own_state_score_and_clock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/"schedule_2026.json").write_text(json.dumps({"games":[self.game()]}))
+            summary=self.summary();contest=summary["header"]["competitions"][0]
+            contest["status"]={"type":{"state":"post","shortDetail":"Final","completed":True},"period":4,"displayClock":"0:00"}
+            contest["competitors"][0]["score"]="24";contest["competitors"][1]["score"]="21"
+            result=snapshot(datetime(2026,11,10,1,20,tzinfo=timezone.utc),
+                fetch=lambda url:summary if "summary?" in url else self.scoreboard(),data_dir=root)
+            game=result["games"][0]
+            self.assertEqual(result["status"],"ok")
+            self.assertEqual((game["status"],game["home_score"],game["away_score"],game["clock"]),("post",24,21,"0:00"))
     def test_snapshot_reads_game_without_mutating_schedule(self):
         with tempfile.TemporaryDirectory() as root:
             path=Path(root)

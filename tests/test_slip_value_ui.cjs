@@ -9,7 +9,7 @@ function comparison(change = {}) {
     independence_assumed:true, research_only:false, payouts:Object.fromEntries(payouts.map((n,i)=>[i,n])), ...math,
     payout_quote:{verified:true,offered:true,format:"2_power",id:"receipt",source:"observed_offer",payout_vector:payouts,leg_ids:["leg-0","leg-1"],observed_at:"2026-12-18T00:55:00Z"},
     stress:{kind:"sensitivity_scenario_not_confidence_interval",probability_drop:.02,expected_return:.0266},
-    legs:ps.map((p,i)=>({leg_id:"leg-"+i,player:"Player "+i,pid:"p"+i,game:"g"+i,stat:"PTS",line:25.5,side:1,p,push_probability:0,
+    legs:ps.map((p,i)=>({leg_id:"leg-"+i,sport:"NBA",player:"Player "+i,pid:"p"+i,game:"g"+i,team:"T"+i,stat:"PTS",line:25.5,side:1,p,push_probability:0,
       observed:"2026-12-18T00:50:00Z",capture:"2026-12-18T00:51:00Z",start:"2026-12-18T02:00:00Z"})), ...change};
 }
 function report(change = {}) {
@@ -67,6 +67,32 @@ test("a payout quote can expire before the report and valid tie-aware comparison
   const tied=comparison({assumes_no_dnp_or_reboot:true,expected_return:.1895,profit_probability:.427,any_return_probability:.427,loss_probability:.573});tied.legs[0].push_probability=.1;
   assert.equal(api.validComparison(tied,"NBA",now),true);
   tied.legs[0].push_probability=null;assert.equal(api.validComparison(tied,"NBA",now),false);
+});
+test("push comparisons cannot hide invented return or probability metrics",()=>{
+  for(const change of [{expected_return:99},{profit_probability:.9},{loss_probability:.1}]){
+    const tied=comparison({assumes_no_dnp_or_reboot:true,expected_return:.1895,profit_probability:.427,any_return_probability:.427,loss_probability:.573,...change});
+    tied.legs[0].push_probability=.1;
+    assert.equal(api.validComparison(tied,"NBA",now),false,JSON.stringify(change));
+    assert.equal(api.recommendation(report({recommendation:{NBA:tied}}),"NBA",now),null);
+  }
+});
+test("recommendation recalculates stress instead of trusting an unsupported positive number",()=>{
+  const row=comparison(),ps=[.58,.58];row.legs.forEach((leg,i)=>leg.p=ps[i]);
+  Object.assign(row,api.evaluate(ps,[0,0,3]));
+  assert.ok(row.expected_return>0);assert.ok(api.evaluate(ps.map(p=>p-.02),[0,0,3]).expected_return<0);
+  assert.equal(api.recommendation(report({recommendation:{NBA:row}}),"NBA",now),null);
+});
+test("canonical fixture aliases, one-team slips and timezone-free receipts fail closed",()=>{
+  for(const mutate of [
+    row=>row.legs.forEach(leg=>leg.fixture="same-fixture"),
+    row=>row.legs[1].team=row.legs[0].team,
+    row=>row.legs[0].observed="2026-12-18T00:50:00",
+    row=>row.payout_quote.observed_at="2026-12-18T00:55:00",
+    row=>row.payout_quote.leg_ids=[undefined,undefined]
+  ]){
+    const row=comparison();mutate(row);
+    assert.equal(api.recommendation(report({recommendation:{NBA:row}}),"NBA",now),null);
+  }
 });
 test("PASS is retained when recommendations are absent, regardless of positive research EV", () => {
   const row=comparison({status:"research",payout_verified:false});

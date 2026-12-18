@@ -200,24 +200,71 @@ def _evaluate(legs, fmt, vector, reverted=None, stress=0.0):
                                     payout_vector=vector, reverted_payouts=reverted)
 
 
-def _quote(quote, legs, fmt, now):
-    if not isinstance(quote, dict):
+def _bound_quote(quote, legs, fmt, now):
+    """Check a receipt's contract and time without assuming tie reversions."""
+    if (not isinstance(quote, dict) or not isinstance(legs, (list, tuple))
+            or not isinstance(fmt, str) or fmt not in slip_math.BASE_PAYOUTS
+            or len(legs) != int(fmt[0]) or any(not isinstance(leg, dict) for leg in legs)):
+        return None
+    captures = [moment(leg.get("capture")) for leg in legs]
+    starts = [moment(leg.get("start")) for leg in legs]
+    if (not all(captures) or not all(starts)
+            or any(not isinstance(leg.get("leg_id"), str) or not leg["leg_id"] for leg in legs)):
         return None
     at = moment(quote.get("observed_at"))
+    ids = quote.get("leg_ids")
     if (quote.get("verified") is not True or quote.get("offered") is not True
             or quote.get("format") != fmt or not isinstance(quote.get("id"), str) or not quote["id"]
             or not isinstance(quote.get("source"), str) or not quote["source"] or not at
-            or not max(moment(x["capture"]) for x in legs) <= at <= now
-            or now - at >= dt.timedelta(minutes=30) or at >= min(moment(x["start"]) for x in legs)
-            or sorted(quote.get("leg_ids", [])) != sorted(x["leg_id"] for x in legs)):
+            or not isinstance(ids, list) or not all(isinstance(uid, str) and uid for uid in ids)
+            or len(ids) != len(legs) or len(set(ids)) != len(ids)
+            or not max(captures) <= at <= now
+            or now - at >= dt.timedelta(minutes=30) or at >= min(starts)
+            or sorted(ids) != sorted(x["leg_id"] for x in legs)):
         return None
     try:
+        # Validate the original gross schedule separately: an unknown adjusted
+        # tie schedule on a newer offer must not resurrect an older offer.
+        slip_math.evaluate([0.5] * len(legs), quote["payout_vector"])
         by_id = {x["leg_id"]: x for x in legs}
-        ordered = [by_id[uid] for uid in quote["leg_ids"]]
+        return [by_id[uid] for uid in ids]
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _quote(quote, legs, fmt, now):
+    ordered = _bound_quote(quote, legs, fmt, now)
+    if ordered is None:
+        return None
+    try:
         result = _evaluate(ordered, fmt, quote["payout_vector"], quote.get("reverted_payouts"))
     except (KeyError, TypeError, ValueError):
         return None
     return (quote, result, ordered) if result.get("status") == "evaluated" else None
+
+
+def _latest_quote(receipts, legs, fmt, now):
+    """A newer receipt supersedes the same contract's earlier payout.
+
+    Payout shopping among superseded observations creates a nonexistent edge.
+    Simultaneous conflicting schedules are ambiguous and are withheld.
+    """
+    bound = [quote for quote in receipts if _bound_quote(quote, legs, fmt, now) is not None]
+    if not bound:
+        return None, None
+    latest = max(moment(quote["observed_at"]) for quote in bound)
+    current = [quote for quote in bound if moment(quote["observed_at"]) == latest]
+
+    def schedule(quote):
+        reversions = quote.get("reverted_payouts") or {}
+        indexed = isinstance(reversions, dict) and any(isinstance(key, str) and "@" in key for key in reversions)
+        return dict(payout_vector=quote["payout_vector"], reverted_payouts=reversions,
+                    leg_ids=quote["leg_ids"] if indexed else sorted(quote["leg_ids"]))
+
+    first = schedule(current[0])
+    if any(schedule(quote) != first for quote in current[1:]):
+        return None, "conflicting_payout_receipts"
+    return min(current, key=lambda quote: (quote["source"], quote["id"])), None
 
 
 def _comparison(legs, fmt, now, quote=None):
@@ -276,6 +323,7 @@ def _search(pool, fmt, now, quotes):
         included = {x["leg_id"] for x in bounded}
         bounded += [x for x in ordered if x["leg_id"] not in included][:MAX_CANDIDATES-len(bounded)]
     best, offered_best, evaluated = None, None, 0
+    receipt_holds = Counter()
     for combo in itertools.combinations(bounded, n):
         # Shared-game dependence is not estimated here. No same-player props,
         # including different statistics or different versions of a line.
@@ -287,14 +335,18 @@ def _search(pool, fmt, now, quotes):
             if best is None or candidate["expected_return"] > best["expected_return"]:
                 best = candidate
         ids = sorted(x["leg_id"] for x in combo)
-        for receipt in quotes.get((fmt, tuple(ids)), []):
+        receipt, hold = _latest_quote(quotes.get((fmt, tuple(ids)), []), combo, fmt, now)
+        if hold:
+            receipt_holds[hold] += 1
+        if receipt is not None:
             candidate = _comparison(combo, fmt, now, receipt)
             if candidate and candidate["payout_verified"] and (offered_best is None or (candidate["recommendation"], candidate["expected_return"]) > (offered_best["recommendation"], offered_best["expected_return"])):
                 offered_best = candidate
     result = offered_best or best
     if result:
         result["search"] = dict(candidate_cap=MAX_CANDIDATES, candidates_considered=len(bounded),
-                                pool_size=len(pool), combinations_evaluated=evaluated, exhaustive=False)
+                                pool_size=len(pool), combinations_evaluated=evaluated, exhaustive=False,
+                                payout_receipt_holds=dict(receipt_holds))
     return result
 
 
@@ -309,6 +361,47 @@ def _contracts(record):
                  event=list(_event(leg))) for leg in record["legs"]]
     legs.sort(key=digest)
     return digest(dict(format=record["format"], strategy=record["strategy"], legs=legs))
+
+
+def _validate_settlements(record, now):
+    """Restore only results supported by the original, chronological receipts."""
+    prior = moment(record["frozen_at"])
+    last_start = max(moment(leg["start"]) for leg in record["legs"])
+    for revision, entry in enumerate(record["settlement_history"], 1):
+        if not isinstance(entry, dict):
+            raise ValueError("invalid paper-slip settlement receipt")
+        observed = moment(entry.get("observed_at"))
+        outcomes, evidence = entry.get("outcomes"), entry.get("evidence")
+        if (not observed or not last_start < observed <= now or observed < prior
+                or type(entry.get("revision")) is not int or entry["revision"] != revision
+                or not isinstance(outcomes, list) or not isinstance(evidence, list)
+                or len(outcomes) != len(record["legs"]) or len(evidence) != len(outcomes)):
+            raise ValueError("invalid paper-slip settlement chronology or shape")
+        for leg, outcome, detail in zip(record["legs"], outcomes, evidence):
+            if not isinstance(detail, dict):
+                raise ValueError("missing paper-slip outcome evidence")
+            if outcome in ("win", "loss", "tie"):
+                actual = detail.get("actual")
+                if not number(actual) or detail.get("source") != "verified_upstream_final_map":
+                    raise ValueError("unverified paper-slip final statistic")
+                derived = "tie" if actual == leg["line"] else "win" if (actual-leg["line"])*leg["side"] > 0 else "loss"
+                valid = outcome == derived
+            elif outcome in ("dnp", "reboot"):
+                valid = (outcome == "dnp" and detail == {"status": "verified_nonparticipant"}) or (
+                    detail.get("verified") is True and isinstance(detail.get("source"), str)
+                    and bool(detail["source"]) and detail.get("outcome") == outcome
+                    and (outcome != "reboot" or leg["side"] == 1))
+            else:
+                valid = False
+            if not valid:
+                raise ValueError("paper-slip outcome does not match its evidence")
+        quote = record.get("payout_quote") or {}
+        expected = slip_math.settle(outcomes, record["format"], teams=[leg["team"] for leg in record["legs"]],
+                                   payout_vector=record["payout_vector"], reverted_payouts=quote.get("reverted_payouts"))
+        payload = {key: entry.get(key) for key in ("outcomes", "evidence", "result")}
+        if entry.get("result") != expected or entry.get("evidence_digest") != digest(payload):
+            raise ValueError("invalid or mutated paper-slip settlement result")
+        prior = observed
 
 
 def _restore(ledger, now):
@@ -327,6 +420,7 @@ def _restore(ledger, now):
             raise ValueError("invalid or mutated frozen paper-slip selection")
         keys.add(record["key"])
         ids.add(record["id"])
+        _validate_settlements(record, now)
     state.setdefault("candidate_records", [])
     if not isinstance(state["candidate_records"], list):
         raise ValueError("invalid frozen candidate collection")
@@ -579,6 +673,8 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
             comparison = _search(prepared, fmt, now, quote_index)
             if comparison:
                 comparisons.append(comparison)
+                for code, count in comparison["search"].get("payout_receipt_holds", {}).items():
+                    reasons[sport, code] += count
             else:
                 enough = len({_event(x) for x in prepared}) >= n and len({x["pid"] for x in prepared}) >= n
                 reasons[sport, "unresolved_settlement_probabilities" if enough else "insufficient_independent_game_candidates"] += 1

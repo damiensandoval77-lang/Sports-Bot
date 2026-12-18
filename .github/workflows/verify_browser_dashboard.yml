@@ -15,6 +15,7 @@ on:
       - 'docs/nba_odds_github_board.json'
       - 'iphone_bot/verify_browser_dashboard.py'
       - 'iphone_bot/tests/test_verify_browser_dashboard.py'
+      - 'tests/test_browser_probe_diagnostics.py'
       - 'iphone_bot/reliability_guardrails.py'
       - 'iphone_bot/tests/test_reliability_guardrails.py'
       - '.github/workflows/verify_browser_dashboard.yml'
@@ -23,13 +24,14 @@ on:
       - 'scripts/simple_app_contract.py'
       - 'iphone_bot/verify_browser_dashboard.py'
       - 'iphone_bot/tests/test_verify_browser_dashboard.py'
+      - 'tests/test_browser_probe_diagnostics.py'
       - 'iphone_bot/reliability_guardrails.py'
       - 'iphone_bot/tests/test_reliability_guardrails.py'
       - '.github/workflows/verify_browser_dashboard.yml'
 permissions:
   contents: write
 concurrency:
-  group: public-browser-card-check
+  group: ${{ github.event_name == 'pull_request' && format('public-browser-card-test-{0}', github.ref) || 'public-browser-card-check' }}
   cancel-in-progress: false
 jobs:
   browser-cards:
@@ -47,6 +49,7 @@ jobs:
         run: |
           python -m py_compile iphone_bot/verify_browser_dashboard.py
           python -m unittest discover -s iphone_bot/tests -p 'test_verify_browser_dashboard.py' -v
+          python -m unittest tests.test_browser_probe_diagnostics -v
           python -m unittest discover -s iphone_bot/tests -p 'test_reliability_guardrails.py' -v
       - name: Install headless browser for independent public site rendering
         if: github.event_name != 'pull_request'

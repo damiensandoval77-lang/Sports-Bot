@@ -1,11 +1,26 @@
 name: Backup NBA live player tracker observations (no sportsbook API)
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'iphone_bot/publish_live_tracker_feed.py'
+      - 'iphone_bot/tests/test_publish_live_tracker_feed.py'
+      - 'iphone_bot/live_tracker_service.py'
+      - 'iphone_bot/tests/test_live_tracker_service.py'
+      - 'iphone_bot/final_transition_grade_trigger.py'
+      - 'iphone_bot/tests/test_final_transition_grade_trigger.py'
+      - '.github/workflows/nba-live-tracker-backup.yml'
+  workflow_run:
+    workflows: ["Shared NBA standard prop collector"]
+    branches: [main]
+    types: [completed]
   push:
     branches: [main]
     paths:
       - 'iphone_bot/publish_live_tracker_feed.py'
       - 'iphone_bot/tests/test_publish_live_tracker_feed.py'
+      - 'iphone_bot/live_tracker_service.py'
+      - 'iphone_bot/tests/test_live_tracker_service.py'
       - 'iphone_bot/final_transition_grade_trigger.py'
       - 'iphone_bot/tests/test_final_transition_grade_trigger.py'
       - '.github/workflows/nba-live-tracker-backup.yml'
@@ -18,16 +33,17 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: nba-live-tracker-backup
+  group: ${{ github.event_name == 'pull_request' && format('nba-live-tracker-test-{0}', github.ref) || 'nba-live-tracker-backup' }}
   cancel-in-progress: false
 jobs:
   publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
     timeout-minutes: 9
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
@@ -36,11 +52,29 @@ jobs:
         run: |
           python -m unittest discover -s iphone_bot/tests -p 'test_publish_live_tracker_feed.py' -v
           python -m unittest discover -s iphone_bot/tests -p 'test_final_transition_grade_trigger.py' -v
-          python -m py_compile iphone_bot/publish_live_tracker_feed.py
+          python -m unittest discover -s iphone_bot/tests -p 'test_live_tracker_service.py' -v
+          python -m py_compile iphone_bot/publish_live_tracker_feed.py iphone_bot/live_tracker_service.py
+      - name: Check the verified NBA game window for an independent collector wake
+        id: window
+        if: github.event_name == 'workflow_run'
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from datetime import datetime,timezone
+          from iphone_bot.publish_live_tracker_feed import capture_due
+          def read(name):
+              try:return json.loads(Path('docs',name).read_text())
+              except (OSError,ValueError):return {}
+          active=capture_due(datetime.now(timezone.utc),read('nba_schedule.json'),read('nba_season_schedule_2026_27.json'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:print('active='+str(active).lower(),file=out)
+          PY
       - name: Collect currently verified ESPN player totals, not sportsbook lines
+        if: github.event_name != 'pull_request' && steps.window.outputs.active != 'false'
         run: python -u iphone_bot/publish_live_tracker_feed.py
       - name: Publish fresh, time-stamped observed totals without overwriting original picks
         id: publish
+        if: github.event_name != 'pull_request' && steps.window.outputs.active != 'false'
         run: |
           set -euo pipefail
           if [ ! -f docs/live_player_tracking.json ]; then
@@ -77,6 +111,7 @@ jobs:
             gh workflow run grade_frozen_ai_forecasts.yml --ref main
           fi
       - name: Assert every active ESPN game has fresh verified player totals
+        if: github.event_name != 'pull_request' && steps.window.outputs.active != 'false'
         run: |
           python - <<'PY'
           import json,sys

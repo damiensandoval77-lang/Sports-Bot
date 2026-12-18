@@ -1,12 +1,13 @@
+import copy
 import unittest
-from datetime import datetime,timezone
-from iphone_bot.live_tracker_service import collect
+from datetime import datetime,timezone,timedelta
+from iphone_bot.live_tracker_service import collect,health,POLL_SECONDS
 
 NOW=datetime(2026,11,9,1,10,tzinfo=timezone.utc)
 MATCHUP="Brooklyn Nets @ Dallas Mavericks"
 EVENT_ID="401999123"
 def event():
-    return {"id":EVENT_ID,"status":{"type":{"state":"in","shortDetail":"Q2 9:10"},
+    return {"id":EVENT_ID,"date":"2026-11-09T01:00:00Z","status":{"type":{"state":"in","shortDetail":"Q2 9:10"},
              "period":2,"displayClock":"9:10","clock":550},
             "competitions":[{"competitors":[
                 {"homeAway":"away","team":{"displayName":"Brooklyn Nets"}},
@@ -52,4 +53,31 @@ class AlwaysOnLiveDataTests(unittest.TestCase):
         self.assertEqual(report["games"][0]["observed_at"],older.isoformat())
         self.assertTrue(report["games"][0]["stale"])
         self.assertFalse(report["coverage"]["complete"])
+    def test_overnight_service_keeps_original_game_date_and_queries_bounded_days(self):
+        now=datetime(2026,11,9,5,10,tzinfo=timezone.utc)
+        calls=[]
+        def request(path):
+            calls.append(path)
+            if "summary" in path:return summary()
+            return {"events":[event()] if "dates=20261108" in path else []}
+        report=collect(None,request,now)
+        self.assertEqual(report["dates_eastern"],["2026-11-08","2026-11-09"])
+        self.assertEqual(report["games"][0]["date_eastern"],"2026-11-08")
+        self.assertEqual(report["games"][0]["start"],"2026-11-09T01:00:00+00:00")
+        self.assertEqual(sum("scoreboard" in path for path in calls),2)
+    def test_missing_scoreboard_does_not_become_successful_empty_feed(self):
+        with self.assertRaisesRegex(ValueError,"SCOREBOARD_EVENTS_MISSING"):
+            collect(None,lambda path:{},NOW)
+    def test_health_requires_fresh_complete_current_source_observation(self):
+        report=collect(None,lambda path:{"events":[event()]} if "scoreboard" in path else summary(),NOW)
+        self.assertEqual(health(report,now=NOW)["status"],"HEALTHY")
+        incomplete=copy.deepcopy(report);incomplete["coverage"]["complete"]=False
+        bad=copy.deepcopy(report);bad["errors"]=[{"reason":"MISSING_SOURCE"}]
+        future=copy.deepcopy(report);future["captured_at"]=(NOW+timedelta(seconds=1)).isoformat()
+        malformed=copy.deepcopy(report);malformed["captured_at"]="bad"
+        for candidate in (incomplete,bad,future,malformed,None):
+            with self.subTest(candidate=candidate):
+                self.assertEqual(health(candidate,now=NOW)["status"],"DEGRADED")
+        self.assertEqual(health(report,error="OSError",now=NOW)["status"],"DEGRADED")
+        self.assertEqual(health(report,now=NOW+timedelta(seconds=2*POLL_SECONDS+30))["status"],"DEGRADED")
 if __name__=="__main__":unittest.main()

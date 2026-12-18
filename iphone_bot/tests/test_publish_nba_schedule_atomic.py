@@ -1,5 +1,10 @@
 import datetime as dt
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+from iphone_bot import publish_nba_schedule_atomic as publisher
 from iphone_bot.publish_nba_schedule_atomic import stage
 from iphone_bot.tests.test_season_schedule_baseline import baseline, NOW
 from iphone_bot.season_schedule_baseline import ET
@@ -42,6 +47,42 @@ class AtomicSchedulePublishTests(unittest.TestCase):
     def test_two_invalid_season_sources_refuse_to_publish(self):
         with self.assertRaises(ValueError):
             stage({},{"status":"UNKNOWN"},{},{"status":"UNKNOWN"},now=NOW)
+
+    def test_midnight_publish_keeps_schedule_and_horizon_on_the_same_day(self):
+        master=baseline()
+        before=dt.datetime(2026,11,11,4,59,tzinfo=dt.timezone.utc)
+        after=dt.datetime(2026,11,11,5,1,tzinfo=dt.timezone.utc)
+        daily,_=stage({},master,{},master,now=before)
+
+        class Clock(dt.datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return after if tz is None else after.astimezone(tz)
+
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            for name,data in [("nba_schedule.json",daily),("new-day.json",daily),
+                              ("nba_season_schedule_2026_27.json",master),("new-season.json",master)]:
+                (root/name).write_text(json.dumps(data))
+            with patch.object(publisher,"DOCS",root),patch.dict("os.environ",{"RUNNER_TEMP":folder}),patch.object(publisher.dt,"datetime",Clock):
+                publisher.main()
+            published=json.loads((root/"nba_schedule.json").read_text())
+            horizon=json.loads((root/"nba_schedule_horizon_audit.json").read_text())
+        self.assertEqual(published["dates_eastern"],["2026-11-11","2026-11-12"])
+        self.assertEqual(horizon["next_14_days"][0]["date_eastern"],"2026-11-11")
+        self.assertEqual(set(horizon["next_two_days_reconciliation"]),set(published["dates_eastern"]))
+        self.assertEqual(horizon["checked_at"],published["generated_at"])
+        self.assertEqual(horizon["status"],"READY")
+        self.assertFalse(published["has_sportsbook_props"])
+
+    def test_pull_request_cannot_collect_or_publish_schedule(self):
+        workflow=(Path(__file__).resolve().parents[2]/".github/workflows/nba-schedule.yml").read_text()
+        self.assertIn("  pull_request:",workflow)
+        for name in ("Refresh verified full season fixture schedule", "Publish daily and full-season fixtures"):
+            step=workflow.split("- name: "+name,1)[1].split("      - name:",1)[0]
+            self.assertIn("if: github.event_name != 'pull_request'",step)
+        staging=next(line for line in workflow.splitlines() if "git add docs/nba_schedule.json" in line)
+        self.assertIn("docs/nba_schedule_horizon_audit.json",staging)
 
 if __name__=="__main__":
     unittest.main()

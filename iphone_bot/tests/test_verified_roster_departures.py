@@ -29,7 +29,8 @@ class RosterDepartureTests(unittest.TestCase):
 
     def test_verified_numeric_identity_and_effective_time_only(self):
         reviewed = max(datetime.fromisoformat(r["observed_at"]) for r in EVIDENCE["roster_departures"])
-        self.assertEqual(len(EVIDENCE["roster_departures"]), 5)
+        self.assertTrue({"1630530","1629673","1629008","1629611","1630224"}
+                        <= {r["player_id"] for r in EVIDENCE["roster_departures"]})
         self.assertFalse(departed_before("1630224", "PHX", "2026-12-06T20:30:00Z", [EVIDENCE], self.now))
         self.assertTrue(departed_before("1630224", "PHX", "2026-12-06T20:30:00Z", [EVIDENCE], reviewed))
         self.assertTrue(all(valid_departure(row, reviewed) for row in EVIDENCE["roster_departures"]))
@@ -39,6 +40,15 @@ class RosterDepartureTests(unittest.TestCase):
         self.assertFalse(departed_before("1630530", "NOP", "2026-12-10T23:00:00Z", [EVIDENCE], self.now))
         self.assertFalse(departed_before("1630530", "NOP", self.tip.isoformat(), [EVIDENCE],
                                         datetime(2026, 12, 13, 1, tzinfo=timezone.utc)))
+
+    def test_new_review_does_not_backdate_trade_knowledge_or_move_old_forecasts(self):
+        observed=datetime(2026,12,18,5,28,38,tzinfo=timezone.utc)
+        tip="2026-12-18T02:00:00+00:00"
+        for player_id in ("203932","1630192"):
+            self.assertFalse(departed_before(player_id,"DEN",tip,[EVIDENCE],self.now))
+            self.assertTrue(departed_before(player_id,"DEN",tip,[EVIDENCE],observed))
+            self.assertFalse(departed_before(player_id,"LAC",tip,[EVIDENCE],observed))
+            self.assertFalse(departed_before(player_id,"DEN","2026-12-16T02:00:00Z",[EVIDENCE],observed))
 
     def test_future_or_unverified_receipts_cannot_exclude_a_player(self):
         source = EVIDENCE["roster_departures"][0]

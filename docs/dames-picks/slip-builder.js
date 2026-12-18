@@ -107,49 +107,8 @@
       source:q.source || "Published model", model_revision:q.revision || null, q};
   }
   function evaluateStates(legs, format, payouts, math, reversions = null) {
-    if (!Array.isArray(legs) || legs.length < 2 || legs.length > MAX_PICKS || !math?.evaluate || !math?.basePayouts ||
-        !Array.isArray(payouts) || payouts.length !== legs.length + 1 || !payouts.every(x => finite(x) && x >= 0 && x <= 1000000) ||
-        !legs.every(x => probability(x.probability) && probability(x.push) && x.probability + x.push <= 1 + 1e-9))
-      return {ok:false, error:"Exact probabilities and payouts are unavailable."};
-    const allHit = legs.reduce((p, leg) => p * leg.probability, 1);
-    if (legs.every(leg => leg.push === 0)) return {...math.evaluate(legs.map(x => x.probability), payouts), all_hit_probability:allHit};
-    if (legs.filter(leg => leg.push > 0).length > 1)
-      return {ok:false, all_hit_probability:allHit, error:"Multiple possible ties need verified settlement rules; payout estimates are unavailable."};
-    const n = legs.length, type = format.split("_")[1], base = math.basePayouts(n, type);
-    if (!base || !["power","flex"].includes(type)) return {ok:false, error:"Unsupported payout format."};
-    const adjusted = !same(base, payouts), returns = new Map(); let error = null;
-    function finish(states, mass) {
-      const ties = states.filter(x => x === "tie").length, wins = states.filter(x => x === "win").length;
-      let vector = payouts;
-      if (ties) {
-        const target = n === 2 ? format + ":tie" : (n === 3 && type === "flex" ? "2_power" : (n-1) + "_" + type);
-        const indices = states.map((state, i) => state === "tie" ? null : i).filter(i => i !== null);
-        vector = object(reversions) ? reversions[target + "@" + indices.join(",")] ?? reversions[target] : null;
-        if (vector == null && !adjusted) vector = n === 2 ? [0,1.5] : math.basePayouts(n-1, n === 3 && type === "flex" ? "power" : type);
-        if (!Array.isArray(vector) || vector.length !== (n === 2 ? 2 : n) || !vector.every(x => finite(x) && x >= 0 && x <= 1000000)) {
-          error = "This adjusted payout needs a verified tie reversion quote."; return;
-        }
-      }
-      const gross = vector[wins]; returns.set(gross, (returns.get(gross) || 0) + mass);
-    }
-    function walk(index, states, mass) {
-      if (index === n) { finish(states, mass); return; }
-      const leg = legs[index];
-      for (const [state, p] of [["win",leg.probability],["loss",Math.max(0,1-leg.probability-leg.push)],["tie",leg.push]])
-        if (p > 0) walk(index+1, [...states,state], mass*p);
-    }
-    walk(0, [], 1);
-    if (error) return {ok:false, all_hit_probability:allHit, error};
-    let gross=0, second=0, profit=0, any=0, partial=0, refund=0, loss=0;
-    for (const [pay,mass] of returns) {
-      gross += pay*mass; second += pay*pay*mass;
-      if (pay>1) profit+=mass; if (pay>0) any+=mass; if (pay>0 && pay<1) partial+=mass;
-      if (pay===1) refund+=mass; if (pay<1) loss+=mass;
-    }
-    return {ok:true, expected_return:gross-1, expected_gross_return:gross, profit_probability:profit,
-      any_return_probability:any, partial_return_probability:partial, refund_probability:refund, loss_probability:loss,
-      full_loss_probability:1-any, variance:Math.max(0,second-gross*gross), all_hit_probability:allHit,
-      return_distribution:[...returns].sort((a,b)=>a[0]-b[0]).map(([gross_return,probability])=>({gross_return,probability}))};
+    return math?.evaluateStates?.(legs, format, payouts, reversions) ||
+      {ok:false, error:"Exact payout arithmetic is unavailable."};
   }
   function marketEvidence(leg, report, api, now) {
     const empty={status:"unavailable",model_probability:leg.probability,market_probability:null,blend_probability:null,
@@ -238,8 +197,16 @@
       offers.push({quote, ordered, row});
     }
     offers.sort((a,b)=>time(b.quote.observed_at)-time(a.quote.observed_at));
-    if (offers.length>1 && time(offers[0].quote.observed_at)===time(offers[1].quote.observed_at) &&
-        !same(offers[0].quote.payout_vector,offers[1].quote.payout_vector)) return null;
+    const signature=quote=>{
+      const reversions=quote.reverted_payouts??{};
+      if(!object(reversions))return null;
+      const keys=Object.keys(reversions).sort(),indexed=keys.some(key=>key.includes("@"));
+      return JSON.stringify([quote.payout_vector,indexed?quote.leg_ids:quote.leg_ids.slice().sort(),keys.map(key=>[key,reversions[key]])]);
+    };
+    if(offers.length){
+      const latest=time(offers[0].quote.observed_at),schedule=signature(offers[0].quote);
+      if(schedule===null||offers.some(offer=>time(offer.quote.observed_at)===latest&&signature(offer.quote)!==schedule))return null;
+    }
     return offers[0] || null;
   }
   function createStore(options = {}) {
