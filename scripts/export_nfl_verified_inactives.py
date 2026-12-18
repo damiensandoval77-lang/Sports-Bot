@@ -15,6 +15,7 @@ import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 YEAR = 2026
 ROOT = Path("docs/nfl/data")
@@ -32,6 +33,17 @@ TEAM_NAMES = {
     "COMMANDERS": "WAS",
 }
 SLUGS = {team: name.lower() for name, team in TEAM_NAMES.items() if name != "NINERS"}
+FULL_NAMES = dict(zip(
+    "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SF SEA TB TEN WAS".split(),
+    ["Arizona Cardinals", "Atlanta Falcons", "Baltimore Ravens", "Buffalo Bills",
+     "Carolina Panthers", "Chicago Bears", "Cincinnati Bengals", "Cleveland Browns",
+     "Dallas Cowboys", "Denver Broncos", "Detroit Lions", "Green Bay Packers",
+     "Houston Texans", "Indianapolis Colts", "Jacksonville Jaguars", "Kansas City Chiefs",
+     "Los Angeles Rams", "Los Angeles Chargers", "Las Vegas Raiders", "Miami Dolphins",
+     "Minnesota Vikings", "New England Patriots", "New Orleans Saints", "New York Giants",
+     "New York Jets", "Philadelphia Eagles", "Pittsburgh Steelers", "San Francisco 49ers",
+     "Seattle Seahawks", "Tampa Bay Buccaneers", "Tennessee Titans", "Washington Commanders"]))
+ET = ZoneInfo("America/New_York")
 
 
 def normalized_name(value):
@@ -43,6 +55,34 @@ def article_url(week):
     if type(week) is not int or not 1 <= week <= 18:
         raise ValueError("Invalid NFL regular-season week")
     return f"https://www.nfl.com/news/nfl-week-{week}-inactives-players-ruled-out-sunday-{YEAR}-season"
+
+
+def thursday_url(game):
+    """Only the exact scheduled Thursday fixture has this article contract."""
+    try:
+        tip = datetime.fromisoformat(game["kickoff_utc"].replace("Z", "+00:00"))
+        if tip.tzinfo is None or tip.astimezone(ET).weekday() != 3 or tip.year != YEAR:
+            return None
+        week = int(game["week"])
+        article_url(week)
+        teams = f"{FULL_NAMES[game['away']]} at {FULL_NAMES[game['home']]}".lower().replace(" ", "-")
+        return f"https://www.nfl.com/news/week-{week}-thursday-night-inactives-{teams}"
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
+def publication_matches(published, game=None, now=None):
+    try:
+        stamp = datetime.fromisoformat(published.replace("Z", "+00:00"))
+        if stamp.tzinfo is None or stamp.year != YEAR or stamp > (now or datetime.now(timezone.utc)):
+            return False
+        if game is not None:
+            tip = datetime.fromisoformat(game["kickoff_utc"].replace("Z", "+00:00"))
+            return (tip.tzinfo is not None and stamp < tip
+                    and stamp.astimezone(ET).date() == tip.astimezone(ET).date())
+        return True
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return False
 
 
 class ReportParser(HTMLParser):
@@ -113,24 +153,27 @@ class ReportParser(HTMLParser):
                 self.team = None
 
 
-def parse_report(raw, week):
+def parse_report(raw, week, game=None, now=None):
     parser = ReportParser()
     parser.feed(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
-    url = article_url(week)
+    url = thursday_url(game) if game is not None else article_url(week)
+    if not url or (game is not None and int(game.get("week", 0)) != week):
+        raise ValueError("Unsupported exact-game inactive article")
     articles = [entry for entry in parser.jsonld if isinstance(entry, dict)
                 and entry.get("@type") in {"NewsArticle", "Article"} and entry.get("url") == url]
     if len(articles) != 1:
         raise ValueError("Official inactive article identity is missing or ambiguous")
     article = articles[0]
-    if (not re.search(rf"\bWeek {week} inactives\b", article.get("headline", ""), re.I)
-            or not re.search(rf"\b{YEAR} NFL season\b", article.get("description", ""))):
+    if game is not None:
+        expected = f"Week {week} Thursday night inactives: {FULL_NAMES[game['away']]} at {FULL_NAMES[game['home']]}"
+        identity_ok = article.get("headline", "").casefold() == expected.casefold()
+    else:
+        identity_ok = (re.search(rf"\bWeek {week} inactives\b", article.get("headline", ""), re.I)
+                       and re.search(rf"\b{YEAR} NFL season\b", article.get("description", "")))
+    if not identity_ok:
         raise ValueError("Official inactive article has wrong season/week")
     published = article.get("datePublished", "")
-    try:
-        timestamp = datetime.fromisoformat(published.replace("Z", "+00:00"))
-    except (AttributeError, ValueError):
-        raise ValueError("Official inactive report lacks publication time") from None
-    if timestamp.tzinfo is None or timestamp.year != YEAR or timestamp > datetime.now(timezone.utc):
+    if not publication_matches(published, game, now):
         raise ValueError("Invalid official inactive publication time")
     if not parser.entries or not parser.game_links:
         raise ValueError("Official inactive report is empty or has no exact fixtures")
@@ -160,7 +203,7 @@ def collect_inactives(candidates, games, reports, registry):
                 or game.get("away_score") is None or team not in {game.get("home"), game.get("away")}):
             continue
         week = int(game["week"])
-        report = reports.get(week)
+        report = reports.get(gid) or reports.get(week)
         identity = registry.get(pid)
         if not report or not identity or not identity.get("display_name"):
             continue
@@ -197,10 +240,13 @@ def validate_record(row, game):
     week = int(game["week"])
     expected_url = ("https://www.nfl.com/games/"
                     f"{SLUGS[game['away']]}-at-{SLUGS[game['home']]}-{YEAR}-reg-{week}")
+    source = row.get("source_url")
+    is_thursday = source == thursday_url(game) and source is not None
     return (row.get("game_id") == game.get("game_id")
             and bool(normalized_name(row.get("player")))
             and proof.get("season") == YEAR and proof.get("week") == week
-            and row.get("source_url") == article_url(week)
+            and (source == article_url(week) or is_thursday)
+            and publication_matches(row.get("published_at"), game if is_thursday else None)
             and row.get("team") in {game["home"], game["away"]}
             and proof.get("game_url") == expected_url
             and proof.get("identity_source") == REGISTRY_SOURCE
@@ -273,6 +319,22 @@ def run(root=ROOT, cached_reports=None, registry_rows=None):
                 failures.append({"week": week, "reason": f"HTTP_{error.code}"})
         except (OSError, ValueError) as error:
             failures.append({"week": week, "reason": type(error).__name__})
+    # The Thursday article is separate from the later Sunday roundup. Fetch
+    # only exact completed fixtures represented by unresolved candidates.
+    for gid in sorted({row["game_id"] for row in candidates}):
+        game = games[gid]
+        url = thursday_url(game)
+        if not url:
+            continue
+        try:
+            raw = cached_reports.get(gid) if cached_reports is not None else download(url)
+            if raw is not None:
+                reports[gid] = parse_report(raw, int(game["week"]), game=game)
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                failures.append({"game_id": gid, "reason": f"HTTP_{error.code}"})
+        except (OSError, ValueError) as error:
+            failures.append({"game_id": gid, "reason": type(error).__name__})
     added = collect_inactives(candidates, games, reports, registry)
     for row in added:
         if not validate_record(row, games.get(row["game_id"])):
@@ -281,7 +343,9 @@ def run(root=ROOT, cached_reports=None, registry_rows=None):
     output = {**previous, "inactives": sorted(existing.values(), key=lambda row: (row["game_id"], row["player_id"]))}
     write_json_if_changed(path, output)
     result = {"official_inactive_records": len(existing), "new_records": len(added),
-              "reviewed_weeks": sorted(reports), "source_failures": failures}
+              "reviewed_weeks": sorted(key for key in reports if isinstance(key, int)),
+              "reviewed_game_articles": sorted(key for key in reports if isinstance(key, str)),
+              "source_failures": failures}
     print("NFL official inactive evidence:", json.dumps(result, sort_keys=True))
     if failures:
         raise RuntimeError("Some inactive reports could not be verified; durable prior evidence retained")

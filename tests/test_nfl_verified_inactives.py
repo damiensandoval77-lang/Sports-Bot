@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -43,6 +44,45 @@ def collect(report=None, row=None, identity=None, fixture=None):
 
 
 class TestOfficialInactives(unittest.TestCase):
+    def thursday(self, **metadata):
+        fixture = {"game_id": "2026_15_SF_LAC", "week": 15, "away": "SF", "home": "LAC",
+                   "status": "final", "away_score": 31, "home_score": 21,
+                   "kickoff_utc": "2026-12-18T01:15:00+00:00"}
+        article = {"@type": "NewsArticle", "url": e.thursday_url(fixture),
+                   "headline": "Week 15 Thursday night inactives: San Francisco 49ers at Los Angeles Chargers",
+                   "description": "Official Thursday night inactives", "datePublished": "2026-12-17T23:49:02Z", **metadata}
+        raw = (f'<script type="application/ld+json">{json.dumps(article)}</script>'
+               '<a href="/games/49ers-at-chargers-2026-reg-15">Game</a>'
+               '<div class="story-part-rich-text-editor-wrapper"><h3>CHARGERS</h3><ul>'
+               '<li>WR Tre Harris</li><li>QB Jake Browning (emergency third QB)</li></ul></div>').encode()
+        return fixture, raw
+
+    def test_thursday_article_resolves_exact_inactive_without_sunday_roundup(self):
+        fixture, raw = self.thursday()
+        report = e.parse_report(raw, 15, game=fixture, now=datetime(2026, 12, 18, 7, tzinfo=timezone.utc))
+        row = candidate(game_id=fixture["game_id"], team="LAC", player="Tre Harris", player_id="00-0040727")
+        identity = {"00-0040727": {"gsis_id": "00-0040727", "display_name": "Tre Harris"}}
+        records = e.collect_inactives([row], {fixture["game_id"]: fixture}, {fixture["game_id"]: report}, identity)
+        self.assertEqual(len(records), 1)
+        self.assertTrue(e.validate_record(records[0], fixture))
+        self.assertNotIn(("LAC", "Jake Browning"), report["entries"])
+        changed = copy.deepcopy(records[0]); changed["published_at"] = "2026-12-18T02:00:00Z"
+        self.assertFalse(e.validate_record(changed, fixture))
+
+    def test_thursday_requires_ordered_fixture_day_and_pre_kickoff_publication(self):
+        for metadata in ({"headline": "Week 15 Thursday night inactives: Los Angeles Chargers at San Francisco 49ers"},
+                         {"datePublished": "2026-12-16T23:49:02Z"},
+                         {"datePublished": "2026-12-18T02:00:00Z"},
+                         {"datePublished": "2027-12-17T23:49:02Z"}):
+            fixture, raw = self.thursday(**metadata)
+            with self.subTest(metadata=metadata), self.assertRaises(ValueError):
+                e.parse_report(raw, 15, game=fixture, now=datetime(2026, 12, 18, 7, tzinfo=timezone.utc))
+        fixture, raw = self.thursday()
+        fixture["kickoff_utc"] = "2026-12-19T01:15:00Z"
+        self.assertIsNone(e.thursday_url(fixture))
+        with self.assertRaises(ValueError):
+            e.parse_report(raw, 15, game=fixture)
+
     def test_explicit_team_list_and_stable_identity_release_only_that_game(self):
         rows = collect()
         self.assertEqual(len(rows), 1)

@@ -33,7 +33,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: unified-dames-picks-readiness
+  group: ${{ github.event_name == 'pull_request' && format('unified-dames-picks-readiness-{0}', github.ref) || 'unified-dames-picks-readiness' }}
   cancel-in-progress: false
 jobs:
   verify:

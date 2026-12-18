@@ -14,6 +14,8 @@ on:
       - 'tests/test_nfl_reviewed_dnp.py'
       - 'docs/nfl/data/verified_no_offensive_snap_2026.json'
       - 'scripts/export_nfl_verified_inactives.py'
+      - 'scripts/export_nfl_verified_settlements.py'
+      - 'tests/test_nfl_verified_settlements.py'
       - 'tests/test_nfl_fantasy_scoring.py'
       - 'tests/test_nfl_verified_participation.py'
       - 'tests/test_nfl_verified_inactives.py'
@@ -46,6 +48,8 @@ on:
       - 'tests/test_nfl_reviewed_dnp.py'
       - 'docs/nfl/data/verified_no_offensive_snap_2026.json'
       - 'scripts/export_nfl_verified_inactives.py'
+      - 'scripts/export_nfl_verified_settlements.py'
+      - 'tests/test_nfl_verified_settlements.py'
       - 'tests/test_nfl_fantasy_scoring.py'
       - 'tests/test_nfl_verified_participation.py'
       - 'tests/test_nfl_verified_inactives.py'
@@ -142,6 +146,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_nfl_reviewed_dnp.py' -v
           python -m unittest discover -s tests -p 'test_nfl_automatic_dnps.py' -v
           python -m unittest discover -s tests -p 'test_nfl_pbp_actual_recovery.py' -v
+          python -m unittest discover -s tests -p 'test_nfl_verified_settlements.py' -v
       - name: Fetch immutable original evidence for one-time archive recovery
         run: git fetch origin 7d787f218c9d5667536a391257f873126f42476f
       - name: Discover all current final picks before attempting missing-stat recovery
@@ -175,6 +180,8 @@ jobs:
           python scripts/recover_nfl_final_lineup_dnps.py
       - name: Reconcile again after the current-cycle recovery attempts
         run: python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
+      - name: Export reviewed final evidence for the private NFL grader
+        run: python scripts/export_nfl_verified_settlements.py
       - name: Measure frozen pregame real-line probability performance
         run: |
           python scripts/audit_nfl_prospective_calibration.py
@@ -228,7 +235,8 @@ jobs:
                     docs/nfl/data/prospective_calibration_2026.json \
                     docs/nfl/data/recent_catch_rate_paired_2026.json \
                     docs/nfl/data/active_frozen_2026.json \
-                    docs/nfl/data/original_evidence_recovery_2026.json
+                    docs/nfl/data/original_evidence_recovery_2026.json \
+                    docs/nfl/data/verified_settlement_bridge_2026.json
             if git diff --cached --quiet; then
               echo "NFL frozen grades unchanged; preserving stable Pages deployment"
               exit "$((automatic_dnp_refresh_failed || pbp_refresh_failed))"
@@ -245,6 +253,7 @@ jobs:
             python scripts/recover_nfl_pbp_actuals.py || pbp_refresh_failed=1
             python scripts/recover_nfl_final_lineup_dnps.py || pbp_refresh_failed=1
             python scripts/reconcile_nfl_picks.py --recover-snapshot-ref 7d787f218c9d5667536a391257f873126f42476f
+            python scripts/export_nfl_verified_settlements.py
             python scripts/audit_nfl_prospective_calibration.py
             python scripts/audit_nfl_recent_catch_rate.py
             python scripts/audit_nfl_reliability.py
