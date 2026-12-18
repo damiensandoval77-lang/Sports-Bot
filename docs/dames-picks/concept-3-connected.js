@@ -252,8 +252,9 @@ function nbaLabComparison(now=Date.now()){
  const item=state.selected,next=selectedEvent(item),games=gameRows().filter(g=>!state.detailGameId||String(g.id)===state.detailGameId),market=labKeys[state.stat];
  const playerId=String(item?.player_id??item?.playerId??""), team=String(item?.team||"").toUpperCase();
  if(state.league!=="NBA"||!market||!/^\d+$/.test(playerId)||!team)return null;
- const rows=window.DS5MarketCacheSnapshot?.()?.NBA?.quotes;
+ const feed=window.DS5MarketCacheSnapshot?.()?.NBA,rows=feed?.quotes;
  if(!Array.isArray(rows))return null;
+ const sourceContext=window.DS5ModelCards?.lineContext?.(feed,now);
  const isPair=(matchup,event)=>{
   const sides=String(matchup||"").split(" @ ").map(norm);
   return sides.length===2&&sides.every(Boolean)&&sides[0]!==sides[1]&&
@@ -269,16 +270,22 @@ function nbaLabComparison(now=Date.now()){
    !(cutoff<=tip&&tip-cutoff<=900000&&seen<=now)||
    validDate(x.forecast_start)!==tip||x.away_team!==event.away_code||x.home_team!==event.home_code||
    norm(x.forecast_player)!==norm(item.player))continue;
-  const model=window.DS5ModelCards?.nba(q,now);
+  const model=window.DS5ModelCards?.nba(q,now,sourceContext);
   if(!model||String(model.playerId)!==playerId||model.team!==team)continue;
+  const observation=window.DS5ModelCards?.lineObservation?.(q,sourceContext,now);
+  const lineSeen=observation?.status==="current"?validDate(observation.observedAt):seen;
   out.push({researchComparison:true,line:q.line,projection:model.projection,direction:model.signal.side,
-   start:event.start,captured:q.captured_at,forecastCapturedAt:model.forecastCapturedAt,seen,
+   start:event.start,captured:q.captured_at,forecastCapturedAt:model.forecastCapturedAt,seen,lineSeen,
    playerId,team,detailEvent:event,originalQuote:q,evidenceKey:nbaDetailEvidenceKey(q,model)});
  }
  const upcoming=next?out.filter(p=>String(p.detailEvent.id)===String(next.id)):[];
- const chosen=(upcoming.length?upcoming:out).sort((a,b)=>b.seen-a.seen);
- return chosen[0]&&!chosen.some(x=>x.seen===chosen[0].seen&&(x.line!==chosen[0].line||x.projection!==chosen[0].projection||
-  x.evidenceKey!==chosen[0].evidenceKey))?chosen[0]:null;
+ // The returned line clock chooses the current contract. Same-price versions
+ // then keep the latest original receipt and its own frozen forecast together.
+ const chosen=(upcoming.length?upcoming:out).sort((a,b)=>b.lineSeen-a.lineSeen||b.seen-a.seen||validDate(b.captured)-validDate(a.captured));
+ const first=chosen[0];
+ return first&&!chosen.some(x=>x.lineSeen===first.lineSeen&&(x.line!==first.line||
+  x.seen===first.seen&&validDate(x.captured)===validDate(first.captured)&&
+  (x.projection!==first.projection||x.evidenceKey!==first.evidenceKey)))?first:null;
 }
 function nbaProjectionOnly(now=Date.now()){
  const item=state.selected,archive=window.DS5ModelOnlySnapshot?.(),matches=window.DS5CurrentSlate?.modelOnlyMatches;
@@ -310,9 +317,11 @@ function displayPick(){return state.league==="NBA"?(nbaLabComparison()||chosenPi
 function detailModel(p){
  if(!p||p.quoteOnly||p.projectionOnly||n(p.projection)===null)return null;
  if(p.researchComparison){
-  const q=p.originalQuote,model=window.DS5ModelCards?.nba(q,Date.now());
+  const q=p.originalQuote,now=Date.now(),feed=window.DS5MarketCacheSnapshot?.()?.NBA;
+  const context=window.DS5ModelCards?.lineContext?.(feed,now),model=window.DS5ModelCards?.nba(q,now,context);
   return model&&q.line===p.line&&model.projection===p.projection&&String(model.playerId)===p.playerId&&
-   model.team===p.team&&nbaDetailEvidenceKey(q,model)===p.evidenceKey?model:null;
+   model.team===p.team&&nbaDetailEvidenceKey(q,model)===p.evidenceKey?
+    {...model,lineObservation:window.DS5ModelCards?.lineObservation?.(q,context,now)||null}:null;
  }
  if(p.sport!=="NFL")return null;
  const model=window.DS5ModelCards?.nfl(p);
@@ -323,6 +332,15 @@ function savedTime(value){
  const stamp=validDate(value);
  return Number.isFinite(stamp)?new Date(stamp).toLocaleString("en-US",{timeZone:"America/New_York",
   month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" ET":"time unavailable";
+}
+function lineAvailabilityNote(p,model,now=Date.now()){
+ const observation=p?.researchComparison&&model?.lineObservation;
+ if(observation?.status==="saved_only")return "The latest complete source receipt did not return this saved line.";
+ if(observation?.status!=="current")return "Current line availability is unverified.";
+ const age=now-validDate(observation.observedAt);
+ return age>=0&&age<30*60000&&now<validDate(p.start)?
+  "Exact line rechecked "+savedTime(observation.observedAt)+".":
+  "Exact line last rechecked "+savedTime(observation.observedAt)+". Current line availability is unverified.";
 }
 function savedFixture(p){
  const g=p?.detailEvent;
@@ -500,7 +518,7 @@ function renderProp(){
  const modelNote=model?proofNote.replace(model.forecastCapturedAt,savedTime(model.forecastCapturedAt)):"";
  const savedNote=projectionOnly?snapshot+" pregame projection captured "+savedTime(p.captured)+". No line or hit estimate is attached to this forecast.":model?snapshot+" line captured "+savedTime(p.captured)+". "+(model.researchOnly?modelNote:pass?
   "No lean: the projection is within 0.25 of the saved line.":good?modelNote:
-  "No compatible frozen probability reference for this saved line.")+" Current line availability is unverified.":null;
+  "No compatible frozen probability reference for this saved line.")+" "+lineAvailabilityNote(p,model):null;
  text($("detail-fixture"),p?savedFixture(p):unlinked?.title||"No verified comparison for this stat");
  const compact=document.body.dataset.appShell==="simple";
  text($("detail-status"),compact?(p?(archived?"Past game":projectionOnly?"No line":""):"Projection pending"):p?(projectionOnly?(archived?"Archived projection only":"Projection only"):snapshot)+" · captured "+savedTime(p.captured):"Projection pending");
@@ -561,7 +579,7 @@ function answer(mode="stats"){
     Math.round(model.estimate*100)+"%. "+model.estimateNote:" Model estimate unavailable for this saved line.";
    text($("aianswer"),(p.researchComparison?"PrizePicks standard ":"Standard ")+state.stat+" line "+fmt(p.line)+
     ", pregame frozen projection "+fmt(p.projection)+". "+savedFixture(p)+". Line captured "+p.captured+
-    ". Projection saved "+model.forecastCapturedAt+"."+estimate+" Current line availability is unverified.");
+    ". Projection saved "+model.forecastCapturedAt+"."+estimate+" "+lineAvailabilityNote(p,model));
    return;
   }
   text($("aianswer"),p&&n(p.line)!==null?"Standard "+state.stat+" line "+fmt(p.line)+(n(p.projection)!==null?", pregame frozen projection "+fmt(p.projection):", projection missing")+". Captured "+(p.captured||"timestamp unavailable")+". Historical hit percentages are not the model's matchup probability.":"No exact captured standard line to compare. No model value was inferred.");return

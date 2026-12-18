@@ -59,6 +59,89 @@ def fixture_availability(page,team,player,issued):
         "report_issued_at":issued,"players":[{"player_id":player,"team":team,
         "game_date":"2026-12-13","status":"Available"}]}))
 
+def verify_nba_player_line_currentness(browser, viewport, url):
+    """Real Kenrich saved quote and full repeated-source receipt; no re-dating."""
+    fixture=json.loads((ROOT/"tests/fixtures/ds5_player_current_line_20261218.json").read_text())
+    original=fixture["board"]["quotes"][0]
+    page=browser.new_page(viewport=viewport)
+    base=url.split("/dames-picks/")[0]+"/"
+    try:
+        page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
+        for resource,key in [("nba_odds_github_board.json","board"),("nba_schedule.json","schedule"),
+            ("current_form.json","form"),("injury_context.json","availability"),
+            ("verified_nba_roster_departures.json","roster")]:
+            page.route("**/"+resource,lambda r,_request,key=key:r.fulfill(json=fixture[key]))
+        page.route("**/api/v1/odds/board?*",lambda r:r.fulfill(json={"status":"no_recent_standard_lines","quotes":[]}))
+        page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;"
+            "window.fixturePlayerClock=Date.parse("+json.dumps(fixture["now"])+");Date.now=()=>window.fixturePlayerClock;")
+        page.goto(url,wait_until="domcontentloaded",timeout=60000)
+        page.wait_for_function("""() => {
+            const source=window.DS5DashboardSource?.(),feed=window.DS5MarketCacheSnapshot?.()?.NBA,
+                q=feed?.quotes.find(q=>q.player==='Kenrich Williams'),cards=window.DS5ModelCards;
+            return source?.formPlayers.some(p=>p.player_id==='1629026') && q &&
+                cards?.nba(q,Date.now(),cards.lineContext(feed,Date.now()))?.signal.text==='Research only';
+        }""",timeout=45000)
+        open_view(page,"players")
+        search=page.locator("#app-players #mobile-player-search")
+        search.fill("Kenrich Williams")
+        page.locator("#app-players").get_by_role("button",name="Search",exact=True).click()
+        lab=page.locator("#lab");lab.locator("#stat").select_option("PTS")
+        expect(lab.locator("#detail-line")).to_have_text("8.5")
+        expect(lab.locator("#model-proj")).to_have_text("9.0")
+        expect(lab.locator("#model-estimate")).to_have_text("51%")
+        expect(lab.locator("#detail-lean")).to_have_text("Research only")
+        expect(lab.locator("#detail-lean")).to_have_attribute("data-side","")
+        expect(lab.locator("#detail-estimate-context")).to_contain_text("unvalidated estimate")
+        proof=page.locator("#player-evidence")
+        proof.locator(":scope > summary").click()
+        note=page.locator("#detail-evidence-note")
+        expect(note).to_contain_text("Saved line captured Dec 18, 2:02 AM ET")
+        expect(note).to_contain_text("Frozen Dec 18, 1:28 AM ET")
+        expect(note).to_contain_text("Exact line rechecked Dec 18, 3:31 AM ET")
+        expect(note).not_to_contain_text("Current line availability is unverified")
+        ai=page.locator("#app-player-ai");ai.locator(":scope > summary").click()
+        ai.get_by_role("button",name="Compare lines",exact=True).click()
+        expect(ai.locator("#aianswer")).to_contain_text("Exact line rechecked")
+        expect(ai.locator("#aianswer")).to_contain_text(original["captured_at"])
+        expect(ai.locator("#aianswer")).to_contain_text(original["model_attachment"]["forecast_captured_at"])
+        expect(ai.locator("#aianswer")).not_to_contain_text("Current line availability is unverified")
+        save_screenshot(page,"player-current-line")
+        page.evaluate("""() => {
+            const snapshot=window.DS5MarketCacheSnapshot;
+            window.fixturePlayerProofMode='current';
+            window.DS5MarketCacheSnapshot=()=>{
+                const original=snapshot(),feed={...original.NBA,partnerCoverage:structuredClone(original.NBA.partnerCoverage)},
+                    mode=window.fixturePlayerProofMode;
+                if(mode==='unavailable')feed.status='unavailable';
+                if(mode==='incomplete')feed.partnerCoverage.raw_scope_receipt.unclassified_rows=1;
+                if(mode==='future')feed.partnerCoverage.checked_at=new Date(Date.now()+60000).toISOString();
+                if(mode==='saved_only'){
+                    const q=feed.quotes.find(q=>q.player==='Kenrich Williams'&&q.market_key==='player_points');
+                    feed.partnerCoverage.raw_scope_receipt.standard_rows.find(r=>r.quote?.provider_player_id===q.provider_player_id&&
+                        r.quote?.market_key===q.market_key).quote.line=9.5;
+                }
+                return {...original,NBA:feed};
+            };
+        }""")
+        for mode in ("unavailable","incomplete","future","saved_only"):
+            page.evaluate("mode=>{window.fixturePlayerProofMode=mode;document.dispatchEvent(new Event('ds5:market-cache-updated'));}",mode)
+            expect(lab.locator("#detail-lean")).to_have_text("Stale line")
+            expect(lab.locator("#detail-line")).to_have_text("8.5")
+            expect(lab.locator("#model-proj")).to_have_text("9.0")
+            expect(lab.locator("#model-estimate")).to_have_text("51%")
+            expect(note).to_contain_text("did not return this saved line" if mode=="saved_only" else "Current line availability is unverified")
+        page.evaluate("""() => {
+            window.fixturePlayerProofMode='current';
+            window.fixturePlayerClock=Date.parse('2026-12-18T08:31:59.364016+00:00')+30*60000;
+            document.dispatchEvent(new Event('ds5:market-cache-updated'));
+        }""")
+        expect(lab.locator("#detail-lean")).to_have_text("Stale line")
+        expect(note).to_contain_text("Exact line last rechecked")
+        expect(note).to_contain_text("Current line availability is unverified")
+        assert page.evaluate("window.DS5MarketCacheSnapshot().NBA.quotes.find(q=>q.player==='Kenrich Williams')")==original
+    finally:
+        page.close()
+
 def verify_nba_lab_comparison(browser, viewport, url):
     page = browser.new_page(viewport=viewport)
     snapshot = json.loads((ROOT / "tests/fixtures/ds5_lab_20261214_pretip_quotes.json").read_text())
@@ -959,6 +1042,8 @@ def main():
                 if not production:
                     verify_nba_lab_comparison(browser,viewport,url)
                     print(f"PASS {name}: authentic Zion line/projection/estimate/capture, archived state and quote-only rejection",flush=True)
+                    verify_nba_player_line_currentness(browser,viewport,url)
+                    print(f"PASS {name}: genuine Kenrich line recheck, original forecast clocks, source failure and expiry",flush=True)
                     verify_saved_nfl_detail(browser,viewport,url)
                     print(f"PASS {name}: authentic NFL Tomorrow→player, exact side/push, malformed V3 rejection and unchanged gate",flush=True)
                     if name=="desktop":

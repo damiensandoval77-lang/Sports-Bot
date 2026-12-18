@@ -268,3 +268,72 @@ test('a later exact returned line outranks an older conflicting quote without re
  other.observed_at=other.captured_at='2026-12-14T01:41:00Z';
  a.equal(result().line,11,'a newer real quote still wins over the earlier returned receipt');
 });
+
+const playerFixture=require('./fixtures/ds5_player_current_line_20261218.json');
+function playerLab(feed,at){
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../docs/dames-picks/concept-3-connected.js'),'utf8');
+ const body=source.slice(source.indexOf('const labKeys='),source.indexOf('\nfunction savedFixture('));
+ const q=feed.quotes[0],x=q.model_attachment;
+ const state={league:'NBA',stat:x.stat,selected:{player:x.forecast_player,player_id:x.player_id,team:x.team}};
+ const game={id:q.canonical_game_id,start:x.forecast_start,state:'scheduled',away_code:x.away_team,home_code:x.home_team,
+  away_name:x.forecast_game.split(' @ ')[0],home_name:x.forecast_game.split(' @ ')[1]};
+ const env={feed,at};
+ class Clock extends Date {static now(){return env.at;}}
+ const lab=new Function('window','state','gameRows','selectedEvent','norm','validDate','n','Date',body+
+  ';return {select:nbaLabComparison,model:detailModel,note:typeof lineAvailabilityNote==="function"?lineAvailabilityNote:null};')(
+  {DS5ModelCards:cards,DS5MarketCacheSnapshot:()=>({NBA:env.feed})},state,()=>[game],()=>game,
+  value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,''),Date.parse,
+  value=>value==null?null:Number(value),Clock);
+ return {...lab,env};
+}
+function genuinePlayerFeed(){return {status:'available',quotes:structuredClone(playerFixture.board.quotes),
+ partnerCoverage:structuredClone(playerFixture.board.partner_coverage)};}
+test('Players uses the genuine repeated Kenrich line without renewing its original forecast or probability',()=>{
+ const feed=genuinePlayerFeed(),original=JSON.stringify(feed),q=feed.quotes[0],at=Date.parse(playerFixture.now);
+ const lab=playerLab(feed,at),pick=lab.select(),model=lab.model(pick);
+ a.equal(cards.nba(q,at).signal.text,'Stale line','the original quote alone is genuinely old');
+ a.equal(model.signal.text,'Research only');a.equal(model.signal.side,null);a.equal(model.researchOnly,true);
+ a.equal(model.projection,9.032925835588784);a.equal(Math.round(model.estimate*100),51);
+ a.equal(pick.captured,'2026-12-18T07:02:05.519587+00:00');
+ a.equal(model.forecastCapturedAt,'2026-12-18T06:28:13.328770+00:00');
+ a.equal(model.lineObservation.observedAt,'2026-12-18T08:31:59.364016+00:00');
+ a.match(lab.note(pick,model),/Exact line rechecked/);
+ a.equal(JSON.stringify(feed),original);
+});
+test('Players revalidates source proof at use time and distinguishes saved-only from a fresh exact line',()=>{
+ const at=Date.parse(playerFixture.now),feed=genuinePlayerFeed(),lab=playerLab(feed,at),pick=lab.select();
+ const mutations=[f=>f.status='unavailable',f=>f.partnerCoverage.status='unavailable',
+  f=>f.partnerCoverage.checked_at='2026-12-18T08:39:00Z',
+  f=>f.partnerCoverage.raw_scope_receipt.unclassified_rows=1];
+ for(const change of mutations){const changed=genuinePlayerFeed();change(changed);lab.env.feed=changed;
+  const model=lab.model(pick);a.equal(model.signal.text,'Stale line');a.equal(model.lineObservation,null);
+  a.equal(lab.note(pick,model),'Current line availability is unverified.');}
+ const changed=genuinePlayerFeed(),q=changed.quotes[0];
+ const returned=changed.partnerCoverage.raw_scope_receipt.standard_rows.find(r=>r.quote?.provider_player_id===q.provider_player_id&&r.quote?.market_key===q.market_key);
+ returned.quote.line=9.5;lab.env.feed=changed;
+ let model=lab.model(pick);a.equal(model.signal.text,'Stale line');a.equal(model.lineObservation.status,'saved_only');
+ a.match(lab.note(pick,model),/did not return this saved line/);
+ lab.env.feed=feed;lab.env.at=Date.parse(feed.partnerCoverage.checked_at)+30*60000;
+ model=lab.model(pick);a.equal(model.signal.text,'Stale line');
+ a.match(lab.note(pick,model),/last rechecked/);a.match(lab.note(pick,model),/availability is unverified/);
+ lab.env.at=Date.parse(feed.partnerCoverage.checked_at)+91*60000;
+ a.equal(lab.model(pick).lineObservation,null);
+});
+test('Players chooses the current line then newest same-price original evidence, while conflicting prices stay withheld',()=>{
+ const first=oldPartner(),later=structuredClone(first),seen='2026-12-14T01:40:00Z';
+ later.observed_at=later.captured_at='2026-12-14T01:20:00Z';
+ Object.assign(later.model_attachment,{quote_observed_at:later.observed_at,quote_captured_at:later.captured_at,
+  attached_at:later.captured_at,forecast_captured_at:'2026-12-14T01:00:00Z',projection:13});
+ for(const quotes of [[first,later],[later,first]]){
+  const lab=playerLab(returnedFeed(quotes,seen,[first]),now),pick=lab.select();
+  a.equal(pick.originalQuote,later);a.equal(lab.model(pick).projection,13);
+  a.equal(lab.model(pick).forecastCapturedAt,'2026-12-14T01:00:00Z');
+ }
+ const conflict=structuredClone(first);Object.assign(conflict,{source:'the_odds_api',event_id:'a'.repeat(32),line:11,observed_at:seen,captured_at:seen});
+ Object.assign(conflict.model_attachment,{event_id:conflict.event_id,line:conflict.line,quote_observed_at:seen,quote_captured_at:seen,attached_at:seen});
+ const lab=playerLab(returnedFeed([first,conflict,later],seen,[first]),now);
+ a.equal(lab.select(),null,'a third same-price version cannot clear equal-time price ambiguity');
+ conflict.observed_at=conflict.captured_at='2026-12-14T01:41:00Z';
+ Object.assign(conflict.model_attachment,{quote_observed_at:conflict.observed_at,quote_captured_at:conflict.captured_at,attached_at:conflict.captured_at});
+ a.equal(lab.select().originalQuote,conflict,'a genuinely later quote can resolve the earlier ambiguity');
+});
