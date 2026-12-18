@@ -273,6 +273,12 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  return {text:rows.length?countText(total,"saved NBA line")+" · "+countText(models,"frozen research comparison")+
    (waiting?" · "+countText(waiting,"game")+" awaiting capture":""):"No NBA games scheduled today"};
 }
+function refreshFailed(error){
+ state.loading=false;
+ $("status").textContent="Cannot load published bot outputs: "+String(error?.message||error);
+ const cards=$("cards");
+ if(cards.querySelector("[data-live-loading]"))cards.innerHTML='<div class="empty" role="status">Cannot load '+escapeText(state.league)+' game snapshots. Use Refresh to try again.</div>';
+}
 async function refresh(){
  if(state.loading)return;state.loading=true;$("status").textContent="Loading actual NBA and NFL bot outputs…";
  const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,matchupResearch,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
@@ -458,7 +464,7 @@ function renderLiveGames(){
    const score=g.awayScore!==null&&g.awayScore!==undefined&&g.homeScore!==null&&g.homeScore!==undefined?
     g.away+" "+scoreText(g.awayScore)+" · "+g.home+" "+scoreText(g.homeScore):g.game;
    return '<button class="pick" data-game="'+escapeText(g.sport+"|"+g.gameId)+'"><div class="pick-top"><span class="name">'+escapeText(score)+'</span><span class="grade">'+title+'</span></div><div class="context">'+escapeText(g.statusText)+(g.start?' · Starts '+escapeText(when(g.start)):'')+(g.observedAt?' · Last snapshot '+escapeText(when(g.observedAt)):'')+'</div><div class="stampband"><span>'+g.players.length+' observed players · '+count+' saved lines</span><span>Open game</span></div></button>'
- }).join(""):'<div class="empty">No '+escapeText(state.league)+' game snapshots published for this view. This is a feed coverage issue, not proof there are no games.</div>';
+ }).join(""):state.loading&&!state.updated?'<div class="empty" data-live-loading role="status">Loading '+escapeText(state.league)+' game snapshots…</div>':'<div class="empty">No '+escapeText(state.league)+' game snapshots published for this view. This is a feed coverage issue, not proof there are no games.</div>';
  for(const b of $("cards").querySelectorAll("[data-game]"))b.onclick=()=>{
    const game=state.liveGames.find(g=>g.sport+"|"+g.gameId===b.dataset.game);
    if(game)openGame(game);
@@ -554,11 +560,11 @@ function renderDetail(){
 }
 function back(){state.gamePicked=null;state.picked=null;$("detail").classList.add("hidden");$("board").classList.remove("hidden");render()}
 $("back").onclick=back;$("bookmark").onclick=()=>{const p=state.picked;if(!p)return;const k=m.key(p);state.selected.has(k)?state.selected.delete(k):state.selected.add(k);saveBookmarks();renderDetail()};
-$("refresh").onclick=refresh;$("query").oninput=render;
+$("refresh").onclick=()=>refresh().catch(refreshFailed);$("query").oninput=render;
 for(const b of document.querySelectorAll("[data-league]"))b.onclick=()=>{const changed=state.league!==b.dataset.league;state.league=b.dataset.league;document.querySelectorAll("[data-league]").forEach(x=>x.classList.toggle("active",x===b));back();if(changed&&EMBEDDED_WORKSPACE)window.parent.postMessage({type:"dames:workspace-league",league:state.league},location.origin);};
 for(const b of document.querySelectorAll("[data-view]"))b.onclick=()=>{state.mode=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));back()};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(()=>{})});
-setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(refreshFailed)});
+setInterval(()=>{if(!document.hidden)refresh().catch(refreshFailed)},120000);
 /* 30-second free browser-direct ESPN fallback. Never changes stored model
    predictions or finals. Avoid polling when backgrounded or no live slate. */
 function liveWindowOpen(now=Date.now()){
@@ -693,7 +699,7 @@ $("verify-app").onclick=async()=>{
     " · OUTDATED APP: reopen using a new cache-busted link";
  }catch(error){el.textContent=" · Cannot verify this phone: "+String(error.message||error).slice(0,110);}
 };
-$("date").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});refresh().catch(e=>{$("status").textContent="Cannot load published bot outputs: "+e.message;state.loading=false});
+$("date").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});refresh().catch(refreshFailed);
 </script>
 <script id="unified-classic-boot">
 (() => {

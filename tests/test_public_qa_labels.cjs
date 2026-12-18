@@ -4,7 +4,7 @@ const {partner,returnedFeed}=require('./fixtures/nba_returned_scope.cjs');
 const ctx={Date,Intl,DS5ModelCards:cards};vm.createContext(ctx);vm.runInContext(fs.readFileSync('docs/dames-picks/feeds.js','utf8'),ctx);
 const m=ctx.DamesPicksModel;
 const html=fs.readFileSync('docs/dames-picks/classic.html','utf8');
-const status=vm.runInContext('('+html.slice(html.indexOf('function nbaCaptureSummary('),html.indexOf('async function refresh()'))+')',ctx);
+const status=vm.runInContext(html.slice(html.indexOf('function nbaCaptureSummary('),html.indexOf('async function refresh()'))+';nbaCaptureSummary',ctx);
 const quote=(team,game)=>({tier:'standard',more_tier:'standard',less_tier:'standard',is_demo:false,stat:'PTS',line:10.5,player:'Test',team,game,observed_at:'2026-11-13T10:00:00Z',starts_at:'2026-11-14T00:00:00Z'});
 test('archive opponents use exact own team on either matchup side',()=>{
  for(const [team,game,expected] of [['CLE','Cleveland Cavaliers @ Miami Heat','Miami Heat'],['MIA','Cleveland Cavaliers @ Miami Heat','Cleveland Cavaliers'],['NY','NYK @ CLE','CLE'],['XYZ','CLE @ MIA','Opponent unavailable'],['LAC','LA Clippers @ Phoenix Suns','Phoenix Suns']]){

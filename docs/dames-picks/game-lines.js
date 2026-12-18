@@ -49,11 +49,11 @@
    return "PrizePicks listed this matchup without player lines.";
   return "";
  }
- function collect(source,request,now,{market={},frozen=null}={}){
+ function collect(source,request,now,{market={},frozen=null,sourceContext}={}){
   const game=resolve(source,request);
   if(!game)return {game:null,lines:[],moneyline:null};
   const isPast=started(game,now), tip=stamp(game.start), rows=new Map();
-  const sourceContext=request.league==="NBA"?root.DS5ModelCards?.lineContext?.(market.NBA,now):null;
+  if(sourceContext===undefined)sourceContext=request.league==="NBA"?root.DS5ModelCards?.lineContext?.(market.NBA,now):null;
   const lineClock=row=>stamp(row.latestLineObservedAt)||row.seen;
   // Keep the most recent exact standard quote per player, stat and source. A
   // same-time contradiction is withheld; never show two conflicting values.
