@@ -6,7 +6,8 @@ from pathlib import Path
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
 OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
-                         "data/model_lab/slips.json", "docs/slip_value.json"),
+                         "data/model_lab/slips.json", "docs/slip_value.json",
+                         "data/model_lab/market_learning.json", "docs/market_intelligence.json"),
            "comparisons": COMPARISONS,
            "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json"),
            "lifecycle": ("docs/pregame_lifecycle_readiness.json",),
@@ -18,7 +19,7 @@ SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nb
           "docs/official_nba_game_ids.json", "docs/verified_nba_roster_departures.json",
           "data/nba/research/exact_line_model_comparisons.json", "docs/nba_odds_github_board.json")
 EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "data/nfl/private/",
-                      "data/nba/tracking/", "data/model_lab/"),
+                      "data/nba/tracking/", "data/model_lab/", "docs/market_quote_collection.json"),
          "comparisons": ("docs/ai_no_line_pregame_archive.json", "docs/nba/standard-quotes/",
                          "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json"),
          "coverage": ("docs/nba/standard-quotes/", "docs/nfl/data/",

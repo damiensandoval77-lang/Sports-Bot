@@ -53,6 +53,15 @@ class PublicReleaseGateTest(unittest.TestCase):
         actual={**local,"folder-root.html":local["index.html"]}
         self.assertEqual(evaluate(local,actual),[])
 
+    def test_current_ui_cannot_hide_a_stale_generated_market_report(self):
+        local=self.files()
+        local["../market_intelligence.json"]=b'{"schema":"DAMES_MARKET_INTELLIGENCE_V1","generated":"new"}'
+        remote={**local,"folder-root.html":local["index.html"]}
+        remote["../market_intelligence.json"]=b'{"generated":"old"}'
+        self.assertIn("../market_intelligence.json: PUBLIC_FILE_DIFFERS_FROM_CHECKED_OUT_MAIN",evaluate(local,remote))
+        del remote["../market_intelligence.json"]
+        self.assertIn("../market_intelligence.json: PUBLIC_FILE_UNAVAILABLE",evaluate(local,remote))
+
     def test_stale_phone_page_cannot_pass_repository_only_unit_test(self):
         local=self.files()
         remote={**local,"classic.html":b"Sim est. SIM EST. old deployment"}

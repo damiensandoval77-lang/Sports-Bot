@@ -13,6 +13,9 @@ class Publication(unittest.TestCase):
                 ("learning","docs/model_learning.json","docs/model_learning.json",75),
                 ("learning","docs/slip_value.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","data/model_lab/slips.json","data/model_lab/payout_quotes.json",75),
+                ("learning","docs/market_intelligence.json","docs/nba_scoreboard_independent.json",0),
+                ("learning","data/model_lab/market_learning.json","docs/market_quote_collection.json",75),
+                ("learning","data/model_lab/market_learning.json","data/model_lab/market_quotes.json",75),
                 ("comparisons","docs/nba_current_comparison_status.json","docs/nba_player_tracking_independent.json",0),
                 ("comparisons","docs/nba_current_comparison_status.json","docs/nba_odds_github_board.json",75),
                 ("learning","docs/unreviewed.json","docs/news.json",75)):

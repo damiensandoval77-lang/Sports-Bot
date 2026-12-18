@@ -11,6 +11,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urljoin
 from pathlib import Path
 
 BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
@@ -19,12 +20,13 @@ PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provis
 # runtime. Check every local script/style it loads, so a current index cannot
 # conceal an older Today renderer, player detail, navigation, or stylesheet.
 SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js",
-             "model-learning.js","model-learning.css","slip-value.js","slip-value.css","player-detail.css","concept-3-connected.js","unified-shell.js",
+             "model-learning.js","model-learning.css","slip-value.js","slip-value.css","market-intelligence.js","market-intelligence.css","player-detail.css","concept-3-connected.js","unified-shell.js",
              "ds5-v1.js","ds5-v1.css","model-card-evidence.js","game-lines.js",
              "game-lines.css","results-watchlist.js","results-watchlist.css",
              "slate-context.js","slate-context.css","nba-free-backup.js",
              "live-odds-bridge.js")
 FILES=(*SHELL_FILES,*PINNED_FILES,"release.json")
+MARKET_DATA_FILES=("../market_intelligence.json", "../market_quote_collection.json")
 
 
 def digest(data):
@@ -62,7 +64,7 @@ def validate_manifest(expected):
 
 def inspect(expected, observed):
     reasons=[]
-    for name in FILES:
+    for name in dict.fromkeys((*FILES, *expected)):
         if name not in observed:
             reasons.append(name+": PUBLIC_FILE_UNAVAILABLE")
         elif expected.get(name)!=observed[name]:
@@ -84,10 +86,10 @@ def inspect(expected, observed):
     return reasons
 
 
-def fetch_public(base, now):
+def fetch_public(base, now, files=FILES):
     found={}
-    for name in FILES:
-        url=base.rstrip("/")+"/"+name+"?v="+str(now)
+    for name in files:
+        url=urljoin(base.rstrip("/")+"/",name)+"?v="+str(now)
         request=urllib.request.Request(url,headers={
             "User-Agent":"DamesPicks-Release-Probe/1.0",
             "Cache-Control":"no-cache","Pragma":"no-cache"})
@@ -112,8 +114,10 @@ def evaluate(expected,remote):
     return errors
 
 
-def run(local,base,timeout_seconds=600,interval_seconds=30):
+def run(local,base,timeout_seconds=600,interval_seconds=30,include_market_data=False):
     expected={p:(local/p).read_bytes() for p in FILES}
+    if include_market_data:
+        expected.update({p:(local/p).read_bytes() for p in MARKET_DATA_FILES if (local/p).is_file()})
     invalid=validate_manifest(expected)
     if invalid:
         print(json.dumps({"state":"BLOCKED","reasons":invalid},indent=2),flush=True)
@@ -121,11 +125,12 @@ def run(local,base,timeout_seconds=600,interval_seconds=30):
     start=time.monotonic()
     report={"public_url":base,"expected_release":json.loads(expected["release.json"])["release_id"],
             "mode":"PUBLIC_HTTP_BYTE_FOR_BYTE_CHECK","state":"BLOCKED","reasons":[]}
+    report["market_data_files"]=[p for p in expected if p in MARKET_DATA_FILES]
     attempts=0
     while True:
         attempts+=1
         try:
-            remote=fetch_public(base,int(time.time()))
+            remote=fetch_public(base,int(time.time()),tuple(expected))
             problems=evaluate(expected,remote)
             report["public_files"]={k:digest(v) for k,v in remote.items()}
             report["local_files"]={k:digest(v) for k,v in expected.items()}
@@ -150,6 +155,7 @@ def main():
     parser.add_argument("--base",default=BASE)
     parser.add_argument("--timeout-seconds",type=int,default=600)
     parser.add_argument("--validate-local",action="store_true")
+    parser.add_argument("--include-market-data",action="store_true")
     args=parser.parse_args()
     if args.validate_local:
         root=Path(args.local)
@@ -158,7 +164,7 @@ def main():
         print(json.dumps({"state":"VALID" if not errors else "BLOCKED",
                           "reasons":errors},indent=2))
         raise SystemExit(2 if errors else 0)
-    raise SystemExit(run(Path(args.local),args.base,args.timeout_seconds))
+    raise SystemExit(run(Path(args.local),args.base,args.timeout_seconds,include_market_data=args.include_market_data))
 
 
 if __name__=="__main__":

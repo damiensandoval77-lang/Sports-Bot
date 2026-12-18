@@ -54,7 +54,8 @@ class SharedCollectorTests(unittest.TestCase):
             return [self.event],{"x-requests-last":"0","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
         self.assertEqual(self.commits[-1]["attempts"][-1]["outcome"],"claimed")
         claim=self.commits[-1]["attempts"][-1]
-        self.assertEqual(params,{"bookmakers":"prizepicks","markets":",".join(claim["requested_markets"])})
+        self.assertEqual(params,{"bookmakers":",".join(collector.BOOKMAKERS),
+            "markets":",".join(claim["requested_markets"]),"oddsFormat":"american"})
         self.assertEqual(claim["maximum_reserved"],len(claim["requested_markets"]))
         self.used+=1
         return self.data,{"x-requests-last":"1","x-requests-used":str(self.used),"x-requests-remaining":str(500-self.used)}
@@ -342,7 +343,7 @@ class SharedCollectorTests(unittest.TestCase):
     def test_main_publishes_successful_rows_when_a_following_loop_reaches_expected_stop(self):
         for stopped in ("internal_budget_blocked","no_eligible_pregame_event","worker_handoff_waiting_for_elapsed_time"):
             seen=[]
-            def run(key,state,schedule,persist):
+            def run(key,state,schedule,persist,**kwargs):
                 if not seen:
                     state["quotes"]=[{"player":"Verified source player"}]
                     state["status"]="verified"
@@ -361,6 +362,8 @@ class SharedCollectorTests(unittest.TestCase):
         with patch.object(collector.argparse.ArgumentParser,"parse_args",
             return_value=SimpleNamespace(observe_handoff=False)), patch.object(collector.BOARD.__class__,"read_text",
             side_effect=[json.dumps(self.state),json.dumps(self.schedule)]), patch.dict(collector.os.environ,{"ODDS_API_KEY":"fixture"}), \
+            patch.object(collector,"read_frozen_identity_rows",return_value=[]), \
+            patch.object(collector,"read_nfl_context",return_value={}), \
             patch.object(collector,"once",side_effect=["no_verified_rows","verified","no_eligible_pregame_event"]) as run, \
             redirect_stdout(io.StringIO()):
             self.assertEqual(collector.main(),0)

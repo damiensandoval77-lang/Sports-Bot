@@ -599,21 +599,38 @@ def persist(store, folder):
 
 
 if __name__ == "__main__":
-    from . import slip_learning
+    from . import slip_learning, market_learning
     now = dt.datetime.now(UTC)
     state = read(CACHE / "feeds.json")
     store = restore(now, CACHE / "frozen_v2")
     slip_context = {}
+    saved_market_quotes = read(CACHE / "market_quotes.json", default={})
     result = build(
         now, state, store, os.getenv("BASELINE_ONLY") != "true", slip_context=slip_context,
-        market_quotes=read(CACHE / "market_quotes.json", default={})
+        market_quotes=saved_market_quotes
     )
     slip_state, slip_report = slip_learning.build(
         now, result, ledger=read(CACHE / "slips.json", default=None) if (CACHE / "slips.json").exists() else None,
         finals=slip_context["finals"], payout_quotes=read(CACHE / "payout_quotes.json", default=[])
     )
+    market_state, market_report = market_learning.build(
+        now, result, ledger=read(CACHE / "market_learning.json", default={}),
+        finals=slip_context["finals"], market_quotes=saved_market_quotes, slip_report=slip_report
+    )
+    collection = read(DOCS / "market_quote_collection.json", default={})
+    if collection.get("schema") == "DAMES_MARKET_QUOTE_COLLECTION_V1":
+        market_report["source"]["collection"] = collection
+    else:
+        market_report["source"]["collection"] = dict(
+            schema="DAMES_MARKET_QUOTE_COLLECTION_V1", status="awaiting_collector_receipt",
+            NBA=dict(status="awaiting_collection", coverage="limited_points_pilot",
+                     reason="Points research collection is configured; no collection receipt has been saved yet"),
+            NFL=dict(status="awaiting_collection", coverage="limited_receiving_yards_pilot",
+                     reason="Receiving Yards research collection is configured; no collection receipt has been saved yet"))
     persist(store, CACHE / "frozen_v2")
     save(CACHE / "slips.json", slip_state)
     save(DOCS / "slip_value.json", slip_report)
+    save(CACHE / "market_learning.json", market_state)
+    save(DOCS / "market_intelligence.json", market_report)
     save(DOCS / "model_learning.json", result)
     print(result["issues"], result["counts"], len(result["cards"]), result["minutes"])

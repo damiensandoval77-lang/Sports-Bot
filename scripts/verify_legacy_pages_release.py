@@ -18,6 +18,10 @@ BASE="https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/"
 MANIFEST=ROOT/"docs/dames-picks/release.json"
 # Publication parity is separate from whether the underlying provider is fresh.
 DATA_PATHS=("nba_schedule.json", "nfl/data/latest_2026.json", "prizepicks_site.json", "nba_odds_github_board.json", "dames-picks/live-odds-bridge.js")
+MARKET_SHELL_PATHS=("dames-picks/index.html", "dames-picks/model-learning.js", "dames-picks/model-learning.css",
+                    "dames-picks/slip-value.js", "dames-picks/slip-value.css",
+                    "dames-picks/market-intelligence.js", "dames-picks/market-intelligence.css")
+GENERATED_MARKET_PATHS=("model_learning.json", "slip_value.json", "market_intelligence.json", "market_quote_collection.json")
 
 def git_blob_sha(content):
     return hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()
@@ -97,13 +101,19 @@ def verify_with_retry(expected, *, fetcher=fetch, clock=time.monotonic,
 def main():
     out=Path(sys.argv[1] if len(sys.argv)>1 else "pages-release-verification.json")
     expected=json.loads(MANIFEST.read_text())
-    expected_data = None
+    # These modules are outside the historical Live bundle pins. Always verify
+    # their actual bytes; a matching old release manifest cannot prove them live.
+    expected_data = {name: git_blob_sha((ROOT/'docs'/name).read_bytes()) for name in MARKET_SHELL_PATHS}
     if '--include-data' in sys.argv[2:]:
-        expected_data = {name: git_blob_sha((ROOT/'docs'/name).read_bytes())
-                         for name in DATA_PATHS}
+        expected_data.update({name: git_blob_sha((ROOT/'docs'/name).read_bytes()) for name in DATA_PATHS})
+        # The first source deployment can precede the first automatic report.
+        # Once an output exists in the deployed checkout, exact parity is required.
+        expected_data.update({name: git_blob_sha((ROOT/'docs'/name).read_bytes())
+                              for name in GENERATED_MARKET_PATHS if (ROOT/'docs'/name).is_file()})
     evidence=verify_with_retry(expected, expected_data=expected_data)
     evidence["checked_at"]=dt.datetime.now(dt.timezone.utc).isoformat()
     evidence["source_mode"]="legacy_branch"
+    evidence["verified_market_paths"]=[name for name in expected_data if name in GENERATED_MARKET_PATHS]
     evidence["note"]="Verifies native Pages deployment; does NOT claim GitHub Actions deploy-pages was run or provider data is fresh."
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(evidence,indent=2)+"\n")
