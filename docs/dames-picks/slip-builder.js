@@ -39,6 +39,18 @@
   function sameContract(a, b) {
     return sameFamily(a, b) && a.start === b.start && a.team === b.team && a.line === b.line;
   }
+  function currentLineObservation(record, league, context, cards, now) {
+    const raw=record?.rawQuote,c=identity(record,league),stat={player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"};
+    if(league!=="NBA"||!c||record.sourceVerified!==true||raw?.source!=="prizepicks_partner"||
+        id(raw.canonical_game_id)!==c.game||time(raw.event_start)!==time(c.start)||raw.line!==c.line||
+        stat[raw.market_key]!==c.stat||raw.provider_team!==c.team||time(raw.observed_at)!==time(record.seen)||
+        time(raw.captured_at)!==time(record.capturedAt)||record.sourceIdentity!=="prizepicks"||
+        id(record.providerPlayerId)!==id(raw.provider_player_id))return null;
+    let verified=null;try{verified=cards?.nbaIdentity?.(raw,now);}catch{}
+    if(c.playerId&&(!verified||verified.playerId!==c.playerId||verified.team!==c.team))return null;
+    if(raw.player!==record.player&&verified?.forecastPlayer!==record.player)return null;
+    try{return cards?.lineObservation?.(raw,context,now)||null;}catch{return null;}
+  }
   function safeRecord(record) {
     try {
       const text = JSON.stringify(record, (key, value) => {
@@ -346,22 +358,27 @@
       const at=now(), m=math();let marketReport=null;
       try{marketReport=options.marketReport?options.marketReport():root.DamesMarketIntelligence?.snapshot?.();}catch{}
       const marketApi=options.marketApi||root.DamesMarketIntelligence;
+      const modelCards=options.modelCards||root.DS5ModelCards;let sourceContext=null;
+      try{const snapshot=options.marketSnapshot?options.marketSnapshot():root.DS5MarketCacheSnapshot?.();
+        sourceContext=modelCards?.lineContext?.(snapshot?.NBA,at);}catch{}
       const legs=draft.legs.map(leg=>{
         const contract=identity(leg.record,leg.league), base={key:leg.key,side:leg.side,contract,probability:null,push:null,ok:false};
         if(at>=time(contract.start)||["live","final"].includes(leg.record.game.state)) return {...base,reason:"Game has started; this saved pick is for review."};
         const found=currentRecord(leg), current=found.record;
         if(!current)return {...base,reason:found.reason};
         if(["live","final"].includes(current.game.state)||finite(time(current.providerStart))&&at>=time(current.providerStart))return {...base,reason:"Game has started; this saved pick is for review."};
-        if(current.sourceCurrent===false||current.sourceAvailability==="saved_only")return {...base,reason:"This offer is no longer current; the saved line is retained for review."};
+        const observation=currentLineObservation(current,leg.league,sourceContext,modelCards,at);
+        if(observation?.status==="saved_only"||(!observation&&(current.sourceCurrent===false||current.sourceAvailability==="saved_only")))return {...base,reason:"This offer is no longer current; the saved line is retained for review."};
         if(current.paused)return {...base,reason:String(current.paused)+" · estimate paused."};
-        const seen=time(current.seen), captured=time(current.capturedAt);
-        if(!(seen<=captured&&captured<=at&&at-seen<ageLimit(leg.league)))return {...base,reason:"This source line is stale or its capture time is unavailable."};
+        const seen=time(current.seen), captured=time(current.capturedAt),lineSeen=observation?.status==="current"?time(observation.observedAt):seen;
+        if(!(seen<=captured&&captured<=at&&lineSeen<=at&&at-lineSeen<ageLimit(leg.league)))return {...base,reason:"This source line is stale or its capture time is unavailable."};
         let q,hold=null;
         try { q=resolver(current,leg.league); hold=options.availability?.(current,leg.league,q,at); }
         catch { return {...base,reason:"The current model or availability evidence is unavailable."}; }
         if(hold)return {...base,reason:String(hold)};
-        const evidence={...base,...modelProbability(leg,current,q,at,qualify,calibration)};
-        const selected=selectedProbability(leg,current,evidence,options.modelCards||root.DS5ModelCards,at);
+        const evidence={...base,line_current_verified:observation?.status==="current",
+          line_observed_at:observation?.status==="current"?observation.observedAt:null,...modelProbability(leg,current,q,at,qualify,calibration)};
+        const selected=selectedProbability(leg,current,evidence,modelCards,at);
         return selected.ok?marketEvidence(selected,marketReport,marketApi,at):selected;
       });
       const n=legs.length, format=n+"_"+draft.format, preset=m?.basePayouts?.(n,draft.format)||null;
@@ -433,6 +450,7 @@
     if(/game has started/i.test(reason))return missing("Game started");
     if(/\b(?:out|doubtful|inactive)\b/i.test(reason))return missing("Player unavailable");
     if(/availability/i.test(reason))return missing("Check availability");
+    if(leg?.line_current_verified===true&&reason==="The model or source line needs a fresh update.")return missing("Forecast outdated");
     if(/line.*(?:stale|changed)|offer is no longer current|saved line is no longer verified|source line needs a fresh/i.test(reason))return missing("Line outdated");
     if(/^Refresh the .+ board/i.test(reason))return missing("Refresh needed");
     if(/selected model's probability is no longer verified/i.test(reason))return missing("Estimate changed");
@@ -470,7 +488,7 @@
     return groups.map(row=>({...row,label:(row.minimum===row.maximum?row.maximum:row.minimum+"–"+row.maximum)+" correct",
       total_return:finite(analysis.stake)&&analysis.stake>=0&&finite(analysis.stake*row.multiplier)?analysis.stake*row.multiplier:null}));
   }
-  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,modelProbability,selectedForecast,selectedProbability,marketEvidence,evaluateStates,findOffer,createStore,legSummary,slipSummary,payoutRows};
+  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,currentLineObservation,modelProbability,selectedForecast,selectedProbability,marketEvidence,evaluateStates,findOffer,createStore,legSummary,slipSummary,payoutRows};
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(!root.document)return;
   const doc=root.document;
@@ -561,7 +579,7 @@
     if(analysis.comparisons.length){const compare=make("ul","slip-builder-format-comparison");for(const item of analysis.comparisons)compare.append(make("li","",(item.format.endsWith("flex")?"Flex":"Power")+" base example · "+roi(item.expected_return)+" expected return · "+pct(item.profit_probability)+" chance of profit"));content.append(compare);}
     if(finite(analysis.expected_return))content.append(make("p","","Expected return "+roi(analysis.expected_return)+" · Any return "+pct(analysis.any_return_probability)+" · Full loss "+pct(analysis.full_loss_probability)+"."));
     if(finite(analysis.stress_return))content.append(make("p","","If every win chance is 2 points lower: "+roi(analysis.stress_return)+" expected return. This is a sensitivity scenario, not a confidence interval."));
-    for(const leg of analysis.legs){const saved=state.legs.find(x=>x.key===leg.key);content.append(make("p","",leg.contract.player+" · saved "+sideName(leg.side)+" "+leg.contract.line+" "+leg.contract.label+" · game "+stamp(leg.contract.start)+" · source captured "+stamp(saved.record.capturedAt)+(leg.ok?" · model "+leg.model+" · push chance "+pct(leg.push)+". "+leg.reason:". "+leg.reason)));
+    for(const leg of analysis.legs){const saved=state.legs.find(x=>x.key===leg.key);content.append(make("p","",leg.contract.player+" · saved "+sideName(leg.side)+" "+leg.contract.line+" "+leg.contract.label+" · game "+stamp(leg.contract.start)+" · source captured "+stamp(saved.record.capturedAt)+(leg.line_observed_at?" · line rechecked "+stamp(leg.line_observed_at):"")+(leg.ok?" · model "+leg.model+" · push chance "+pct(leg.push)+". "+leg.reason:". "+leg.reason)));
       if(leg.display)content.append(make("p","",leg.contract.player+" · selected forecast "+stamp(leg.display.forecast_captured_at)+
         " · projection "+(finite(leg.display.projection)?leg.display.projection.toFixed(1):"—")+" · "+sideName(leg.side)+" "+pct(leg.display.probability)+
         (leg.display.conditional_on_playing===true?" conditional on playing. Participation uncertainty is not included in payout math.":".")+

@@ -163,6 +163,98 @@
    finite(q.line)&&q.line>=0&&q.line<200&&t(q.provider_updated_at)<=seen&&seen===t(q.captured_at)&&
    seen<tip&&tip<=lock&&lock-tip<=15*60000;
  }
+ // A repeat source observation can confirm a price without replacing the
+ // original quote, forecast or probability receipt. Replay the returned scope
+ // independently; a checked-at label or saved-only list is not that proof.
+ const lineContexts=new WeakMap(),scopeName="NBA league 7, single_stat=true, standard full-game single-player two-sided offers";
+ const scopeMarkets={Points:"player_points",Rebounds:"player_rebounds",Assists:"player_assists","Pts+Rebs+Asts":"player_points_rebounds_assists"};
+ const rowObject=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+ const sourceId=x=>typeof x==="string"&&/^[0-9]{1,20}$/.test(x);
+ const count=x=>Number.isSafeInteger(x)&&x>=0;
+ const contractKey=q=>JSON.stringify([q.canonical_game_id,t(q.event_start),q.event_id,q.provider_player_id,q.player,
+  q.provider_team,q.provider_opponent,q.market_key,q.line]);
+ const stableContract=q=>JSON.stringify([q.canonical_game_id,t(q.event_start),q.event_id,q.provider_player_id,q.market_key]);
+ function scopeQuote(q,checked){
+  if(!rowObject(q)||q.source!=="prizepicks_partner"||q.league!=="NBA"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
+   typeof q.canonical_game_id!=="string"||!/^(?:401\d{6}|002\d{7})$/.test(q.canonical_game_id)||
+   typeof q.player!=="string"||!q.player.trim()||typeof q.raw_stat_type!=="string"||!q.raw_stat_type.length||
+   q.raw_stat_type.length>100||q.raw_stat_type!==q.raw_stat_type.trim()||/[\x00-\x1f\x7f]/.test(q.raw_stat_type)||
+   typeof q.matchup!=="string"||q.matchup.split(" @ ").length!==2||!samePair(q.matchup,q.matchup)||
+   !finite(q.line)||q.line<0||q.player_identity_verified!==false||
+   !["model_projection","hit_estimate","grade"].every(k=>Object.hasOwn(q,k)&&q[k]===null)||
+   !sourceId(q.provider_projection_id)||!sourceId(q.provider_player_id)||
+   !["provider_updated_at","observed_at","captured_at","event_start","provider_start_time"].every(k=>aware(q[k]))||
+   !(t(q.observed_at)===t(q.captured_at)&&t(q.captured_at)<=checked&&checked<t(q.event_start))||
+   q.market_key!==(scopeMarkets[q.raw_stat_type]||null))return false;
+  // Unsupported single-stat rows are still part of the response accounting.
+  const supported=q.market_key!==null;
+  return partnerQuote({...q,line:supported?q.line:0})&&q.quote_only===!supported;
+ }
+ function lineContext(feed,now=Date.now()){
+  try{
+   const partner=feed?.partnerCoverage,receipt=partner?.raw_scope_receipt,checked=t(receipt?.checked_at);
+   if(!rowObject(feed)||feed.status==="unavailable"||partner?.status!=="observed"||!rowObject(receipt)||
+    receipt.schema!=="NBA_PARTNER_RETURNED_SCOPE_V1"||receipt.source_scope!==scopeName||
+    ![receipt.checked_at,partner.checked_at,partner.last_success].every(aware)||
+    !(checked<=now&&now-checked<=90*60000)||t(partner.checked_at)!==checked||t(partner.last_success)!==checked||
+    !Number.isInteger(receipt.declared_pages)||receipt.declared_pages<1||receipt.declared_pages>6||
+    partner.pages!==receipt.declared_pages||!count(partner.raw)||partner.raw!==receipt.returned_rows||
+    !Array.isArray(receipt.page_counts)||receipt.page_counts.length!==receipt.declared_pages||
+    !receipt.page_counts.every(count)||!count(receipt.returned_rows)||receipt.returned_rows>100000||
+    receipt.page_counts.reduce((a,b)=>a+b,0)!==receipt.returned_rows||
+    !Array.isArray(receipt.standard_rows)||!count(receipt.nonstandard_rows)||receipt.unclassified_rows!==0||
+    receipt.standard_rows.length+receipt.nonstandard_rows!==receipt.returned_rows)return null;
+   const declared=count(receipt.declared_total_count)&&receipt.declared_total_count===receipt.returned_rows;
+   const observations=new Map();
+   if(!declared){
+    const pages=receipt.page_observations;
+    if(receipt.declared_total_count!==null||!Array.isArray(pages)||pages.length!==receipt.declared_pages)return null;
+    let previous=-Infinity;
+    for(let i=0;i<pages.length;i++){
+     const page=pages[i],seen=t(page?.observed_at),ids=page?.returned_projection_ids;
+     if(!rowObject(page)||page.current_page!==i+1||page.total_pages!==receipt.declared_pages||
+      page.declared_total_count!==null||!aware(page.observed_at)||!(seen<=checked&&checked-seen<=5*60000&&seen>=previous)||
+      !Array.isArray(ids)||ids.length!==receipt.page_counts[i]||(pages.length>1&&!ids.length))return null;
+     for(const id of ids){if(!sourceId(id)||observations.has(id))return null;observations.set(id,seen);}
+     previous=seen;
+    }
+    if(previous!==checked||observations.size!==receipt.returned_rows)return null;
+   }
+   const ids=new Set(),stable=new Set(),contracts=new Map();
+   for(const row of receipt.standard_rows){
+    if(!rowObject(row)||!sourceId(row.provider_projection_id)||ids.has(row.provider_projection_id))return null;
+    ids.add(row.provider_projection_id);
+    if(!declared&&!observations.has(row.provider_projection_id))return null;
+    const q=row.quote;
+    if(q==null){
+     if(!["ineligible_offer","other_market_or_tier","not_full_game_single_player"].includes(row.reason))return null;
+     continue;
+    }
+    if(row.reason!=null||q.provider_projection_id!==row.provider_projection_id||!scopeQuote(q,checked)||
+     (!declared&&(t(q.observed_at)!==observations.get(row.provider_projection_id)||t(q.captured_at)!==observations.get(row.provider_projection_id))))return null;
+    if(q.market_key===null)continue;
+    const key=stableContract(q);if(stable.has(key))return null;stable.add(key);
+    contracts.set(contractKey(q),Object.freeze({observedAt:q.observed_at,capturedAt:q.captured_at,
+     providerProjectionId:q.provider_projection_id}));
+   }
+   if(!count(partner.accepted)||partner.accepted!==contracts.size)return null;
+   const context=Object.freeze({});
+   lineContexts.set(context,{checked,checkedAt:receipt.checked_at,contracts});return context;
+  }catch(_){return null;}
+ }
+ function lineObservation(q,context,now=Date.now()){
+  const proof=context&&lineContexts.get(context);
+  if(!proof||!(proof.checked<=now&&now-proof.checked<=90*60000)||!partnerQuote(q)||
+   !["provider_updated_at","observed_at","captured_at","event_start","provider_start_time"].every(k=>aware(q[k]))||
+   typeof q.canonical_game_id!=="string"||!/^(?:401\d{6}|002\d{7})$/.test(q.canonical_game_id)||
+   !sourceId(q.provider_projection_id)||!sourceId(q.provider_player_id)||!Object.hasOwn(stats,q.market_key)||
+   typeof q.player!=="string"||!q.player.trim()||!samePair(q.matchup,q.matchup)||q.player_identity_verified!==false||
+   !["model_projection","hit_estimate","grade"].every(k=>Object.hasOwn(q,k)&&q[k]===null)||
+   !(t(q.captured_at)<=proof.checked&&now<t(q.event_start)))return null;
+  const current=proof.contracts.get(contractKey(q));
+  return current?{status:"current",...current,checkedAt:proof.checkedAt}:
+   {status:"saved_only",observedAt:null,capturedAt:null,checkedAt:proof.checkedAt};
+ }
  function nbaIdentity(q,now=Date.now()){
   const x=q?.model_attachment,tip=t(q?.event_start),seen=t(q?.observed_at),received=t(q?.captured_at);
   if(!x||x.schema!=="NBA_EXACT_LINE_MODEL_COMPARISON_V1"||x.calibrated!==false||x.research_only!==true||
@@ -187,7 +279,7 @@
   if(now<tip&&(rosterState!=="ready"||departedBefore(x.player_id,x.team,x.forecast_start,[{roster_departures:rosterDepartures}],now)))return null;
   return {playerId:x.player_id,team:x.team,forecastPlayer:x.forecast_player};
  }
- function nba(q,now=Date.now()){
+ function nba(q,now=Date.now(),sourceContext=null){
   const player=nbaIdentity(q,now);
   if(!player)return null;
   const x=q.model_attachment,tip=t(q.event_start),seen=t(q.observed_at),received=t(q.captured_at);
@@ -227,10 +319,12 @@
   const estimate=probabilityOK&&signal.side?(signal.side==="MORE"?p.more:p.less):null;
   // Preserve the probability on the projection's side, without promoting
   // a research comparison to an actionable direction on any card surface.
-  const reason=now>=tip?"Archived":now-seen>=30*60000?"Old line":"Research only";
+  const observation=lineObservation(q,sourceContext,now),lineSeen=observation?.status==="current"?t(observation.observedAt):seen;
+  const oldLine=observation?.status==="saved_only"||now-lineSeen>=30*60000;
+  const reason=now>=tip?"Archived":oldLine?"Old line":"Research only";
   const detail=probabilityOK?note(x.forecast_captured_at,p.push).replace("the displayed side","the projected side"):
    "Projection captured "+x.forecast_captured_at+". No compatible pregame probability reference.";
-  return {projection:x.projection,signal:{text:now>=tip?"Archived":now-seen>=30*60000?"Stale line":!signal.side?"PASS · thin edge":"Research only",color:"neutral",side:null},estimate,
+  return {projection:x.projection,signal:{text:now>=tip?"Archived":oldLine?"Stale line":!signal.side?"PASS · thin edge":"Research only",color:"neutral",side:null},estimate,
    probabilityEvidence:probabilityOK?{more:p.more,less:p.less,push:p.push,conditional_on_playing:true}:null,
    researchOnly:true,estimateLabel:"Model estimate",
    unknown:signal.side?"Unavailable":"No lean",estimateNote:reason+". "+detail,
@@ -254,7 +348,7 @@
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",
    estimateNote:note(x.asOf,x.pushRate)};
  }
- const api={nba,nbaIdentity,partnerQuote,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
+ const api={nba,nbaIdentity,partnerQuote,lineContext,lineObservation,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
   rosterStatus:()=>rosterState,rosterReports:()=>[{roster_departures:[...rosterDepartures]}]};
  root.DS5ModelCards=api;
  if(root.document){loadRoster();root.document.addEventListener("ds5:recheck-published-lines",()=>loadRoster(true));}

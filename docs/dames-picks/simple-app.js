@@ -89,7 +89,9 @@
    const s=window.DS5DashboardSource?.(),query=searchInput?.value.trim();
    if(!query)return;
    const clean=x=>String(x||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
-   playerMissing=clean(s?.selectedPlayer)!==clean(query);
+   const lookup=s?.playerLookup;
+   playerMissing=!(lookup?.matched===true&&lookup.league===s?.league&&
+    clean(lookup.query)===clean(query)&&clean(s?.selectedPlayer)===clean(query));
    updatePlayer();
    if(playerMissing)searchStatus.textContent=s?.status==="loading"?"Player data is loading. Try again in a moment.":"No matching "+sport()+" player. Choose a name from the suggestions.";
   }

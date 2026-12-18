@@ -48,6 +48,7 @@
  // establish a player identity. A provider ID stays in its own namespace.
  function sourceReceipts(source,game,now,{market={},frozen=null,modelCards={}}={}){
   const found=new Map(),tip=stamp(game.start),gameId=idText(game.id);
+  const sourceContext=source.league==="NBA"?modelCards.lineContext?.(market.NBA,now):null;
   const pair=name=>{
    const alias=x=>norm(x)==="laclippers"?"losangelesclippers":norm(x),parts=clean(name).split(" @ ").map(alias);
    return parts.length===2&&parts.every(Boolean)&&parts[0]!==parts[1]&&
@@ -69,14 +70,13 @@
    const stat=Object.keys(providerKey).find(key=>providerKey[key]===q?.market_key);
    if(q?.league!=="NBA"||(!partner&&q.source!=="the_odds_api")||q.bookmaker!=="prizepicks"||q.is_standard!==true||
     !stat||idText(q.canonical_game_id)!==gameId||!idText(q.event_id)||!pair(q.matchup)||cutoff>tip||tip-cutoff>900000)continue;
-   const coverage=market.NBA?.partnerCoverage,checked=stamp(coverage?.checked_at),offer=coverage?.games?.[gameId];
-   const savedOnly=partner&&market.NBA.status!=="unavailable"&&coverage?.status==="observed"&&checked<=now&&now-checked<=90*60000&&
-    stamp(offer?.start)===cutoff&&now<cutoff&&Array.isArray(offer?.saved_only_ids)&&offer.saved_only_ids.includes(q.provider_projection_id);
+   const observation=partner?modelCards.lineObservation?.(q,sourceContext,now):null,savedOnly=observation?.status==="saved_only";
    insert(q,{player:q.player,stat,line:q.line,capturedAt:q.captured_at,seen:stamp(q.observed_at),source:q.source,
     quoteId:partner?idText(q.provider_projection_id):null,providerPlayerId:partner?idText(q.provider_player_id):null,
     sourceIdentity:partner?"prizepicks":null,team:partner?q.provider_team:null,playerId:q.model_attachment?.player_id||null,
-    providerEventId:q.event_id,providerStart:q.event_start,target:stat,sourceCurrent:savedOnly?false:null,
-    sourceAvailability:savedOnly?"saved_only":"observed",availabilityCheckedAt:savedOnly?coverage.checked_at:null},2);
+    providerEventId:q.event_id,providerStart:q.event_start,target:stat,sourceCurrent:savedOnly?false:observation?.status==="current"?true:null,
+    sourceAvailability:savedOnly?"saved_only":"observed",availabilityCheckedAt:observation?.checkedAt||null,
+    latestLineObservedAt:observation?.status==="current"?observation.observedAt:null},2);
   }
   const picks=source.league==="NFL"?[...(frozen?.rows||[]).map(x=>x?.p),...(source.picks||[])]:source.picks||[];
   for(const p of picks){
@@ -209,8 +209,8 @@
      Object.assign(r,{rawQuote:receipt.rawQuote,sourceVerified:true,source:receipt.source,quoteId:receipt.quoteId||null,
       providerPlayerId:receipt.providerPlayerId,sourceIdentity:receipt.sourceIdentity,providerEventId:receipt.providerEventId,
       providerStart:receipt.providerStart,quoteObservedAt:new Date(receipt.seen).toISOString(),target:receipt.target,
-      sourceCurrent:receipt.sourceCurrent===false?false:null,sourceAvailability:receipt.sourceAvailability||"observed",
-      availabilityCheckedAt:receipt.availabilityCheckedAt||null});
+      sourceCurrent:receipt.sourceCurrent??null,sourceAvailability:receipt.sourceAvailability||"observed",
+      availabilityCheckedAt:receipt.availabilityCheckedAt||null,latestLineObservedAt:receipt.latestLineObservedAt||null});
      if(!r.team&&receipt.team)r.team=receipt.team;
     }
     if(!clean(r.player)||!clean(r.stat))continue;
@@ -220,8 +220,13 @@
     const key=recordKey(r)+(source.league==="NFL"?"|"+r.line:""),old=records.get(key);
     // Never carry an older model over to a moved NBA line.
     if(source.league==="NBA"&&!started(game,now)){
-     const clock=x=>x.seen||stamp(x.capturedAt)||0;
-     if(!old||clock(r)>clock(old)||(clock(r)===clock(old)&&modeled&&!finite(old.projection)))records.set(key,r);
+     const clock=x=>stamp(x.latestLineObservedAt)||x.seen||stamp(x.capturedAt)||0;
+     if(!old||clock(r)>clock(old))records.set(key,r);
+     else if(clock(r)===clock(old)){
+      if(old.ambiguous||r.line!==old.line)records.set(key,{...old,ambiguous:true});
+      else if(r.seen>old.seen||(r.seen===old.seen&&(stamp(r.capturedAt)>stamp(old.capturedAt)||
+       (stamp(r.capturedAt)===stamp(old.capturedAt)&&modeled&&!finite(old.projection)))))records.set(key,r);
+     }
     }else if(!old||(modeled&&!finite(old.projection))||(modeled===finite(old.projection)&&r.seen>old.seen))records.set(key,r);
    }
   }
@@ -253,7 +258,7 @@
    }
   }
   const gameOrder=new Map(games.map((g,i)=>[String(g.id),i]));
-  const rows=[...records.values()].sort((a,b)=>gameOrder.get(String(a.game.id))-gameOrder.get(String(b.game.id))||
+  const rows=[...records.values()].filter(r=>!r.ambiguous).sort((a,b)=>gameOrder.get(String(a.game.id))-gameOrder.get(String(b.game.id))||
    a.player.localeCompare(b.player)||identity(a).localeCompare(identity(b))||statRank(a.stat)-statRank(b.stat)||a.stat.localeCompare(b.stat));
   const grouped=new Map();
   for(const r of rows){
@@ -431,6 +436,7 @@
     const parts=[displayMarket(r.stat,r.market)+": "+shortStatus(r)];
     if(r.book)parts.push(r.book);
     if(r.capturedAt&&!shared)parts.push(r.captureLabel+" "+time(r.capturedAt,true));
+    if(r.latestLineObservedAt&&stamp(r.latestLineObservedAt)>r.seen)parts.push("Line rechecked "+time(r.latestLineObservedAt,true));
     if(r.forecastCapturedAt&&r.forecastCapturedAt!==r.capturedAt)parts.push("Model saved "+time(r.forecastCapturedAt,true));
     const model=!r.paused&&root.DS5Learning?.resolve(r,league);
     if(!r.researchOnly&&model&&model.chosen!=="A"&&finite(r.projection))parts.push("Selected model · original projection "+r.projection.toFixed(2));

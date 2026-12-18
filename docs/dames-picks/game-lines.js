@@ -34,10 +34,9 @@
      stamp(game.start)!==stamp(start)||!(now<stamp(start)))return null;
   return game;
  }
- function savedOnly(q,feed,now){
-  if(q?.source!=="prizepicks_partner")return false;
-  const ids=coverageFor(q.canonical_game_id,q.event_start,feed,now)?.saved_only_ids;
-  return Array.isArray(ids)&&ids.includes(q.provider_projection_id);
+ function savedOnly(q,feed,now,context=undefined){
+  const proof=context===undefined?root.DS5ModelCards?.lineContext?.(feed,now):context;
+  return root.DS5ModelCards?.lineObservation?.(q,proof,now)?.status==="saved_only";
  }
  function pendingReason(game,feed,now){
   const info=coverageFor(game?.id,game?.start,feed,now);
@@ -54,6 +53,8 @@
   const game=resolve(source,request);
   if(!game)return {game:null,lines:[],moneyline:null};
   const isPast=started(game,now), tip=stamp(game.start), rows=new Map();
+  const sourceContext=request.league==="NBA"?root.DS5ModelCards?.lineContext?.(market.NBA,now):null;
+  const lineClock=row=>stamp(row.latestLineObservedAt)||row.seen;
   // Keep the most recent exact standard quote per player, stat and source. A
   // same-time contradiction is withheld; never show two conflicting values.
   function insert(row){
@@ -62,8 +63,12 @@
    // Keep those verified offers; NBA same-time contradictions stay withheld.
    const key=JSON.stringify([norm(row.player),row.market,row.book,...(request.league==="NFL"?[row.line]:[])]);
    const old=rows.get(key);
-   if(!old||row.seen>old.seen)rows.set(key,{...row,ambiguous:false});
-   else if(row.seen===old.seen&&(old.ambiguous||old.line!==row.line))rows.set(key,{...old,ambiguous:true});
+   if(!old||lineClock(row)>lineClock(old))rows.set(key,{...row,ambiguous:false});
+   else if(lineClock(row)===lineClock(old)){
+    if(old.ambiguous||old.line!==row.line)rows.set(key,{...old,ambiguous:true});
+    else if(row.seen>old.seen||(row.seen===old.seen&&stamp(row.capturedAt)>stamp(old.capturedAt)))
+     rows.set(key,{...row,ambiguous:false});
+   }
   }
   const book="PrizePicks";
   if(request.league==="NFL"){
@@ -108,15 +113,18 @@
      !marketKeys.has(q.market_key)||gameId(q.canonical_game_id)!==gameId(game.id)||
      !orderedPair(q.matchup,game)||cutoff>tip||tip-cutoff>nearTip||
      !cutoffValid(seen,received,cutoff,now))continue;
-    const comparison=root.DS5ModelCards?.nba(q,now)||null;
+    const observation=root.DS5ModelCards?.lineObservation?.(q,sourceContext,now)||null;
+    const latestLineObservedAt=observation?.status==="current"?observation.observedAt:null;
+    const lineSeen=latestLineObservedAt?stamp(latestLineObservedAt):seen;
+    const comparison=root.DS5ModelCards?.nba(q,now,sourceContext)||null;
     const verified=comparison||root.DS5ModelCards?.nbaIdentity?.(q,now);
     const held=verified&&!comparison&&verified.team&&
       [game.away_code,game.home_code].includes(verified.team)&&
       q.model_attachment.away_team===game.away_code&&q.model_attachment.home_team===game.home_code;
-    insert({player:q.player,stat:({player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"})[q.market_key],market:labels[q.market_key],line:q.line,book,seen,capturedAt:q.captured_at,
+    insert({player:q.player,stat:({player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"})[q.market_key],market:labels[q.market_key],line:q.line,book,seen,capturedAt:q.captured_at,latestLineObservedAt,
       comparison,...(held?{playerId:verified.playerId,team:verified.team,rosterName:verified.forecastPlayer,
         paused:true,availability:q.model_attachment.availability?.status}:{}),
-      status:isPast||now>=cutoff?"Archived pregame lines":market.NBA.status==="unavailable"||savedOnly(q,market.NBA,now)||now-seen>=freshFor?"Saved pregame lines":"Current standard lines"});
+      status:isPast||now>=cutoff?"Archived pregame lines":market.NBA.status==="unavailable"||observation?.status==="saved_only"||now-lineSeen>=freshFor?"Saved pregame lines":"Current standard lines"});
    }
   }
   const lines=[...rows.values()].filter(row=>!row.ambiguous).sort((a,b)=>

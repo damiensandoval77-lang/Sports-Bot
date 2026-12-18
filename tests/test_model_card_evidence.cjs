@@ -1,6 +1,7 @@
 const {test}=require('node:test'),a=require('node:assert/strict');
 const cards=require('../docs/dames-picks/model-card-evidence.js');
 const {collect}=require('../docs/dames-picks/game-lines.js');
+const {partner,returnedFeed}=require('./fixtures/nba_returned_scope.cjs');
 const now=Date.parse('2026-12-14T01:42:00Z');
 function quote(){
  const q={league:'NBA',source:'the_odds_api',bookmaker:'prizepicks',is_standard:true,
@@ -190,4 +191,80 @@ test('partner receipt requires the same two teams, observed two-sided standard p
 
 test('research labels distinguish stale and archived comparisons without promoting picks',()=>{
  const q=quote();for(const [at,label] of [[Date.parse('2026-12-14T02:00:00Z'),'Archived']]){const x=cards.nba(q,at);a.equal(x.signal.text,label);a.equal(x.signal.side,null);a.equal(x.researchOnly,true);}
+});
+
+function oldPartner(){
+ const q=quote();q.observed_at=q.captured_at='2026-12-14T00:55:00Z';q.event_start='2026-12-14T05:00:00Z';
+ // Avoid the independently verified departure fixture used in the roster tests.
+ q.model_attachment.player_id='100001';return partner(q);
+}
+test('a genuine repeat refreshes only the line clock and expires after thirty minutes',()=>{
+ const q=oldPartner(),original=JSON.stringify(q),seen='2026-12-14T01:40:00Z';
+ const feed=returnedFeed([q],seen),context=cards.lineContext(feed,now);
+ a.ok(context);a.equal(cards.nba(q,now).signal.text,'Stale line');
+ const view=cards.nba(q,now,context),evidence=cards.lineObservation(q,context,now);
+ a.equal(view.signal.text,'Research only');a.equal(view.estimate,.35);a.equal(view.signal.side,null);
+ a.equal(view.forecastCapturedAt,'2026-12-14T00:45:00Z');a.equal(evidence.observedAt,seen);
+ a.equal(JSON.stringify(q),original,'the saved source and probability receipt stay unchanged');
+ a.equal(cards.nba(q,Date.parse(seen)+30*60000,context).signal.text,'Stale line');
+ a.equal(cards.lineObservation(q,context,Date.parse(seen)+91*60000),null);
+ a.equal(cards.nba(q,now,{}).signal.text,'Stale line','a fabricated context cannot renew a line');
+ a.equal(cards.lineObservation(q,context,Date.parse(q.event_start)),null);
+});
+test('unavailable, future, stale, incomplete, ambiguous and malformed scopes cannot renew a line',()=>{
+ const q=oldPartner();
+ const mutations=[
+  f=>f.status='unavailable',f=>f.partnerCoverage.status='unavailable',
+  f=>f.partnerCoverage.last_success='2026-12-14T01:43:00Z',
+  f=>f.partnerCoverage.raw_scope_receipt.checked_at='2026-12-14T01:43:00Z',
+  f=>f.partnerCoverage.raw_scope_receipt.page_observations=[],
+  f=>f.partnerCoverage.raw_scope_receipt.page_observations[0].current_page=2,
+  f=>f.partnerCoverage.raw_scope_receipt.page_observations[0].observed_at='2026-12-14T01:43:00Z',
+  f=>f.partnerCoverage.raw_scope_receipt.page_observations[0].returned_projection_ids=['999'],
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0].quote.observed_at='2026-12-14T01:39:59Z',
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0].quote.allowed_wager_types='over',
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0].quote.odds_type='demon',
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0].quote.duration='Half',
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0].quote.player_identity_verified=true,
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0].quote.raw_stat_type='Assists',
+  f=>f.partnerCoverage.raw_scope_receipt.unclassified_rows=1,
+  f=>f.partnerCoverage.raw_scope_receipt.declared_total_count=2,
+  f=>f.partnerCoverage.accepted=0,
+  f=>f.partnerCoverage.raw_scope_receipt.standard_rows[0]={provider_projection_id:'12345',quote:null,reason:'parse_error'}
+ ];
+ for(const mutate of mutations){const f=returnedFeed([q],'2026-12-14T01:40:00Z');mutate(f);
+  a.equal(cards.lineContext(f,now),null,String(mutate));a.equal(cards.nba(q,now,cards.lineContext(f,now)).signal.text,'Stale line');}
+ a.equal(cards.lineContext(returnedFeed([q],'2026-12-13T23:59:00Z'),now),null);
+ const conflict={...q,provider_projection_id:'999',player:'Another display label',provider_team:'SAC',provider_opponent:'NOP',line:11};
+ a.equal(cards.lineContext(returnedFeed([q],'2026-12-14T01:40:00Z',[q,conflict]),now),null,
+  'different mutable labels cannot hide a duplicate stable provider player market');
+});
+test('only the exact returned contract is current; a complete absence retains the saved receipt',()=>{
+ const q=oldPartner(),context=cards.lineContext(returnedFeed([q],'2026-12-14T01:40:00Z'),now);
+ for(const change of [{line:11},{provider_player_id:'333'},{provider_team:'SAC',provider_opponent:'NOP'},
+  {canonical_game_id:'401910104'},{event_id:'pp:205013'},{player:'Other player'},
+  {event_start:'2026-12-14T04:59:00Z'},{market_key:'player_assists'},{allowed_wager_types:'over'},{duration:'Half'}])
+  a.notEqual(cards.lineObservation({...q,...change},context,now)?.status,'current',JSON.stringify(change));
+ a.equal(cards.lineObservation({...q,provider_projection_id:'777'},context,now)?.status,'current',
+  'provider projection ID can rotate; the stable provider player and whole exact contract must still match');
+ for(const key of ['provider_updated_at','observed_at','captured_at','event_start','provider_start_time'])
+  a.equal(cards.lineObservation({...q,[key]:q[key].replace(/Z$/,'')},context,now),null,'original clocks require timezone evidence: '+key);
+ a.equal(cards.lineObservation({...q,provider_start_time:'2026-12-14T05:01:00Z',matchup:q.matchup.toLowerCase()},context,now)?.status,'current',
+  'valid provider-lock or label formatting changes do not change the backend exact contract');
+ const absent=cards.lineContext(returnedFeed([q],'2026-12-14T01:40:00Z',[]),now);
+ a.equal(cards.lineObservation(q,absent,now).status,'saved_only');a.equal(cards.nba(q,now,absent).signal.text,'Stale line');
+ a.equal(cards.lineContext({status:'available',partnerCoverage:{status:'observed',checked_at:'2026-12-14T01:40:00Z',
+  games:{[q.canonical_game_id]:{saved_only_ids:[q.provider_projection_id]}}}},now),null);
+});
+test('a later exact returned line outranks an older conflicting quote without rewriting either capture',()=>{
+ const q=oldPartner(),seen='2026-12-14T01:40:00Z';
+ const other={...quote(),event_start:q.event_start,line:11,observed_at:'2026-12-14T01:35:00Z',captured_at:'2026-12-14T01:35:00Z'};
+ delete other.model_attachment;
+ const feed=returnedFeed([q,other],seen,[q]);
+ const game={id:q.canonical_game_id,start:q.event_start,state:'scheduled',away_code:'NOP',home_code:'SAC',away_name:'New Orleans Pelicans',home_name:'Sacramento Kings'};
+ const result=()=>collect({league:'NBA',games:[game],picks:[]},{league:'NBA',gameId:game.id},now,{market:{NBA:feed}}).lines[0];
+ a.equal(result().line,q.line);a.equal(result().status,'Current standard lines');
+ a.equal(result().seen,Date.parse(q.observed_at));a.equal(result().latestLineObservedAt,seen);
+ other.observed_at=other.captured_at='2026-12-14T01:41:00Z';
+ a.equal(result().line,11,'a newer real quote still wins over the earlier returned receipt');
 });
