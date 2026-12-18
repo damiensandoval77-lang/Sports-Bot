@@ -82,6 +82,8 @@ class DeploymentSourceGuard(unittest.TestCase):
         worker = 'cloudflare/dames-picks/src/worker.js'
         original = (self.repo / worker).read_bytes()
         published = self.publish(['data/model_lab/slips.json',
+                                  'data/model_lab/feeds.json',
+                                  'data/model_lab/market_learning.json',
                                   'data/model_lab/frozen_v2/2026-12-18.json',
                                   'docs/model_learning.json',
                                   'docs/nfl/data/current.csv'])
@@ -111,6 +113,19 @@ class DeploymentSourceGuard(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('Superseded source', result.stderr)
                 self.assertEqual(self.git('rev-parse', 'HEAD').strip(), self.checked)
+
+    def test_source_renamed_into_allowed_data_still_blocks_deployment(self):
+        worker = 'cloudflare/dames-picks/src/worker.js'
+        (self.repo / 'data/model_lab').mkdir(parents=True)
+        self.git('mv', worker, 'data/model_lab/slips.json')
+        self.git('commit', '-qm', 'rename source into allowed data')
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.git('checkout', '-q', '--detach', self.checked)
+        result = self.run_guard()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(worker, result.stderr)
+        self.assertEqual(self.git('rev-parse', 'HEAD').strip(), self.checked)
+        self.assertTrue((self.repo / worker).is_file())
 
 
 if __name__ == "__main__":
