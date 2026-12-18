@@ -211,6 +211,27 @@ class PaperSlipTests(unittest.TestCase):
         self.assertEqual(p["performance"]["NBA"]["profit_rate"],0)
         self.assertEqual(p["probability_quality"]["exclusions"]["dnp"],1)
 
+    def test_nontext_provider_source_cannot_poison_saved_settlements(self):
+        cards = [card(i) for i in range(2)]
+        now = NOW + dt.timedelta(hours=4)
+        for outcome in ("dnp", "reboot"):
+            with self.subTest(outcome=outcome):
+                state, _ = slips.build(NOW, report(cards))
+                data = finals(cards, 25)
+                key = next(iter(data))
+                data[key] = dict(verified=True, source=["official"], outcome=outcome)
+                state, public = slips.build(now, report([]), state, data)
+                self.assertTrue(all(not r["settlement_history"] for r in state["records"]))
+                self.assertEqual(public["performance"]["NBA"]["settled"], 0)
+                restored, _ = slips.build(now + dt.timedelta(minutes=1), report([]), state, data)
+                self.assertEqual(restored, state)
+
+                data[key]["source"] = "official"
+                settled, _ = slips.build(now + dt.timedelta(minutes=2), report([]), restored, data)
+                self.assertTrue(all(len(r["settlement_history"]) == 1 for r in settled["records"]))
+                reloaded, _ = slips.build(now + dt.timedelta(minutes=3), report([]), settled, data)
+                self.assertEqual(reloaded, settled)
+
     def test_only_exact_fresh_offered_payout_can_qualify(self):
         cards=[card(i,True,p=.64,calibrated=.64) for i in range(2)]
         r=report(cards,True)
