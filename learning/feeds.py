@@ -3,6 +3,7 @@
 import csv
 import datetime as dt
 import gzip
+import hashlib
 import io
 import json
 import math
@@ -224,8 +225,6 @@ def football(weekly, plays, chart, games):
             if r["complete_pass"] == "1" and r.get("receiving_yards") not in (None, ""):
                 yards = num(r["receiving_yards"])
                 c["long_rec"] = max(c.get("long_rec", yards), yards)
-                q = context[gid, team, r["passer_player_id"]]
-                q["long_cmp"] = max(q.get("long_cmp", yards), yards)
         if r["rusher_player_id"] and r.get("rushing_yards") not in (None, ""):
             c = context[gid, team, r["rusher_player_id"]]
             c["rz_rushes"] += int(0 < num(r["yardline_100"]) <= 20)
@@ -234,6 +233,12 @@ def football(weekly, plays, chart, games):
     fields = "receiving_air_yards receiving_yards_after_catch air_yards_share target_share targets receptions receiving_yards carries rushing_yards attempts completions passing_yards fg_att fg_made pat_att pat_made".split()
     out = []
     from .receiver import enrich
+    from .nfl_passing_finals import build as passing_finals
+
+    passing = passing_finals(rows(weekly), rows(gzip.decompress(plays)), games,
+                             hashlib.sha256(weekly).hexdigest(), hashlib.sha256(plays).hexdigest())
+    longest = {(gid, row["team"], row["player_id"]): row["actual"]
+               for gid, receipt in passing["games"].items() for row in receipt["actuals"]}
 
     shares, epa = enrich(rows(weekly), games)
     for r in rows(weekly):
@@ -246,6 +251,9 @@ def football(weekly, plays, chart, games):
             continue
         p = {k: num(r[k]) for k in fields}
         p.update(context[r["game_id"], r["team"], r["player_id"]])
+        key = (r["game_id"], r["team"], r["player_id"])
+        if key in longest:
+            p["long_cmp"] = longest[key]
         p.update(shares.get((r["game_id"], r["team"]), {}))
         p["receiving_epa"] = epa.get((r["game_id"], r["player_id"]))
         p.update(
@@ -261,8 +269,9 @@ def football(weekly, plays, chart, games):
     if len(out) < 100:
         raise ValueError("incomplete player file")
     return dict(
-        script_version=2,
+        script_version=3,
         receiver_version=1,
+        passing_finals=passing,
         weeks=out,
         defense={g + "|" + t: dict(v) for (g, t), v in defenses.items() if t},
     )
@@ -311,10 +320,16 @@ def refresh(now, fetch=get):
             games,
         )
 
+    from .nfl_passing_finals import refresh_needed
+    passing_due = refresh_needed(
+        state, games, now, read(DOCS / "model_learning.json", {}).get("held", []),
+        read(DOCS / "nfl/data/boxscores/espn_verified_finals.json", {}).get("games", []))
     update(
         "football",
         12
-        if state.get("football", {}).get("data", {}).get("receiver_version") == 1
+        if (state.get("football", {}).get("data", {}).get("receiver_version") == 1
+            and state.get("football", {}).get("data", {}).get("passing_finals", {}).get("version") == 1
+            and not passing_due)
         else 0,
         nfl,
     )

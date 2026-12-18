@@ -80,6 +80,8 @@ def history(state, games, now):
     if not at or not dt.timedelta() <= now - at <= dt.timedelta(hours=48):
         return None
     weekly = data["data"]["weeks"]
+    from .nfl_passing_finals import final_actuals as passing_actuals
+    verified_passing = passing_actuals(state, games, now)
     timestamps = {}
     allowed = routes(
         ROOT / "data/nfl/private/authorized_routes.csv", games, now, timestamps
@@ -97,6 +99,12 @@ def history(state, games, now):
             continue
         key = row["game"], row["team"], row["id"]
         r = dict(row, kicking=3 * row["fg_made"] + row["pat_made"])
+        # Older caches derived this from a receiver's yards. Only a replayed
+        # complete passing-play receipt can supply this historical feature.
+        passing_key = ("NFL", row["game"], stamp(row["kick"]), row["team"], row["id"], "Longest Completion")
+        r.pop("long_cmp", None)
+        if passing_key in verified_passing:
+            r["long_cmp"] = verified_passing[passing_key]
         if key in allowed:
             r["routes"], r["dropbacks"] = allowed[key]
             r["route_at"] = timestamps[key]

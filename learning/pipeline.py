@@ -308,6 +308,11 @@ def labels(games, groups, now, examples=None, final_market_state=None):
         if k in final and final[k] != value:
             raise ValueError("Verified NFL extended final conflicts with existing outcome")
         final[k] = value
+    from .nfl_passing_finals import final_actuals as passing_actuals
+    for k, value in passing_actuals(final_market_state or {}, games, now).items():
+        if k in final and final[k] != value:
+            raise ValueError("Reconciled NFL passing final conflicts with existing outcome")
+        final[k] = value
     prior = defaultdict(list)
     personal = defaultdict(list)
     for k in sorted(residuals, key=lambda k: k[2]):

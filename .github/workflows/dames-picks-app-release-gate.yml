@@ -17,7 +17,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: dames-picks-unified-release-gate
+  group: ${{ github.event_name == 'pull_request' && format('dames-picks-unified-release-gate-{0}', github.ref) || 'dames-picks-unified-release-gate' }}
   cancel-in-progress: false
 jobs:
   verify:

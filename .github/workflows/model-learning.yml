@@ -5,9 +5,9 @@ on:
     - cron: '17,47 * * * *'
   push:
     branches: [main]
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
   pull_request:
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
   workflow_run:
     workflows:
       - "Shared NBA standard prop collector"
@@ -33,6 +33,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install 'numpy==2.4.2' 'pyarrow==23.0.1'
       - run: python -m unittest discover -s tests -p 'test_model_learning*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_nfl_passing_finals.py' -v
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: node --test tests/test_slip_value_ui.cjs
@@ -63,6 +64,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install 'numpy==2.4.2' 'pyarrow==23.0.1'
       - run: python -m unittest discover -s tests -p 'test_model_learning*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_nfl_passing_finals.py' -v
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: node --test tests/test_slip_value_ui.cjs
