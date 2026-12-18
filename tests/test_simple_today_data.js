@@ -142,4 +142,112 @@ const sameCapture=forecastOnly({archive:archive([forecast(),forecast({stat:"REB"
 assert.equal(today.sharedMetadata(sameCapture).capturedAt,"2026-12-14T01:00:00Z");
 assert.equal(today.sharedMetadata(sameCapture.map((r,i)=>({...r,capturedAt:i?"2026-12-14T01:01:00Z":r.capturedAt}))),null,"different receipts remain visible in per-stat source details");
 assert.equal(today.sharedMetadata(combinedZion.records),null,"current quotes and projection-only records cannot receive one misleading state");
-console.log("simple-today data checks passed: ET days, exact adapters, identity safety, roster gates, versions, archived states and full-slate search");
+
+// Adding a prop preserves the actual source contract and the exact, separately
+// resolved learning evidence. Displayed/rounded conditional estimates are not
+// converted to an Over probability, a Less probability, or a qualification.
+const zionProp=zion.records[0],jalenProp=jalen.records[0];
+assert.equal(zionProp.rawQuote,quotes.quotes.find(q=>q.player==="Zion Williamson"));
+assert.equal(zionProp.quoteId,null,"the provider did not supply a projection ID; do not manufacture one");
+assert.equal(zionProp.sourceVerified,true);
+assert.equal(today.slipEligibility(zionProp,"NBA",now).enabled,true,"canonical player identity plus the exact receipt can form a draft");
+assert.equal(today.slipEligibility(jalenProp,"NBA",now).enabled,false,"a name-only quote is not a stable player identity");
+const calls=[],selected=new Set(),contract=(r,l)=>JSON.stringify([l,r.game.id,r.game.start,r.playerId||r.providerPlayerId,r.target||r.stat,r.line]);
+const builder={count:()=>selected.size,contains:(r,l)=>selected.has(contract(r,l)),add:(r,l)=>{
+ calls.push([r,l]);selected.add(contract(r,l));return {ok:true,count:selected.size};
+}};
+const exactLearning={sport:"NBA",game:game.id,start:game.start,pid:"1629627",stat:"AST",line:3.5,
+ chosen:"C",side:-1,p:.43,push_probability:.12,calibrated:null,probability_side:-1,probability_line:3.5,probability_model:"C"};
+const displayOnly={...zionProp,estimate:.97};
+const beforeSource=JSON.stringify(zionProp.rawQuote);
+const add=today.addToSlip(displayOnly,"NBA",builder,(r,l)=>{
+ assert.equal(r,displayOnly);assert.equal(l,"NBA");return exactLearning;
+},now);
+assert.equal(add.ok,true);assert.equal(add.count,1);assert.equal(calls.length,1);
+assert.equal(calls[0][0].learning,exactLearning);assert.equal(calls[0][0].learning.p,.43);
+assert.equal(calls[0][0].learning.push_probability,.12);assert.equal(calls[0][0].line,3.5);
+assert.equal(calls[0][0].game,game);assert.equal(calls[0][0].rawQuote,zionProp.rawQuote);
+assert.equal(Object.hasOwn(calls[0][0],"p"),false,"a display estimate cannot become a top-level betting probability");
+assert.equal(Object.hasOwn(calls[0][0],"side"),false,"the user chooses More or Less in Slip");
+assert.equal(JSON.stringify(zionProp.rawQuote),beforeSource,"add cannot mutate the source quote");
+assert.equal(today.addToSlip(zionProp,"NBA",builder,()=>exactLearning,now).ok,false);
+assert.equal(calls.length,1,"an already selected logical contract is never sent to add twice");
+for(const change of [{kind:"forecast",line:null},{line:NaN},{playerId:null},{playerId:{}},{team:""},{sourceVerified:false},
+ {capturedAt:"2026-12-14T01:50:00Z"},{game:{...game,id:""}},{game:{...game,state:"live"}},
+ {game:{...game,state:"final"}},{status:"Archived pregame lines"},{providerStart:"2026-12-14T01:39:00Z"}]){
+ const r={...zionProp,...change};
+ assert.equal(today.slipEligibility(r,"NBA",now).enabled,false,JSON.stringify(change));
+ assert.equal(today.addToSlip(r,"NBA",builder,()=>exactLearning,now).ok,false);
+}
+assert.equal(calls.length,1,"ineligible additions never reach the builder");
+assert.equal(today.slipEligibility(zionProp,"NBA",Date.parse(game.start)).enabled,false,"kickoff closes add even before a score refresh");
+assert.equal(today.slipEligibility(zionProp,"MLB",now).enabled,false);
+assert.equal(today.addToSlip(zionProp,"NBA",null,()=>exactLearning,now).ok,false,"loading builder fails safely");
+
+// Provider-only identity is useful for a draft, without pretending it is a
+// canonical model identity. Conflicting raw identities cannot be name-joined.
+const partner={...quotes.quotes[0],source:"prizepicks_partner",event_id:"pp:777",provider_projection_id:"333",
+ provider_player_id:"222",provider_team:"NOP",provider_opponent:"SAC",provider_start_time:game.start,
+ provider_updated_at:"2026-12-14T01:30:00Z",observed_at:"2026-12-14T01:31:00Z",captured_at:"2026-12-14T01:31:00Z",
+ odds_type:"standard",allowed_wager_types:"under_or_over",duration:"Full",is_promo:false};
+assert.equal(model.partnerQuote(partner,["NOP","SAC"]),true);
+const providerRead=rows=>read({market:{NBA:{status:"available",quotes:rows}}}).records[0];
+const providerProp=providerRead([partner]);
+assert.equal(providerProp.playerId,null);assert.equal(providerProp.providerPlayerId,"222");
+assert.equal(providerProp.sourceIdentity,"prizepicks");assert.equal(providerProp.quoteId,"333");
+assert.equal(providerProp.team,"NOP");assert.equal(providerProp.projection,null);assert.equal(providerProp.estimate,null);
+assert.equal(today.slipEligibility(providerProp,"NBA",now).enabled,true);
+assert.equal(today.addToSlip(providerProp,"NBA",builder,()=>null,now).ok,true);
+assert.equal(calls.at(-1)[0].learning,null,"quote-only drafts do not inherit model probabilities");
+const removedFeed={status:"available",quotes:[partner],partnerCoverage:{status:"observed",checked_at:new Date(now).toISOString(),
+ games:{[game.id]:{start:game.start,saved_only_ids:[partner.provider_projection_id]}}}};
+const removedProp=read({market:{NBA:removedFeed}}).records[0];
+assert.equal(games.savedOnly(partner,removedFeed,now),true,"the existing adapter independently confirms withdrawal evidence");
+assert.equal(removedProp.sourceCurrent,false);assert.equal(removedProp.sourceAvailability,"saved_only");
+assert.equal(removedProp.availabilityCheckedAt,removedFeed.partnerCoverage.checked_at);
+assert.equal(removedProp.status,"Saved pregame lines");
+assert.equal(today.slipEligibility(removedProp,"NBA",now).enabled,true,"removed real receipts can remain drafts for review");
+assert.equal(removedProp.rawQuote,partner,"withdrawal evidence does not replace the immutable original quote");
+const wrongRemoval={...removedFeed,partnerCoverage:{...removedFeed.partnerCoverage,games:{[game.id]:{start:"2026-12-15T02:00:00Z",saved_only_ids:[partner.provider_projection_id]}}}};
+assert.equal(read({market:{NBA:wrongRemoval}}).records[0].sourceCurrent,null,"removal evidence must match the exact fixture start");
+const failedRemoval={...removedFeed,status:"unavailable"};
+assert.equal(read({market:{NBA:failedRemoval}}).records[0].sourceCurrent,null,"a failed refresh cannot invent a new removal");
+const ambiguous=providerRead([partner,{...partner,provider_player_id:"444",provider_projection_id:"555"}]);
+assert.equal(today.slipEligibility(ambiguous,"NBA",now).enabled,false,"same display label cannot choose between provider identities");
+const wrongClock=read({collect:()=>({lines:[{...collectBefore.lines.find(r=>r.player==="Zion Williamson"),capturedAt:"2026-12-14T01:32:00Z"}]})}).records[0];
+assert.equal(today.slipEligibility(wrongClock,"NBA",now).enabled,false,"the source attachment cannot cross capture times");
+const wrongLine=read({collect:()=>({lines:[{...collectBefore.lines.find(r=>r.player==="Zion Williamson"),line:4.5}]})}).records[0];
+assert.equal(today.slipEligibility(wrongLine,"NBA",now).enabled,false,"the source attachment cannot cross thresholds");
+
+const nflGame={...game,id:"2026_15_JAX_HOU",away_code:"JAX",home_code:"HOU"};
+const nflQuote={sport:"NFL",source:"PrizePicks",marketTier:"standard",gameId:nflGame.id,start:nflGame.start,
+ player:"Trevor Lawrence",playerId:null,providerPlayerId:"99",sourceIdentity:"prizepicks",providerIsPregame:true,
+ team:"JAX",opponent:"HOU",stat:"Pass Yards",target:"PASS_YDS",line:182.5,quoteOnly:true,quoteVerified:true,
+ quoteId:"888",providerGameId:"777",quoteObservedAt:"2026-12-14T01:30:00Z",captured:"2026-12-14T01:30:00Z"};
+const nflSource={league:"NFL",status:"complete",games:[nflGame],picks:[nflQuote],
+ nflFrozenStatus:"complete",nflFrozenCapture:nflQuote.captured,matchEvent:(p,g)=>p.gameId===g.id&&p.start===g.start};
+const nflProp=read({frozen:{rows:[]}},now,nflSource).records[0];
+assert.equal(nflProp.stat,"Pass Yards");assert.equal(nflProp.target,"PASS_YDS");
+assert.equal(nflProp.rawQuote,nflQuote);assert.equal(nflProp.providerPlayerId,"99");
+assert.equal(today.slipEligibility(nflProp,"NFL",now).enabled,true,"NFL exact provider identity can form a quote-only draft");
+assert.equal(today.slipEligibility({...nflProp,providerPlayerId:null},"NFL",now).enabled,false,"a quote ID is not a player ID");
+
+// Scope is the whole loaded ET day, never the filtered page. Loading, stale
+// authority and failed feeds cannot revoke a selection from another scope.
+const scopeMarket={NBA:{status:"available",quotes:quotes.quotes}};
+const scope=today.boardScope(source,"2026-12-13",{market:scopeMarket,now});
+assert.equal(scope.scopeId,"NBA:2026-12-13");assert.equal(scope.authoritative,true);
+assert.equal(scope.generatedAt,new Date(Date.parse(quotes.quotes[0].captured_at)).toISOString());
+today.filterGroups(board.groups,{search:"Nobody",stat:"REB",game:"different"});
+assert.deepEqual(today.boardScope(source,"2026-12-13",{market:scopeMarket,now}),scope,"display filters cannot change board authority or source generation");
+assert.notEqual(today.boardScope(source,"2026-12-14",{market:scopeMarket,now}).scopeId,scope.scopeId);
+assert.notEqual(today.boardScope(nflSource,"2026-12-13",{now}).scopeId,scope.scopeId);
+for(const status of ["loading","unavailable"])
+ assert.equal(today.boardScope(source,"2026-12-13",{market:{NBA:{...scopeMarket.NBA,status}},now}).authoritative,false);
+assert.equal(today.boardScope({...source,status:"loading"},"2026-12-13",{market:scopeMarket,now}).authoritative,false);
+assert.equal(today.boardScope({...source,games:[game,{...game}]},"2026-12-13",{market:scopeMarket,now}).authoritative,false);
+assert.equal(today.boardScope(source,"2026-12-13",{market:{NBA:{status:"empty",quotes:[]}},now}).authoritative,false,"an undated empty feed is not a removal receipt");
+assert.equal(today.boardScope(source,"2026-12-13",{market:{NBA:{status:"empty",quotes:[],partnerCoverage:{checked_at:"2026-12-14T01:39:00Z"}}},now}).authoritative,true);
+assert.equal(today.boardScope(nflSource,"2026-12-13",{now}).authoritative,true);
+assert.equal(today.boardScope({...nflSource,nflFrozenStatus:"unavailable"},"2026-12-13",{now}).authoritative,false);
+console.log("simple-today data checks passed: exact source drafts, scoped reconciliation, immutable probabilities, identity gates, ET days, versions and full-slate search");

@@ -283,15 +283,18 @@
   }
   let data = null, busy = false, requested = 0, todayPanel, resultsPanel, signature = "";
   function mount() {
-    const today = doc.querySelector("#app-today"), results = doc.querySelector("#app-results");
-    if (!today || !results) return false;
+    const slip = doc.querySelector("#app-slip"), results = doc.querySelector("#app-results");
+    if (!slip || !results) return false;
+    const slipHost = doc.querySelector("#app-slip-research") || slip, resultsHost = doc.querySelector("#app-results-research") || results;
     if (!todayPanel?.isConnected) {
-      todayPanel = make("section", "market-panel"); todayPanel.id = "dames-market-check"; todayPanel.setAttribute("aria-labelledby", "market-check-title");
-      const after = doc.querySelector("#dames-slip-value") || today.querySelector(".simple-games"); if (after) after.after(todayPanel); else today.prepend(todayPanel);
+      const detail = make("details", "simple-disclosure simple-secondary-section"); detail.id = "dames-market-check";
+      detail.append(make("summary", "", "Market research")); todayPanel = make("section", "market-panel"); todayPanel.setAttribute("aria-labelledby", "market-check-title");
+      detail.append(todayPanel); slipHost.append(detail);
     }
     if (!resultsPanel?.isConnected) {
-      resultsPanel = make("section", "market-panel"); resultsPanel.id = "dames-market-results"; resultsPanel.setAttribute("aria-labelledby", "market-results-title");
-      const after = doc.querySelector("#dames-slip-results") || results.querySelector(".simple-view-heading"); if (after) after.after(resultsPanel); else results.prepend(resultsPanel);
+      const detail = make("details", "simple-disclosure simple-secondary-section"); detail.id = "dames-market-results";
+      detail.append(make("summary", "", "Model vs market research")); resultsPanel = make("section", "market-panel"); resultsPanel.setAttribute("aria-labelledby", "market-results-title");
+      detail.append(resultsPanel); resultsHost.append(detail);
     }
     return true;
   }
@@ -443,7 +446,10 @@
       if (!response.ok) throw Error("unavailable");
       const report = await response.json();
       if (!validReport(report)) throw Error("invalid report");
-      if (!data || asTime(report.generated) >= asTime(data.generated)) { data = report; signature = ""; }
+      if (!data || asTime(report.generated) >= asTime(data.generated)) {
+        data = report; signature = "";
+        doc.dispatchEvent(new CustomEvent("dames:reports-updated", {detail: {source: "market-intelligence", generated: report.generated}}));
+      }
     } catch { /* Stored metrics remain historical; current rows expire independently. */ }
     finally { busy = false; render(); }
   }
@@ -458,5 +464,6 @@
     setInterval(() => { if (!doc.hidden) { render(); refresh(); } }, 60000);
   }
   api.refresh = refresh;
+  api.snapshot = () => freshReport(data) ? structuredClone(data) : null;
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", install, {once: true}); else install();
 })(typeof window !== "undefined" ? window : globalThis);

@@ -413,7 +413,10 @@ def verify_live_market_cards(browser, viewport, url, production):
         page.locator("#app-today .simple-more").click()
         expect(cards).to_have_count(14)
         expect(market.locator(".ds5-nfl-market-tile")).to_have_count(28)
-        expect(market.locator(".ds5-nfl-hit-estimate strong").first).to_have_text("Unavailable")
+        # Quote-only rows already say why they have no model. The compact layout
+        # omits the second unavailable-estimate block without inventing a value.
+        expect(market.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
+        expect(market).to_contain_text("Quote only. No verified model comparison is attached.")
         expect(market.get_by_text("Projection", exact=True).first).to_be_visible()
         assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
         assert page.locator("#ds5-top-cards article").count() == 0
@@ -457,7 +460,7 @@ def verify_live_market_cards(browser, viewport, url, production):
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
             expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Research only")
-            expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
+            expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Uncalibrated estimate")
             expect(modeled.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(modeled.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title", re.compile("Uncalibrated.*10.0% push"))
             receipt = page.evaluate("""async () => {
@@ -502,7 +505,7 @@ def verify_live_market_cards(browser, viewport, url, production):
         refresh_published(page)
         expect(market.locator('[data-record-status="Current line"]')).to_have_count(0)
         expect(market.locator('[data-record-status="Archived pregame line"]')).to_have_count(28)
-        expect(page.locator("#app-props-status")).to_contain_text("28 stats")
+        expect(page.locator("#app-props-status")).to_contain_text("28 props")
         expect(cards).to_have_count(14 if production else 15)
         assert page.locator("#ds5-top-cards article").count()==0
     finally:
@@ -646,7 +649,7 @@ def verify_today_forecasts(browser,viewport,url):
             document.dispatchEvent(new Event('ds5:data-updated'));
         }""",[bos,tor,tomorrow])
         cards=page.locator("#app-props-list .simple-player-card")
-        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 player cards · 27 stats")
+        expect(page.locator("#app-props-status")).to_contain_text("12 of 26 players · 27 props")
         expect(cards).to_have_count(12)
         first=cards.filter(has=page.get_by_role("heading",name="Player 00",exact=True))
         expect(first.locator("h5")).to_have_text(["Points","Rebounds"])
@@ -675,7 +678,7 @@ def verify_today_forecasts(browser,viewport,url):
         page.evaluate("""() => {window.todayFixtureClock=Date.parse('2026-12-13T21:05:00Z');
             document.dispatchEvent(new Event('ds5:data-updated'));}""")
         page.locator("#app-game-filter").select_option("nba-fixture-a")
-        expect(page.locator("#app-props-status")).to_contain_text("26 player cards")
+        expect(page.locator("#app-props-status")).to_contain_text("26 players")
         expect(cards.first.locator('[data-record-status="Archived projection only"]')).to_have_count(1)
         expect(cards.first.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -889,13 +892,13 @@ def main():
                     verify_public_game_cards(page,"NBA",name)
                     page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
                     verify_public_game_cards(page,"NFL",name)
-                for view in ("players","results","today"):
+                for view in ("players","slip","results","today"):
                     open_view(page,view)
                 open_live_frame(page)
                 open_view(page,"today")
                 assert not errors,errors
                 page.close()
-                print(f"PASS {name}: four destinations, one visible page, no duplicate old panels or runtime errors",flush=True)
+                print(f"PASS {name}: five destinations, one visible page, no duplicate old panels or runtime errors",flush=True)
             browser.close()
 
 if __name__=="__main__":main()

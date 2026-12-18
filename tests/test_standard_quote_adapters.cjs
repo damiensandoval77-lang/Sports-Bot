@@ -49,6 +49,7 @@ test("NFL quote archive keeps latest original receipt and rejects simultaneous c
 test("unsupported NFL markets require explicit provider pregame evidence and remain quote only",()=>{
  const raw={...original,stat:"FG Made",target:null,reason:"provider_stat_not_modeled",provider_player_id:"99",provider_is_pregame:true};
  const out=m.nflQuoteOnly(snapshot([raw]),schedule,now);
+ assert.equal(out[0].providerPlayerId,"99");assert.equal(out[0].sourceIdentity,"prizepicks");assert.equal(out[0].providerIsPregame,true);
  assert.equal(out.length,1);assert.equal(out[0].stat,"FG Made");assert.equal(out[0].target,null);assert.equal(out[0].projection,null);
  for(const change of [{provider_is_pregame:false},{provider_player_id:""},{target:"FPTS"}])
   assert.deepEqual(m.nflQuoteOnly(snapshot([{...raw,...change}]),schedule,now),[]);

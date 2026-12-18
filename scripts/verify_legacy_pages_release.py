@@ -20,6 +20,7 @@ MANIFEST=ROOT/"docs/dames-picks/release.json"
 DATA_PATHS=("nba_schedule.json", "nfl/data/latest_2026.json", "prizepicks_site.json", "nba_odds_github_board.json", "dames-picks/live-odds-bridge.js")
 MARKET_SHELL_PATHS=("dames-picks/index.html", "dames-picks/model-learning.js", "dames-picks/model-learning.css",
                     "dames-picks/slip-value.js", "dames-picks/slip-value.css",
+                    "dames-picks/slip-builder.js", "dames-picks/slip-builder.css",
                     "dames-picks/market-intelligence.js", "dames-picks/market-intelligence.css")
 GENERATED_MARKET_PATHS=("model_learning.json", "slip_value.json", "market_intelligence.json", "market_quote_collection.json")
 

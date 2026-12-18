@@ -41,3 +41,62 @@ test("new non-PASS hold labels cannot qualify a pick",()=>{
  for(const change of [{research_only:true},{provider_start:q.start},{calibrated:null},{calibrated:.55},{side:0},{reasons:["availability"]},{reasons:["experimental market"]},{reasons:["calibration pending"]},{reasons:["model disagreement"]},{observed:new Date(now-3600000).toISOString()}])assert.equal(qualified({...q,...change},now),false,JSON.stringify(change));
  assert.equal(qualified(q,Date.parse(q.start)),false);
 });
+
+const modelSource=require("node:fs").readFileSync(require.resolve("../docs/dames-picks/model-learning.js"),"utf8");
+const cohort="v1|NBA PTS|A";
+function modelReport(changes={}){
+ return {schema:"DAMES_LEARNING_V1",generated:new Date(now).toISOString(),cards:[{...q,cohort}],
+  markets:{},counts:{},issues:[],calibration:{[cohort]:{validated:true}},...changes};
+}
+async function browserLearning(report){
+ let clock=now,served=report;
+ const timers=[],doc={hidden:false,querySelector:()=>null,addEventListener:()=>{},dispatchEvent:()=>true};
+ const window={document:doc};
+ class Clock extends Date{static now(){return clock;}}
+ require("node:vm").runInNewContext(modelSource,{window,Date:Clock,queueMicrotask,
+  CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},
+  AbortSignal:{timeout:()=>null},setInterval:fn=>timers.push(fn),
+  fetch:async()=>({ok:true,json:async()=>structuredClone(served)})});
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));await flush();
+ return {api:window.DS5Learning,setNow:value=>{clock=value;},
+  replace:async(next,at)=>{served=next;clock=at;for(const fn of timers)fn();await flush();}};
+}
+test("calibration proof belongs to the exact row returned by the current resolver",async()=>{
+ const browser=await browserLearning(modelReport()),accepted=browser.api.resolve(r,"NBA");
+ assert.ok(accepted);assert.equal(browser.api.calibrationVerified(accepted),true);
+ assert.equal(browser.api.calibrationVerified({...accepted}),false,"a matching clone is not an accepted report row");
+ assert.equal(browser.api.calibrationVerified({...q,cohort}),false);
+ assert.equal(browser.api.calibrationVerified(null),false);
+ const later=now+5*60000;
+ await browser.replace(modelReport({generated:new Date(later).toISOString()}),later);
+ const replacement=browser.api.resolve(r,"NBA");
+ assert.ok(replacement);assert.notEqual(replacement,accepted);
+ assert.equal(browser.api.calibrationVerified(accepted),false,"an older report cannot certify a later selection");
+ assert.equal(browser.api.calibrationVerified(replacement),true);
+});
+test("calibration proof requires the exact cohort's explicit boolean validation",async()=>{
+ for(const calibration of [undefined,{},[],{[cohort]:null},{[cohort]:{validated:false}},
+  {[cohort]:{validated:"true"}},{[cohort]:{validated:1}},{other:{validated:true}}]){
+  const browser=await browserLearning(modelReport({calibration})),accepted=browser.api.resolve(r,"NBA");
+  assert.ok(accepted);assert.equal(browser.api.calibrationVerified(accepted),false,JSON.stringify(calibration));
+ }
+ const browser=await browserLearning(modelReport({cards:[{...q}]}));
+ assert.equal(browser.api.calibrationVerified(browser.api.resolve(r,"NBA")),false,"a number alone does not prove a cohort");
+});
+test("calibration proof expires with the report or game and rejects future reports",async()=>{
+ const browser=await browserLearning(modelReport()),accepted=browser.api.resolve(r,"NBA");
+ browser.setNow(now+90*60000);
+ assert.equal(browser.api.calibrationVerified(accepted),false,"report freshness expires at 90 minutes");
+ const future=await browserLearning(modelReport({generated:new Date(now+1).toISOString()}));
+ assert.equal(future.api.resolve(r,"NBA"),undefined);
+ assert.equal(future.api.calibrationVerified({...q,cohort}),false);
+ const start=new Date(now+10*60000).toISOString();
+ const nearTip=await browserLearning(modelReport({cards:[{...q,cohort,start}]}));
+ const nearRow=nearTip.api.resolve({...r,game:{...r.game,start}},"NBA");
+ assert.equal(nearTip.api.calibrationVerified(nearRow),true);
+ nearTip.setNow(Date.parse(start));
+ assert.equal(nearTip.api.calibrationVerified(nearRow),false,"the report may be fresh after its game starts");
+ const rejected=await browserLearning(modelReport({cards:[{...q,cohort,saved:new Date(now+1).toISOString()}]}));
+ assert.equal(rejected.api.resolve(r,"NBA"),undefined);
+ assert.equal(rejected.api.calibrationVerified({...q,cohort}),false);
+});

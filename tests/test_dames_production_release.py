@@ -53,7 +53,7 @@ def main():
                     frame.wait_for_function("league => state.league===league",arg=league,timeout=15000)
                 open_view(page,"today")
                 assert not errors,errors
-                print(f"PASS DEPLOYED {engine} {width}px: checked-out release, real NBA feeds, four destinations, NBA/NFL switch")
+                print(f"PASS DEPLOYED {engine} {width}px: checked-out release, real NBA feeds, five destinations, NBA/NFL switch")
                 page.close()
             browser.close()
 

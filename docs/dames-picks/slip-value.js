@@ -159,7 +159,8 @@
     return grid;
   }
   function buildCalculator() {
-    const details = make("details", "slip-calculator"), summary = make("summary", "", "Compare payouts");
+    const details = make("details", "slip-calculator slip-panel simple-disclosure simple-secondary-section"), summary = make("summary", "", "Advanced simulator");
+    details.id = "dames-slip-simulator";
     details.append(summary, paragraph("Manual scenario · Enter a separate hit chance for each pick. These inputs are examples, not the bot’s validated predictions."));
     const controls = make("div", "slip-controls"), size = make("select"), type = make("select");
     size.id = "slip-calc-size"; type.id = "slip-calc-type";
@@ -212,19 +213,19 @@
   }
   let data = null, requested = 0, busy = false, todayPanel, todayBody, resultPanel, rendered = "";
   function ensurePanels() {
-    const today = doc.querySelector("#app-today"), results = doc.querySelector("#app-results");
-    if (!today || !results) return false;
+    const slip = doc.querySelector("#app-slip"), results = doc.querySelector("#app-results");
+    if (!slip || !results) return false;
+    const slipHost = doc.querySelector("#app-slip-research") || slip, resultsHost = doc.querySelector("#app-results-research") || results;
     if (!todayPanel?.isConnected) {
-      todayPanel = make("section", "slip-panel"); todayPanel.id = "dames-slip-value"; todayPanel.setAttribute("aria-labelledby", "slip-value-title");
-      const head = make("div", "slip-heading"), title = make("h2", "", "Slip Value"); title.id = "slip-value-title";
-      head.append(title, make("span", "slip-badge", "PAPER TRACKING")); todayBody = make("div", "slip-live-summary"); todayBody.setAttribute("aria-live", "polite");
-      todayPanel.append(head, todayBody, buildCalculator());
-      const anchor = today.querySelector(".simple-games") || today.querySelector(".simple-today-heading");
-      if (anchor) anchor.after(todayPanel); else today.prepend(todayPanel);
+      todayPanel = make("details", "simple-disclosure simple-secondary-section"); todayPanel.id = "dames-slip-value";
+      const head = make("summary", "", "Automatic suggestions"); head.id = "slip-value-title";
+      todayBody = make("section", "slip-panel slip-live-summary"); todayBody.setAttribute("aria-live", "polite");
+      todayPanel.append(head, todayBody); slipHost.append(todayPanel, buildCalculator());
     }
     if (!resultPanel?.isConnected) {
-      resultPanel = make("section", "slip-panel slip-results"); resultPanel.id = "dames-slip-results";
-      const anchor = results.querySelector(".simple-view-heading"); if (anchor) anchor.after(resultPanel); else results.prepend(resultPanel);
+      const detail = make("details", "simple-disclosure simple-secondary-section"); detail.id = "dames-slip-results";
+      detail.append(make("summary", "", "Paper slip results")); resultPanel = make("section", "slip-panel slip-results");
+      detail.append(resultPanel); resultsHost.append(detail);
     }
     return true;
   }
@@ -307,7 +308,10 @@
       if (!response.ok) throw Error("unavailable");
       const report = await response.json();
       if (!reportValid(report)) throw Error("invalid report");
-      if (!data || asTime(report.generated) >= asTime(data.generated)) { data = report; rendered = ""; }
+      if (!data || asTime(report.generated) >= asTime(data.generated)) {
+        data = report; rendered = "";
+        doc.dispatchEvent(new CustomEvent("dames:reports-updated", {detail: {source: "slip-value", generated: report.generated}}));
+      }
     } catch { /* Keep last historical totals; the age gate independently blocks stale recommendations. */ }
     finally { busy = false; render(); }
   }
@@ -322,5 +326,6 @@
     setInterval(() => { if (!doc.hidden) { render(); refresh(); } }, 60000);
   }
   api.refresh = refresh;
+  api.snapshot = () => reportFresh(data) ? structuredClone(data) : null;
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", install, {once: true}); else install();
 })(typeof window !== "undefined" ? window : globalThis);

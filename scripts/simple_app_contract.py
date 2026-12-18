@@ -1,4 +1,4 @@
-"""Browser contract for the four-destination DS5 app.
+"""Browser contract for the compact DS5 app and its persistent Slip destination.
 
 The public shell and the classic saved-record renderer have different roles.
 These helpers enter the actual visible app routes; data canaries keep their
@@ -7,7 +7,7 @@ existing evidence checks after entering the one lazy Live renderer.
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 from playwright.sync_api import expect
 
-VIEWS = {"today": "Today", "players": "Players", "live": "Live", "results": "Results"}
+VIEWS = {"today": "Today", "players": "Players", "slip": "Slip", "live": "Live", "results": "Results"}
 
 
 def assert_destination(page, view):
@@ -27,8 +27,8 @@ def assert_destination(page, view):
 
 
 def open_view(page, view):
-    page.get_by_role("navigation", name="Main navigation", exact=True).get_by_role(
-        "button", name=VIEWS[view], exact=True).click()
+    page.get_by_role("navigation", name="Main navigation", exact=True).locator(
+        '[data-app-view="'+view+'"]').click()
     assert_destination(page, view)
 
 
@@ -55,7 +55,10 @@ def classic_url(url, **params):
 def assert_simple_shell(page, view="today"):
     nav = page.get_by_role("navigation", name="Main navigation", exact=True)
     expect(nav).to_be_visible()
-    expect(nav.get_by_role("button")).to_have_text(list(VIEWS.values()))
+    expect(nav.get_by_role("button")).to_have_count(len(VIEWS))
+    assert nav.get_by_role("button").evaluate_all("buttons=>buttons.map(b=>b.dataset.appView)")==list(VIEWS)
+    for key,label in VIEWS.items():
+        expect(nav.locator('[data-app-view="'+key+'"]')).to_contain_text(label)
     expect(page.locator(".sport-nav button")).to_have_text(["NBA", "NFL"])
     for button in nav.get_by_role("button").all():
         box = button.bounding_box()

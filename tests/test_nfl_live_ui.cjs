@@ -29,11 +29,11 @@ async function verify(browser,name,viewport){
  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
  assert(response?.ok(),name+' entry HTTP failure');
  await page.waitForURL('**/dames-picks/**',{timeout:15000});
- // Enter the single lazy Live renderer through the actual four-route app.
+ // Enter the single lazy Live renderer through the compact app.
  // The saved-board checks below still validate every original NFL record.
  await page.locator(".sport-nav").getByRole("button",{name:"NFL",exact:true}).click();
  const navigation=page.getByRole("navigation",{name:"Main navigation",exact:true});
- assert.deepEqual(await navigation.getByRole("button").allTextContents(),["Today","Players","Live","Results"]);
+ assert.deepEqual(await navigation.getByRole("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.appView)),["today","players","slip","live","results"]);
  await navigation.getByRole("button",{name:"Live",exact:true}).click();
  const boardFrame=await (await page.locator('#unified-frame').elementHandle()).contentFrame();
  assert(boardFrame,name+' Live iframe missing');
