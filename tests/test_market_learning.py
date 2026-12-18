@@ -50,13 +50,17 @@ def final(q, value):
              q["team"], q["pid"], q["stat"]): value}
 
 
-def history():
+def history(sport="NBA", p=.7, over_odds=-110, under_odds=-110):
     state = None
     for game in range(20):
         now = NOW + dt.timedelta(days=game // 3, hours=(game % 3)*4)
-        cards = [card(now, i, "history-"+str(game)) for i in range(5)]
+        changes = dict(p=p)
+        if sport == "NFL":
+            changes.update(sport="NFL", stat="REC_YDS", cohort="v1|NFL REC_YDS|A",
+                           probability_cohort="v1|NFL REC_YDS|A")
+        cards = [card(now, i, "history-"+str(game), **changes) for i in range(5)]
         state, _ = market.build(now, report(cards, now), state,
-                                market_quotes=quotes([quote(c) for c in cards]))
+                                market_quotes=quotes([quote(c, over_odds=over_odds, under_odds=under_odds) for c in cards]))
         actual = {}
         for i, c in enumerate(cards):
             actual.update(final(c, 25 if (game * 5 + i) % 2 == 0 else 15))
@@ -202,8 +206,9 @@ class MarketLearningTests(unittest.TestCase):
         model = next(iter(state["models"].values()))
         self.assertGreaterEqual(model["counts"]["samples"], 100)
         self.assertLess(model["model_weight"], .1)
-        self.assertEqual(dt.datetime.fromisoformat(model["evaluation_end"])-dt.datetime.fromisoformat(model["trained_at"]),
-                         dt.timedelta(days=28))
+        self.assertNotIn("evaluation_end", model)
+        self.assertEqual(model["evaluation_policy"]["targets"], dict(samples=250, games=30, days=14))
+        self.assertEqual(model["evaluation_policy"]["selection_method"], "chronological_whole_games")
         now = last+dt.timedelta(days=1)
         q = card(now, 999, "held-out", p=.9)
         state, public = market.build(now, report([q], now), state, market_quotes=quotes([quote(q)]))
@@ -218,6 +223,8 @@ class MarketLearningTests(unittest.TestCase):
         exp = public["sports"]["NBA"]["experiment"]
         self.assertEqual(exp["holdout_samples"], 1)
         self.assertFalse(exp["validated"])
+        self.assertTrue(exp["metrics_descriptive_only"])
+        self.assertEqual(exp["cohorts"][0]["status"], "collecting_prospective_sample")
         self.assertEqual(exp["metrics"]["model"]["samples"], exp["metrics"]["blend"]["samples"])
 
     def test_many_props_from_one_game_do_not_satisfy_independent_evidence_gates(self):
@@ -312,6 +319,205 @@ class MarketLearningTests(unittest.TestCase):
             self.assertTrue(matches(path, OUTPUTS["learning"]))
         for path in ("data/model_lab/market_quotes.json", "docs/market_quote_collection.json"):
             self.assertTrue(matches(path, EXTRA["learning"]))
+
+
+class PreregisteredSampleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.training, cls.trained = history(p=.9, over_odds=900, under_odds=-900)
+        cls.cohort = next(iter(cls.training["models"]))
+        cls.frozen, cls.freeze_time, cls.cards, cls.collecting = cls.collect_sample(cls.training, cls.trained)
+
+    @staticmethod
+    def collect_sample(training, trained, sport="NBA", spacing_days=1):
+        state, all_cards, collecting = copy.deepcopy(training), [], None
+        for game in range(30):
+            now = trained+dt.timedelta(days=(game+1)*spacing_days)
+            changes = dict(p=.9)
+            if sport == "NFL":
+                changes.update(sport="NFL", stat="REC_YDS", cohort="v1|NFL REC_YDS|A",
+                               probability_cohort="v1|NFL REC_YDS|A")
+            # 29*8 + 20 = 252: the last game must be kept whole, not cut at 250.
+            cards = [card(now, f"future-{game}-{i}", f"future-game-{game}", **changes)
+                     for i in range(8 if game < 29 else 20)]
+            state, public = market.build(now, report(cards, now), state,
+                market_quotes=quotes([quote(c, over_odds=900, under_odds=-900) for c in cards]))
+            all_cards.extend(cards)
+            if game == 28:
+                collecting = copy.deepcopy((state, public, now))
+        return state, now, all_cards, collecting
+
+    def result(self, state, now, finals=None):
+        state, public = market.build(now, report([], now), state, finals=finals)
+        cohort = next(c for c in public["sports"]["NBA"]["experiment"]["cohorts"] if c["cohort"] == self.cohort)
+        return state, public, cohort
+
+    def balanced_finals(self):
+        values = {}
+        for q in self.cards:
+            values.update(final(q, 25 if int(q["pid"].rsplit("-", 1)[1]) % 2 == 0 else 15))
+        return values
+
+    def test_one_game_per_day_reaches_a_whole_game_sample_without_calendar_expiry(self):
+        plan = self.frozen["evaluations"][self.cohort]
+        self.assertEqual(plan["selected_counts"], dict(samples=252, games=30, days=30))
+        self.assertEqual(len(plan["game_clusters"][-1]["case_ids"]), 20)
+        self.assertLess(dt.datetime.fromisoformat(plan["frozen_at"]), dt.datetime.fromisoformat(plan["latest_selected_start"]))
+        self.assertGreater(self.freeze_time-self.trained, dt.timedelta(days=28))
+        self.assertEqual(dt.datetime.fromisoformat(plan["final_deadline"])-dt.datetime.fromisoformat(plan["latest_selected_start"]), dt.timedelta(hours=24))
+        state, public, now = self.collecting
+        self.assertFalse(state["evaluations"])
+        cohort = public["sports"]["NBA"]["experiment"]["cohorts"][0]
+        self.assertEqual(cohort["status"], "collecting_prospective_sample")
+        self.assertEqual(cohort["sample_plan"]["progress"], dict(samples=232, games=29, days=29))
+        self.assertEqual(cohort["sample_plan"]["selected_counts"], dict(samples=0, games=0, days=0))
+        self.assertEqual(cohort["sample_plan"]["selected_case_ids"], [])
+        self.assertIsNone(cohort["sample_plan"]["plan_digest"])
+        self.assertFalse(cohort["validated"])
+        self.assertTrue(cohort["metrics_descriptive_only"])
+
+    def test_sparse_nfl_collection_can_reach_targets_after_the_old_42_day_limit(self):
+        training, trained = history("NFL", p=.9, over_odds=900, under_odds=-900)
+        state, now, _, _ = self.collect_sample(training, trained, "NFL", spacing_days=3)
+        plan = next(iter(state["evaluations"].values()))
+        self.assertEqual(plan["selected_counts"], dict(samples=252, games=30, days=30))
+        self.assertGreater(now-trained, dt.timedelta(days=42))
+        market._restore(state, now)
+
+    def test_selection_ignores_results_scores_and_verified_exclusions(self):
+        baseline = self.frozen["evaluations"][self.cohort]
+        model = self.frozen["models"][self.cohort]
+        for value in (25, 15, "excluded", {"verified": True, "source": "official", "outcome": "reboot"}):
+            with self.subTest(value=value):
+                state = copy.deepcopy(self.frozen)
+                finals = {}
+                for q in self.cards:
+                    finals.update(final(q, value))
+                market._settle(state["records"], finals, self.freeze_time)
+                # Scores differ drastically; metadata-only selection is byte-identical.
+                self.assertEqual(market._draft_evaluation(model, state["records"], self.freeze_time), baseline)
+
+    def test_plan_does_not_expand_for_late_players_in_a_selected_game(self):
+        state = copy.deepcopy(self.frozen)
+        plan = copy.deepcopy(state["evaluations"][self.cohort])
+        now = self.freeze_time+dt.timedelta(minutes=1)
+        late = dict(self.cards[-1], pid="late-player", player="Late Player", quote_id="late-pp",
+                    observed=now.isoformat(), capture=now.isoformat())
+        state, _ = market.build(now, report([late], now), state,
+                                market_quotes=quotes([quote(late, over_odds=900, under_odds=-900)]))
+        self.assertEqual(state["evaluations"][self.cohort], plan)
+        self.assertEqual(len(state["records"]), len(self.frozen["records"])+1)
+        market._restore(state, now)
+
+    def test_failed_complete_sample_is_not_replaced_or_expanded_by_later_games(self):
+        state = copy.deepcopy(self.frozen)
+        plan = copy.deepcopy(state["evaluations"][self.cohort])
+        now = dt.datetime.fromisoformat(plan["final_deadline"])+dt.timedelta(seconds=1)
+        negative = {}
+        for q in self.cards:
+            negative.update(final(q, 15))
+        state, _, cohort = self.result(state, now, negative)
+        self.assertEqual(cohort["status"], "no_proven_improvement")
+        self.assertFalse(cohort["validated"])
+        self.assertFalse(cohort["metrics_descriptive_only"])
+        original_scores = copy.deepcopy(cohort["metrics"])
+        extra = [card(now, f"extra-{i}", "later-game", p=.9) for i in range(20)]
+        state, _ = market.build(now, report(extra, now), state,
+            market_quotes=quotes([quote(q, over_odds=900, under_odds=-900) for q in extra]))
+        extra_finals = {}
+        for i, q in enumerate(extra):
+            extra_finals.update(final(q, 25 if i % 2 == 0 else 15))
+        state, _, cohort = self.result(state, now+dt.timedelta(hours=2), extra_finals)
+        self.assertEqual(state["evaluations"][self.cohort], plan)
+        self.assertEqual(cohort["metrics"], original_scores)
+        self.assertEqual(cohort["holdout_samples"], 252)
+        self.assertFalse(cohort["validated"])
+
+    def test_positive_scores_cannot_validate_before_all_outcomes_and_final_grace(self):
+        plan = self.frozen["evaluations"][self.cohort]
+        shortly_after = dt.datetime.fromisoformat(plan["latest_selected_start"])+dt.timedelta(hours=1)
+        state, _, early = self.result(copy.deepcopy(self.frozen), shortly_after, self.balanced_finals())
+        self.assertTrue(early["sample_plan"]["all_outcomes_verified"])
+        self.assertFalse(early["sample_plan"]["final_grace_complete"])
+        self.assertFalse(early["validated"])
+        self.assertIsNone(early["improvement_intervals"])
+        self.assertEqual(early["status"], "awaiting_final_grace")
+        complete_at = dt.datetime.fromisoformat(plan["final_deadline"])+dt.timedelta(seconds=1)
+        missing = self.balanced_finals()
+        missing.pop(next(iter(final(self.cards[-1], 15))))
+        _, _, pending = self.result(copy.deepcopy(self.frozen), complete_at, missing)
+        self.assertEqual(pending["holdout_samples"], 251)
+        self.assertEqual(pending["sample_plan"]["pending_count"], 1)
+        self.assertFalse(pending["validated"])
+        self.assertIsNone(pending["improvement_intervals"])
+        _, public, completed = self.result(state, complete_at)
+        self.assertTrue(completed["validated"])
+        self.assertTrue(completed["sample_plan"]["all_outcomes_verified"])
+        self.assertEqual(completed["sample_plan"]["resolved_count"], 252)
+        self.assertFalse(completed["metrics_descriptive_only"])
+        self.assertFalse(public["sports"]["NBA"]["experiment"]["metrics_descriptive_only"])
+
+    def test_dnp_and_reboot_are_resolved_exclusions_not_replacement_or_synthetic_scores(self):
+        state = copy.deepcopy(self.frozen)
+        plan = copy.deepcopy(state["evaluations"][self.cohort])
+        values = self.balanced_finals()
+        excluded = 0
+        for q in self.cards:
+            player_index = int(q["pid"].rsplit("-", 1)[1])
+            if player_index < 2 and excluded < 53:
+                outcome = "excluded" if excluded % 2 == 0 else dict(verified=True, source="official", outcome="reboot")
+                values.update(final(q, outcome))
+                excluded += 1
+        now = dt.datetime.fromisoformat(plan["final_deadline"])+dt.timedelta(seconds=1)
+        state, _, cohort = self.result(state, now, values)
+        self.assertEqual(cohort["status"], "insufficient_frozen_sample")
+        self.assertEqual(cohort["holdout_samples"], 199)
+        self.assertEqual(cohort["holdout_games"], 30)
+        self.assertEqual(cohort["sample_plan"]["excluded_count"], 53)
+        self.assertTrue(cohort["sample_plan"]["all_outcomes_verified"])
+        self.assertFalse(cohort["validated"])
+        self.assertIsNone(cohort["improvement_intervals"])
+        self.assertEqual(state["evaluations"][self.cohort], plan)
+
+    def test_future_and_mutated_plans_are_rejected_even_with_a_recomputed_hash(self):
+        state = copy.deepcopy(self.frozen)
+        state["evaluations"][self.cohort] = market._draft_evaluation(
+            state["models"][self.cohort], state["records"], self.freeze_time+dt.timedelta(minutes=1))
+        with self.assertRaises(ValueError):
+            market._restore(state, self.freeze_time)
+        for field, change in (("selected_case_ids", lambda p: list(reversed(p["selected_case_ids"]))),
+                              ("selected_counts", lambda p: dict(p["selected_counts"], samples=251)),
+                              ("model_version", lambda p: "another-model")):
+            with self.subTest(field=field):
+                state = copy.deepcopy(self.frozen)
+                plan = state["evaluations"][self.cohort]
+                plan[field] = change(plan)
+                plan["digest"] = market._digest({k: v for k, v in plan.items() if k != "digest"})
+                with self.assertRaises(ValueError):
+                    market._restore(state, self.freeze_time)
+
+    def test_missed_prospective_selection_cannot_be_repaired_after_results(self):
+        state = copy.deepcopy(self.frozen)
+        state["evaluations"] = {}
+        now = dt.datetime.fromisoformat(self.frozen["evaluations"][self.cohort]["final_deadline"])+dt.timedelta(seconds=1)
+        state, _, cohort = self.result(state, now, self.balanced_finals())
+        self.assertEqual(cohort["status"], "selection_window_missed")
+        self.assertFalse(state["evaluations"])
+        self.assertFalse(cohort["validated"])
+        self.assertTrue(cohort["metrics_descriptive_only"])
+        self.assertIsNone(cohort["improvement_intervals"])
+
+    def test_calendar_models_cannot_acquire_a_retrospective_sample_policy(self):
+        state = copy.deepcopy(self.training)
+        model = state["models"][self.cohort]
+        model.pop("evaluation_policy")
+        model["evaluation_end"] = (self.trained+dt.timedelta(days=28)).isoformat()
+        model["digest"] = market._digest({k: v for k, v in model.items() if k != "digest"})
+        with self.assertRaises(ValueError):
+            market._restore(state, self.trained)
+        empty = market._restore(None, NOW)
+        empty.pop("evaluations")
+        self.assertEqual(market._restore(empty, NOW)["evaluations"], {})
 
 
 if __name__ == "__main__":

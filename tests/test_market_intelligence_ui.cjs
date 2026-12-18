@@ -149,13 +149,58 @@ test("method scores require identical nonzero cases while book coverage stays se
   for(const change of [{methods_same_case_pool:false},{automatic_method_or_book_selection:true},{method_samples:"2"}])
     assert.equal(api.referenceQualityView(quality(change)),null);
 });
-test("early improvement cannot bypass the frozen evaluation horizon or final-results grace",()=>{
-  const frozen=experiment({validated:true,cohorts:[{cohort:"NBA|PTS|raw",trained_at:"2026-11-20T01:00:00Z",evaluation_end:"2026-12-18T01:00:00Z",horizon_complete:true,validated:true}]});
-  for(const time of [now-1,now,now+24*3600000-1]) assert.equal(api.experimentView(frozen,time).validated,false);
-  const closed=api.experimentView(frozen,now+24*3600000);assert.equal(closed.validated,true);assert.equal(closed.evaluation.closed,true);
-  assert.equal(api.experimentView({...frozen,cohorts:[]},now+24*3600000).validated,false);
-  assert.equal(api.experimentView({...frozen,cohorts:[{...frozen.cohorts[0],horizon_complete:false}]},now+24*3600000).validated,false);
-  assert.equal(api.experimentView({...frozen,cohorts:[{...frozen.cohorts[0],evaluation_end:null}]},now+24*3600000).validated,false);
+function samplePlan(change={}){
+  return {selection_ready:true,status:"frozen",selection_method:"chronological_whole_games",outcome_independent:true,prospectively_frozen:true,plan_digest:"fixed-plan-digest",
+    targets:{samples:250,games:30,days:14},minimum_settled:{samples:200,games:30,days:14},progress:{samples:270,games:32,days:15},
+    selected_counts:{samples:250,games:30,days:14},selected_case_ids:Array.from({length:250},(_,i)=>"case-"+i),
+    frozen_at:"2026-12-17T00:55:00Z",latest_selected_start:"2026-12-17T01:00:00Z",final_deadline:"2026-12-18T01:00:00Z",
+    final_grace_complete:true,all_outcomes_verified:true,resolved_count:250,pending_count:0,excluded_count:0,...change};
+}
+function completedCohort(change={}){
+  return {cohort:"NBA|PTS|raw",trained_at:"2026-11-20T01:00:00Z",holdout_samples:250,holdout_games:30,holdout_days:14,
+    sample_plan:samplePlan(),validated:true,metrics_descriptive_only:false,...change};
+}
+test("a fixed future sample cannot validate before its deadline or complete verified outcomes",()=>{
+  const frozen=experiment({validated:true,holdout_samples:250,holdout_games:30,metrics_descriptive_only:false,cohorts:[completedCohort()]});
+  assert.equal(api.experimentView(frozen,now-1).validated,false);
+  const finished=api.experimentView(frozen,now);assert.equal(finished.validated,true);assert.equal(finished.evaluation.complete,true);
+  assert.equal(finished.metrics_descriptive_only,false);assert.equal(finished.evaluation.plans[0].selected_counts.samples,250);
+  for(const change of [{all_outcomes_verified:false},{final_grace_complete:false},{resolved_count:249,pending_count:1},
+    {prospectively_frozen:false},{outcome_independent:false},{selection_method:"best_outcomes"},{frozen_at:"2026-12-17T01:00:00Z"},
+    {final_deadline:"2026-12-18T00:59:59Z"},{selected_case_ids:Array(250).fill("duplicate")},{plan_digest:null}]){
+    const data={...frozen,cohorts:[completedCohort({sample_plan:samplePlan(change)})]};
+    assert.equal(api.experimentView(data,now).validated,false,JSON.stringify(change));
+  }
+  for(const change of [{holdout_samples:199},{holdout_games:29},{holdout_days:13},{metrics_descriptive_only:true},{validated:false}])
+    assert.equal(api.experimentView({...frozen,cohorts:[completedCohort(change)]},now).validated,false);
+  const legacy={cohort:"NBA|PTS|raw",trained_at:"2026-11-20T01:00:00Z",evaluation_end:"2026-12-16T01:00:00Z",horizon_complete:true,validated:true};
+  assert.equal(api.experimentView({...frozen,cohorts:[legacy]},now).validated,false);
+  assert.equal(api.experimentView({...frozen,cohorts:[]},now).validated,false);
+});
+test("collecting and missed selection plans show metadata progress without inventing a fixed sample",()=>{
+  const gathering=samplePlan({selection_ready:false,status:"collecting_prospective_sample",prospectively_frozen:false,plan_digest:null,
+    progress:{samples:249,games:29,days:13},selected_counts:{samples:0,games:0,days:0},selected_case_ids:[],frozen_at:null,latest_selected_start:null,
+    final_deadline:null,final_grace_complete:false,all_outcomes_verified:false,resolved_count:0,pending_count:0,excluded_count:0});
+  const view=api.samplePlanView(gathering,now);assert.equal(view.complete,false);assert.equal(view.selection_ready,false);
+  assert.deepEqual(view.progress,{samples:249,games:29,days:13});assert.equal(view.final_deadline,null);
+  const ongoing=api.experimentView(experiment({validated:true,cohorts:[completedCohort({sample_plan:gathering})]}),now);
+  assert.equal(ongoing.validated,false);assert.equal(ongoing.metrics_descriptive_only,true);assert.equal(ongoing.evaluation.collecting,1);
+  const training=api.experimentView(experiment({cohorts:[completedCohort({trained_at:null,sample_plan:{...gathering,status:"awaiting_training",progress:{samples:0,games:0,days:0}}})]}),now);
+  assert.equal(training.validated,false);assert.equal(training.evaluation.training,1);assert.equal(training.evaluation.collecting,0);
+  const missed=api.samplePlanView({...gathering,status:"selection_window_missed",progress:{samples:400,games:40,days:20}},now+7*86400000);
+  assert.equal(missed.status,"selection_window_missed");assert.equal(missed.complete,false);assert.equal(missed.selection_ready,false);
+  for(const change of [{targets:{samples:249,games:30,days:14}},{progress:{samples:null,games:0,days:0}},{progress:{samples:true,games:0,days:0}},
+    {selected_case_ids:["unfrozen-case"]},{plan_digest:"premature-digest"},{resolved_count:1}])
+    assert.equal(api.samplePlanView({...gathering,...change},now),null);
+});
+test("whole-game overshoot stays in the fixed sample and every selected outcome is required",()=>{
+  const plan=samplePlan({progress:{samples:262,games:31,days:14},selected_counts:{samples:262,games:31,days:14},
+    selected_case_ids:Array.from({length:262},(_,i)=>"full-game-case-"+i),resolved_count:262,excluded_count:62});
+  const view=api.samplePlanView(plan,now);assert.equal(view.selected_counts.samples,262);assert.equal(view.complete,true);
+  const cohort=completedCohort({sample_plan:plan,holdout_samples:200,holdout_games:30,holdout_days:14});
+  assert.equal(api.experimentView(experiment({validated:true,holdout_samples:200,holdout_games:30,metrics_descriptive_only:false,cohorts:[cohort]}),now).validated,true);
+  const unresolved=samplePlan({...plan,resolved_count:261,pending_count:1});
+  assert.equal(api.samplePlanView(unresolved,now).complete,false);
 });
 function structuralRow(change={}){
   return {sport:"NBA",player:"Player A",pid:"player-1",game:"game-1",stat:"PTS",line:25.5,start:"2026-12-18T02:00:00Z",

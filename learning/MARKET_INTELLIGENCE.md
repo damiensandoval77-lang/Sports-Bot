@@ -19,7 +19,7 @@ state, public = market_learning.build(
 | --- | --- |
 | `data/model_lab/market_quotes.json` | `DAMES_MARKET_QUOTES_V1`; exact, two-sided saved quote receipts. |
 | `docs/market_quote_collection.json` | `DAMES_MARKET_QUOTE_COLLECTION_V1`; collection status and limited-coverage explanation. |
-| `data/model_lab/market_learning.json` | `DAMES_MARKET_LEARNING_V1`; immutable decisions, frozen cohort models and paper portfolios. |
+| `data/model_lab/market_learning.json` | `DAMES_MARKET_LEARNING_V1`; immutable decisions, frozen cohort models, evaluation samples and paper portfolios. |
 | `docs/market_intelligence.json` | `DAMES_MARKET_INTELLIGENCE_V1`; current comparisons and historical research diagnostics. |
 
 The public report contains `generated`, `source`, `sports.NBA`, `sports.NFL`, shared `portfolio`, and `safeguards`. Each sport includes `coverage`, `experiment`, `closing`, `portfolio`, `diagnostics`, and `candidates`. Missing probabilities and scores stay `null`; zero samples never imply perfect accuracy.
@@ -42,9 +42,13 @@ Proportional de-vig remains the primary market estimate. Power and Shin methods 
 
 A cohort first needs **100 settled pairs, 20 games and seven dates**. The blend weight is selected from `0.00…1.00` in increments of `0.01`, minimizing mean log loss plus `0.01 × model_weight²`. It is then frozen. The blend is `(1 − model_weight) × market + model_weight × model`; absent training, its probability is unavailable rather than an invented average.
 
-Training also freezes `evaluation_end`: **28 days for NBA or 42 days for NFL**, followed by a **24-hour finals grace period**. Evaluation uses later frozen decisions from games starting inside that window, excluding training IDs. Improvement cannot be declared before the prespecified horizon and grace period end. Interim scores are descriptive.
+Training preregisters a future sample target: **at least 250 frozen cases, 30 games and 14 dates per cohort**. Whole games are included chronologically using decision metadata; scores and outcomes cannot decide which cases enter the sample. Training IDs remain excluded. Once the target is reached, the chosen case IDs are immutable. Collection progress is reported without imposing a short calendar cutoff on the limited market-data pilot.
 
-Each baseline and blend is scored on the same cases. Minimum prospective support is **200 cases, 30 games and 14 dates**. A closed window without enough evidence stays insufficient. Evidence checks require the blend’s date-block bootstrap Brier-difference interval to favor it over both baselines, lower log loss than both, and absolute calibration gap no greater than `0.05`. Bootstrap resampling uses 500 whole-date replicates to retain within-date dependence.
+Each cohort’s `sample_plan` exposes targets, metadata-only progress, selected counts and case IDs, plan digest, freeze time, latest selected start and final deadline. An unfrozen sample has empty selected IDs and no digest. The plan must freeze before its latest selected game starts; `selection_window_missed` is blocked and cannot recover by adding later games. Whole-game selection can exceed 250 cases. Later forecasts cannot expand the frozen set.
+
+Evaluation waits until **24 hours after the latest selected game start** and requires verified outcomes for every selected case. Each baseline and blend is scored on the same fixed cases. Minimum scoreable support remains **200 cases, 30 games and 14 dates**; a fixed sample with insufficient support stays insufficient. A failed check cannot extend the selected sample to search for a better result. Interim scores are descriptive.
+
+Evidence checks require the blend’s date-block bootstrap Brier-difference interval to favor it over both baselines, lower log loss than both, and absolute calibration gap no greater than `0.05`. Bootstrap resampling uses 500 whole-date replicates to retain within-date dependence.
 
 These are research checks with explicit minimums, not proof of a profitable strategy. Comparisons across cohorts remain exploratory. No automatic promotion or repeated fitting against held-out results occurs. Training cases, prospective cases, distinct games and score scope are reported separately.
 

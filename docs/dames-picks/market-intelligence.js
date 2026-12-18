@@ -63,6 +63,33 @@
       reason: reference && textValue(row.reason) ? row.reason : "A fresh, exact-line two-sided market reference is unavailable.",
       status: reference ? "research_comparison" : "reference_unavailable"};
   }
+  function samplePlanView(value, now = Date.now()) {
+    const countsValid = row => object(row) && [row.samples, row.games, row.days].every(count) && row.days <= row.games && row.games <= row.samples;
+    if (!finite(now) || !object(value) || !countsValid(value.targets) || !countsValid(value.minimum_settled) || !countsValid(value.progress) ||
+        !countsValid(value.selected_counts) || value.targets.samples < 250 || value.targets.games < 30 || value.targets.days < 14 ||
+        value.minimum_settled.samples < 200 || value.minimum_settled.games < 30 || value.minimum_settled.days < 14 ||
+        ![value.resolved_count, value.pending_count, value.excluded_count].every(count) ||
+        ![value.selection_ready, value.prospectively_frozen, value.final_grace_complete, value.all_outcomes_verified].every(flag => typeof flag === "boolean") ||
+        !["awaiting_training", "collecting_prospective_sample", "frozen", "selection_window_missed"].includes(value.status) ||
+        value.selection_method !== "chronological_whole_games" || value.outcome_independent !== true || !Array.isArray(value.selected_case_ids)) return null;
+    const common = {status: value.status, targets: {...value.targets}, minimum_settled: {...value.minimum_settled}, progress: {...value.progress},
+      selected_counts: {...value.selected_counts}, resolved_count: value.resolved_count, pending_count: value.pending_count, excluded_count: value.excluded_count};
+    if (value.selection_ready !== true) {
+      if (value.status === "frozen" || value.selected_case_ids.length || value.selected_counts.samples || value.selected_counts.games || value.selected_counts.days ||
+          value.resolved_count || value.pending_count || value.excluded_count || value.plan_digest != null || value.frozen_at != null || value.latest_selected_start != null || value.final_deadline != null ||
+          value.prospectively_frozen || value.final_grace_complete || value.all_outcomes_verified) return null;
+      return {...common, selection_ready: false, complete: false, frozen_at: null, latest_selected_start: null, final_deadline: null};
+    }
+    const frozen = asTime(value.frozen_at), latest = asTime(value.latest_selected_start), deadline = asTime(value.final_deadline);
+    if (value.status !== "frozen" || value.prospectively_frozen !== true || !textValue(value.plan_digest) ||
+        !value.selected_case_ids.every(textValue) || new Set(value.selected_case_ids).size !== value.selected_case_ids.length ||
+        value.selected_case_ids.length !== value.selected_counts.samples ||
+        !["samples", "games", "days"].every(key => value.selected_counts[key] >= value.targets[key] && value.progress[key] >= value.selected_counts[key]) ||
+        value.resolved_count + value.pending_count !== value.selected_counts.samples || value.excluded_count > value.resolved_count ||
+        !finite(frozen) || !finite(latest) || !finite(deadline) || frozen > now || frozen >= latest || deadline < latest + 24 * 3600000) return null;
+    return {...common, selection_ready: true, frozen_at: value.frozen_at, latest_selected_start: value.latest_selected_start, final_deadline: value.final_deadline,
+      complete: value.final_grace_complete === true && now >= deadline && value.all_outcomes_verified === true && value.pending_count === 0 && value.resolved_count === value.selected_counts.samples};
+  }
   function experimentView(value, now = Date.now()) {
     if (!object(value) || ![value.train_samples, value.train_games, value.holdout_samples, value.holdout_games].every(count) ||
         value.train_games > value.train_samples || value.holdout_games > value.holdout_samples) return null;
@@ -73,15 +100,25 @@
         {brier: source.brier, log_loss: source.log_loss} : null;
     }
     const cohorts = Array.isArray(value.cohorts) ? value.cohorts.filter(row => object(row) && typeof row.cohort === "string" && row.cohort.endsWith("|raw")) : [];
-    const windows = cohorts.map(row => ({end: asTime(row.evaluation_end), trained: asTime(row.trained_at), complete: row.horizon_complete === true && row.validated === true}));
-    const timed = windows.filter(row => finite(row.end) && finite(row.trained) && row.trained <= now && row.end > row.trained);
-    const closed = cohorts.length > 0 && timed.length === cohorts.length && timed.every(row => now >= row.end + 24 * 3600000);
-    return {status: textValue(value.status) ? value.status : "research", validated: value.validated === true && closed && windows.every(row => row.complete),
+    const plans = cohorts.map(row => {
+      const plan = samplePlanView(row.sample_plan, now);
+      if (!plan) return null;
+      const trained = asTime(row.trained_at), minimum = plan.minimum_settled;
+      const sufficient = [row.holdout_samples, row.holdout_games, row.holdout_days].every(count) &&
+        row.holdout_samples >= minimum.samples && row.holdout_games >= minimum.games && row.holdout_days >= minimum.days;
+      return {...plan, cohort: row.cohort, label: row.cohort.split("|")[1] + " research cohort", sufficient,
+        complete: plan.complete && sufficient && finite(trained) && trained <= asTime(plan.frozen_at) && trained < asTime(plan.latest_selected_start)};
+    }).filter(Boolean);
+    const complete = cohorts.length > 0 && plans.length === cohorts.length && plans.every(plan => plan.complete);
+    return {status: textValue(value.status) ? value.status : "research", validated: value.validated === true && value.metrics_descriptive_only === false && complete &&
+        cohorts.every(row => row.validated === true && row.metrics_descriptive_only === false) && Object.values(metrics).every(Boolean),
       train_samples: value.train_samples, train_games: value.train_games,
       holdout_samples: value.holdout_samples, holdout_games: value.holdout_games,
       blend_weight: probability(value.blend_weight) ? value.blend_weight : null,
-      evaluation: {cohorts: cohorts.length, timed_cohorts: timed.length, closed,
-        latest_end: timed.length ? new Date(Math.max(...timed.map(row => row.end))).toISOString() : null},
+      metrics_descriptive_only: !complete || value.metrics_descriptive_only !== false,
+      evaluation: {cohorts: cohorts.length, plans, complete, frozen: plans.filter(plan => plan.selection_ready).length,
+        training: plans.filter(plan => plan.status === "awaiting_training").length,
+        collecting: plans.filter(plan => plan.status === "collecting_prospective_sample").length, blocked: plans.filter(plan => plan.status === "selection_window_missed").length},
       metrics, reason: textValue(value.reason) ? value.reason : "More frozen evidence is needed before this comparison can be validated."};
   }
   function referenceQualityView(value) {
@@ -218,7 +255,7 @@
       structures: fresh ? structuresView(sport.structures, report.structural_research, league, now) : null,
       diagnostics: object(sport.diagnostics) ? sport.diagnostics : null};
   }
-  const api = {SCHEMA, MAX_AGE, validReport, freshReport, validCoverage, bookCount, sourceView, candidateView, experimentView, referenceQualityView, structuralExample, structuresView, closingView, positionView, performanceView, portfolioView, view};
+  const api = {SCHEMA, MAX_AGE, validReport, freshReport, validCoverage, bookCount, sourceView, candidateView, samplePlanView, experimentView, referenceQualityView, structuralExample, structuresView, closingView, positionView, performanceView, portfolioView, view};
   if (typeof module === "object" && module.exports) module.exports = api;
   root.DamesMarketIntelligence = api;
   if (!root.document) return;
@@ -295,10 +332,23 @@
     else {
       resultsPanel.append(counts([["training cases", experiment.train_samples], ["training games", experiment.train_games], ["prospective cases", experiment.holdout_samples], ["prospective games", experiment.holdout_games]]));
       resultsPanel.append(paragraph(experiment.reason));
-      resultsPanel.append(paragraph("Evaluation windows are fixed at training: " + (league === "NBA" ? "28" : "42") + " days for " + league + ", followed by 24 hours for finals. Improvement cannot be declared before that window closes."));
-      if (experiment.evaluation.latest_end) resultsPanel.append(paragraph("Latest frozen window ends " + stamp(experiment.evaluation.latest_end) + "; the final-results grace follows. " + (experiment.evaluation.closed ? "All reported raw-cohort windows and their grace periods have ended." : "Evaluation is still pending for at least one cohort.")));
+      resultsPanel.append(paragraph("Each research cohort preregisters at least 250 future cases, 30 games and 14 dates. Whole games enter chronologically without using their results. The chosen sample cannot expand after a failed check."));
+      const evaluation = experiment.evaluation;
+      if (evaluation.plans.length) {
+        resultsPanel.append(counts([["cohorts training", evaluation.training], ["cohorts collecting", evaluation.collecting], ["cohorts frozen", evaluation.frozen], ["cohorts blocked", evaluation.blocked]]));
+        if (evaluation.training) resultsPanel.append(paragraph("Future sample collection starts separately for each cohort after its training requirements are met."));
+        const collecting = evaluation.plans.filter(plan => plan.status === "collecting_prospective_sample").sort((a, b) =>
+          Math.min(...["samples", "games", "days"].map(key => b.progress[key] / b.targets[key])) - Math.min(...["samples", "games", "days"].map(key => a.progress[key] / a.targets[key])))[0];
+        if (collecting) resultsPanel.append(paragraph("Closest collecting sample (" + collecting.label + "): " + collecting.progress.samples + "/" + collecting.targets.samples + " cases · " + collecting.progress.games + "/" + collecting.targets.games + " games · " + collecting.progress.days + "/" + collecting.targets.days + " dates. Each cohort must reach its own target."));
+        const frozen = evaluation.plans.filter(plan => plan.selection_ready).sort((a, b) => Number(a.complete) - Number(b.complete) || asTime(a.final_deadline) - asTime(b.final_deadline))[0];
+        if (frozen) {
+          resultsPanel.append(paragraph("Frozen " + frozen.label + ": " + frozen.selected_counts.samples + " cases · " + frozen.selected_counts.games + " games · " + frozen.selected_counts.days + " dates. " + frozen.resolved_count + "/" + frozen.selected_counts.samples + " outcomes verified."));
+          resultsPanel.append(paragraph("Its final-results grace ends " + stamp(frozen.final_deadline) + ", 24 hours after the latest selected game starts. " + (frozen.complete ? "The fixed sample meets the reported completion requirements." : "Validation waits for every selected outcome and at least 200 scoreable cases, 30 games and 14 dates.")));
+        }
+        if (evaluation.blocked) resultsPanel.append(paragraph("A sample-selection window was missed. A blocked sample cannot add later games to rescue its evaluation."));
+      } else resultsPanel.append(paragraph("Fixed-sample progress is unavailable until a cohort has a complete published evaluation plan."));
       if (experiment.holdout_samples > 0 && Object.values(experiment.metrics).some(Boolean)) {
-        const table = make("table", "market-score-table"); table.append(make("caption", "", "Prospective scores on matching cases · Lower is better"));
+        const table = make("table", "market-score-table"); table.append(make("caption", "", (experiment.metrics_descriptive_only ? "Descriptive prospective scores" : "Fixed-sample prospective scores") + " on matching cases · Lower is better"));
         const head = make("thead"), header = make("tr");
         for (const label of ["Estimate", "Brier score", "Log loss"]) { const th = make("th", "", label); th.scope = "col"; header.append(th); }
         head.append(header); const body = make("tbody");
@@ -379,7 +429,7 @@
     if (!mount()) return;
     const league = currentSport(), now = Date.now(), selectedDay = doc.querySelector("#app-day")?.value || dayAt(now);
     const model = view(data, league, now, selectedDay);
-    const key = JSON.stringify([league, selectedDay, data?.generated, model.status, model.matched?.map(row => [row.id, row.market_probability]), model.portfolio?.status, model.portfolio?.positions.map(position => position.id), model.structures?.examples.map(row => [row.kind, row.player, row.stat, row.line, row.upper_line, row.start]), model.experiment?.evaluation.closed]);
+    const key = JSON.stringify([league, selectedDay, data?.generated, model.status, model.matched?.map(row => [row.id, row.market_probability]), model.portfolio?.status, model.portfolio?.positions.map(position => position.id), model.structures?.examples.map(row => [row.kind, row.player, row.stat, row.line, row.upper_line, row.start]), model.experiment?.evaluation.complete]);
     if (key === signature) return; signature = key;
     const open = new Set([...doc.querySelectorAll("[data-market-disclosure][open]")].map(el => el.dataset.marketDisclosure));
     renderToday(model, league); renderResults(model, league);

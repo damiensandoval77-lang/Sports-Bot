@@ -26,7 +26,9 @@ UNCERTAINTY_MIN = dict(samples=40, games=10, days=7)
 BOOTSTRAPS = 500
 REGULARIZATION = 0.01
 CLOSE_WINDOW_SECONDS = 900
-EVALUATION_DAYS = {"NBA": 28, "NFL": 42}
+EVALUATION_TARGET = dict(samples=250, games=30, days=14)
+EVALUATION_POLICY_VERSION = "chronological_game_sample_v1"
+EVALUATION_PLAN_SCHEMA = "DAMES_MARKET_EVALUATION_PLAN_V1"
 SPORTS = ("NBA", "NFL")
 
 
@@ -57,15 +59,94 @@ def _selection(record):
             if k not in ("selection_digest", "settlement_history", "closing")}
 
 
+def _evaluation_policy():
+    """Registered when training finishes, before any eligible future forecast."""
+    return dict(version=EVALUATION_POLICY_VERSION, selection_method="chronological_whole_games",
+                targets=dict(EVALUATION_TARGET), minimum_settled=dict(HOLDOUT_MIN), final_grace_hours=24,
+                case_scope="all_eligible_frozen_cases_in_selected_games_at_plan_freeze",
+                outcome_independent=True, replace_excluded_cases=False, expand_after_selection=False)
+
+
+def _future_records(model, records, asof):
+    """Metadata-only eligibility: a result or score cannot affect sample entry."""
+    trained = stamp(model["trained_at"])
+    training = set(model["training_ids"])
+    return [row for row in records if row.get("cohort") == model["cohort"]
+            and row["id"] not in training and row.get("blend_version") == model["digest"]
+            and stamp(row.get("frozen_at")) and stamp(row["leg"].get("start"))
+            and trained <= stamp(row["frozen_at"]) <= asof
+            and trained < stamp(row["leg"]["start"])
+            and stamp(row["frozen_at"]) < stamp(row["leg"]["start"])]
+
+
+def _sample_prefix(model, records, asof):
+    """Take chronological whole games, never a favorable outcome-based subset.
+
+    All forecast cases available in each game at the selection timestamp enter
+    together. A later forecast, including another player in a selected game,
+    cannot expand an already frozen evaluation sample.
+    """
+    games = defaultdict(list)
+    for row in _future_records(model, records, asof):
+        games[_event(row["leg"])].append(row)
+    selected, clusters = [], []
+    counts = dict(samples=0, games=0, days=0)
+    targets = model["evaluation_policy"]["targets"]
+    for event in sorted(games, key=lambda key: (stamp(key[2]), key[0], key[1])):
+        rows = sorted(games[event], key=lambda row: row["id"])
+        selected.extend(rows)
+        clusters.append(dict(event=list(event), case_ids=[row["id"] for row in rows]))
+        counts = _counts(selected)
+        if all(counts[key] >= value for key, value in targets.items()):
+            break
+    reached = all(counts[key] >= value for key, value in targets.items())
+    latest = max((stamp(row["leg"]["start"]) for row in selected), default=None)
+    return dict(rows=selected, counts=counts, game_clusters=clusters, targets_reached=reached,
+                latest_selected_start=latest)
+
+
+def _draft_evaluation(model, records, now):
+    """Create a plan only while its final selected game is still in the future."""
+    now = stamp(now)
+    sample = _sample_prefix(model, records, now)
+    latest = sample["latest_selected_start"]
+    if not sample["targets_reached"] or latest is None or now >= latest:
+        return None
+    policy = copy.deepcopy(model["evaluation_policy"])
+    item = dict(schema=EVALUATION_PLAN_SCHEMA, cohort=model["cohort"], model_version=model["digest"],
+                policy=policy, frozen_at=now.isoformat(), selected_counts=sample["counts"],
+                selected_case_ids=[row["id"] for row in sample["rows"]],
+                case_selection_digests={row["id"]: row["selection_digest"] for row in sample["rows"]},
+                game_clusters=sample["game_clusters"], latest_selected_start=latest.isoformat(),
+                final_deadline=(latest+dt.timedelta(hours=policy["final_grace_hours"])).isoformat(),
+                outcome_independent=True, prospectively_frozen=True)
+    item["digest"] = _digest(item)
+    return item
+
+
+def _freeze_evaluations(state, now):
+    for cohort, model in sorted(state["models"].items()):
+        if cohort not in state["evaluations"]:
+            plan = _draft_evaluation(model, state["records"], now)
+            if plan is not None:
+                state["evaluations"][cohort] = plan
+
+
 def _restore(ledger, now):
     if not ledger:
         return dict(schema=LEDGER_SCHEMA, version=VERSION, created_at=now.isoformat(),
-                    records=[], models={}, portfolios=[])
+                    records=[], models={}, evaluations={}, portfolios=[])
     result = copy.deepcopy(ledger)
     if (not isinstance(result, dict) or result.get("schema") != LEDGER_SCHEMA
             or result.get("version") != VERSION or not isinstance(result.get("records"), list)
             or not isinstance(result.get("models"), dict) or not isinstance(result.get("portfolios"), list)):
         raise ValueError("Incompatible market experiment ledger")
+    # An empty/record-only pre-policy ledger can retain its evidence. A trained
+    # calendar-era model must not acquire a sample policy after seeing outcomes.
+    if "evaluations" not in result and not result["models"]:
+        result["evaluations"] = {}
+    if not isinstance(result.get("evaluations"), dict):
+        raise ValueError("Missing preregistered market evaluation state")
     ids = set()
     for row in result["records"]:
         if (not isinstance(row, dict) or not isinstance(row.get("leg"), dict)
@@ -105,9 +186,15 @@ def _restore(ledger, now):
         if (not isinstance(model, dict) or model.get("cohort") != cohort
                 or model.get("digest") != _digest({k: v for k, v in model.items() if k != "digest"})
                 or not stamp(model.get("trained_at")) or stamp(model["trained_at"]) > now
-                or not _prob(model.get("model_weight")) or not stamp(model.get("evaluation_end"))
-                or stamp(model["evaluation_end"]) <= stamp(model["trained_at"])):
+                or not _prob(model.get("model_weight"))
+                or model.get("evaluation_policy") != _evaluation_policy()):
             raise ValueError("Invalid or mutated frozen market blend")
+    for cohort, plan in result["evaluations"].items():
+        frozen = stamp(plan.get("frozen_at")) if isinstance(plan, dict) else None
+        model = result["models"].get(cohort)
+        if (model is None or not frozen or not stamp(model["trained_at"]) <= frozen <= now
+                or plan != _draft_evaluation(model, result["records"], frozen)):
+            raise ValueError("Invalid, mutated or future preregistered evaluation plan")
     days, position_ids, portfolio_games = set(), set(), set()
     for entry in result["portfolios"]:
         if entry.get("digest") != _digest({k: v for k, v in entry.items() if k not in ("digest", "settlement_history")}):
@@ -290,8 +377,7 @@ def _train(state, rows, now):
                               for r in pool) / len(pool) + REGULARIZATION * weight ** 2)
         weight = min((k / 100 for k in range(101)), key=lambda w: (objective(w), w))
         model = dict(version=VERSION, cohort=cohort, trained_at=now.isoformat(),
-                     evaluation_end=(now+dt.timedelta(days=EVALUATION_DAYS[pool[0]["sport"]])).isoformat(),
-                     evaluation_grace_hours=24,
+                     evaluation_policy=_evaluation_policy(),
                      model_weight=weight, market_weight=1 - weight,
                      regularization=REGULARIZATION, objective="mean_log_loss_plus_0.01_weight_squared",
                      training_ids=sorted(r["id"] for r in pool), counts=_counts(pool),
@@ -302,24 +388,60 @@ def _train(state, rows, now):
         state["models"][cohort] = model
 
 
-def _experiment(model, rows, now):
+def _experiment(model, rows, now, evaluation=None, records=None):
     matched = dict(model=_score(rows, "model_probability"), market=_score(rows, "market_probability"))
+    policy = model["evaluation_policy"] if model else _evaluation_policy()
+    sample_plan = dict(status="collecting_prospective_sample" if model else "awaiting_training",
+                       selection_ready=False, plan_digest=None, selection_method=policy["selection_method"],
+                       policy_version=policy["version"], targets=dict(policy["targets"]),
+                       minimum_settled=dict(policy["minimum_settled"]),
+                       progress=dict(samples=0, games=0, days=0), selected_counts=dict(samples=0, games=0, days=0),
+                       selected_case_ids=[], frozen_at=None, latest_selected_start=None, final_deadline=None,
+                       final_grace_complete=False, all_outcomes_verified=False, resolved_count=0,
+                       pending_count=0, excluded_count=0, prospectively_frozen=False, outcome_independent=True,
+                       reason="Future cases enter by chronological whole game, without using results or scores")
     if not model:
         return dict(status="collecting_training", metrics=dict(matched, blend=_score([], "blend_probability")),
                     train_samples=len(rows), train_games=_counts(rows)["games"], train_days=_counts(rows)["days"],
                     holdout_samples=0, holdout_games=0, holdout_days=0, blend_weight=None,
                     validated=False, automatically_promoted=False, improvement_intervals=None,
+                    metrics_descriptive_only=True, sample_plan=sample_plan, evaluated_case_ids=[],
                     reason="Waiting for earlier exact-line pairs with verified finals before learning a blend",
                     minimum_training=TRAIN_MIN, minimum_holdout=HOLDOUT_MIN)
-    training_ids = set(model["training_ids"])
-    end = stamp(model["evaluation_end"])
-    holdout = [r for r in rows if r["id"] not in training_ids and r.get("blend_version") == model["digest"]
-               and _prob(r.get("blend_probability")) and stamp(r["frozen_at"]) >= stamp(model["trained_at"])
-               and stamp(model["trained_at"]) < stamp(r["leg"]["start"]) < end]
+    records = rows if records is None else records
+    future = _future_records(model, records, now)
+    if evaluation is None:
+        prefix = _sample_prefix(model, records, now)
+        sample_plan["progress"] = prefix["counts"]
+        if prefix["targets_reached"] and prefix["latest_selected_start"] <= now:
+            sample_plan.update(status="selection_window_missed",
+                reason="The target prefix was not frozen before its final game; it cannot be selected retrospectively or repaired by adding later games")
+        sample_ids = {row["id"] for row in future}
+    else:
+        sample_ids = set(evaluation["selected_case_ids"])
+        selected = [row for row in records if row["id"] in sample_ids]
+        resolved, excluded = 0, 0
+        for row in selected:
+            history = [receipt for receipt in row["settlement_history"]
+                       if stamp(receipt.get("observed_at")) and stamp(receipt["observed_at"]) <= now]
+            outcome = history[-1].get("outcome") if history else None
+            resolved += outcome in ("win", "loss", "tie", "dnp", "reboot")
+            excluded += outcome in ("dnp", "reboot")
+        sample_plan.update(status="frozen", selection_ready=True, plan_digest=evaluation["digest"],
+            progress=dict(evaluation["selected_counts"]), selected_counts=dict(evaluation["selected_counts"]),
+            selected_case_ids=list(evaluation["selected_case_ids"]), frozen_at=evaluation["frozen_at"],
+            latest_selected_start=evaluation["latest_selected_start"], final_deadline=evaluation["final_deadline"],
+            final_grace_complete=now >= stamp(evaluation["final_deadline"]),
+            all_outcomes_verified=resolved == len(sample_ids) and len(selected) == len(sample_ids),
+            resolved_count=resolved, pending_count=len(sample_ids)-resolved, excluded_count=excluded,
+            prospectively_frozen=True,
+            reason="Selected case IDs and whole-game clusters are immutable; DNP/reboot cases are excluded without replacement")
+    holdout = [row for row in rows if row["id"] in sample_ids and _prob(row.get("blend_probability"))]
     scores = {name: _score(holdout, name + "_probability") for name in ("model", "market", "blend")}
     intervals = None
-    horizon_complete = now >= end + dt.timedelta(hours=model["evaluation_grace_hours"])
-    sufficient = horizon_complete and _enough(holdout, HOLDOUT_MIN)
+    complete = (sample_plan["selection_ready"] and sample_plan["all_outcomes_verified"]
+                and sample_plan["final_grace_complete"])
+    sufficient = complete and _enough(holdout, policy["minimum_settled"])
     passed = False
     if sufficient:
         intervals = {name: _block_interval(holdout, lambda r, n=name: (r["blend_probability"] - r["y"]) ** 2
@@ -329,19 +451,25 @@ def _experiment(model, rows, now):
                   and all(scores["blend"]["log_loss"] < scores[name]["log_loss"] for name in ("model", "market"))
                   and abs(scores["blend"]["calibration_gap"]) <= 0.05)
     counts = _counts(holdout)
-    return dict(status="prospective_improvement_observed" if passed else "no_proven_improvement" if sufficient else "insufficient_fixed_holdout" if horizon_complete else "collecting_prospective_holdout",
+    status = ("prospective_improvement_observed" if passed else "no_proven_improvement" if sufficient
+              else "insufficient_frozen_sample" if complete
+              else sample_plan["status"] if not sample_plan["selection_ready"]
+              else "awaiting_verified_outcomes" if not sample_plan["all_outcomes_verified"]
+              else "awaiting_final_grace")
+    return dict(status=status,
                 metrics=scores, all_paired_metrics=matched, train_samples=model["counts"]["samples"],
                 train_games=model["counts"]["games"], train_days=model["counts"]["days"],
                 holdout_samples=counts["samples"], holdout_games=counts["games"], holdout_days=counts["days"],
                 blend_weight=model["model_weight"], trained_at=model["trained_at"], model_version=model["digest"],
-                evaluation_end=model["evaluation_end"], horizon_complete=horizon_complete,
+                sample_plan=sample_plan, metrics_descriptive_only=not sufficient,
                 evaluated_case_ids=sorted(r["id"] for r in holdout),
                 validated=passed, automatically_promoted=False, improvement_intervals=intervals,
                 interval_method="95% date-block bootstrap of mean Brier difference; exploratory across cohorts",
-                reason=("Frozen blend improved both baselines in its prespecified future window; production calibration remains a separate gate" if passed
-                        else "No blend advantage demonstrated on later decisions" if sufficient
-                        else "The fixed evaluation window ended without sufficient independent evidence" if horizon_complete
-                        else "Blend and evaluation end date are frozen; future games are accumulating for the prespecified window"),
+                reason=("Frozen blend improved both baselines on its preregistered sample; production calibration remains a separate gate" if passed
+                        else "No blend advantage demonstrated on the fixed sample; later games cannot replace or expand it" if sufficient
+                        else "All selected outcomes are known but too few scored cases, games or dates remain; excluded cases will not be replaced" if complete
+                        else sample_plan["reason"] if not sample_plan["selection_ready"]
+                        else "The sample is frozen; all selected outcomes and the final 24-hour grace are required. Ongoing scores are descriptive"),
                 minimum_training=TRAIN_MIN, minimum_holdout=HOLDOUT_MIN)
 
 
@@ -624,7 +752,6 @@ def build(now, model_report, ledger=None, finals=None, market_quotes=None, slip_
     grouped = defaultdict(list)
     for row in past:
         grouped[row["cohort"]].append(row)
-    experiments = {cohort: _experiment(model, grouped.get(cohort, []), now) for cohort, model in state["models"].items()}
     eligible, counts, matched, rejects, duplicates, conflicts = _candidates(now, model_report, saved)
     existing = {r["id"] for r in state["records"]}
     original = {r["id"]: r for r in state["records"]}
@@ -633,9 +760,6 @@ def build(now, model_report, ledger=None, finals=None, market_quotes=None, slip_
         reference = raw["market_reference"]
         for leg in _versions(raw):
             cohort, uid = _cohort(leg), _id(leg)
-            if cohort not in experiments:
-                experiments[cohort] = _experiment(state["models"].get(cohort), grouped.get(cohort, []), now)
-            experiment = experiments[cohort]
             model = state["models"].get(cohort)
             p_market = reference.get("probability") if reference.get("status") == "matched" else None
             p_blend = ((1 - model["model_weight"]) * p_market + model["model_weight"] * leg["p"]
@@ -652,7 +776,7 @@ def build(now, model_report, ledger=None, finals=None, market_quotes=None, slip_
                         start=leg["start"], observed=leg["observed"], reference_observed_at=reference.get("observed_at"),
                         pid=leg["pid"], player=leg["player"], stat=leg["stat"], line=leg["line"], side=leg["side"],
                         probability_kind=leg["probability_kind"], model_probability=leg["p"], market_probability=p_market,
-                        blend_probability=p_blend, blend_validated=experiment["validated"], qualified=leg["qualified"],
+                        blend_probability=p_blend, blend_validated=False, qualified=leg["qualified"],
                         disagreement=disagreement, robust_probability_floor=uncertainty["floor"], uncertainty=uncertainty,
                         status="reference_unavailable" if p_market is None else "review_disagreement" if abs(disagreement) >= .10 else "research",
                         reason=reason, reference_books=[r["bookmaker"] for r in reference.get("books", [])],
@@ -681,6 +805,18 @@ def build(now, model_report, ledger=None, finals=None, market_quotes=None, slip_
     for record in state["records"]:
         _closing(record, saved, now)
     state["records"].sort(key=lambda r: (r["frozen_at"], r["id"]))
+    # Freeze the sample in the same pregame run that adds its last needed cases.
+    # There is no fixed calendar deadline and no result-dependent sample growth.
+    _freeze_evaluations(state, now)
+    record_groups = defaultdict(list)
+    for row in state["records"]:
+        record_groups[row["cohort"]].append(row)
+    cohort_keys = set(state["models"]) | set(record_groups) | {item["cohort"] for item in current}
+    experiments = {cohort: _experiment(state["models"].get(cohort), grouped.get(cohort, []), now,
+                                       state["evaluations"].get(cohort), record_groups.get(cohort, []))
+                   for cohort in sorted(cohort_keys)}
+    for item in current:
+        item["blend_validated"] = experiments[item["cohort"]]["validated"]
     portfolio = _portfolio(state, _portfolio_plan(current, slip_report or {}, now), finals, now)
     structural = market_structures.diagnose(saved, eligible, now)
     sports = {}
@@ -705,13 +841,14 @@ def build(now, model_report, ledger=None, finals=None, market_quotes=None, slip_
                           paired_frozen=len(records), paired_settled=len(rows), games=_counts(rows)["games"], closing_available=len(closes)),
             experiment=dict(status="collecting_training" if not any(c["blend_weight"] is not None for c in raw_cohorts) else "prospective_evaluation",
                             metrics=metrics, metric_scope="identical_prospective_blend_cases" if holdout else "identical_model_market_cases",
+                            metrics_descriptive_only=not raw_cohorts or any(c["metrics_descriptive_only"] for c in raw_cohorts),
                             train_samples=sum(c["train_samples"] for c in raw_cohorts),
                             train_games=len({_event(r["leg"]) for r in rows if r["id"] in train_ids}),
-                            holdout_samples=len(holdout), holdout_games=_counts(holdout)["games"],
+                            holdout_samples=len(holdout), holdout_games=_counts(holdout)["games"], holdout_days=_counts(holdout)["days"],
                             blend_weight=raw_cohorts[0]["blend_weight"] if len(raw_cohorts) == 1 else None,
                             validated=bool(raw_cohorts) and all(c["validated"] for c in raw_cohorts),
                             automatically_promoted=False, cohorts=cohorts,
-                            reason="Separate market, model and learned-blend forecasts scored on the same frozen decisions; missing data stays unavailable"),
+                            reason="Scores use identical frozen decisions. Ongoing scores are descriptive; validation requires a preregistered whole-game sample, all selected outcomes and the final grace"),
             closing=dict(status="available" if closes else "awaiting_verified_closes", samples=len(closes),
                          games=len({_event(r["leg"]) for r in records if r.get("closing")}),
                          mean_probability_shift=math.fsum(c["probability_shift"] for c in closes)/len(closes) if closes else None,
