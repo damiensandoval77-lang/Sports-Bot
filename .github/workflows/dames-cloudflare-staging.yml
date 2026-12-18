@@ -137,6 +137,22 @@ jobs:
             echo '::error::DAMES_CF_DEPLOY_TOKEN is required. No deployment was attempted.'
             exit 1
           fi
+      - name: Reject superseded source and refresh only published data
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          python - <<'PY'
+          from pathlib import PurePosixPath
+          import subprocess
+          paths = subprocess.check_output(
+              ['git', 'diff', '--name-only', 'HEAD', 'origin/main'], text=True).splitlines()
+          changed_source = [p for p in paths if not (
+              p.startswith('docs/') and PurePosixPath(p).suffix in {'.json', '.csv'})]
+          if changed_source:
+              raise SystemExit('Superseded source: the newer checked workflow must deploy. Changed: '
+                               + ', '.join(changed_source[:12]))
+          subprocess.run(['git', 'checkout', '--detach', 'origin/main'], check=True)
+          print('Deployment source matches the checked run; using latest published data.')
+          PY
       - name: Build and deploy the existing staging Worker
         working-directory: cloudflare/dames-picks
         run: |
