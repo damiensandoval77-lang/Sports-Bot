@@ -340,7 +340,7 @@
    }
    const shared=sharedMetadata(group.records);
    const metadataText=r=>shortStatus(r)+(r.capturedAt?" · "+r.captureLabel+" "+time(r.capturedAt,true):"");
-   if(shared){const state=node("span","simple-card-state",shortStatus(shared));state.title=metadataText(shared);head?.append(state);}
+   if(shared){const state=node("span","simple-card-state",shortStatus(shared));state.title=metadataText(shared);head?.querySelector(".simple-player-identity")?.append(state);}
    const tiles=el.querySelectorAll(".ds5-nfl-market-tile");
    group.records.forEach((r,i)=>{
     const tile=tiles[i];if(!tile)return;
