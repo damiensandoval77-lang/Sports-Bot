@@ -1,5 +1,8 @@
+import json
+import os
 import subprocess
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from scripts.publish_sports_snapshot import publish
@@ -11,6 +14,8 @@ class Publication(unittest.TestCase):
                 ("learning","docs/model_learning.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","docs/model_learning.json","docs/injury_context.json",75),
                 ("learning","docs/model_learning.json","docs/model_learning.json",75),
+                ("learning","data/model_lab/calibration_trials.json","docs/nba_scoreboard_independent.json",0),
+                ("learning","docs/model_learning.json","data/model_lab/calibration_trials.json",75),
                 ("learning","docs/slip_value.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","data/model_lab/slips.json","data/model_lab/payout_quotes.json",75),
                 ("learning","docs/market_intelligence.json","docs/nba_scoreboard_independent.json",0),
@@ -45,3 +50,110 @@ class Publication(unittest.TestCase):
                 self.assertEqual(publish(kind,b),expected)
                 self.assertEqual(git(root/"origin","show","main:"+remote),"external")
                 if not expected:self.assertEqual(git(root/"origin","show","main:"+path),"model")
+
+
+class ValidationStateWorkflow(unittest.TestCase):
+    """Run the actual publication loop with a deterministic ledger producer.
+
+    The producer stands in for model fitting only. Git, the snapshot publisher,
+    the workflow's staging list and its retry/reset sequence are all real.
+    """
+    STATE = "data/model_lab/calibration_trials.json"
+    REPORT = "docs/model_learning.json"
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.writer = self.root / "writer"
+        self.bot = self.root / "bot"
+        self.git(self.root, "init", "-b", "main", str(self.writer))
+        self.git(self.writer, "config", "user.name", "test")
+        self.git(self.writer, "config", "user.email", "test@example.invalid")
+        source = Path(__file__).resolve().parents[1]
+        workflow = (source / ".github/workflows/model-learning.yml").read_text()
+        step = workflow.split("      - name: Freeze predictions and score verified results\n", 1)[1]
+        self.loop = textwrap.dedent(step.split("        run: |\n", 1)[1]
+                                   .split("      - name:", 1)[0])
+        for path in ("data/model_lab/feeds.json", "data/model_lab/slips.json", "docs/slip_value.json",
+                     "data/model_lab/market_learning.json", "docs/market_intelligence.json", self.REPORT):
+            self.write(self.writer, path, {})
+        self.frozen = {"original": {"saved": "2026-12-18T10:00:00+00:00", "p": 0.57}}
+        self.freeze_path = "data/model_lab/frozen_v2/2026-12-19.json"
+        self.write(self.writer, self.freeze_path, self.frozen)
+        (self.writer / "scripts").mkdir()
+        (self.writer / "scripts/publish_sports_snapshot.py").write_bytes(
+            (source / "scripts/publish_sports_snapshot.py").read_bytes())
+        (self.writer / "learning").mkdir()
+        (self.writer / "learning/__init__.py").write_text("")
+        (self.writer / "learning/pipeline.py").write_text(textwrap.dedent('''\
+            import json, os, subprocess
+            from pathlib import Path
+            state_path = Path("data/model_lab/calibration_trials.json")
+            report_path = Path("docs/model_learning.json")
+            state = json.loads(state_path.read_text()) if state_path.exists() else {"trials": []}
+            temp = Path(os.environ["RUNNER_TEMP"])
+            with (temp / "observed-states.jsonl").open("a") as stream:
+                stream.write(json.dumps(state) + "\\n")
+            if "new-trial" not in state["trials"]:
+                state["trials"].append("new-trial")
+            state_path.write_text(json.dumps(state))
+            report_path.write_text(json.dumps({"prediction_validation": state}))
+            writer = os.environ.get("COMPETING_VALIDATION_WRITER")
+            marker = temp / "competing-push-completed"
+            if writer and not marker.exists():
+                competing = {"trials": ["original-trial", "concurrent-trial"]}
+                for path, value in ((state_path, competing),
+                                    (report_path, {"prediction_validation": competing})):
+                    (Path(writer) / path).write_text(json.dumps(value))
+                def git(*args):
+                    subprocess.run(["git", *args], cwd=writer, check=True, capture_output=True)
+                git("add", str(state_path), str(report_path))
+                git("commit", "-m", "newer validation state")
+                git("push", "origin", "main")
+                marker.touch()
+            '''))
+
+    def git(self, repo, *args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True, stderr=subprocess.PIPE)
+
+    def write(self, repo, path, value):
+        target = repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(value))
+
+    def run_loop(self, concurrent=False):
+        if concurrent:
+            self.write(self.writer, self.STATE, {"trials": ["original-trial"]})
+        self.git(self.writer, "add", ".")
+        self.git(self.writer, "commit", "-m", "initial source and evidence")
+        self.git(self.root, "clone", "--bare", "writer", "origin")
+        self.git(self.writer, "remote", "add", "origin", (self.root / "origin").as_uri())
+        self.git(self.root, "clone", "--depth=1", (self.root / "origin").as_uri(), "bot")
+        temp = self.root / "runner-temp"
+        temp.mkdir()
+        (temp / "observations").write_text("{}")
+        env = {**os.environ, "RUNNER_TEMP": str(temp)}
+        if concurrent:
+            env["COMPETING_VALIDATION_WRITER"] = str(self.writer)
+        result = subprocess.run(["bash", "-c", self.loop], cwd=self.bot, env=env,
+                                capture_output=True, text=True, timeout=40)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        state = json.loads(self.git(self.root / "origin", "show", "main:" + self.STATE))
+        report = json.loads(self.git(self.root / "origin", "show", "main:" + self.REPORT))
+        self.assertEqual(report["prediction_validation"], state)
+        self.assertEqual(json.loads(self.git(self.root / "origin", "show", "main:" + self.freeze_path)), self.frozen)
+        observations = [json.loads(line) for line in (temp / "observed-states.jsonl").read_text().splitlines()]
+        return state, observations, result.stdout
+
+    def test_first_validation_state_is_published_with_its_report(self):
+        state, observations, _ = self.run_loop()
+        self.assertEqual(state, {"trials": ["new-trial"]})
+        self.assertEqual(observations, [{"trials": []}])
+
+    def test_competing_validation_update_is_reloaded_before_recomputation(self):
+        state, observations, output = self.run_loop(concurrent=True)
+        self.assertEqual(state, {"trials": ["original-trial", "concurrent-trial", "new-trial"]})
+        self.assertEqual(observations, [{"trials": ["original-trial"]},
+                                       {"trials": ["original-trial", "concurrent-trial"]}])
+        self.assertIn("Publication requires recomputation from current main", output)

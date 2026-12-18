@@ -8,6 +8,7 @@ COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_s
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
 OUTPUTS = {"nightly_grades": ("docs/nightly_grade_health.json",),
            "learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
+                         "data/model_lab/calibration_trials.json",
                          "data/model_lab/slips.json", "docs/slip_value.json",
                          "data/model_lab/market_learning.json", "docs/market_intelligence.json"),
            "form": ("docs/current_form.json",),

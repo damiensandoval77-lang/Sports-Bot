@@ -6,7 +6,7 @@ import json
 import os
 from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
-from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_reference, quote_currentness
+from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_reference, quote_currentness, validation
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
@@ -396,7 +396,37 @@ def record(store, r):
     )
 
 
-def build(now, state, store, enabled=True, slip_context=None, market_quotes=None):
+def approved_calibrators(prospective, functions):
+    groups = prospective.get("cohorts", {})
+    return {cohort: apply for cohort, apply in functions.items()
+            if callable(apply) and groups.get(cohort, {}).get("validated") is True
+            and groups.get(cohort, {}).get("status") == "passed"}
+
+
+def calibration_reports(diagnostics, prospective, functions):
+    """Only an active, completed prospective trial can authorize a mapping.
+
+    Earlier rolling tests remain available as diagnostics. They cannot supply a
+    calibrated probability to the current cards or the Slip builder.
+    """
+    reports = {}
+    functions = approved_calibrators(prospective, functions)
+    for cohort, trial in prospective.get("cohorts", {}).items():
+        if trial.get("active") is not True:
+            continue
+        row = dict(trial)
+        row["validated"] = (trial.get("validated") is True
+                            and callable(functions.get(cohort)))
+        if trial.get("validated") is True and not row["validated"]:
+            row["reason"] = "validated mapping unavailable"
+        if cohort in diagnostics:
+            row["retrospective"] = diagnostics[cohort]
+        reports[cohort] = row
+    return reports
+
+
+def build(now, state, store, enabled=True, slip_context=None, market_quotes=None,
+          validation_context=None):
     games = {g["game_id"]: g for g in read(nfl.NFLDIR / "schedule_2026.json")["games"]}
     nh = nfl.history(state, games, now)
     groups, names, defense = nh or ({}, {}, {})
@@ -411,11 +441,14 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         read(DOCS / "official_nba_game_ids.json")["games"], now,
         read(DOCS / "verified_nba_roster_departures.json", {}))
     rules = {}
-    cal = {}
-    functions = {}
+    diagnostics = {}
     for c, obs in cohorts.items():
-        cal[c], functions[c] = policy.calibration(obs)
-        cal[c]["shadow_challenger"] = shadow.calibration_challenger(obs,cal[c])
+        diagnostics[c], _ = policy.calibration(obs)
+        diagnostics[c]["shadow_challenger"] = shadow.calibration_challenger(obs, diagnostics[c])
+    validation_context = {} if validation_context is None else validation_context
+    trial_state, trial_report, functions = validation.advance(
+        cohorts, [], final, now, state=validation_context.get("state"))
+    functions = approved_calibrators(trial_report, functions)
     context = nba.build_context(now, state)
     board = read(DOCS / "nba_odds_github_board.json")
     observation_receipt = quote_currentness.snapshot(board, now)
@@ -570,6 +603,10 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
                 coverage[m]["calibrated"] += 1
             if item["reasons"]:
                 coverage[m]["passes"] += 1
+    trial_state, validation_report, _ = validation.advance(
+        cohorts, cards, final, now, state=trial_state, refresh_active=True)
+    validation_context["state"] = trial_state
+    cal = calibration_reports(diagnostics, validation_report, functions)
     counts["upcoming"] = sum(stamp(r["first"]["start"]) > now for r in store.values())
     return dict(
         schema="DAMES_LEARNING_V1",
@@ -599,6 +636,8 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         coverage=coverage,
         markets=rules,
         calibration=cal,
+        prediction_validation=validation_report,
+        retrospective_calibration=diagnostics,
         nba_frozen_probability_review=review,
         nba_sparse_history_shadow=nba_sparse_shadow.evaluate(state.get('hoops',{}).get('data',{}),now) if context else None,
         counts=counts,
@@ -628,16 +667,22 @@ def persist(store, folder):
         save(folder / (day + ".json"), data)
 
 
+def restore_validation(path):
+    """Allow the first run; never discard an unreadable existing trial ledger."""
+    return read(path) if path.exists() else None
+
+
 if __name__ == "__main__":
     from . import slip_learning, market_learning
     now = dt.datetime.now(UTC)
     state = read(CACHE / "feeds.json")
     store = restore(now, CACHE / "frozen_v2")
     slip_context = {}
+    validation_context = {"state": restore_validation(CACHE / "calibration_trials.json")}
     saved_market_quotes = read(CACHE / "market_quotes.json", default={})
     result = build(
         now, state, store, os.getenv("BASELINE_ONLY") != "true", slip_context=slip_context,
-        market_quotes=saved_market_quotes
+        market_quotes=saved_market_quotes, validation_context=validation_context
     )
     slip_state, slip_report = slip_learning.build(
         now, result, ledger=read(CACHE / "slips.json", default=None) if (CACHE / "slips.json").exists() else None,
@@ -658,6 +703,7 @@ if __name__ == "__main__":
             NFL=dict(status="awaiting_collection", coverage="limited_receiving_yards_pilot",
                      reason="Receiving Yards research collection is configured; no collection receipt has been saved yet"))
     persist(store, CACHE / "frozen_v2")
+    save(CACHE / "calibration_trials.json", validation_context["state"])
     save(CACHE / "slips.json", slip_state)
     save(DOCS / "slip_value.json", slip_report)
     save(CACHE / "market_learning.json", market_state)

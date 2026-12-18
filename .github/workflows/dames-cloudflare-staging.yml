@@ -151,7 +151,8 @@ jobs:
               # These generated research ledgers are not staging build inputs.
               # Keep this narrow: other data/config, source and tests still block.
               or p in {'data/model_lab/slips.json', 'data/model_lab/feeds.json',
-                       'data/model_lab/market_learning.json', 'data/model_lab/market_quotes.json'}
+                       'data/model_lab/market_learning.json', 'data/model_lab/market_quotes.json',
+                       'data/model_lab/calibration_trials.json'}
               # The same market collector appends and expires content-hashed receipts.
               or re.fullmatch(r'data/model_lab/market_quote_receipts/\d{4}-\d{2}-\d{2}/[a-f0-9]{64}\.json', p)
               or re.fullmatch(r'data/model_lab/frozen_v2/\d{4}-\d{2}-\d{2}\.json', p))]

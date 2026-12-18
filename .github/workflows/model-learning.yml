@@ -5,9 +5,9 @@ on:
     - cron: '17,47 * * * *'
   push:
     branches: [main]
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
   pull_request:
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
   workflow_run:
     workflows:
       - "Shared NBA standard prop collector"
@@ -36,6 +36,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_nfl_passing_finals.py' -v
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
+      - run: node --test tests/test_model_learning_ui.cjs tests/test_model_learning_validation_ui.cjs
       - run: node --test tests/test_slip_value_ui.cjs tests/test_learning_quote_currentness_ui.cjs
       - run: node --test tests/test_market_intelligence_ui.cjs
   publish:
@@ -67,6 +68,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_nfl_passing_finals.py' -v
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
+      - run: node --test tests/test_model_learning_ui.cjs tests/test_model_learning_validation_ui.cjs
       - run: node --test tests/test_slip_value_ui.cjs tests/test_learning_quote_currentness_ui.cjs
       - run: node --test tests/test_market_intelligence_ui.cjs
       - name: Refresh public statistics without any pricing requests
@@ -84,7 +86,7 @@ jobs:
             mkdir -p data/model_lab/frozen_v2
             cp "$RUNNER_TEMP/observations" data/model_lab/feeds.json
             python -m learning.pipeline
-            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json
+            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json data/model_lab/calibration_trials.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json
             git diff --cached --quiet && break
             git commit -m 'Score forecasts, market comparisons and prospective slip value'
             if python scripts/publish_sports_snapshot.py learning; then break; fi
@@ -96,6 +98,15 @@ jobs:
           python - <<'PY'
           import json
           d=json.load(open('docs/model_learning.json'))
+          state=json.load(open('data/model_lab/calibration_trials.json'))
+          validation=d['prediction_validation']
+          assert state['schema']=='DAMES_PREDICTION_VALIDATION_STATE_V1'
+          assert validation['schema']=='DAMES_PREDICTION_VALIDATION_V1'
+          assert state['updated_at']==validation['generated']==d['generated']
+          active={key for key,row in validation['cohorts'].items() if row['active'] is True}
+          assert set(d['calibration'])==active==set(state['active'])
+          assert validation['summary']['active_cohorts']==len(active)
+          print('Frozen prediction validation:', validation['summary'])
           print(d['issues'],d['coverage'],d['counts'])
           if d['counts'].get('overdue') or any('expired' in x for x in d['issues']):
               raise SystemExit('Inspect missing observation source or overdue research records')
