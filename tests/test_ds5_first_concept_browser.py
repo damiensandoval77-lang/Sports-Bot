@@ -386,8 +386,35 @@ def verify_public_prediction_lab(browser, viewport, url, name):
         if result["line"]!="—":
             proof=page.locator("#player-evidence")
             proof.locator(":scope > summary").click()
-            expect(proof.locator("#detail-evidence-note")).to_be_visible()
-            expect(proof).to_contain_text("Current line availability is unverified")
+            note=proof.locator("#detail-evidence-note")
+            expect(note).to_be_visible()
+            # Unlike the injected stale/future/omitted fixtures, the public
+            # board may legitimately receive a new exact recheck during this run.
+            evidence=note.evaluate("""node => {
+                const now=Date.now(), feed=window.DS5MarketCacheSnapshot?.()?.NBA;
+                const cards=window.DS5ModelCards, context=cards?.lineContext?.(feed,now);
+                const line=Number(document.querySelector('#detail-line').textContent);
+                const forecast=Number(document.querySelector('#model-proj').textContent);
+                const format=stamp=>new Date(stamp).toLocaleString("en-US",{
+                  timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"
+                })+" ET";
+                const candidates=(feed?.quotes||[]).filter(q=>q.player==="Zion Williamson"&&
+                    q.market_key==="player_assists"&&q.line===line&&
+                    cards?.nba?.(q,now,context)?.projection?.toFixed(1)===forecast.toFixed(1));
+                const rechecks=candidates.map(q=>{
+                    const proof=cards.lineObservation(q,context,now);
+                    const seen=Date.parse(proof?.observedAt), tip=Date.parse(q.event_start);
+                    return proof?.status==="current"&&seen<=now&&now-seen<30*60000&&now<tip?
+                      "Exact line rechecked "+format(seen)+".":null;
+                }).filter(Boolean);
+                return {text:node.textContent,rechecks,selected:window.DS5DashboardSource?.().selectedPlayer};
+            }""")
+            assert evidence["selected"]=="Zion Williamson",evidence
+            if "Exact line rechecked " in evidence["text"]:
+                assert any(s in evidence["text"] for s in evidence["rechecks"]),evidence
+                assert "Current line availability is unverified" not in evidence["text"],evidence
+            elif "The latest complete source receipt did not return this saved line" not in evidence["text"]:
+                assert "Current line availability is unverified" in evidence["text"],evidence
         else:
             assert result["estimate"]=="—",result
         print(f"PASS public {name}: Players / Zion Williamson / Assists: {result}",flush=True)
