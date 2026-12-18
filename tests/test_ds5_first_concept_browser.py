@@ -443,6 +443,14 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
             expect(card).to_be_visible()
             tile=card.locator('[data-stat="Pass Completions"]')
             expect(tile.locator("dd")).to_have_text(["20", "20.7"])
+            assert card.locator(".simple-player-avatar").evaluate("(el) => el.getAttribute('aria-hidden')") == "true"
+            team_logo = page.evaluate("""() => {
+                const avatar=window.DS5TeamEmblem("NFL","JAX","TL");
+                const image=avatar.querySelector("img");
+                const src=image.src; image.dispatchEvent(new Event("error"));
+                return [src,avatar.textContent,window.DS5TeamEmblem("NFL","UNKNOWN","TL").textContent];
+            }""")
+            assert team_logo == ["https://a.espncdn.com/i/teamlogos/nfl/500/jax.png", "TL", "TL"]
             expect(tile.locator(".ds5-nfl-hit-estimate strong")).to_have_text("46%")
             expect(tile.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title",re.compile("6.6% push"))
             card.get_by_role("button",name="View Trevor Lawrence player details",exact=True).focus()
@@ -670,6 +678,11 @@ def verify_live_market_cards(browser, viewport, url, production):
             modeled = market.locator(".simple-player-card").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
+            nba_logo = page.evaluate("""() => {
+                const avatar=window.DS5TeamEmblem("NBA","IND","PS");
+                return avatar.querySelector("img").src;
+            }""")
+            assert nba_logo == "https://a.espncdn.com/i/teamlogos/nba/500/ind.png"
             expect(modeled.locator(".ds5-nfl-lean")).to_have_text("UNDER · Research")
             expect(modeled.locator(".ds5-nfl-lean")).to_have_css("color", "rgb(255, 82, 96)")
             over = page.evaluate("""() => {
