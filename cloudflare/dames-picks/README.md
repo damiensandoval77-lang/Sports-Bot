@@ -283,3 +283,26 @@ already consumed. The dashboard displayed the next reset as December 31,
 2026, 6:59 p.m. Eastern. The staging check must remain failed while its assets
 are older than the release being verified. Its separate CI job keeps that
 result distinct from actual production Pages browser verification.
+# Direct deployment from GitHub Actions
+
+The `Cloudflare Dame's Picks staging readiness` workflow now has a guarded
+`deploy-staging` job. It builds in GitHub Actions and uploads with the pinned
+Wrangler dependency, using Cloudflare's supported external CI route. It does
+not use Cloudflare Workers Builds minutes or change the plan.
+
+The job stays disabled until repository variable `DAMES_CF_DIRECT_DEPLOY` is
+`enabled`. It requires repository secret `DAMES_CF_DEPLOY_TOKEN`, restricted to
+deploying the existing `dames-picks-staging` Worker in the existing account.
+Creating and storing this new access requires the owner's approval. Never
+commit the credential, echo it, widen it to other projects, or copy an unrelated
+project's build token. Use only the existing D1 binding; this workflow performs
+no migrations.
+
+Once enabled, source changes and the daily 11:17 UTC snapshot refresh pass the
+existing staging checks before deploying. A missing secret fails visibly.
+Post-deployment verification compares actual UI bytes and confirms the existing
+database binding, disabled Worker-side paid collection, 450/month and 12/day
+caps, and independent GitHub scheduler configuration. The separate production
+readiness and statistical validation gates remain unchanged.
+
+Reference: https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/

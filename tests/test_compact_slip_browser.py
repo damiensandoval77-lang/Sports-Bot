@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.simple_app_contract import assert_destination, assert_simple_shell, open_view
-from test_ds5_first_concept_browser import fixture_availability
+from test_ds5_first_concept_browser import fixture_availability, launch_browser, save_screenshot
 
 
 def verify_builder(browser, viewport, base):
@@ -96,25 +96,37 @@ def verify_builder(browser, viewport, base):
         expect(notice).to_be_visible()
         expect(notice).to_contain_text("Added Zion Williamson")
         expect(notice).to_contain_text("Slip (1 pick)")
+        save_screenshot(page,"slip-today")
         # Filtering is only presentation and must not withdraw a chosen quote.
         page.locator("#app-prop-search").fill("Nobody matches this filter")
         expect(nav.locator('[data-app-view="slip"]')).to_contain_text("1")
         open_view(page, "slip")
+        source_details = page.locator(".slip-builder-details")
+        expect(source_details).to_be_visible()
+        expect(source_details.locator(":scope > summary")).to_have_text("Details")
+        assert not source_details.evaluate("node => node.open")
+        expect(page.locator("#slip-builder-mount > .slip-builder > details")).to_have_count(1)
         for panel_id in ("dames-slip-value", "dames-slip-simulator", "dames-market-check"):
             disclosure = page.locator("#" + panel_id)
-            expect(disclosure).to_be_visible()
+            expect(disclosure).to_be_hidden()
+            assert disclosure.evaluate("node => !!node.closest('.slip-builder-details')"), "Research belongs inside Details"
             assert not disclosure.evaluate("node => node.open"), "Research must start collapsed"
         row = page.locator(".slip-builder-leg")
         expect(row).to_have_count(1)
         expect(row).to_contain_text("Zion Williamson")
         expect(row).to_contain_text("3.5")
         expect(row).to_contain_text("More 57%")
-        expect(row).to_contain_text("conditional on playing")
+        expect(row).to_contain_text("Model estimate")
+        expect(row).to_contain_text("Not yet validated")
+        expect(row).not_to_contain_text("conditional on playing")
         expect(row.locator('[data-slip-action="side"][data-side="1"]')).to_have_attribute("aria-pressed", "true")
         assert page.evaluate("DamesSlipBuilder.analyze().legs[0].probability") is None
-        source_details = page.locator(".slip-builder-details")
-        assert not source_details.evaluate("node => node.open")
+        expect(page.locator(".slip-builder-summary .slip-builder-metrics")).to_have_count(0)
+        assert "conditional on playing" in source_details.text_content()
         assert "latest learner comparison: More 32.0%" in source_details.text_content()
+        source_details.locator(":scope > summary").click()
+        expect(page.locator("#dames-slip-value")).to_be_visible()
+        source_details.locator(":scope > summary").click()
         less = row.locator('[data-slip-action="side"][data-side="-1"]')
         for control in row.locator("button").all():
             box = control.bounding_box()
@@ -126,6 +138,7 @@ def verify_builder(browser, viewport, base):
         expect(notice).to_have_text("")
         page.get_by_label("Slip format", exact=True).select_option("flex")
         page.get_by_label("Hypothetical stake", exact=True).fill("17.50")
+        save_screenshot(page,"slip-selected")
         # The route, exact selected line, direction, format and amount survive reload.
         page.reload(wait_until="domcontentloaded")
         assert_destination(page, "slip")
@@ -168,8 +181,7 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{server.server_port}/"
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"],
-                executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
+            browser = launch_browser(playwright)
             try:
                 for viewport in [{"width": 1360, "height": 900}, {"width": 390, "height": 844}, {"width": 320, "height": 740}]:
                     verify_builder(browser, viewport, base)

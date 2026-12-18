@@ -20,6 +20,31 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.simple_app_contract import assert_simple_shell, assert_destination, open_view, open_live_frame
 
+def launch_browser(playwright):
+    """Run the same contracts with either supported engine; Chromium is CI's default."""
+    engine=os.environ.get("DAMES_BROWSER","chromium")
+    if engine not in ("chromium","webkit"):
+        raise ValueError("DAMES_BROWSER must be chromium or webkit")
+    options={"headless":True}
+    if engine=="chromium":
+        options.update(args=["--no-sandbox"],
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
+    return getattr(playwright,engine).launch(**options)
+
+def save_screenshot(page,name):
+    out=Path(os.environ.get("DS5_SCREENSHOT_DIR","/tmp/ds5-first-concept"))
+    out.mkdir(parents=True,exist_ok=True)
+    width=page.viewport_size["width"]
+    engine=os.environ.get("DAMES_BROWSER","chromium")
+    page.screenshot(path=str(out/f"{engine}-{width}-{name}.png"),full_page=True)
+
+def open_filters(page):
+    panel=page.locator("#app-today .simple-filter-panel")
+    if not panel.evaluate("el=>el.open"):
+        panel.locator(":scope > summary").click()
+    expect(panel.locator("#app-stat-filter")).to_be_visible()
+    return panel
+
 def refresh_published(page):
     details=page.locator("#app-today .simple-disclosure").filter(
         has=page.locator("summary",has_text="Data details"))
@@ -80,12 +105,20 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(lab.locator("#model-proj")).to_have_text("4.0")
         expect(lab.locator("#model-estimate")).to_have_text("57%")
         expect(lab.locator("#detail-lean")).to_have_text("Research only")
-        expect(lab.locator("#detail-estimate-context")).to_contain_text("research only")
-        expect(lab.locator("#detail-status")).to_contain_text("Saved")
+        expect(lab.locator("#detail-estimate-context")).to_contain_text("unvalidated estimate")
+        expect(lab.locator("#detail-status")).to_be_hidden()
         expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
         proof=page.locator("#player-evidence")
-        proof.locator("summary").focus();proof.locator("summary").press("Enter")
+        expect(proof.locator(":scope > summary")).to_have_text("Details")
+        assert not proof.evaluate("el=>el.open"), "Player evidence should start closed"
+        expect(proof.locator("#detail-evidence-note")).to_be_hidden()
+        expect(proof.locator("#app-player-ai")).to_have_count(1)
+        expect(proof.locator("#app-player-ai")).to_be_hidden()
+        expect(proof.locator("#splits")).to_have_count(1)
+        save_screenshot(page,"player-nba")
+        proof.locator(":scope > summary").focus();proof.locator(":scope > summary").press("Enter")
         expect(proof.locator("#detail-evidence-note")).to_be_visible()
+        expect(proof.locator("#detail-evidence-note")).to_contain_text("Saved")
         expect(proof).to_contain_text("Uncalibrated model estimate")
         expect(proof).to_contain_text("Current line availability is unverified")
         ai=page.locator("#app-players #app-player-ai")
@@ -93,7 +126,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
         assert not ai.evaluate("el=>el.open"), "Dame's AI should start compact"
         expect(page.locator("#ai")).to_have_count(1)
         expect(page.locator("#app-legacy #ai")).to_have_count(0)
-        ai.locator("summary").click()
+        ai.locator(":scope > summary").click()
         expect(ai.locator("#ai")).to_be_visible()
         ai.get_by_role("button",name="Compare lines",exact=True).click()
         expect(ai.locator("#aianswer")).to_contain_text("line 3.5")
@@ -146,7 +179,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
             document.dispatchEvent(new Event('ds5:market-cache-updated'));
         }""")
         expect(lab.locator("#model-proj")).to_have_text("4.0")
-        expect(lab.locator("#detail-status")).to_contain_text("Archived")
+        expect(lab.locator("#detail-status")).to_have_text("Past game")
         expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
         expect(lab.locator(".metricbox").filter(has_text="Model estimate").locator("b")).to_have_text("57%")
         expect(lab.locator("#detail-lean")).to_have_text("Archived")
@@ -171,13 +204,18 @@ def verify_nba_lab_comparison(browser, viewport, url):
         card=page.locator('#app-props-list article[data-player="Zion Williamson"]')
         expect(card).to_have_count(1)
         expect(card.locator("dd")).to_have_text(["3.5","4.0"])
-        expect(card).to_contain_text("Questionable")
+        expect(card.locator(".ds5-nfl-market-tile > .simple-card-meta")).to_have_text("Estimate paused")
+        expect(card.locator(".simple-card-details")).to_contain_text("Questionable")
         expect(card).not_to_contain_text("57%")
+        filters=open_filters(page)
         page.get_by_role("button",name="All projections",exact=True).click()
         expect(card).to_have_count(1)
         expect(card.locator("h5")).to_have_text(["Rebounds","Assists"])
         page.get_by_role("button",name="Saved lines",exact=True).click()
         expect(card.locator("h5")).to_have_text("Assists")
+        filters.get_by_role("button",name="Done",exact=True).click()
+        assert not filters.evaluate("el=>el.open")
+        expect(filters.locator(":scope > summary")).to_be_focused()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         page.evaluate("""() => {
             window.fixtureLabClock=Date.parse('2026-12-14T02:10:00Z');
@@ -208,7 +246,7 @@ def verify_public_prediction_lab(browser, viewport, url, name):
             "fixture":"#detail-fixture","status":"#detail-status"}.items()}
         if result["line"]!="—":
             proof=page.locator("#player-evidence")
-            proof.locator("summary").click()
+            proof.locator(":scope > summary").click()
             expect(proof.locator("#detail-evidence-note")).to_be_visible()
             expect(proof).to_contain_text("Current line availability is unverified")
         else:
@@ -276,7 +314,10 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
         expect(lab.locator("#model-proj")).to_have_text("20.7")
         expect(lab.locator("#detail-line")).to_have_text("20.0")
         expect(lab.locator("#detail-lean")).to_have_text("Leans over")
-        expect(lab.locator("#detail-status")).to_contain_text("Saved")
+        if standalone:
+            expect(lab.locator("#detail-status")).to_contain_text("Saved")
+        else:
+            expect(lab.locator("#detail-status")).to_be_hidden()
         expect(lab.locator("#detail-fixture")).to_contain_text("PIT @ JAX")
         estimate=lab.locator("#model-estimate")
         expect(estimate).to_have_text("46%")
@@ -285,8 +326,14 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
         expect(lab.locator("#detail-push")).to_be_visible()
         expect(lab.locator("#detail-push")).to_have_text("6.6% chance of a tie (push), counted separately.")
         proof=page.locator("#player-evidence")
-        proof.locator("summary").click()
+        assert not proof.evaluate("el=>el.open")
+        if not standalone:
+            expect(proof.locator("#app-player-ai")).to_have_count(1)
+            expect(proof.locator("#app-player-ai")).to_be_hidden()
+            save_screenshot(page,"player-nfl")
+        proof.locator(":scope > summary").click()
         expect(proof.locator("#detail-evidence-note")).to_be_visible()
+        expect(proof.locator("#detail-evidence-note")).to_contain_text("Saved")
         expect(proof).to_contain_text("9:09 PM ET")
         expect(proof).to_contain_text("Current line availability is unverified")
         assert page.evaluate("window.DS5DashboardSource().selectedPick.direction")=="LESS"
@@ -311,7 +358,13 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
                 window.DS5DashboardSource().selectPlayer(row.player,row.stat,row.player_id,row.team);
             }""",{"stamp":stamp,"row":row})
             expect(estimate).to_have_text("46%")
-            expect(lab.locator("#detail-status")).to_contain_text(label)
+            if standalone:
+                expect(lab.locator("#detail-status")).to_contain_text(label)
+            elif label=="Archived":
+                expect(lab.locator("#detail-status")).to_have_text("Past game")
+            else:
+                expect(lab.locator("#detail-status")).to_be_hidden()
+            expect(proof.locator("#detail-evidence-note")).to_contain_text(label)
             expect(lab.locator("#detail-fixture")).to_contain_text("PIT @ JAX")
         # Returning to a recently loaded league restores that league's stat
         # options instead of leaving NBA PTS selected for an NFL player.
@@ -436,7 +489,8 @@ def verify_live_market_cards(browser, viewport, url, production):
         expect(market.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
         expect(market).to_contain_text("Quote only. No verified model comparison is attached.")
         expect(market.get_by_text("Projection", exact=True).first).to_be_visible()
-        assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
+        assert all(t == "No forecast" for t in market.locator(".ds5-nfl-lean").all_text_contents())
+        assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").evaluate_all("els=>els.map(el=>el.title)"))
         assert page.locator("#ds5-top-cards article").count() == 0
         # A periodic data refresh can replace the card between Playwright's
         # count assertion and bounding_box().  Check the expected visible
@@ -477,8 +531,8 @@ def verify_live_market_cards(browser, viewport, url, production):
             modeled = market.locator(".simple-player-card").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
-            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Research only")
-            expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Uncalibrated estimate")
+            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Unvalidated")
+            expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
             expect(modeled.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(modeled.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title", re.compile("Uncalibrated.*10.0% push"))
             receipt = page.evaluate("""async () => {
@@ -685,17 +739,25 @@ def verify_today_forecasts(browser,viewport,url):
         page.evaluate("document.dispatchEvent(new Event('ds5:data-updated'))")
         expect(search).to_be_focused()
         search.clear()
+        filters=open_filters(page)
         page.locator("#app-game-filter").select_option("nba-fixture-b")
         page.locator("#app-stat-filter").select_option("AST")
+        expect(filters.locator(":scope > summary")).to_have_text("Filters · 2")
         expect(cards).to_have_count(1);expect(cards).to_contain_text("Player 25")
         page.locator("#app-today").get_by_role("button",name="Clear filters",exact=True).click()
+        assert not filters.evaluate("el=>el.open"), "An outside click closes Filters"
+        expect(filters.locator(":scope > summary")).to_have_text("Filters")
         page.locator("#app-day").select_option("2026-12-14")
         expect(cards).to_have_count(1);expect(cards).to_contain_text("Tomorrow Fixture")
         expect(cards.locator('[data-record-status="Projection only"]')).to_have_count(1)
         page.locator("#app-day").select_option("2026-12-13")
         page.evaluate("""() => {window.todayFixtureClock=Date.parse('2026-12-13T21:05:00Z');
             document.dispatchEvent(new Event('ds5:data-updated'));}""")
+        open_filters(page)
         page.locator("#app-game-filter").select_option("nba-fixture-a")
+        filters.locator("#app-game-filter").press("Escape")
+        assert not filters.evaluate("el=>el.open")
+        expect(filters.locator(":scope > summary")).to_be_focused()
         expect(page.locator("#app-props-status")).to_contain_text("26 players")
         expect(cards.first.locator('[data-record-status="Archived projection only"]')).to_have_count(1)
         expect(cards.first.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
@@ -787,8 +849,7 @@ def verify_projection_only_detail(browser,viewport,url):
         expect(lab.locator("#model-proj")).to_be_visible()
         expect(lab.locator("#model-proj")).to_have_text("4.0")
         expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ LAL")
-        expect(lab.locator("#detail-status")).to_contain_text("9:03 PM ET")
-        expect(lab.locator("#detail-status")).to_contain_text("Projection only")
+        expect(lab.locator("#detail-status")).to_have_text("No line")
         for selector in ("#detail-line","#model-estimate"):
             expect(lab.locator(selector)).to_have_text("—")
             expect(lab.locator(selector)).to_be_hidden()
@@ -797,8 +858,9 @@ def verify_projection_only_detail(browser,viewport,url):
         assert page.evaluate("window.implicitPlayerScrolls")==0
         assert page.evaluate("window.DS5DashboardSource().selectedPick") is None
         proof=page.locator("#player-evidence")
-        proof.locator("summary").click()
+        proof.locator(":scope > summary").click()
         expect(proof.locator("#detail-evidence-note")).to_be_visible()
+        expect(proof.locator("#detail-evidence-note")).to_contain_text("9:03 PM ET")
         expect(proof).to_contain_text("No line or hit estimate")
         # Mutations are isolated in this test page. They must never acquire a
         # displayed projection by the player's name or a nearby game date.
@@ -843,7 +905,8 @@ def verify_projection_only_detail(browser,viewport,url):
             window.DS5OfficialAvailability={out:()=>false};
             window.DS5DashboardSource().selectPlayer('Zion Williamson','AST','1629627','NOP','401910103');
         }""",archive)
-        expect(lab.locator("#detail-status")).to_contain_text("Archived projection only")
+        expect(lab.locator("#detail-status")).to_have_text("Past game")
+        expect(proof.locator("#detail-evidence-note")).to_contain_text("Archived pregame projection")
         expect(lab.locator("#detail-fixture")).to_contain_text("NOP @ SAC")
         expect(lab.locator("#model-proj")).to_have_text("4.0")
         # A valid saved line comparison takes precedence for that exact game.
@@ -874,8 +937,7 @@ def main():
         url=os.environ.get("DS5_BASE_URL",local_root+"dames-picks/")
         production=bool(os.environ.get("DS5_BASE_URL"))
         with sync_playwright() as p:
-            browser=p.chromium.launch(headless=True,args=["--no-sandbox"],
-                executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
+            browser=launch_browser(p)
             for name,viewport in [("desktop",{"width":1560,"height":1000}),("phone",{"width":390,"height":844})]:
                 if not production:
                     verify_nba_lab_comparison(browser,viewport,url)

@@ -84,11 +84,12 @@ function setupPlayerDetail(){
  const estimateContext=document.createElement("p");estimateContext.id="detail-estimate-context";estimateContext.className="detail-estimate-context";
  const push=document.createElement("span");push.id="detail-push";push.className="detail-push";
  one("#lab .metricboxes").after(estimateContext,push);
- const evidence=playerDetails("player-evidence","About this estimate");
+ const evidence=playerDetails("player-evidence","Details");
  const disclosure=one("#lab .labgrid .muted");if(disclosure){disclosure.id="detail-evidence-note";evidence.append(disclosure)}
  main.append(evidence);
  const past=playerDetails("player-past-predictions","Past predictions");
  $("grading").before(past);past.append($("grading"));past.hidden=true;
+ if(document.body.dataset.appShell==="simple")evidence.append(past);
  text(one(".grading-head > span"),"Original saved predictions");
  text(all("#grading th")[2],"Original pick");
  text(all("#grading th")[4],"Outcome");
@@ -104,7 +105,7 @@ function setupPlayerDetail(){
  text(one("#splits h2"),"More stats");
  const splitHeads=all("#splits th");["Period","Games","Average","Cleared saved line"].forEach((v,i)=>text(splitHeads[i],v));
  const splitNote=document.createElement("p");splitNote.id="detail-history-note";splitNote.className="detail-history-note";splitBody?.append(splitNote);
- text(one(".footnote"),"Saved projections are estimates. Open About this estimate for the source and capture time.");
+ text(one(".footnote"),"Open Details for sources and saved predictions.");
 }
 function changeNotice(s){
  state.notice=s;status.textContent=s;window.DamesConcept3Status={league:state.league,loaded:state.load,status:s,player:state.selected?.player||state.nflSelected?.player||null,modelCount:state.picks.length,photoSource:state.playerPhoto?.source||null};
@@ -501,7 +502,9 @@ function renderProp(){
   "No lean: the projection is within 0.25 of the saved line.":good?modelNote:
   "No compatible frozen probability reference for this saved line.")+" Current line availability is unverified.":null;
  text($("detail-fixture"),p?savedFixture(p):unlinked?.title||"No verified comparison for this stat");
- text($("detail-status"),p?(projectionOnly?(archived?"Archived projection only":"Projection only"):snapshot)+" · captured "+savedTime(p.captured):"Projection pending");
+ const compact=document.body.dataset.appShell==="simple";
+ text($("detail-status"),compact?(p?(archived?"Past game":projectionOnly?"No line":""):"Projection pending"):p?(projectionOnly?(archived?"Archived projection only":"Projection only"):snapshot)+" · captured "+savedTime(p.captured):"Projection pending");
+ $("detail-status").hidden=compact&&!$("detail-status").textContent;
  text($("detail-lean"),model?.researchOnly?model.signal.text:has?(pass?"No lean":mode==="Over"?"Leans over":mode==="Under"?"Leans under":"Direction unavailable"):"No projection");
  $("detail-lean").dataset.side=!pass&&has&&["MORE","LESS"].includes(side)?side:"";
  text($("detail-line"),p?fmt(p.line):"—");
@@ -510,13 +513,16 @@ function renderProp(){
   projectionOnly?"No saved line is attached. A lean and hit estimate need a matching line.":good?
   "Chance of going "+(side==="LESS"?"under":"over")+" the saved line"+(estimateLabel==="Model estimate"?" · not yet calibrated":""):
   has?(pass?"Projection is close to the saved line; no lean.":"A matching probability is not available for this saved line."):"No verified projection is available here. Check Today for saved quotes.");
+ if(compact&&model?.researchOnly)text($("detail-estimate-context"),good?
+  (p.projection>p.line?"Above line":p.projection<p.line?"Below line":"At line")+" · unvalidated estimate":"Estimate not available");
+ if(compact&&projectionOnly)text($("detail-estimate-context"),"Waiting for a matching line");
  // Push is displayed only alongside an estimate accepted by the shared proof
  // validator. It stays separate from the probability of the displayed side.
  const pushRate=good&&model?.estimateLabel==="Model estimate"?
   n(p.researchComparison?p.originalQuote?.model_attachment?.probability?.push:p.matchupPreview?.pushRate):null;
  $("detail-push").hidden=pushRate===null||pushRate<=0;
  text($("detail-push"),pushRate!==null&&pushRate>0?(pushRate*100).toFixed(1)+"% chance of a tie (push), counted separately.":"");
- $("player-evidence").hidden=!p;
+ $("player-evidence").hidden=!p&&!(compact&&(state.selected||state.nflSelected));
  text(one(".ringcenter b"),displayed);
  text(one(".ringcenter small"),estimateLabel);
  text(one('[aria-label="Prop hit estimate"] h2'),good&&estimateLabel==="Model estimate"?"Model estimate":"Prop Hit Estimate");

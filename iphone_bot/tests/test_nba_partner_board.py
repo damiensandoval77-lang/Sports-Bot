@@ -374,6 +374,61 @@ class Partner(TestCase):
         self.assertEqual(board.select_observations(existing,fresh,{},now)[0],[])
         self.assertEqual(board.select_observations(existing,[],{},now,checks)[0],[])
 
+    def test_first_eligible_model_uses_actual_repeat_without_rewriting_original_quote(self):
+        m = self.model
+        original, = self.capture()
+        saved = archive.freeze([original], "2026-12-13", self.now)
+        before = deepcopy(saved)
+        m.prediction["captured_at"] = (self.now+3*c.MIN).isoformat()
+        later = self.now+5*c.MIN
+        # The forecast cannot be attached to the original, earlier quote.
+        old, = join.attach_rows([original], m.schedule, [m.report], m.injuries, later)
+        self.assertNotIn("model_attachment", old)
+        fresh, = board.collect(self.games, lambda page:self.body, lambda:later)[0]
+        observed = join.attach_rows([fresh], m.schedule, [m.report], m.injuries, later)
+        existing = {c.snapshot_key(original): original}
+        self.assertFalse(board.due(original, fresh, later))
+        chosen, events = board.select_observations(existing, observed, m.injuries, later)
+        self.assertEqual(events, {"first_eligible_forecast":1, "with_estimate":1})
+        self.assertEqual(len(chosen), 1)
+        self.assertEqual(chosen[0]["captured_at"], later.isoformat())
+        self.assertEqual(chosen[0]["model_attachment"]["forecast_captured_at"], m.prediction["captured_at"])
+        current = c.merge_snapshot([original], chosen, later)
+        updated = archive.freeze(current, "2026-12-13", later, saved)
+        self.assertEqual(saved, before)
+        self.assertIn(before["records"][0], updated["records"])
+        self.assertEqual(len(updated["records"]), 2)
+        frozen = compare.freeze(chosen, now=later)
+        self.assertEqual(len(frozen["records"]), 1)
+        self.assertEqual(frozen["records"][0]["quote"]["captured_at"], later.isoformat())
+        # Another report render or an empty/failed collection cannot renew it.
+        self.assertEqual(board.select_observations(existing, [], m.injuries, later), ([], {}))
+        self.assertEqual(board.select_observations(existing, [old], m.injuries, later), ([], {}))
+        again = later+c.MIN
+        same, = board.collect(self.games, lambda page:self.body, lambda:again)[0]
+        same = join.attach_rows([same], m.schedule, [m.report], m.injuries, again)
+        self.assertEqual(board.select_observations({c.snapshot_key(current[0]):current[0]},
+                                                   same, m.injuries, again), ([], {}))
+
+    def test_first_comparison_bypass_rejects_future_replayed_or_invalid_evidence(self):
+        m = self.model
+        original, = self.capture()
+        later = self.now+5*c.MIN
+        m.prediction["captured_at"] = (self.now+3*c.MIN).isoformat()
+        fresh, = board.collect(self.games, lambda page:self.body, lambda:later)[0]
+        good, = join.attach_rows([fresh], m.schedule, [m.report], m.injuries, later)
+        existing = {c.snapshot_key(original):original}
+        for change in (
+            lambda q:q.update(captured_at=self.now.isoformat(), observed_at=self.now.isoformat()),
+            lambda q:q.update(captured_at=(later+c.MIN).isoformat()),
+            lambda q:q["model_attachment"].update(forecast_captured_at=(later+c.MIN).isoformat()),
+            lambda q:q["model_attachment"].update(player="Another Player"),
+            lambda q:q["model_attachment"].update(calibrated=True),
+        ):
+            bad = deepcopy(good)
+            change(bad)
+            self.assertEqual(board.select_observations(existing, [bad], m.injuries, later), ([], {}))
+
     def test_saved_market_does_not_hide_failed_backup_for_another(self):
         r,_=self.partial_runner()
         r.used=8

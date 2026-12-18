@@ -6,6 +6,7 @@ on:
     paths:
       - 'iphone_bot/collector_injury_preflight.py'
       - 'iphone_bot/nba_partner_board.py'
+      - 'iphone_bot/nba_partner_scope.py'
       - 'iphone_bot/nba_odds_github_collector.py'
       - 'iphone_bot/nba_collection_diagnostics.py'
       - 'iphone_bot/market_quote_producer.py'
@@ -30,6 +31,7 @@ on:
     paths:
       - 'iphone_bot/collector_injury_preflight.py'
       - 'iphone_bot/nba_partner_board.py'
+      - 'iphone_bot/nba_partner_scope.py'
       - 'iphone_bot/nba_odds_github_collector.py'
       - 'iphone_bot/nba_collection_diagnostics.py'
       - 'iphone_bot/market_quote_producer.py'
@@ -40,6 +42,7 @@ on:
       - 'iphone_bot/tests/test_collector_publication_retry.py'
       - 'iphone_bot/tests/test_market_quote_producer.py'
       - 'iphone_bot/tests/test_nba_partner_board.py'
+      - 'iphone_bot/tests/test_nba_partner_currentness.py'
       - 'iphone_bot/tests/test_nba_odds_standard_source_probe.py'
       - 'iphone_bot/tests/test_nba_standard_quote_archive.py'
       - 'iphone_bot/tests/test_recover_nba_standard_quotes.py'
@@ -68,7 +71,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
-      - run: python -m unittest iphone_bot.tests.test_nba_partner_board iphone_bot.tests.test_nba_odds_github_collector iphone_bot.tests.test_collector_publication_retry iphone_bot.tests.test_market_quote_producer iphone_bot.tests.test_collector_injury_preflight iphone_bot.tests.test_nba_odds_standard_source_probe iphone_bot.tests.test_nba_standard_quote_archive iphone_bot.tests.test_recover_nba_standard_quotes iphone_bot.tests.test_nba_prospective_comparisons -v
+      - run: python -m unittest iphone_bot.tests.test_nba_partner_board iphone_bot.tests.test_nba_partner_currentness iphone_bot.tests.test_nba_odds_github_collector iphone_bot.tests.test_collector_publication_retry iphone_bot.tests.test_market_quote_producer iphone_bot.tests.test_collector_injury_preflight iphone_bot.tests.test_nba_odds_standard_source_probe iphone_bot.tests.test_nba_standard_quote_archive iphone_bot.tests.test_recover_nba_standard_quotes iphone_bot.tests.test_nba_prospective_comparisons -v
   collect:
     needs: test
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'workflow_run')

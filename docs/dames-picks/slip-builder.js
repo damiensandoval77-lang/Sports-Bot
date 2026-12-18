@@ -426,7 +426,51 @@
       storageMessage:()=>storageMessage,refresh:()=>options.onRefresh?.(),
       acceptStored:value=>{const restored=restore(value);draft=restored.draft;options.onChange?.({count:draft.legs.length,reason:"Draft updated in another tab."});}};
   }
-  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,modelProbability,selectedForecast,selectedProbability,marketEvidence,evaluateStates,findOffer,createStore};
+  // Presentation reads the existing analysis; it never supplies a probability
+  // or changes the selected forecast, payout verification or qualification.
+  function legSummary(leg) {
+    const missing=label=>({label,estimate:null,validation:"",state:"review"}),reason=clean(leg?.reason);
+    if(/game has started/i.test(reason))return missing("Game started");
+    if(/\b(?:out|doubtful|inactive)\b/i.test(reason))return missing("Player unavailable");
+    if(/availability/i.test(reason))return missing("Check availability");
+    if(/line.*(?:stale|changed)|offer is no longer current|saved line is no longer verified|source line needs a fresh/i.test(reason))return missing("Line outdated");
+    if(/^Refresh the .+ board/i.test(reason))return missing("Refresh needed");
+    if(/selected model's probability is no longer verified/i.test(reason))return missing("Estimate changed");
+    const shown=leg?.display,estimate=shown?.verified===true&&probability(shown.probability)?shown.probability:
+      leg?.ok===true&&probability(leg.probability)?leg.probability:null;
+    if(estimate===null)return missing("Not enough data");
+    return {label:"Model estimate",estimate,
+      validation:leg.certified===true&&leg.research_only===false?"":"Not yet validated",state:"model"};
+  }
+  function slipSummary(analysis) {
+    if(!analysis?.count)return {title:"Choose your picks",reason:"Tap + on Today to start a slip."};
+    if(analysis.count<2)return {title:"Add one more pick",reason:"Payouts start at two picks."};
+    const states=(analysis.legs||[]).map(legSummary);
+    if(states.some(x=>x.label==="Game started"))return {title:"A game has started",reason:"Remove the started pick to continue."};
+    if(states.some(x=>["Line outdated","Refresh needed"].includes(x.label)))return {title:"Check your saved lines",reason:"Refresh or remove the flagged picks."};
+    if(states.some(x=>["Player unavailable","Check availability"].includes(x.label)))return {title:"Check player availability",reason:"One or more picks are paused."};
+    if(analysis.status==="dependence")return {title:"Picks share a game or player",reason:"A combined estimate is unavailable."};
+    if(analysis.status==="settlement")return {title:"Payout needs review",reason:"Some settlement details are missing."};
+    if(analysis.status==="review")return /Team eligibility/i.test(analysis.title)?
+      {title:"Check the teams",reason:"Choose players from at least two teams."}:
+      {title:"Slip estimate unavailable",reason:"Your selections are saved. See Details for the reason."};
+    if(analysis.status==="qualified"&&analysis.qualified===true&&analysis.payout_verified===true&&finite(analysis.expected_return)&&analysis.expected_return>0)
+      return {title:"Positive model estimate",reason:"The offered payout has been verified."};
+    return {title:"Estimate not yet validated",reason:analysis.payout_verified?"Offered payouts are shown below.":"Example payouts are shown below."};
+  }
+  function payoutRows(analysis) {
+    const n=analysis?.count,vector=analysis?.payout_vector;
+    if(!Number.isInteger(n)||n<2||n>6||!Array.isArray(vector)||vector.length!==n+1||!vector.every(x=>finite(x)&&x>=0))return [];
+    const groups=[];
+    for(let hits=n;hits>=0;hits--){
+      const last=groups.at(-1);
+      if(last&&last.multiplier===vector[hits])last.minimum=hits;
+      else groups.push({minimum:hits,maximum:hits,multiplier:vector[hits]});
+    }
+    return groups.map(row=>({...row,label:(row.minimum===row.maximum?row.maximum:row.minimum+"–"+row.maximum)+" correct",
+      total_return:finite(analysis.stake)&&analysis.stake>=0&&finite(analysis.stake*row.multiplier)?analysis.stake*row.multiplier:null}));
+  }
+  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,modelProbability,selectedForecast,selectedProbability,marketEvidence,evaluateStates,findOffer,createStore,legSummary,slipSummary,payoutRows};
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(!root.document)return;
   const doc=root.document;
@@ -445,62 +489,79 @@
   const money=value=>finite(value)?(value>0?"+":value<0?"−":"")+"$"+Math.abs(value).toFixed(2):"—";
   const roi=value=>finite(value)?(value>0?"+":"")+(value*100).toFixed(1)+"%":"—";
   const stamp=value=>finite(time(value))?new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(time(value))+" ET":"Time unavailable";
-  let host=null,frame=null,list,summary,details,controls,format,stake,note,countLabel,signature="";
+  const amount=value=>finite(value)?"$"+value.toFixed(2):"—";
+  let host=null,frame=null,list,summary,payouts,details,controls,format,stake,note,countLabel,signature="";
+  function collectResearch() {
+    const research=doc.querySelector("#app-slip-research");
+    if(research&&details&&research.parentElement!==details)details.append(research);
+  }
   function mount() {
     host=doc.querySelector("#slip-builder-mount")||doc.querySelector("#app-slip");
     if(!host)return false;
-    if(frame?.isConnected)return true;
+    if(frame?.isConnected){collectResearch();return true;}
     frame=make("section","slip-builder");frame.setAttribute("aria-label","Your hypothetical slip");
-    const head=make("div","slip-builder-heading");countLabel=make("strong");head.append(countLabel,make("span","slip-builder-badge","HYPOTHETICAL"));
+    const head=make("div","slip-builder-heading");countLabel=make("strong");head.append(countLabel,make("span","slip-builder-badge","Draft"));
     list=make("ol","slip-builder-legs");list.setAttribute("aria-label","Selected props");
     controls=make("div","slip-builder-controls");format=make("select");format.setAttribute("aria-label","Slip format");
     for(const [value,label]of[["power","Power"],["flex","Flex"]]){const option=make("option","",label);option.value=value;format.append(option);}
     stake=make("input");Object.assign(stake,{type:"number",min:"0",max:"1000000",step:"0.01",inputMode:"decimal"});stake.setAttribute("aria-label","Hypothetical stake");
-    for(const [label,input]of[["Slip format",format],["Hypothetical amount ($)",stake]]){const wrap=make("label","",label);wrap.append(input);controls.append(wrap);}
+    for(const [label,input]of[["Format",format],["Draft amount ($)",stake]]){const wrap=make("label","",label);wrap.append(input);controls.append(wrap);}
     format.addEventListener("change",()=>store.setFormat(format.value));
     stake.addEventListener("input",()=>{const text=stake.value.trim(),value=text&&/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)?Number(text):null;if(store.setStake(value).ok===false)store.setStake(null);});
     summary=make("div","slip-builder-summary");summary.setAttribute("aria-live","polite");
-    note=make("p","slip-builder-storage");details=make("details","slip-builder-details");details.append(make("summary","","Payouts, sources & assumptions"));
-    frame.append(head,list,controls,summary,details,note);host.prepend(frame);signature="";return true;
+    payouts=make("section","slip-builder-payouts");payouts.setAttribute("aria-label","Payouts");
+    note=make("p","slip-builder-storage");details=make("details","slip-builder-details");details.append(make("summary","","Details"));
+    frame.append(head,list,controls,summary,payouts,details,note);host.prepend(frame);collectResearch();signature="";return true;
   }
   render=()=>{
     if(!mount())return;
     const state=store.snapshot(), analysis=store.analyze();
     const key=JSON.stringify([state,analysis]);if(key===signature)return;signature=key;
     const focused=doc.activeElement, focusKey=focused?.closest?.("[data-slip-leg]")?.dataset.slipLeg, focusAction=focused?.dataset.slipAction, focusSide=focused?.dataset.side;
-    countLabel.textContent=state.legs.length+" of 6 picks";
+    countLabel.textContent=state.legs.length+" "+(state.legs.length===1?"pick":"picks")+" / 6";
     if(doc.activeElement!==format)format.value=state.format;
     if(doc.activeElement!==stake)stake.value=state.stake===null?"":String(state.stake);
     list.replaceChildren();
-    if(!state.legs.length)list.append(make("li","slip-builder-empty","Use the + beside any prop on Today. Your draft stays here when you change sports or refresh."));
+    if(!state.legs.length){
+      const empty=make("li","slip-builder-empty");empty.append(make("strong","","Your slip is empty"),make("p","","Add a prop from Today."));
+      const browse=make("button","slip-builder-browse","Find picks");browse.type="button";browse.addEventListener("click",()=>doc.querySelector('.simple-nav [data-app-view="today"]')?.click());empty.append(browse);list.append(empty);
+    }
+    controls.hidden=summary.hidden=state.legs.length===0;
     for(const leg of analysis.legs){
       const c=leg.contract,row=make("li","slip-builder-leg");row.dataset.slipLeg=leg.key;
-      const identityLine=make("div","slip-builder-identity");identityLine.append(make("strong","",c.player),make("span","",c.league+" · "+c.team+" · "+stamp(c.start)));
+      const identityLine=make("div","slip-builder-identity");identityLine.append(make("strong","",c.player),make("span","slip-builder-line",c.league+" · "+c.label+" "+c.line));
       const remove=make("button","slip-builder-remove","Remove");remove.type="button";remove.dataset.slipAction="remove";remove.setAttribute("aria-label","Remove "+c.player+" "+c.label);remove.addEventListener("click",()=>store.remove(leg.key));
       const heading=make("div","slip-builder-leg-head");heading.append(identityLine,remove);
-      const pick=make("div","slip-builder-choice"),label=make("strong","slip-builder-line",c.label+" "+c.line),sides=make("div","slip-builder-sides");sides.setAttribute("role","group");sides.setAttribute("aria-label",c.player+" "+c.label+" direction");
+      const pick=make("div","slip-builder-choice"),sides=make("div","slip-builder-sides");sides.setAttribute("role","group");sides.setAttribute("aria-label",c.player+" "+c.label+" direction");
       for(const side of[1,-1]){const button=make("button","",sideName(side));button.type="button";button.dataset.slipAction="side";button.dataset.side=String(side);button.setAttribute("aria-pressed",String(leg.side===side));button.setAttribute("aria-label",sideName(side)+" for "+c.player+" "+c.label);button.addEventListener("click",()=>store.setSide(leg.key,side));sides.append(button);}
-      pick.append(label,sides);
-      const shown=leg.display;
-      const selectedText=shown&&finite(shown.probability)?sideName(leg.side)+" "+Math.round(shown.probability*100)+"% · "+
-        (shown.source==="frozen_comparison"?"Selected frozen forecast":leg.ok?"Selected model":"Saved card estimate")+
-        (shown.conditional_on_playing===true?" · conditional on playing":!leg.ok?" · needs review":""):
-        shown?"Selected estimate unavailable · "+leg.reason:null;
-      const chance=make("p","slip-builder-chance",selectedText||(leg.ok?sideName(leg.side)+" chance "+pct(leg.probability)+" · "+(leg.kind==="validated_blend"?"Validated research blend":leg.kind==="calibrated"?"Calibrated estimate":"Raw model · research"):"Estimate unavailable · "+leg.reason));
-      row.append(heading,pick,chance);list.append(row);
+      const view=legSummary(leg),chance=make("p","slip-builder-chance");chance.dataset.state=view.state;
+      if(view.estimate!==null){
+        chance.append(make("strong","",sideName(leg.side)+" "+Math.round(view.estimate*100)+"%"),make("span","",view.label));
+        if(view.validation)chance.append(make("span","slip-builder-validation",view.validation));
+      }else chance.textContent=view.label;
+      pick.append(chance,sides);row.append(heading,pick);list.append(row);
     }
-    summary.replaceChildren(make("strong","slip-builder-verdict",analysis.title),make("p","slip-builder-reason",analysis.reason));
-    const grid=make("dl","slip-builder-metrics");
-    for(const [label,value]of[["All picks hit",pct(analysis.all_hit_probability)],["Chance of profit",pct(analysis.profit_probability)],["Expected net",money(analysis.expected_net)]]){const cell=make("div");cell.append(make("dt","",label),make("dd","",value));grid.append(cell);}summary.append(grid,make("p","slip-builder-payout-label",analysis.payout_label));
+    const assessment=slipSummary(analysis);
+    summary.replaceChildren(make("strong","slip-builder-verdict",assessment.title),make("p","slip-builder-reason",assessment.reason));
+    payouts.replaceChildren();const rows=payoutRows(analysis);payouts.hidden=!rows.length;
+    if(rows.length){
+      payouts.append(make("h2","",analysis.payout_verified?"Offered payouts":"Example payouts"));
+      const table=make("table"),head=make("thead"),labels=make("tr");labels.append(make("th","","Result"),make("th","","Total return"));head.append(labels);table.append(head);
+      const body=make("tbody");for(const item of rows){
+        const tr=make("tr"),value=make("td");tr.append(make("th","",item.label));
+        value.append(make("strong","",item.total_return===null?item.multiplier+"×":amount(item.total_return)));
+        if(item.total_return!==null)value.append(make("span","",item.multiplier+"×"));tr.append(value);body.append(tr);
+      }table.append(body);payouts.append(table,make("p","slip-builder-payout-label",finite(state.stake)?"Total return includes your "+amount(state.stake)+" draft amount.":"Enter an amount to see total returns."));
+    }
     const content=make("div","slip-builder-detail-content");
-    if(analysis.payout_vector){
-      const table=make("table"),caption=make("caption","",(analysis.payout_verified?"Offered":"Example")+" returns for "+state.legs.length+"-pick "+(state.format==="flex"?"Flex":"Power"));table.append(caption);
-      const body=make("tbody");for(let hits=state.legs.length;hits>=0;hits--){const tr=make("tr");tr.append(make("th","",hits+" correct"),make("td","",analysis.payout_vector[hits]+"×"));body.append(tr);}table.append(body);content.append(table,make("p","","Multipliers include the entry: 0.4× loses 60%; 1× breaks even."));
-    }
+    content.append(make("h3","","Estimate and payout details"),make("p","",analysis.title+". "+analysis.reason));
+    const grid=make("dl","slip-builder-metrics");
+    for(const [label,value]of[["All picks hit",pct(analysis.all_hit_probability)],["Chance of profit",pct(analysis.profit_probability)],["Expected net",money(analysis.expected_net)]]){const cell=make("div");cell.append(make("dt","",label),make("dd","",value));grid.append(cell);}content.append(grid,make("p","",analysis.payout_label));
+    if(analysis.payout_vector)content.append(make("p","","Multipliers include the entry: 0.4× loses 60%; 1× breaks even. Ties, DNPs and reboots can change settlement. This draft does not place an entry."));
     if(analysis.comparisons.length){const compare=make("ul","slip-builder-format-comparison");for(const item of analysis.comparisons)compare.append(make("li","",(item.format.endsWith("flex")?"Flex":"Power")+" base example · "+roi(item.expected_return)+" expected return · "+pct(item.profit_probability)+" chance of profit"));content.append(compare);}
     if(finite(analysis.expected_return))content.append(make("p","","Expected return "+roi(analysis.expected_return)+" · Any return "+pct(analysis.any_return_probability)+" · Full loss "+pct(analysis.full_loss_probability)+"."));
     if(finite(analysis.stress_return))content.append(make("p","","If every win chance is 2 points lower: "+roi(analysis.stress_return)+" expected return. This is a sensitivity scenario, not a confidence interval."));
-    for(const leg of analysis.legs){const saved=state.legs.find(x=>x.key===leg.key);content.append(make("p","",leg.contract.player+" · saved "+sideName(leg.side)+" "+leg.contract.line+" "+leg.contract.label+" · source captured "+stamp(saved.record.capturedAt)+(leg.ok?" · model "+leg.model+" · push chance "+pct(leg.push)+". "+leg.reason:". "+leg.reason)));
+    for(const leg of analysis.legs){const saved=state.legs.find(x=>x.key===leg.key);content.append(make("p","",leg.contract.player+" · saved "+sideName(leg.side)+" "+leg.contract.line+" "+leg.contract.label+" · game "+stamp(leg.contract.start)+" · source captured "+stamp(saved.record.capturedAt)+(leg.ok?" · model "+leg.model+" · push chance "+pct(leg.push)+". "+leg.reason:". "+leg.reason)));
       if(leg.display)content.append(make("p","",leg.contract.player+" · selected forecast "+stamp(leg.display.forecast_captured_at)+
         " · projection "+(finite(leg.display.projection)?leg.display.projection.toFixed(1):"—")+" · "+sideName(leg.side)+" "+pct(leg.display.probability)+
         (leg.display.conditional_on_playing===true?" conditional on playing. Participation uncertainty is not included in payout math.":".")+
@@ -510,7 +571,7 @@
         " ("+(leg.current_model.revision||"unversioned")+") · published "+stamp(leg.current_model.published_at)+". Separate evidence; not used for this selected forecast."));
       if(leg.market)content.append(make("p","slip-builder-market",sideName(leg.side)+" evidence · model "+pct(leg.market.model_probability)+" · market "+pct(leg.market.market_probability)+" · "+(leg.market.blend_validated?"validated research blend ":"research blend ")+pct(leg.market.blend_probability)+". "+leg.market.reason));}
     for(const assumption of analysis.assumptions)content.append(make("p","",assumption));
-    const previous=details.querySelector(".slip-builder-detail-content");if(previous)previous.replaceWith(content);else details.append(content);
+    const previous=details.querySelector(".slip-builder-detail-content");if(previous)previous.replaceWith(content);else details.insertBefore(content,details.querySelector("#app-slip-research"));
     note.textContent=analysis.storage_message;note.hidden=!analysis.storage_message;
     if(focusKey){const row=[...list.querySelectorAll("[data-slip-leg]")].find(x=>x.dataset.slipLeg===focusKey);const button=[...(row?.querySelectorAll("button")||[])].find(x=>x.dataset.slipAction===focusAction&&(focusAction!=="side"||x.dataset.side===focusSide));button?.focus();}
   };

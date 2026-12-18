@@ -3,18 +3,30 @@ on:
   pull_request:
     paths:
       - "cloudflare/dames-picks/**"
+      - "docs/dames-picks/*.js"
+      - "docs/dames-picks/*.css"
+      - "docs/dames-picks/*.html"
       - "tests/test_dames_market_explorer_browser.py"
       - "scripts/export_nfl_schedule.py"
       - "tests/test_nfl_schedule_freshness.py"
+      - "tests/test_cloudflare_deployment_verification.py"
+      - "scripts/verify_dames_cloudflare_deployment.py"
       - ".github/workflows/dames-cloudflare-staging.yml"
   push:
     branches: [main]
     paths:
       - "cloudflare/dames-picks/**"
+      - "docs/dames-picks/*.js"
+      - "docs/dames-picks/*.css"
+      - "docs/dames-picks/*.html"
       - "scripts/export_nfl_schedule.py"
       - "tests/test_nfl_schedule_freshness.py"
+      - "tests/test_cloudflare_deployment_verification.py"
+      - "scripts/verify_dames_cloudflare_deployment.py"
       - ".github/workflows/dames-cloudflare-staging.yml"
   workflow_dispatch:
+  schedule:
+    - cron: '17 11 * * *'
 permissions:
   contents: read
 jobs:
@@ -31,6 +43,8 @@ jobs:
         run: npm run check
       - name: Verify unchanged NFL schedules renew their freshness receipt
         run: python -m unittest discover -s tests -p 'test_nfl_schedule_freshness.py' -v
+      - name: Verify post-deployment safety checks fail closed
+        run: python -m unittest discover -s tests -p 'test_cloudflare_deployment_verification.py' -v
       - name: Verify Wrangler can package the actual Worker without Cloudflare credentials
         working-directory: cloudflare/dames-picks
         run: |
@@ -100,3 +114,50 @@ jobs:
           assert.match(readFileSync(d+'dames-picks/index.html','utf8'),/market-explorer.html/);
           console.log('PASS: staged UI and source snapshots present; staging clearly disclosed');
           NODE
+  deploy-staging:
+    needs: staging-checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DAMES_CF_DIRECT_DEPLOY == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: dames-cloudflare-direct-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.DAMES_CF_DEPLOY_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: c80d12bfc5664be99f067d2d43031c8c
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Require configured staging-only deployment access
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo '::error::DAMES_CF_DEPLOY_TOKEN is required. No deployment was attempted.'
+            exit 1
+          fi
+      - name: Reject superseded source and refresh only published data
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          python - <<'PY'
+          from pathlib import PurePosixPath
+          import subprocess
+          paths = subprocess.check_output(
+              ['git', 'diff', '--name-only', 'HEAD', 'origin/main'], text=True).splitlines()
+          changed_source = [p for p in paths if not (
+              p.startswith('docs/') and PurePosixPath(p).suffix in {'.json', '.csv'})]
+          if changed_source:
+              raise SystemExit('Superseded source: the newer checked workflow must deploy. Changed: '
+                               + ', '.join(changed_source[:12]))
+          subprocess.run(['git', 'checkout', '--detach', 'origin/main'], check=True)
+          print('Deployment source matches the checked run; using latest published data.')
+          PY
+      - name: Build and deploy the existing staging Worker
+        working-directory: cloudflare/dames-picks
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx --no-install wrangler deploy
+      - name: Verify deployed UI bytes and preserved operating limits
+        run: python scripts/verify_dames_cloudflare_deployment.py
