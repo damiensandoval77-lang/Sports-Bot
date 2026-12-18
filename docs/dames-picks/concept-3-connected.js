@@ -160,12 +160,13 @@ function gameTeamEmblem(league, code){
  const slug=Object.hasOwn(lookup,key)?lookup[key]:null;
  if(!slug){emblem.textContent="●";return emblem;}
  const image=document.createElement("img");
- image.alt="";image.width=17;image.height=17;
+ image.alt="";image.width=17;image.height=17;image.loading="lazy";image.decoding="async";
  image.addEventListener("error",()=>{emblem.textContent="●";},{once:true});
  image.src="https://a.espncdn.com/i/teamlogos/"+league.toLowerCase()+"/500/"+slug+".png";
  emblem.append(image);
  return emblem;
 }
+window.DS5TeamEmblem=gameTeamEmblem;
 const slateRank={live:0,scheduled:1,final:2};
 let renderedSlateLeague=null,renderedSlateDay=null;
 function renderGames(){

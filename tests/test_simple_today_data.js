@@ -330,3 +330,26 @@ assert.equal(today.boardScope(source,"2026-12-13",{market:{NBA:{status:"empty",q
 assert.equal(today.boardScope(nflSource,"2026-12-13",{now}).authoritative,true);
 assert.equal(today.boardScope({...nflSource,nflFrozenStatus:"unavailable"},"2026-12-13",{now}).authoritative,false);
 console.log("simple-today data checks passed: exact source drafts, scoped reconciliation, immutable probabilities, identity gates, ET days, versions and full-slate search");
+
+// The compact strip reuses the exact game market check; it does not show stale or cross-game odds.
+{
+ const quote={id:game.id,game:"New Orleans Pelicans @ Sacramento Kings",start:game.start,
+  book:"DraftKings",observed_at:new Date(now-30_000).toISOString(),away:"+115",home:"-135",
+  spread:{away:2.5,home:-2.5},total:226.5};
+ const card=today.gameStripCard(game,now,games.pregameMarkets({...game,moneyline:quote},now),8);
+ assert.deepEqual(card.sides,[{code:"NOP",value:"+115"},{code:"SAC",value:"-135"}]);
+ assert.equal(card.footer,"SAC -2.5 · O/U 226.5");
+ assert.equal(card.book,"DraftKings");
+ const wrong={...game,moneyline:{...quote,id:"other"}};
+ assert.equal(games.pregameMarkets(wrong,now),null);
+ const stale={...game,moneyline:{...quote,observed_at:new Date(now-121_000).toISOString()}};
+ const saved=today.gameStripCard(game,now,games.pregameMarkets(stale,now),8);
+ assert.equal(saved.footer,"8 player lines");
+ assert.equal(saved.prices,false);
+ const playing={...game,state:"live",awayScore:0,homeScore:12};
+ const live=today.gameStripCard(playing,now,quote,8);
+ assert.deepEqual(live.sides,[{code:"NOP",value:"0"},{code:"SAC",value:"12"}]);
+ assert.equal(live.prices,false);
+ assert.equal(live.footer,"");
+ assert.equal(live.state,"LIVE");
+}
