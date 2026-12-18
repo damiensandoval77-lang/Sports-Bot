@@ -23,6 +23,8 @@ def read_page(page):
 MIN = collector.MIN
 STATS = dict(zip(("Points", "Rebounds", "Assists", "Pts+Rebs+Asts"), collector.STANDARD_MARKETS))
 LOOKAHEAD = 30 * 60 * MIN
+TRANSPORT_ERRORS = frozenset({"TimeoutError", "URLError", "ConnectionError",
+    "ConnectionResetError", "ConnectionAbortedError", "ConnectionRefusedError", "RemoteDisconnected"})
 
 
 def fixtures(schedule, now):
@@ -235,6 +237,19 @@ def missing_market_since(previous, gid, current, checked):
 
 def refresh_interval(games, previous, now):
     """Keep checking partial slates at the normal quarter-hour wakes."""
+    if not games:
+        return 55
+    if previous.get("status") == "unavailable":
+        code = previous.get("http_status")
+        transient = (type(code) is int and 500 <= code <= 599 if code is not None
+                     else previous.get("error") in TRANSPORT_ERRORS)
+        # An outage is not a new source observation. Distant-slate short recovery
+        # requires a recent genuine success; repeated failures cannot renew this
+        # ninety-minute window. Explicit denials/rate limits keep the cooldown.
+        success, failed = map(moment, (previous.get("last_success"), previous.get("checked_at")))
+        if transient and success and failed and success <= failed <= now <= success+90*MIN:
+            return 12
+        return 55
     if min(key[2] for key in games)-now <= 360*MIN:
         return 12
     if previous.get("status") != "observed":
@@ -347,7 +362,11 @@ def run(publish=False, injury_refresh=False):
         nearest = min(k[2] for k in games)
         interval = refresh_interval(games, previous, now)
         has_gap_proof = "listed_games" in previous or previous.get("status")=="unavailable"
-        if publish and not injury_refresh and has_gap_proof and last and last > now-interval*MIN and not last < nearest-45*MIN <= now:
+        # Fresh model/near-tip checks may refresh a successful observation, but
+        # neither exception may bypass an explicit failure cooldown.
+        refresh_exception = previous.get("status") == "observed" and (
+            injury_refresh or last and last < nearest-45*MIN <= now)
+        if publish and has_gap_proof and last and last > now-interval*MIN and not refresh_exception:
             print("Previous PrizePicks observation within collection interval")
             return
         rows, receipt = collect(games)
@@ -358,6 +377,9 @@ def run(publish=False, injury_refresh=False):
         state["partner_coverage"] = dict(checked_at=collector.clock().isoformat(),
             status="unavailable", error=type(exc).__name__, provider_board_complete=False,
             last_success=previous.get("last_success"))
+        code = getattr(exc, "code", None)
+        if type(code) is int and 100 <= code <= 599:
+            state["partner_coverage"]["http_status"] = code
         collector.persist(state)
         return
     now = collector.clock()

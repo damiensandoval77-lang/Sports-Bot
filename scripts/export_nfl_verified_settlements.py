@@ -22,7 +22,7 @@ from nfl_reviewed_dnp import scope_key
 
 SCHEMA = "NFL_VERIFIED_SETTLEMENT_BRIDGE_V1"
 FILENAME = "verified_settlement_bridge_2026.json"
-MAX_BYTES = 20 * 1024 * 1024
+MAX_BYTES = 20_000_000
 SCOPE_FIELDS = ("captured_at", "game_id", "player_id", "player", "team",
                 "opponent", "target", "odds_type", "line", "pick")
 # These pre-existing official-attribution receipts predate the structured
