@@ -70,7 +70,7 @@ def verify_nba_player_line_currentness(browser, viewport, url):
         for resource,key in [("nba_odds_github_board.json","board"),("nba_schedule.json","schedule"),
             ("current_form.json","form"),("injury_context.json","availability"),
             ("verified_nba_roster_departures.json","roster")]:
-            page.route("**/"+resource,lambda r,key=key:r.fulfill(json=fixture[key]))
+            page.route("**/"+resource,lambda r,_request,key=key:r.fulfill(json=fixture[key]))
         page.route("**/api/v1/odds/board?*",lambda r:r.fulfill(json={"status":"no_recent_standard_lines","quotes":[]}))
         page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;"
             "window.fixturePlayerClock=Date.parse("+json.dumps(fixture["now"])+");Date.now=()=>window.fixturePlayerClock;")
