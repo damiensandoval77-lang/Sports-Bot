@@ -19,7 +19,7 @@ PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provis
 # runtime. Check every local script/style it loads, so a current index cannot
 # conceal an older Today renderer, player detail, navigation, or stylesheet.
 SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js",
-             "model-learning.js","model-learning.css","player-detail.css","concept-3-connected.js","unified-shell.js",
+             "model-learning.js","model-learning.css","slip-value.js","slip-value.css","player-detail.css","concept-3-connected.js","unified-shell.js",
              "ds5-v1.js","ds5-v1.css","model-card-evidence.js","game-lines.js",
              "game-lines.css","results-watchlist.js","results-watchlist.css",
              "slate-context.js","slate-context.css","nba-free-backup.js",
