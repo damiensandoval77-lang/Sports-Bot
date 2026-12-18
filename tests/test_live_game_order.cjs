@@ -16,6 +16,58 @@ test('live games lead, upcoming games precede most recent completed games',()=>{
 });
 test('renderer uses tested game ordering',()=>{assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../docs/dames-picks/classic.html'),'utf8'),/const games=sortLiveGamesCompat\(slate\.filter/)});
 
+test('Live distinguishes the initial pending load from completed empty coverage',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../docs/dames-picks/classic.html'),'utf8');
+ const source=html.slice(html.indexOf('function renderLiveGames('),html.indexOf('function announceWorkspaceDetail('));
+ const elements={query:{value:''},games:{textContent:''},cards:{innerHTML:'',querySelectorAll:()=>[]}};
+ const state={league:'NBA',loading:true,updated:null,liveGames:[]};
+ const render=require('node:vm').runInNewContext(source+';renderLiveGames',{
+  state,$:id=>elements[id],m:{currentSlateGames:rows=>rows,displayCurrentPicks:rows=>rows},
+  sortLiveGamesCompat:rows=>rows,escapeText:String,rows:()=>[],when:String,scoreText:String,timestamp:Date.parse
+ });
+ render();
+ assert.match(elements.cards.innerHTML,/Loading NBA game snapshots/);
+ assert.doesNotMatch(elements.cards.innerHTML,/feed coverage issue/);
+ assert.match(elements.cards.innerHTML,/role="status"/);
+ state.loading=false;state.updated=new Date('2026-12-18T10:00:00Z');render();
+ assert.match(elements.cards.innerHTML,/No NBA game snapshots published/);
+ assert.match(elements.cards.innerHTML,/feed coverage issue/);
+ state.loading=true;render();
+ assert.match(elements.cards.innerHTML,/feed coverage issue/,'a later refresh cannot erase an established empty result');
+ state.updated=null;state.liveGames=[{sport:'NBA',gameId:'g',game:'A @ B',away:'A',home:'B',state:'scheduled',statusText:'Scheduled',players:[]}];render();
+ assert.match(elements.cards.innerHTML,/UPCOMING/);
+ assert.doesNotMatch(elements.cards.innerHTML,/Loading NBA/,'available games remain visible while a refresh is pending');
+});
+
+test('unexpected Live load failures end loading without discarding an established board',async()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../docs/dames-picks/classic.html'),'utf8');
+ const source=html.slice(html.indexOf('function refreshFailed('),html.indexOf('async function refresh('));
+ const boot=html.match(/^\$\("date"\).*refresh\(\)\.catch\(refreshFailed\);$/m)?.[0];
+ assert(boot,'the actual initial request must use terminal error handling');
+ const pending='<div class="empty" data-live-loading role="status">Loading NBA game snapshots…</div>';
+ const elements={date:{textContent:''},status:{textContent:''},cards:{innerHTML:pending,
+  querySelector(selector){assert.equal(selector,'[data-live-loading]');return this.innerHTML.includes('data-live-loading')?{}:null;}}};
+ const state={league:'NBA',loading:true,updated:null};
+ const vm=require('node:vm'),context=vm.createContext({state,$:id=>elements[id],escapeText:String,
+  refresh:()=>Promise.reject(new Error('Unexpected feed shape')),
+  render:()=>{throw Error('the failing render path must not be retried');}});
+ await vm.runInContext(source+'\n'+boot,context);
+ assert.equal(state.loading,false);
+ assert.match(elements.status.textContent,/Cannot load published bot outputs: Unexpected feed shape/);
+ assert.match(elements.cards.innerHTML,/Cannot load NBA game snapshots/);
+ assert.doesNotMatch(elements.cards.innerHTML,/Loading NBA|data-live-loading/);
+ const fail=vm.runInContext('refreshFailed',context);
+ state.updated=new Date('2026-12-18T10:00:00Z');state.loading=true;elements.cards.innerHTML=pending;
+ fail(new Error('First render failed after assigning its completion time'));
+ assert.doesNotMatch(elements.cards.innerHTML,/Loading NBA/,'a failed first render must also clear the pending card');
+ for(const established of ['<button data-game="NBA|g">A @ B · LIVE</button>',
+  '<div class="empty">No NBA game snapshots published. This is a feed coverage issue.</div>']){
+  elements.cards.innerHTML=established;state.loading=true;fail(new Error('Refresh failed'));
+  assert.equal(state.loading,false);
+  assert.equal(elements.cards.innerHTML,established,'later failures preserve the already rendered result');
+ }
+});
+
 test('new HTML works with old cached model lacking helper',()=>{
  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../docs/dames-picks/classic.html'),'utf8');
  const source=html.slice(html.indexOf('function sortLiveGamesCompat('),html.indexOf('function renderLiveGames('));

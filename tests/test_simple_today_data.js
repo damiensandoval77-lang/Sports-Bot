@@ -260,6 +260,44 @@ assert.equal(today.slipEligibility(wrongClock,"NBA",now).enabled,false,"the sour
 const wrongLine=read({collect:()=>({lines:[{...collectBefore.lines.find(r=>r.player==="Zion Williamson"),line:4.5}]})}).records[0];
 assert.equal(today.slipEligibility(wrongLine,"NBA",now).enabled,false,"the source attachment cannot cross thresholds");
 
+// Replay the complete source once per build, then share only that opaque proof
+// at the same clock. A later build must validate its new response independently.
+const otherGame={...game,id:"401910104",away_code:"DET",home_code:"IND",away_name:"Detroit Pistons",home_name:"Indiana Pacers"};
+const otherQuote=partnerFixture({...oldModeled,canonical_game_id:otherGame.id,matchup:"Detroit Pistons @ Indiana Pacers",player:"Other Player"},
+ {event_id:"pp:205013",provider_projection_id:"12346",provider_player_id:"333",provider_team:"DET",provider_opponent:"IND"});
+delete otherQuote.model_attachment;
+const multiSource={...source,games:[game,otherGame]},multiQuotes=[oldModeled,otherQuote];
+const contextInputs=[],originalContext=model.lineContext;
+model.lineContext=(feed,at)=>{contextInputs.push({feed,at});return originalContext(feed,at);};
+try{
+ const once=(feed,at=now)=>{
+  const before=contextInputs.length,input=JSON.stringify([multiSource,feed]);
+  const result=read({market:{NBA:feed}},at,multiSource);
+  assert.equal(contextInputs.length-before,1,"one full-scope replay serves both game readers and exact receipt binding");
+  assert.equal(contextInputs[before].feed,feed);assert.equal(contextInputs[before].at,at);
+  assert.equal(JSON.stringify([multiSource,feed]),input,"validation never changes the saved input");
+  return result.records;
+ };
+ const present=returnedFeed(multiQuotes,"2026-12-14T01:39:00Z"),initial=once(present);
+ assert.equal(initial.length,2);assert(initial.every(r=>r.sourceCurrent===true&&r.status==="Current standard lines"));
+ const original=initial.find(r=>r.playerId==="1629627");
+ assert.equal(original.rawQuote,oldModeled);assert.equal(original.capturedAt,oldModeled.captured_at);
+ assert.equal(original.forecastCapturedAt,oldModeled.model_attachment.forecast_captured_at);assert.equal(original.estimate,repeated.estimate);
+ const removed=returnedFeed(multiQuotes,"2026-12-14T01:39:30Z",[otherQuote]),next=once(removed);
+ assert.equal(next.find(r=>r.playerId==="1629627").sourceCurrent,false,"a newer complete omission wins on the next build");
+ assert.equal(next.find(r=>r.player==="Other Player").sourceCurrent,true);
+ const incomplete=structuredClone(present);incomplete.partnerCoverage.raw_scope_receipt.page_observations=[];
+ for(const feed of [incomplete,{...present,status:"unavailable"},returnedFeed(multiQuotes,"2026-12-14T01:41:00Z")]){
+  const records=once(feed);assert(records.every(r=>r.sourceCurrent===null&&r.latestLineObservedAt===null));
+  assert(records.every(r=>r.status==="Saved pregame lines"),"failed, incomplete and future responses cannot reuse an earlier proof");
+ }
+ const expired=once(present,now+91*60000);
+ assert(expired.every(r=>r.sourceCurrent===null&&r.latestLineObservedAt===null),"the next clock cannot reuse expired proof");
+ const before=contextInputs.length;
+ assert.equal(games.collect(multiSource,{league:"NBA",gameId:game.id},now,{market:{NBA:present}}).lines[0].status,"Current standard lines");
+ assert.equal(contextInputs.length-before,1,"standalone Game Lines still validates its own source");
+}finally{model.lineContext=originalContext;}
+
 const nflGame={...game,id:"2026_15_JAX_HOU",away_code:"JAX",home_code:"HOU"};
 const nflQuote={sport:"NFL",source:"PrizePicks",marketTier:"standard",gameId:nflGame.id,start:nflGame.start,
  player:"Trevor Lawrence",playerId:null,providerPlayerId:"99",sourceIdentity:"prizepicks",providerIsPregame:true,

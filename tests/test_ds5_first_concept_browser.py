@@ -273,7 +273,40 @@ def verify_nba_lab_comparison(browser, viewport, url):
         search.fill("Zion Williamson")
         submit.click()
         lab.locator("#stat").select_option("AST")
-        expect(lab.locator("#model-proj")).to_have_text("4.0")
+        try:
+            expect(lab.locator("#model-proj")).to_have_text("4.0")
+        except AssertionError:
+            # Keep the assertion and timeout unchanged. Preserve the actual
+            # failed selection/evidence state before finally closes the page.
+            with contextlib.suppress(Exception):
+                diagnostic=page.evaluate("""() => {
+                    const source=window.DS5DashboardSource?.(),feed=window.DS5MarketCacheSnapshot?.()?.NBA;
+                    const now=Date.now(),cards=window.DS5ModelCards,context=cards?.lineContext?.(feed,now);
+                    const text=sel=>document.querySelector(sel)?.textContent?.slice(0,300)??null;
+                    return {clock:new Date(now).toISOString(),query:document.querySelector('#mobile-player-search')?.value,
+                        stat:document.querySelector('#stat')?.value,selected:source?.selectedPlayer,
+                        lookup:source?.playerLookup,sourceStatus:source?.status,
+                        active:document.activeElement?.id,projection:text('#model-proj'),fixture:text('#detail-fixture'),
+                        detailStatus:text('#detail-status'),estimateContext:text('#detail-estimate-context'),
+                        playerHeading:text('#intelligence h1'),statHeading:text('#games-title'),
+                        searchStatus:text('#app-player-search-status'),rosterStatus:cards?.rosterStatus?.(),
+                        marketStatus:feed?.status,quoteCount:feed?.quotes?.length,
+                        getter:String(window.DS5MarketCacheSnapshot).slice(0,180),
+                        players:(source?.formPlayers||[]).filter(p=>p.player==='Zion Williamson').slice(0,3)
+                            .map(p=>({player:p.player,playerId:p.player_id??p.playerId,team:p.team})),
+                        games:(source?.games||[]).filter(g=>String(g.id)==='401910103').slice(0,3),
+                        quotes:(feed?.quotes||[]).filter(q=>q.player==='Zion Williamson').slice(0,4).map(q=>{
+                            let model=null,error=null;try{model=cards?.nba?.(q,now,context)}catch(e){error=String(e).slice(0,200)}
+                            const x=q.model_attachment;return {player:q.player,market:q.market_key,line:q.line,
+                                game:q.canonical_game_id,start:q.event_start,captured:q.captured_at,observed:q.observed_at,
+                                attachment:x?{player:x.forecast_player,playerId:x.player_id,team:x.team,
+                                    stat:x.stat,projection:x.projection,start:x.forecast_start,captured:x.forecast_captured_at}:null,
+                                model:model?{projection:model.projection,playerId:model.playerId,team:model.team}:null,error};})};
+                }""")
+                print("NBA_LAB_RETURN_FAILURE "+json.dumps(diagnostic,sort_keys=True)[:12000],flush=True)
+            with contextlib.suppress(Exception):
+                save_screenshot(page,"nba-lab-return-failure")
+            raise
         page.evaluate("""() => {
             window.fixtureLabClock=Date.parse('2026-12-14T02:00:00Z');
             document.dispatchEvent(new Event('ds5:market-cache-updated'));

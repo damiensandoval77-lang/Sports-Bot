@@ -46,9 +46,8 @@
  // The game adapter validates the displayed row. Bind its original receipt by
  // exact label, fixture, stat, threshold and both clocks; display names never
  // establish a player identity. A provider ID stays in its own namespace.
- function sourceReceipts(source,game,now,{market={},frozen=null,modelCards={}}={}){
+ function sourceReceipts(source,game,now,{market={},frozen=null,modelCards={},sourceContext=null}={}){
   const found=new Map(),tip=stamp(game.start),gameId=idText(game.id);
-  const sourceContext=source.league==="NBA"?modelCards.lineContext?.(market.NBA,now):null;
   const pair=name=>{
    const alias=x=>norm(x)==="laclippers"?"losangelesclippers":norm(x),parts=clean(name).split(" @ ").map(alias);
    return parts.length===2&&parts.every(Boolean)&&parts[0]!==parts[1]&&
@@ -182,10 +181,13 @@
    archive?.status==="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"&&Array.isArray(archive.predictions)?"ready":"unavailable";
   let rosterWaiting=false;
   if(!leagues.has(source?.league))return {games:[],groups:[],records:[],forecastState,rosterWaiting,excluded:0};
+  // One replay of this build's exact snapshot and clock serves every game.
+  // The opaque proof is never retained across builds; row checks still apply.
+  const sourceContext=source.league==="NBA"?modelCards.lineContext?.(market.NBA,now):null;
   // The game adapter owns quote, fixture, freshness and model validation.
   for(const game of games){
-   const data=typeof collect==="function"?collect(source,{league:source.league,gameId:String(game.id)},now,{market,frozen}):null;
-   const receipts=sourceReceipts(source,game,now,{market,frozen,modelCards});
+   const data=typeof collect==="function"?collect(source,{league:source.league,gameId:String(game.id)},now,{market,frozen,sourceContext}):null;
+   const receipts=sourceReceipts(source,game,now,{market,frozen,modelCards,sourceContext});
    for(const line of data?.lines||[]){
     const comparison=line.comparison, modeled=finite(comparison?.projection);
     // The detail view requires the full roster name as well as team and ID.
