@@ -195,11 +195,19 @@ def probe():
               const summary=document.querySelector('#app-props-status').dataset;
               return Number(summary.quotes)>0 && !!document.querySelector('#app-props-list [data-record-kind=forecast]');
             }""")
+            # The compact app keeps the availability switch inside Filters.
+            # Open the real control before deciding whether the expanded view
+            # exists; a closed details panel is not an absent forecast view.
+            filters=page.locator("#app-today .simple-filter-panel")
+            filters.wait_for(state="visible",timeout=15000)
+            if filters.get_attribute("open") is None:
+                filters.locator("summary").click()
             expand=page.get_by_role("button",name="All projections",exact=True)
             if expand.is_visible():
                 expand.click()
                 if expand.get_attribute("aria-pressed")!="true":
                     raise RuntimeError("Cannot open complete forecast view")
+            filters.get_by_role("button",name="Done",exact=True).click()
             # Today is paginated by player. Read every visible page before
             # assessing coverage; the old classic button.pick selector was
             # permanently empty after cards became grouped market tiles.
@@ -242,7 +250,8 @@ def probe():
                 if(finite(p.estimate)&&chance===Math.round(p.estimate*100)+'%')chances++;
               }
               if(used.size!==expected.length||cards.length!==expected.length)problems.push('eligible source markets not fully rendered');
-              return {cards:modeled,totalTiles:cards.length,names,standard,chances,perGame,quoteOnly,quotesByGame,problems,
+              return {cards:modeled,totalTiles:cards.length,expectedTiles:expected.length,matchedTiles:used.size,
+                names,standard,chances,perGame,quoteOnly,quotesByGame,problems,
                 games:slate.games.map(g=>({id:g.id,start:g.start,game:(g.away_name||g.away)+' @ '+(g.home_name||g.home)})),
                 tiles:[...document.querySelectorAll('#app-today .simple-game')].map(el=>source.games.find(g=>String(g.id)===el.dataset.ds5GameId)).filter(Boolean).map(g=>(g.away_name||g.away)+' @ '+(g.home_name||g.home)),
                 sourceStatus:source.status,viewport:{width:innerWidth,height:innerHeight},overflow:document.documentElement.scrollWidth-innerWidth};
@@ -259,7 +268,9 @@ def probe():
                           expected_games=expected,required_upcoming=due,all_upcoming=upcoming,collection_window_open=window,
                           diagnostics={"scheduleUsable":schedule_usable,"viewport":obs['viewport'],"source":obs['sourceStatus'],
                             "phase_trace":phase_trace,"readiness":capture_readiness(page),"resource_failures":resource_failures,
-                            "eligible_market_render_problems":obs['problems'],"capture_due_minutes_before_tip":30,"collection_window_hours_before_tip":6})
+                            "eligible_market_render_problems":obs['problems'],
+                            "expected_market_tiles":obs['expectedTiles'],"matched_market_tiles":obs['matchedTiles'],
+                            "capture_due_minutes_before_tip":30,"collection_window_hours_before_tip":6})
             result['rendered_quote_only_lines']=obs['quoteOnly'];result['rendered_quotes_by_game']=obs['quotesByGame']
             result['rendered_today_market_tiles']=obs['totalTiles']
             if not schedule_usable:

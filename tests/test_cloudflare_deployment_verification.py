@@ -1,5 +1,6 @@
 """A reachable staging Worker must not hide lost bindings or spending changes."""
 import copy
+import datetime as dt
 from pathlib import Path
 import subprocess
 import tempfile
@@ -93,6 +94,36 @@ class DeploymentSourceGuard(unittest.TestCase):
         self.assertEqual((self.repo / worker).read_bytes(), original)
         self.assertTrue((self.repo / 'docs/model_learning.json').exists())
 
+    def test_actual_market_producer_outputs_and_retention_do_not_supersede_source(self):
+        from iphone_bot import market_quote_producer as producer
+
+        worker = self.repo / 'cloudflare/dames-picks/src/worker.js'
+        original = worker.read_bytes()
+        now = dt.datetime(2026, 12, 18, 9, 47, tzinfo=dt.timezone.utc)
+        receipt = dict(schema=producer.RECEIPT_SCHEMA, captured_at=now.isoformat(),
+                       source='deployment-guard-test')
+        receipt['receipt_id'] = producer.digest(receipt)
+        state = {'_market_reference_batches': [{'receipt': receipt, 'quotes': []}]}
+        producer.save_collections(self.repo, state, now)
+        raw = self.repo / producer.RAW_FOLDER / now.date().isoformat() / (receipt['receipt_id'] + '.json')
+        self.assertTrue(raw.is_file())
+        for step in ('publication', 'retention'):
+            with self.subTest(step=step):
+                if step == 'retention':
+                    producer.save_collections(self.repo, state, now + dt.timedelta(days=producer.RETENTION_DAYS + 1))
+                    self.assertFalse(raw.exists())
+                self.git('add', '.')
+                self.git('commit', '-qm', 'concurrent market ' + step)
+                published = self.git('rev-parse', 'HEAD').strip()
+                self.git('update-ref', 'refs/remotes/origin/main', published)
+                self.git('checkout', '-q', '--detach', self.checked)
+                result = self.run_guard()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.git('rev-parse', 'HEAD').strip(), published)
+                self.assertEqual(worker.read_bytes(), original)
+                self.assertTrue((self.repo / producer.QUOTE_PATH).is_file())
+                self.checked = published
+
     def test_new_source_or_unrecognized_data_never_replaces_checked_source(self):
         blocked = ['cloudflare/dames-picks/src/worker.js',
                    'cloudflare/dames-picks/wrangler.jsonc',
@@ -103,6 +134,11 @@ class DeploymentSourceGuard(unittest.TestCase):
                    'tests/test_cloudflare_deployment_verification.py',
                    'scripts/export_nfl_schedule.py',
                    'data/model_lab/settings.json',
+                   'data/model_lab/market_quotes.js',
+                   'data/model_lab/market_quote_receipts/config.json',
+                   'data/model_lab/market_quote_receipts/2026-12-18/config.json',
+                   'data/model_lab/market_quote_receipts/2026-12-18/' + 'a' * 64 + '.js',
+                   'data/model_lab/market_quote_receipts/2026-12-18/nested/' + 'a' * 64 + '.json',
                    'data/model_lab/frozen_v2/config.json',
                    'data/model_lab/frozen_v2/2026-12-18.js',
                    'data/model_lab/frozen_v2/nested/2026-12-18.json']
