@@ -426,7 +426,7 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
     page=browser.new_page(viewport=viewport)
     fixture=json.loads((ROOT/"tests/fixtures/ds5_detail_nfl_v3_20261214.json").read_text())
     row=copy.deepcopy(fixture["row"])
-    current={"row":row}
+    current={"row":row, "manifest_reads":0}
     origin=url.split("/dames-picks/")[0]+"/"
     def router(route):
         from urllib.parse import urlsplit
@@ -434,7 +434,11 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
         if path.endswith("/nfl/data/schedule_2026.json"):
             route.fulfill(json={"season":2026,"games":[fixture["game"]]})
         elif path.endswith("/nfl/data/latest_2026.json"):
-            route.fulfill(json={"season":2026,"rows":1,"captured_at":row["captured_at"],"files":["latest_2026_00.csv"]})
+            current["manifest_reads"] += 1
+            # Simulate a real publication handoff: the first manifest is old
+            # and its shard already belongs to the fresh snapshot.
+            captured = "2026-12-13T01:00:00Z" if not standalone and current["manifest_reads"] == 1 else row["captured_at"]
+            route.fulfill(json={"season":2026,"rows":1,"captured_at":captured,"files":["latest_2026_00.csv"]})
         elif path.endswith("/nfl/data/latest_2026_00.csv"):
             output=io.StringIO();writer=csv.DictWriter(output,fieldnames=list(current["row"]))
             writer.writeheader();writer.writerow(current["row"])
@@ -463,6 +467,9 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
             page.locator("#search").fill(row["player"])
             page.locator("#search").press("Enter")
         else:
+            assert current["manifest_reads"] == 2, current["manifest_reads"]
+            assert page.evaluate("window.DS5DashboardSource().nflFrozenStatus") == "complete"
+            assert page.evaluate("window.DS5DashboardSource().nflFrozenCapture") == row["captured_at"]
             # The future NFL fixture appears under Tomorrow and opens the same
             # immutable record from its card, including a separate push mass.
             page.locator("#app-day").select_option("2026-12-14")

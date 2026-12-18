@@ -739,16 +739,35 @@ async function loadNFL(force=false){
   if(sched.status==="fulfilled"&&Array.isArray(sched.value?.games)&&sched.value.games.length)state.nflSchedule=sched.value;
   if(!state.nflSchedule){if(state.league==="NFL")changeNotice("NFL schedule unavailable; recheck published lines to retry.");return}
   if(arch.status==="fulfilled"&&arch.value?.scope==="EXACT_ARCHIVED_PREGAME_ROWS"&&Array.isArray(arch.value.records))state.nflArchive=arch.value.records;
-  const candidate=manifest.status==="fulfilled"?manifest.value:null;
-  const files=candidate?.files,newer=validDate(candidate?.captured_at),previous=validDate(state.nflFrozenCapture);
-  const safeFiles=Array.isArray(files)&&files.length&&files.length<=40&&new Set(files).size===files.length&&files.every(f=>/^latest_2026_\d{2}\.csv$/.test(f));
+  const previous=validDate(state.nflFrozenCapture);
+  const validManifest=candidate=>{
+   const files=candidate?.files,stamp=validDate(candidate?.captured_at);
+   return candidate?.season===2026&&Number.isInteger(candidate.rows)&&candidate.rows>0&&
+    Array.isArray(files)&&files.length>0&&files.length<=40&&new Set(files).size===files.length&&
+    files.every(name=>/^latest_2026_\d{2}\.csv$/.test(name))&&stamp<=Date.now()&&
+    (!Number.isFinite(previous)||stamp>=previous);
+  };
+  const loadChunks=async(candidate,timeout=14000)=>{
+   const sets=await Promise.allSettled(candidate.files.map(async name=>m.csv(await get("nfl/data/"+name,"text",timeout))));
+   return sets.every(x=>x.status==="fulfilled"&&x.value.length&&x.value.every(row=>row.captured_at===candidate.captured_at))&&
+    sets.reduce((sum,x)=>sum+x.value.length,0)===candidate.rows?sets.map(x=>x.value):null;
+  };
+  let candidate=manifest.status==="fulfilled"?manifest.value:null;
   state.nflFrozenStatus="unavailable";
-  if(candidate?.season===2026&&Number.isInteger(candidate.rows)&&candidate.rows>0&&safeFiles&&newer<=Date.now()&&(!Number.isFinite(previous)||newer>=previous)){
-   const sets=await Promise.allSettled(files.map(async name=>m.csv(await get("nfl/data/"+name,"text"))));
-   if(sets.every(x=>x.status==="fulfilled"&&x.value.length&&x.value.every(row=>row.captured_at===candidate.captured_at))&&
-      sets.reduce((sum,x)=>sum+x.value.length,0)===candidate.rows){
-    state.nflCurrentChunks=sets.map(x=>x.value);state.nflFrozenCapture=candidate.captured_at;state.nflFrozenStatus="complete";
+  if(validManifest(candidate)){
+   let chunks=await loadChunks(candidate);
+   if(!chunks){
+    // Manifest and public shards can cross a Pages publication. Re-read
+    // once; never combine chunks or publish an older/incomplete snapshot.
+    const refreshed=await get("nfl/data/latest_2026.json","json",6000).catch(()=>null);
+    const originalTime=validDate(candidate.captured_at), refreshedTime=validDate(refreshed?.captured_at);
+    if(validManifest(refreshed)&&(refreshedTime>originalTime||
+       (refreshedTime===originalTime&&refreshed.rows===candidate.rows&&
+        JSON.stringify(refreshed.files)===JSON.stringify(candidate.files)))){
+     candidate=refreshed;chunks=await loadChunks(candidate,8000);
+    }
    }
+   if(chunks){state.nflCurrentChunks=chunks;state.nflFrozenCapture=candidate.captured_at;state.nflFrozenStatus="complete";}
   }
   const quoteCandidate=quoteOnly.status==="fulfilled"?quoteOnly.value:null;
   const quoteTime=validDate(quoteCandidate?.captured_at),previousQuote=validDate(state.nflQuoteOnly?.captured_at);
