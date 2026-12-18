@@ -231,6 +231,7 @@
   const detail=probabilityOK?note(x.forecast_captured_at,p.push).replace("the displayed side","the projected side"):
    "Projection captured "+x.forecast_captured_at+". No compatible pregame probability reference.";
   return {projection:x.projection,signal:{text:now>=tip?"Archived":now-seen>=30*60000?"Stale line":!signal.side?"PASS · thin edge":"Research only",color:"neutral",side:null},estimate,
+   probabilityEvidence:probabilityOK?{more:p.more,less:p.less,push:p.push,conditional_on_playing:true}:null,
    researchOnly:true,estimateLabel:"Model estimate",
    unknown:signal.side?"Unavailable":"No lean",estimateNote:reason+". "+detail,
    forecastCapturedAt:x.forecast_captured_at,attachedAt:x.attached_at,archived:now>=tip,

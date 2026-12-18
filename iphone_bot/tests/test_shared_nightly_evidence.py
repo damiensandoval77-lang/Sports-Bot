@@ -1,7 +1,7 @@
 import unittest
 from iphone_bot import nba_standard_quote_archive as archive
 from iphone_bot.shared_nightly_evidence import verify
-from iphone_bot.tests.test_nba_prospective_comparisons import quote, final, pc, INDEX, AFTER, PRETIP
+from iphone_bot.tests.test_nba_prospective_comparisons import quote, final, pc, INDEX, AFTER, PRETIP, transfer_evidence, complete_absence
 
 DAY = '2026-12-13'
 
@@ -70,6 +70,20 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(data["legacy_capture_missing"] and data["research_only"])
         self.assertEqual(data["graded"],1)
         self.assertFalse(data["provider_board_complete"])
+
+    def test_transfer_exclusion_replays_exact_evidence_without_becoming_dnp_or_grade(self):
+        f=fixtures()
+        f["verified_nba_roster_departures.json"]=transfer_evidence()
+        f["verified_final_player_cache.json"]["rows"]=complete_absence()
+        f["nba_prospective_comparison_audit.json"]=pc.audit(f["comparison_archive"],complete_absence(),INDEX,AFTER,
+                                                              departure_evidence=transfer_evidence())
+        result=verify(f,DAY,AFTER)
+        self.assertEqual((result["graded"],result["verified_dnp"],result["verified_transfer_exclusions"]),(0,0,1))
+        f["nba_prospective_comparison_audit.json"]["outcomes"][0]["actual"]=0
+        with self.assertRaisesRegex(ValueError,"unverified result"):verify(f,DAY,AFTER)
+        f["nba_prospective_comparison_audit.json"]["outcomes"][0]["actual"]=None
+        f.pop("verified_nba_roster_departures.json")
+        with self.assertRaisesRegex(ValueError,"unverified result"):verify(f,DAY,AFTER)
 
     def test_quote_only_counts_separately(self):
         f=fixtures()

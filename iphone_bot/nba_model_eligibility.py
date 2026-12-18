@@ -32,12 +32,19 @@ def _proof(q, game, inputs, now):
     form = inputs["current_form.json"]
     def valid_form(snapshot):
         at = moment(snapshot["updated_at"])
+        source_current = day-dt.timedelta(days=1) <= dt.date.fromisoformat(snapshot["source_version"]) <= day
+        if not source_current:
+            from iphone_bot.official_form_supplement import verified_through
+            through = verified_through(snapshot, inputs.get("nba_season_schedule_2026_27.json", {}),
+                                       inputs.get("official_nba_game_ids.json", {}), now,
+                                       revisions=inputs.get("nba/verified_historical_start_revisions.json", {}))
+            source_current = through is not None and day-dt.timedelta(days=1) <= through < day
         return (at is not None and dt.timedelta() <= now-at <= dt.timedelta(hours=12)
                 and snapshot["season"] == f"{season}-{str(season+1)[-2:]}"
                 and snapshot["failed_game_count"] == 0
                 and snapshot["player_count"] == len(snapshot["players"])
                 and snapshot["log_fields"] == ["date","opponent","PTS","REB","AST","PRA","MIN"]
-                and day-dt.timedelta(days=1) <= dt.date.fromisoformat(snapshot["source_version"]) <= day)
+                and source_current)
     if not valid_form(form):
         return None
     player, = [p for p in form["players"] if name(p["player"]) == name(q["player"])]

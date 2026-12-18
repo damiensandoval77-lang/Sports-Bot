@@ -3,7 +3,7 @@ import datetime as dt
 import unittest
 
 from iphone_bot import nba_prospective_comparisons as pc
-from iphone_bot.tests.test_nba_prospective_comparisons import AFTER, PRETIP, INDEX, final, quote
+from iphone_bot.tests.test_nba_prospective_comparisons import AFTER, PRETIP, INDEX, final, quote, transfer_evidence, complete_absence
 from learning import pipeline, policy
 
 
@@ -41,6 +41,12 @@ class OriginalProbabilityTests(unittest.TestCase):
             report=self.review(pc.freeze([q],now=PRETIP),[final()])
             self.assertEqual(report["counts"],{reason:1})
             self.assertEqual(report["groups"],{})
+
+    def test_transfer_exclusion_is_separate_and_never_a_calibration_sample(self):
+        frozen=pc.freeze([quote()],now=PRETIP)
+        report=pipeline.review_frozen_probabilities(frozen,complete_absence(),INDEX,AFTER,transfer_evidence())
+        self.assertEqual(report["counts"],{"EXCLUDED_VERIFIED_TRANSFER":1})
+        self.assertTrue(all(group["train_games"]==0 for group in report["groups"].values()))
 
     def test_research_is_never_promoted_by_calibration_or_a_later_refresh(self):
         q=dict(sport="NBA",stat="PTS",line=10,capture=PRETIP.isoformat(),research_only=True,

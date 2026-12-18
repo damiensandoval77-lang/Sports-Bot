@@ -119,12 +119,14 @@ def verify(files, day, now):
                 reviewed_match(saved["quote"]) and
                 original == {k:v for k,v in saved["quote"].items() if k != "model_attachment"})):
             raise ValueError("comparison lacks original receipt")
-        result = models.resolve_final(saved,verified,games,now)
-        if result != outcomes[k] or result["status"] not in ("GRADED_RESEARCH","VOID_VERIFIED_DNP"):
+        result = models.resolve_final(saved,verified,games,now,
+                                      files.get("verified_nba_roster_departures.json"))
+        if result != outcomes[k] or result["status"] not in ("GRADED_RESEARCH","VOID_VERIFIED_DNP","EXCLUDED_VERIFIED_TRANSFER"):
             raise ValueError("unverified result")
         statuses[result["status"]] += 1
     return dict(date_eastern=day, games=len(observed), original_quotes=len(offers), source_observations=len(quotes),
                 quotes_without_forecast=len(offers-modeled),
                 comparisons=len(scoped), graded=statuses["GRADED_RESEARCH"], verified_dnp=statuses["VOID_VERIFIED_DNP"],
+                verified_transfer_exclusions=statuses["EXCLUDED_VERIFIED_TRANSFER"],
                 ai_graded=ai["graded"], ai_excluded=ai["verified_exclusion"], research_only=True,
                 provider_board_complete=False, legacy_capture_missing=health["capture_missing"])
