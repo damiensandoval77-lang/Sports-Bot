@@ -1,11 +1,13 @@
 """Replay one generated commit over unrelated changes, never over newer inputs."""
+from fnmatch import fnmatchcase
 import subprocess
 import sys
 from pathlib import Path
 
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
-OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
+OUTPUTS = {"nightly_grades": ("docs/nightly_grade_health.json",),
+           "learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
                          "data/model_lab/slips.json", "docs/slip_value.json",
                          "data/model_lab/market_learning.json", "docs/market_intelligence.json"),
            "form": ("docs/current_form.json",),
@@ -19,7 +21,11 @@ SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nb
           "docs/injury_context.json", "docs/ai_projection_fallback.json", "docs/verified_final_player_cache.json",
           "docs/official_nba_game_ids.json", "docs/verified_nba_roster_departures.json",
           "data/nba/research/exact_line_model_comparisons.json", "docs/nba_odds_github_board.json")
-EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "data/nfl/private/",
+EXTRA = {"nightly_grades": ("docs/paper_pick_ledger.json", "docs/prizepicks_research_ledger.json",
+                            "docs/prizepicks_research_results.json", "docs/current_form.json",
+                            "docs/ai_no_line_pregame_archive.json", "docs/ai_forecast_grade_status.json",
+                            "docs/ai_forecast_today_grade_status.json", "docs/ai_forecast_grade_status_????-??-??.json"),
+         "learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "data/nfl/private/",
                       "data/nba/tracking/", "data/model_lab/", "docs/market_quote_collection.json"),
          "form": ("docs/nba_season_schedule_2026_27.json",
                   "docs/nba/verified_historical_start_revisions.json"),
@@ -72,7 +78,7 @@ EXTRA = {"learning": ("docs/nfl/data/", "docs/ai_forecast_actual_ledger.json", "
 
 
 def matches(path, patterns):
-    return any(path.startswith(p) if p.endswith("/") else path == p for p in patterns)
+    return any(path.startswith(p) if p.endswith("/") else fnmatchcase(path, p) for p in patterns)
 
 
 def publish(kind, repo=Path("."), retries=4):
