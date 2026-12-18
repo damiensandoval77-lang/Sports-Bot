@@ -5,7 +5,8 @@ from pathlib import Path
 
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
-OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json"),
+OUTPUTS = {"learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
+                         "data/model_lab/slips.json", "docs/slip_value.json"),
            "comparisons": COMPARISONS,
            "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json"),
            "lifecycle": ("docs/pregame_lifecycle_readiness.json",),

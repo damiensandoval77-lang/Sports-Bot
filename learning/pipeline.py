@@ -6,7 +6,7 @@ import json
 import os
 from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
-from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow
+from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_reference
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
@@ -92,6 +92,11 @@ def nba_offers(now):
                 observed=r["observed_at"],
                 research_only=True,
                 provider_start=r["event_start"],
+                bookmaker=r.get("bookmaker"),
+                source=r.get("source"),
+                is_standard=r.get("is_standard") is True and r.get("odds_type") == "standard" and r.get("is_promo") is not True,
+                quote_id=str(r.get("provider_projection_id") or comparison.digest(r)),
+                period="full_game" if r.get("duration", "Full") == "Full" else "unsupported",
             ),
             g,
         )
@@ -367,12 +372,14 @@ def record(store, r):
     )
 
 
-def build(now, state, store, enabled=True):
+def build(now, state, store, enabled=True, slip_context=None, market_quotes=None):
     games = {g["game_id"]: g for g in read(nfl.NFLDIR / "schedule_2026.json")["games"]}
     nh = nfl.history(state, games, now)
     groups, names, defense = nh or ({}, {}, {})
     examples = defaultdict(list)
     final, prior, personal, cohorts = labels(games, groups, now, examples)
+    if slip_context is not None:
+        slip_context["finals"] = final
     scored, lines, counts = settle(store, final, cohorts, now)
     review = review_frozen_probabilities(
         read(DOCS.parent / comparison.ARCHIVE),
@@ -486,6 +493,9 @@ def build(now, state, store, enabled=True):
         cohort = m + "|" + q["source_model"] if source else "v1|" + m + "|" + chosen
         if chosen == "E":
             cohort += "|" + memory.VERSION
+        probability_revision = "grid_0p02_v1" if q["sport"] == "NFL" and q["stat"] == "FPTS" and not source else None
+        if probability_revision:
+            cohort += "|" + probability_revision
         verdict = policy.assess(
             q, now, ctx, models, chosen, history, scale, functions.get(cohort)
         )
@@ -514,6 +524,12 @@ def build(now, state, store, enabled=True):
             cohort=cohort,
             **verdict,
         )
+        # Bind the probability to this selected model, side and exact threshold.
+        # A different model's probability is not a substitute for this evidence.
+        item.update(probability_model=chosen, probability_side=verdict["side"],
+                    probability_line=q["line"], probability_cohort=cohort,
+                    probability_revision=probability_revision)
+        item["market_reference"] = market_reference.match(item, market_quotes or {}, now)
         # Snapshot context with the first forecast and each genuine provider observation.
         frozen = dict(item, context=ctx)
         movement = record(store, frozen)
@@ -583,11 +599,21 @@ def persist(store, folder):
 
 
 if __name__ == "__main__":
+    from . import slip_learning
+    now = dt.datetime.now(UTC)
     state = read(CACHE / "feeds.json")
-    store = restore(dt.datetime.now(UTC), CACHE / "frozen_v2")
+    store = restore(now, CACHE / "frozen_v2")
+    slip_context = {}
     result = build(
-        dt.datetime.now(UTC), state, store, os.getenv("BASELINE_ONLY") != "true"
+        now, state, store, os.getenv("BASELINE_ONLY") != "true", slip_context=slip_context,
+        market_quotes=read(CACHE / "market_quotes.json", default={})
+    )
+    slip_state, slip_report = slip_learning.build(
+        now, result, ledger=read(CACHE / "slips.json", default=None) if (CACHE / "slips.json").exists() else None,
+        finals=slip_context["finals"], payout_quotes=read(CACHE / "payout_quotes.json", default=[])
     )
     persist(store, CACHE / "frozen_v2")
+    save(CACHE / "slips.json", slip_state)
+    save(DOCS / "slip_value.json", slip_report)
     save(DOCS / "model_learning.json", result)
     print(result["issues"], result["counts"], len(result["cards"]), result["minutes"])

@@ -1,0 +1,48 @@
+/* Scoped to the existing Today and Results destinations. */
+.simple-app .slip-panel{min-width:0;margin:0 0 18px;padding:16px 18px;border:1px solid #3b526c;border-top-color:#5794d5;border-radius:15px;background:linear-gradient(135deg,#192331,#171b26);color:#e9f1fb;box-shadow:0 5px 16px #03091635;overflow-wrap:anywhere}
+.slip-panel,.slip-panel *{box-sizing:border-box}
+.slip-panel .slip-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.slip-panel h2{font-size:18px;line-height:1.3;margin:0;color:#f4f8ff;letter-spacing:-.2px}
+.slip-panel .slip-badge{font-size:10px;font-weight:700;letter-spacing:.65px;border:1px solid #426489;border-radius:6px;padding:3px 7px;color:#adcef1;background:#1d3044}
+.slip-panel .slip-decision{display:block;font-size:16px;line-height:1.4;color:#e0eaf8}
+.slip-panel .slip-note{font-size:12px;line-height:1.55;color:#b3c1d5;margin:7px 0;max-width:850px}
+.slip-panel .slip-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0;padding:0}
+.slip-panel .slip-metrics>div{min-width:0;padding:10px;background:#172231;border:1px solid #344961;border-radius:9px}
+.slip-panel .slip-metrics dt{font-size:11px;line-height:1.4;color:#bccae0;margin:0}
+.slip-panel .slip-metrics dd{font-size:22px;font-weight:800;line-height:1.3;color:#eff5fe;margin:4px 0 0;font-variant-numeric:tabular-nums;letter-spacing:-.35px}
+.slip-panel .slip-positive,.slip-panel .slip-positive dd{color:#94ccff}
+.slip-panel .slip-negative,.slip-panel .slip-negative dd{color:#ffb7c8}
+.slip-panel details{min-width:0}
+.slip-panel details>summary{cursor:pointer;color:#c0deff;font-size:13px;font-weight:650;padding:11px 0;min-height:44px}
+.slip-panel .slip-calculator{margin-top:12px;border-top:1px solid #344961}
+.slip-panel .slip-calculator>summary{padding-bottom:7px}
+.slip-panel .slip-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:460px;margin:14px 0 12px}
+.slip-panel .slip-prob-inputs,.slip-panel .slip-payout-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.simple-app .slip-panel label{display:grid;gap:6px;min-width:0;color:#c1cfe2;font-size:12px}
+.simple-app .slip-panel input,.simple-app .slip-panel select{min-width:0;width:100%;border:1px solid #405b78;background:#131e2b;color:#f2f7ff;border-radius:9px;padding:9px 11px;min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
+.simple-app .slip-panel button{min-height:44px;border:1px solid #4979aa;border-radius:9px;background:#203a55;color:#d5eaff;font-size:13px;padding:9px 12px;margin:3px 0 8px}
+.simple-app .slip-panel button:hover{border-color:#9acaff;background:#294b6d}
+.simple-app .slip-panel :focus-visible{outline:2px solid #a4d0ff;outline-offset:3px}
+.slip-panel .slip-payout-editor{border:1px solid #344961;border-radius:10px;padding:0 12px;margin-top:14px;background:#15202d}
+.slip-panel .slip-calc-output{margin-top:15px}
+.slip-panel .slip-scenario-title{font-size:14px;color:#e7f2ff}
+.slip-panel .slip-legs{padding-left:20px;margin:10px 0;font-size:13px;color:#d2dff1;line-height:1.6}
+.slip-panel .slip-legs li{margin:5px 0}
+.slip-panel .slip-format-results{list-style:none;margin:0 0 8px;padding:0}
+.slip-panel .slip-format-results li{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;padding:9px 0;border-top:1px solid #30445c;font-size:12px;color:#baccdf}
+.slip-panel .slip-format-results li strong{font-weight:650;color:#d9e9fa}
+.slip-panel .slip-research{margin:8px 0 0}
+.slip-panel .slip-results-detail{border-top:1px solid #344961;margin-top:10px}
+@media(max-width:600px){
+ .simple-app .slip-panel{padding:14px;margin-bottom:16px}
+ .slip-panel .slip-metrics{gap:7px}
+ .slip-panel .slip-metrics>div{padding:9px 7px}
+ .slip-panel .slip-metrics dd{font-size:20px}
+ .slip-panel .slip-prob-inputs,.slip-panel .slip-payout-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ .slip-panel .slip-metrics{grid-template-columns:minmax(0,1fr)}
+ .slip-panel .slip-metrics>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .slip-panel .slip-metrics dd{margin:0}
+ .slip-panel .slip-controls{gap:8px}
+}
