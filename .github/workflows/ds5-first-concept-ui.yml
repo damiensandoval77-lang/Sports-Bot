@@ -100,13 +100,15 @@ jobs:
           python -m unittest iphone_bot.tests.test_nba_market_projection_join iphone_bot.tests.test_nba_odds_github_collector -v
           python -m py_compile tests/test_ds5_first_concept_browser.py
       - name: Install headless browser
+        id: browser_setup
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - name: Verify desktop and iPhone DS5 first-concept UI
-        run: |
-          python tests/test_ds5_first_concept_browser.py
-          python tests/test_compact_slip_browser.py
+        run: python tests/test_ds5_first_concept_browser.py
+      - name: Verify interactive Slip on desktop and phones
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/test_compact_slip_browser.py
       - name: Verify public Pages serves the new DS5 assets (not just source)
         if: github.event_name != 'pull_request'
         run: |
