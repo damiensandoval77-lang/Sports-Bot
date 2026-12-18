@@ -454,10 +454,9 @@ def probe():
             # user does. This tests a warm reload, not an invented historical cache.
             host.reload(wait_until="domcontentloaded",timeout=45000)
             host.locator("#simple-app").wait_for(state="attached",timeout=45000)
-            host.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(state="attached",timeout=45000)
-            frames=[f for f in host.frames if "/dames-picks/classic.html" in f.url]
-            if len(frames)!=1: raise RuntimeError("DS5 workspace iframe not restored on warm reload")
-            page=frames[0]
+            # Live opens the native board first. The detailed tracker is opt-in
+            # on both a cold visit and a warm reload; exercise the real control.
+            page=open_live_frame(host)
             page.wait_for_function("() => typeof state !== 'undefined' && !!state.updated && !state.loading",timeout=60000)
             page.wait_for_function("() => !state.liveBusy",timeout=45000)
             report["warm_reload"]={sport:observe_live_order(page,sport) for sport in ("NBA","NFL")}

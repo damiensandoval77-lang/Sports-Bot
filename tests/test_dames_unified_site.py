@@ -122,6 +122,12 @@ def main():
             expect(page.locator("#unified-frame")).not_to_have_attribute("src", re.compile("classic"))
             again=open_live_frame(page)
             assert again==old
+            page.reload(wait_until="domcontentloaded")
+            assert_route_url(page,"live")
+            expect(page.locator("#app-live-board")).to_be_visible()
+            expect(page.locator("#unified-frame")).not_to_have_attribute("src", re.compile("classic"))
+            warmed=open_live_frame(page)
+            warmed.wait_for_function("() => typeof state !== 'undefined' && state.mode==='live'",timeout=35000)
             open_view(page,"results")
             page.reload(wait_until="domcontentloaded")
             assert_simple_shell(page,"results")
