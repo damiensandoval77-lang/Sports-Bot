@@ -35,6 +35,7 @@ async function verify(browser,name,viewport){
  const navigation=page.getByRole("navigation",{name:"Main navigation",exact:true});
  assert.deepEqual(await navigation.getByRole("button").evaluateAll(buttons=>buttons.map(b=>b.dataset.appView)),["today","players","slip","live","results"]);
  await navigation.getByRole("button",{name:"Live",exact:true}).click();
+ await page.locator("#app-live-tracker > summary").click();
  const boardFrame=await (await page.locator('#unified-frame').elementHandle()).contentFrame();
  assert(boardFrame,name+' Live iframe missing');
  await boardFrame.waitForURL('**/classic.html**',{timeout:15000});

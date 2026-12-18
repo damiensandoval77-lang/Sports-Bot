@@ -211,26 +211,35 @@ const get=async(path)=>{
  return r.json();
 };
 const loads=new Map();
-function load(sport,force=false){
- const prior=loads.get(sport);
+function cachedResult(key,force,work){
+ const prior=loads.get(key);
  if(prior&&(!prior.done||(!force&&Date.now()-prior.done<60000)))return prior.promise;
  const entry={done:0};
- entry.promise=(sport==="NBA"?Promise.all([get("lagged_matchup_all_market_ledger.json").then(nbaRows),
-  get("nba_prospective_comparison_audit.json").catch(()=>null),get("nba_forecast_accountability.json").catch(()=>null)])
-   .then(([rows,audit,queue])=>({rows,audit,queue})):
-  Promise.all([get("nfl/data/standard_results_breakdown_2026.json"),get("nfl/data/grading_health_2026.json")])
+ entry.promise=work().then(data=>{entry.done=Date.now();return data;})
+  .catch(error=>{if(loads.get(key)===entry)loads.delete(key);throw error;});
+ loads.set(key,entry);
+ return entry.promise;
+}
+function load(sport,force=false){
+ return cachedResult(sport,force,()=>sport==="NBA"
+  ?get("lagged_matchup_all_market_ledger.json").then(ledger=>({rows:nbaRows(ledger)}))
+  :Promise.all([get("nfl/data/standard_results_breakdown_2026.json"),get("nfl/data/grading_health_2026.json")])
    .then(async ([detail,health])=>{
      const rows=nflGradeBuckets(detail,health);
      const schedule=invalidFixtures(health)?await get("nfl/data/schedule_2026.json").catch(()=>null):null;
      return {rows,health,excluded:fixtureBreakdown(rows,health,schedule)};
-   }))
-  .then(data=>{entry.done=Date.now();return data;}).catch(e=>{loads.delete(sport);throw e;});
- loads.set(sport,entry);
- return entry.promise;
+   }));
+}
+function loadNBAEvidence(force=false){
+ return cachedResult("NBA:details",force,()=>Promise.all([
+  get("nba_prospective_comparison_audit.json").catch(()=>null),
+  get("nba_forecast_accountability.json").catch(()=>null)
+ ]).then(([audit,queue])=>({audit,queue})));
 }
 function context(sport,{rows,audit,queue,health}){
- const dates=rows.map(r=>r.day).sort();
- const parts=[dates.length?sport+" · "+dates[0]+" to "+dates.at(-1)+" ET":"No verified results"];
+ let first="",last="";
+ for(const {day} of rows){if(!first||day<first)first=day;if(day>last)last=day;}
+ const parts=[first?sport+" · "+first+" to "+last+" ET":"No verified results"];
  if(sport==="NFL"){
   const held=health?.standard_quarantined_team_conflicts,retry=health?.standard_retryable_pending;
   const invalid=invalidFixtures(health);
@@ -302,18 +311,25 @@ function install(){
  resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
  if(simple)resultsDisclosure.append(diagnostics);else resultsDisclosure.insertBefore(definition,scope);
  results.append(resultsDisclosure);
- let generation=0;
+ let generation=0,paintedSport="",paintedDetails=false;
+ const active=()=>!document.hidden&&(!simple||document.body.dataset.appView==="results");
  async function drawResults(resetMarket=false,force=false){
-  const id=++generation, sport=league.value;
-  if(!force||resetMarket)count.textContent="Loading published frozen "+sport+" results…";
+  if(!active())return;
+  const id=++generation, sport=league.value,withDetails=!simple||diagnostics.open;
+  if(paintedSport!==sport)count.textContent="Loading published "+sport+" results…";
   try {
-   const data=await load(sport,force);if(id!==generation)return;
+   let data=await load(sport,force);if(id!==generation||!active())return;
+   if(sport==="NBA"&&withDetails){
+    data={...data,...await loadNBAEvidence(force)};if(id!==generation||!active())return;
+   }
+   paintedSport=sport;paintedDetails=withDetails;
    const {rows}=data,notes=context(sport,data);
    scope.replaceChildren(...(simple?notes.slice(0,1):notes).map(text=>h("p",text)));
    detailBody.replaceChildren(...(simple?notes.slice(1):[]).map(text=>h("p",text)));
-   const stat=resetMarket?"":market.value;
+   const requestedStat=resetMarket?"":market.value;
    market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
-   market.value=stat;
+   market.value=[...market.options].some(option=>option.value===requestedStat)?requestedStat:"";
+   const stat=market.value;
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
@@ -376,13 +392,14 @@ function install(){
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    extra.append(dl);
    if(simple&&a.pending)count.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
-  }catch{if(id===generation){scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
+  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
  }
- resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open)drawResults();});
+ resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open&&paintedSport!==league.value)drawResults();});
+ diagnostics.addEventListener("toggle",()=>{if(diagnostics.open&&!paintedDetails)drawResults();});
  league.addEventListener("change",()=>drawResults(true));
  if(simple){
   // One sport control drives every destination. Results still load lazily.
-  const syncSport=()=>{const next=source()?.league;if(["NBA","NFL"].includes(next)&&league.value!==next){league.value=next;if(resultsDisclosure.open)drawResults(true,true);}};
+  const syncSport=()=>{const next=source()?.league;if(["NBA","NFL"].includes(next)&&league.value!==next){league.value=next;if(resultsDisclosure.open&&active())drawResults(true);}};
   league.closest("label").hidden=true;
   document.addEventListener("ds5:data-updated",syncSport);
   window.DS5ResultsView={open:()=>{syncSport();resultsDisclosure.open=true;},refresh:()=>{syncSport();if(resultsDisclosure.open)drawResults(false,true);}};
@@ -390,7 +407,7 @@ function install(){
  const updateOpen=()=>{if(resultsDisclosure.open&&!document.hidden&&results.getClientRects().length)drawResults(false,true);};
  setInterval(updateOpen,60000);
  document.addEventListener("visibilitychange",updateOpen);
- document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&results.getClientRects().length)drawResults();});
+ document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&active()&&paintedSport!==league.value)drawResults();});
  for(const el of [market,from,to])el.addEventListener("change",()=>drawResults());
  const oldGrade=lower.querySelector("#ds5-grade-rate")?.closest("section")?.querySelector("button");
  const reveal=()=>{resultsDisclosure.open=true;results.scrollIntoView({block:"start"});resultsDisclosure.querySelector("summary").focus();};
