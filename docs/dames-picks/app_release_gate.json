@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-18T04:38:52.215212+00:00",
+  "checked_at": "2026-12-18T04:57:47.543725+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -9,14 +9,14 @@
   "maximum_check_gap_minutes": 50,
   "source_checks": {
     "unified_artifacts": "2026-12-18T04:37:59.390954+00:00",
-    "public_unified_browser": "2026-12-18T04:37:15.470564+00:00",
-    "nba_production": "2026-12-18T04:38:44.721192+00:00",
+    "public_unified_browser": "2026-12-18T04:38:44.183944+00:00",
+    "nba_production": "2026-12-18T04:57:41.787350+00:00",
     "nba_capture": "2026-12-18T04:38:15.916142+00:00",
     "nba_grading": "2026-12-18T04:36:58.114725+00:00",
-    "published_pick_settlement": "2026-12-18T04:37:29.025289+00:00"
+    "published_pick_settlement": "2026-12-18T04:57:09.388038+00:00"
   },
   "evidence": {
-    "nba_operational": true,
+    "nba_operational": false,
     "nba_primary_certified": false,
     "nba_slate": "2026-12-17",
     "nba_saved_lines": 250,
@@ -24,17 +24,17 @@
     "nba_verified_history_exclusions_upcoming": 0,
     "nba_missing_due_games": 0,
     "nba_waiting_games": 12,
-    "nfl_pending_standard": 0,
+    "nfl_pending_standard": 15,
     "nfl_invalid_fixtures": 24,
-    "nfl_archived_ungraded": 24,
+    "nfl_archived_ungraded": 39,
     "nfl_conflicts": 24,
-    "nfl_retryable": 0,
+    "nfl_retryable": 15,
     "nfl_decision_evidence": {
-      "supported": 3060,
+      "supported": 3109,
       "withheld": 400,
       "legacy": 132
     },
-    "nfl_missing_provenance_reported": 400
+    "nfl_missing_provenance_reported": 0
   },
   "blocking_checks": [
     "unified_artifacts",
@@ -62,7 +62,8 @@
     "nba_production": {
       "state": "DEGRADED",
       "issues": [
-        "NBA_PRODUCTION_NOT_READY"
+        "NBA_PRODUCTION_NOT_READY",
+        "NBA_FAILED_SEASON_CALENDAR"
       ]
     },
     "nba_capture": {
@@ -85,6 +86,8 @@
       "state": "DEGRADED",
       "issues": [
         "NFL_INVALID_FIXTURES_QUARANTINED",
+        "NFL_PENDING_GRADES_UNRESOLVED",
+        "NFL_BROWSER_LEDGER_EVIDENCE_DISAGREES",
         "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
       ]
     }
