@@ -393,7 +393,11 @@
    el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
    const head=el.querySelector(".ds5-projection-player-head"),name=head?.querySelector("h4"),context=head?.querySelector("span");
    if(head&&name&&context){
-    const avatar=node("span","simple-player-avatar",group.player.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase());
+    const initials=group.player.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase();
+    const teams=new Set(group.records.map(r=>clean(r.team).toUpperCase()).filter(Boolean));
+    const code=teams.size===1?[...teams][0]:"";
+    const avatar=root.DS5TeamEmblem?.(league,code,initials)||node("span","",initials);
+    avatar.className="simple-player-avatar";
     avatar.setAttribute("aria-hidden","true");
     const identity=node("div","simple-player-identity");identity.append(name,context);head.replaceChildren(avatar,identity);
     if(group.team)head.append(node("span","simple-player-team",group.team));

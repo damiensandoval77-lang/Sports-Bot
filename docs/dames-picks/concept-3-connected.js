@@ -151,17 +151,17 @@ function gameRows(){
 }
 const nbaLogoSlugs = Object.freeze({"ATL":"atl","BOS":"bos","BKN":"bkn","CHA":"cha","CHI":"chi","CLE":"cle","DAL":"dal","DEN":"den","DET":"det","GSW":"gs","HOU":"hou","IND":"ind","LAC":"lac","LAL":"lal","MEM":"mem","MIA":"mia","MIL":"mil","MIN":"min","NOP":"no","NYK":"ny","OKC":"okc","ORL":"orl","PHI":"phi","PHX":"phx","POR":"por","SAC":"sac","SAS":"sa","TOR":"tor","UTA":"utah","WAS":"wsh"});
 const nflLogoSlugs=Object.freeze({"ARI":"ari","ATL":"atl","BAL":"bal","BUF":"buf","CAR":"car","CHI":"chi","CIN":"cin","CLE":"cle","DAL":"dal","DEN":"den","DET":"det","GB":"gb","HOU":"hou","IND":"ind","JAX":"jax","JAC":"jax","KC":"kc","LA":"lar","LAR":"lar","LAC":"lac","LV":"lv","MIA":"mia","MIN":"min","NE":"ne","NO":"no","NYG":"nyg","NYJ":"nyj","PHI":"phi","PIT":"pit","SEA":"sea","SF":"sf","TB":"tb","TEN":"ten","WAS":"wsh","WSH":"wsh"});
-function gameTeamEmblem(league, code){
+function gameTeamEmblem(league, code, fallback="●"){
  const emblem=document.createElement("span");
  emblem.className="emblem";
  emblem.setAttribute("aria-hidden","true");
- const key=String(code||"").toUpperCase();
+ const key=String(code||"").trim().toUpperCase();
  const lookup=league==="NBA"?nbaLogoSlugs:league==="NFL"?nflLogoSlugs:{};
  const slug=Object.hasOwn(lookup,key)?lookup[key]:null;
- if(!slug){emblem.textContent="●";return emblem;}
+ if(!slug){emblem.textContent=fallback;return emblem;}
  const image=document.createElement("img");
  image.alt="";image.width=17;image.height=17;image.loading="lazy";image.decoding="async";
- image.addEventListener("error",()=>{emblem.textContent="●";},{once:true});
+ image.addEventListener("error",()=>{emblem.textContent=fallback;},{once:true});
  image.src="https://a.espncdn.com/i/teamlogos/"+league.toLowerCase()+"/500/"+slug+".png";
  emblem.append(image);
  return emblem;
