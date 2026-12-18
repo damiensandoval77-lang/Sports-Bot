@@ -49,6 +49,21 @@
    return "PrizePicks listed this matchup without player lines.";
   return "";
  }
+ function pregameMarkets(game,now){
+  if(!game)return null;
+  const isPast=started(game,now),tip=stamp(game.start);
+  const ml=game.moneyline, money=(s)=>typeof s==="string"&&/^[+-][1-9][0-9]{2,4}$/.test(s);
+  const mlSeen=stamp(ml?.observed_at);
+  const hasMoney=money(ml?.away)&&money(ml?.home);
+  const spread=ml?.spread, validSpread=Number.isFinite(spread?.away)&&spread.away!==0&&Math.abs(spread.away)<100&&spread.away===-spread.home;
+  const validTotal=Number.isFinite(ml?.total)&&ml.total>0&&ml.total<=400;
+  return !isPast&&ml?.book==="DraftKings"&&(hasMoney||validSpread||validTotal)&&
+   gameId(ml.id)===gameId(game.id)&&orderedPair(ml.game,game)&&Math.abs(stamp(ml.start)-tip)<=60000&&
+   stamp(ml.start)>now&&hasTime(mlSeen)&&mlSeen<=now&&now-mlSeen<120000?
+   {id:ml.id,game:ml.game,start:ml.start,book:ml.book,observed_at:ml.observed_at,
+    away:hasMoney?ml.away:null,home:hasMoney?ml.home:null,
+    ...(validSpread?{spread}:{}),...(validTotal?{total:ml.total}:{})}:null;
+ }
  function collect(source,request,now,{market={},frozen=null,sourceContext}={}){
   const game=resolve(source,request);
   if(!game)return {game:null,lines:[],moneyline:null};
@@ -129,22 +144,12 @@
   }
   const lines=[...rows.values()].filter(row=>!row.ambiguous).sort((a,b)=>
    a.status.localeCompare(b.status)||a.player.localeCompare(b.player)||a.market.localeCompare(b.market)||a.line-b.line);
-  const ml=game.moneyline, money=(s)=>typeof s==="string"&&/^[+-][1-9][0-9]{2,4}$/.test(s);
-  const mlSeen=stamp(ml?.observed_at);
-  const hasMoney=money(ml?.away)&&money(ml?.home);
-  const spread=ml?.spread, validSpread=Number.isFinite(spread?.away)&&spread.away!==0&&Math.abs(spread.away)<100&&spread.away===-spread.home;
-  const validTotal=Number.isFinite(ml?.total)&&ml.total>0&&ml.total<=400;
-  const moneyline=!isPast&&ml?.book==="DraftKings"&&(hasMoney||validSpread||validTotal)&&
-   gameId(ml.id)===gameId(game.id)&&orderedPair(ml.game,game)&&Math.abs(stamp(ml.start)-tip)<=60000&&
-   stamp(ml.start)>now&&hasTime(mlSeen)&&mlSeen<=now&&now-mlSeen<120000?
-   {id:ml.id,game:ml.game,start:ml.start,book:ml.book,observed_at:ml.observed_at,
-    away:hasMoney?ml.away:null,home:hasMoney?ml.home:null,
-    ...(validSpread?{spread}:{}),...(validTotal?{total:ml.total}:{})}:null;
+  const moneyline=pregameMarkets(game,now);
   return {game,lines,moneyline};
  }
- if(typeof module==="object"&&module.exports)module.exports={collect,resolve,pendingReason,savedOnly};
+ if(typeof module==="object"&&module.exports)module.exports={collect,resolve,pendingReason,savedOnly,pregameMarkets};
  if(!root.document)return;
- root.DS5GameLines={collect,resolve,pendingReason,savedOnly};
+ root.DS5GameLines={collect,resolve,pendingReason,savedOnly,pregameMarkets};
  const doc=root.document,c=(tag,cls,t)=>{const node=doc.createElement(tag);
   if(cls)node.className=cls;if(t!==undefined)node.textContent=t;return node};
  const dialog=c("dialog","ds5-game-lines");

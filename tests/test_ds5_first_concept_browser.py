@@ -744,6 +744,8 @@ def verify_live_first_fixture(browser, viewport, url):
         path = urlsplit(route.request.url).path
         if path in routes:
             route.fulfill(json=routes[path])
+        elif urlsplit(route.request.url).netloc=="a.espncdn.com" and "/teamlogos/nba/" in path:
+            route.fulfill(content_type="image/svg+xml",body='<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="green"/></svg>')
         elif route.request.url.startswith(origin):
             route.continue_()
         else:
@@ -756,13 +758,29 @@ def verify_live_first_fixture(browser, viewport, url):
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
         cards = page.locator("#app-today .simple-game[data-ds5-league=NBA]")
         expect(cards).to_have_count(6)
-        expect(cards.first.locator("span")).to_contain_text("LIVE")
+        expect(cards.first.locator(".simple-game-time")).to_contain_text("LIVE")
         def order():
             return cards.evaluate_all("(nodes)=>nodes.map(n=>n.dataset.ds5GameId)")
         assert order()==["103","104","105","101","102","106"]
-        expect(cards.nth(4).locator("span")).to_have_text("Awaiting score")
-        expect(cards.nth(5).locator("span")).to_have_text("Awaiting score")
-        expect(cards.nth(3).locator("span")).to_contain_text("Final")
+        expect(cards.nth(4).locator(".simple-game-time")).to_have_text("Awaiting score")
+        expect(cards.nth(5).locator(".simple-game-time")).to_have_text("Awaiting score")
+        expect(cards.nth(3).locator(".simple-game-time")).to_contain_text("Final")
+        expect(cards.first.locator(".simple-game-team img")).to_have_count(2)
+        expect(cards.first.locator('img').first).to_have_attribute("src","https://a.espncdn.com/i/teamlogos/nba/500/bos.png")
+        expect(cards.first.locator(".simple-game-value")).to_have_text(["88","92"])
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(0, 0, 0)"
+        assert page.locator(".sport-nav button.selected").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(57, 255, 20)"
+        page.evaluate("""() => {
+            const old=window.DS5DashboardSource;
+            window.DS5DashboardSource=()=>{const source=old();return {...source,games:source.games.map(g=>
+              g.id==="105"?{...g,moneyline:{id:g.id,game:"Detroit Pistons @ Indiana Pacers",start:g.start,
+                book:"DraftKings",observed_at:new Date(Date.now()-30000).toISOString(),
+                away:"+115",home:"-135",spread:{away:2.5,home:-2.5},total:226.5}}:g)}};
+            document.dispatchEvent(new Event("ds5:data-updated"));
+        }""")
+        priced=page.locator('#app-today .simple-game[data-ds5-game-id="105"]')
+        expect(priced.locator(".simple-game-value")).to_have_text(["+115","-135"])
+        expect(priced.locator(".simple-game-market")).to_have_text("IND -2.5 · O/U 226.5")
         cards.first.click()
         drawer = page.locator("#ds5-game-lines")
         expect(drawer.locator("h2")).to_have_text("Boston Celtics at Brooklyn Nets")

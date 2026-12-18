@@ -179,30 +179,30 @@
      body .head{margin-bottom:12px}body .card{box-shadow:none}
      body #query{min-height:46px;font-size:16px}body .smallbtn,body button{min-height:44px}
      body .coverage{font-size:13px;line-height:1.5}
-     body #cards .pick{padding:16px;border:1px solid #74568e;border-top-color:#b99add;border-radius:15px;background:linear-gradient(145deg,#30243f,#1e1a2a);box-shadow:0 7px 20px #03020840}
-     body #cards .pick:hover{border-color:#d1aff7;background:linear-gradient(145deg,#3b2d4b,#282033)}
+     body #cards .pick{padding:16px;border:1px solid #547d25;border-top-color:#547d25;border-radius:15px;background:linear-gradient(145deg,#102b0a,#111111);box-shadow:0 7px 20px #03020840}
+     body #cards .pick:hover{border-color:#39ff14;background:linear-gradient(145deg,#3b2d4b,#0b0b0b)}
      body #cards .pick .name{font-size:20px;font-weight:800;line-height:1.25;white-space:normal;overflow-wrap:anywhere;color:#fff}
-     body .classic-player-card{padding:16px;border:1px solid #705387;border-top-color:#b99add;border-radius:16px;background:linear-gradient(145deg,#2b2138,#1b1826);box-shadow:0 8px 24px #03020840}
-     body .classic-player-title{padding-bottom:12px;border-color:#6b4b8255;align-items:start;gap:10px}
+     body .classic-player-card{padding:16px;border:1px solid #333333;border-top-color:#547d25;border-radius:16px;background:linear-gradient(145deg,#102b0a,#0b0b0b);box-shadow:0 8px 24px #03020840}
+     body .classic-player-title{padding-bottom:12px;border-color:#33333388;align-items:start;gap:10px}
      body .classic-player-title h3{font-size:21px;font-weight:850;line-height:1.2;color:#fff}
      body .classic-player-title>span{padding:4px 7px;border:1px solid #64727f;border-radius:7px;background:#25333e;color:#c7f7f6;font-size:10px;letter-spacing:.65px}
      body .classic-market-grid{gap:10px;margin-top:12px}
-     body .classic-market-tile{padding:12px;background:linear-gradient(150deg,#332b43,#211d2e);border:1px solid #665676;border-radius:12px;container:live-market / inline-size}
-     body .classic-market-tile:hover{background:linear-gradient(150deg,#40324f,#2b2238);border-color:#c4a2ed}
+     body .classic-market-tile{padding:12px;background:linear-gradient(150deg,#171717,#0b0b0b);border:1px solid #333333;border-radius:12px;container:live-market / inline-size}
+     body .classic-market-tile:hover{background:linear-gradient(150deg,#171717,#2b2238);border-color:#39ff14}
      body .classic-market-heading{gap:6px;flex-wrap:wrap;align-items:center}
-     body .classic-market-heading>strong{font-size:13px;color:#f4edff}
+     body .classic-market-heading>strong{font-size:13px;color:#f5f5f5}
      body .classic-market-badge{font-size:10px;padding:4px 7px;border-radius:6px}
      body .classic-market-badge.over{color:#b9ffda;background:#194737;border-color:#4b9576}
      body .classic-market-badge.under{color:#ffd1dc;background:#54273b;border-color:#b3607e}
      body .classic-market-values{margin:10px 0;gap:8px}
      body .classic-market-values strong{font-size:24px;line-height:1.2;letter-spacing:-.5px;margin-top:3px;white-space:nowrap}
-     body .classic-market-values [data-metric=projection] strong{font-size:28px;color:#e9d8ff}
-     body .classic-market-values small{color:#c8bdd7;font-size:11px}
-     body .classic-market-actual{font-size:12px;color:#c8bdd7;align-items:baseline;gap:6px}
+     body .classic-market-values [data-metric=projection] strong{font-size:28px;color:#f5f5f5}
+     body .classic-market-values small{color:#a0a0a0;font-size:11px}
+     body .classic-market-actual{font-size:12px;color:#a0a0a0;align-items:baseline;gap:6px}
      body .classic-market-actual strong{font-size:18px;color:#f7f2fd}
-     body .classic-hit-estimate{border-color:#705980;padding-top:8px;font-size:11px;color:#cfc3dd}
+     body .classic-hit-estimate{border-color:#705980;padding-top:8px;font-size:11px;color:#a0a0a0}
      body .classic-hit-estimate strong{font-size:14px;color:#f1e4ff}
-     body .classic-market-state{font-size:11px;color:#c5b8d2;margin-top:6px}
+     body .classic-market-state{font-size:11px;color:#a0a0a0;margin-top:6px}
      @container live-market (max-width:170px){
       body .classic-market-values{grid-template-columns:minmax(0,1fr);gap:8px}
       body .classic-market-values [data-metric=line]{flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;order:1}

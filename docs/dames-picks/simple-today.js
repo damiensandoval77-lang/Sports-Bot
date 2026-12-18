@@ -280,7 +280,26 @@
   return first&&records.every(r=>r.status===first.status&&r.capturedAt===first.capturedAt&&r.captureLabel===first.captureLabel)?
    {status:first.status,capturedAt:first.capturedAt,captureLabel:first.captureLabel}:null;
  }
- const api={etDay,nextDay,selectGames,buildSlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ function gameStripCard(g,now,market=null,saved=0){
+  const startedGame=started(g,now),score= ["live","final"].includes(g.state);
+  const available=startedGame?null:market;
+  const codes=[g.away_code||g.away||"Away",g.home_code||g.home||"Home"];
+  const sides=codes.map((code,i)=>{
+   const value=i?g.homeScore:g.awayScore;
+   return {code,value:score&&Number.isInteger(value)&&value>=0?String(value):available?.[i?"home":"away"]||""};
+  });
+  const pieces=[];
+  if(available?.spread){
+   const favorite=available.spread.away<0?0:1;
+   pieces.push(codes[favorite]+" "+(favorite?available.spread.home:available.spread.away));
+  }
+  if(Number.isFinite(available?.total))pieces.push("O/U "+available.total);
+  const footer=pieces.join(" · ")||(!startedGame&&saved>0?saved+" player "+(saved===1?"line":"lines")
+   :!startedGame&&!available?"No saved lines":"");
+  return {sides,footer,prices:!!(available?.away&&available?.home),book:available?.book||"",
+   state:g.state==="live"?"LIVE":g.state==="final"?"Final":startedGame?"Awaiting score":""};
+ }
+ const api={gameStripCard,etDay,nextDay,selectGames,buildSlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -330,7 +349,7 @@
   const statusRow=node("div","simple-browse-status");statusRow.append(status,reset);
   coverage.append(legend);
   host.append(heading,games,toolbar,statusRow,slipNotice,list,more,coverage);
-  let limit=12,lastLeague="",lastCards="",lastGames="",queued=false,includeForecasts=false;
+  let limit=12,lastLeague="",lastCards="",lastGames="",lastGamesScope="",queued=false,includeForecasts=false;
   let slipControls=[];
   function updateSlipControls(){
    const builder=root.DamesSlipBuilder,now=Date.now();
@@ -475,18 +494,38 @@
     source.league,boardScope(source,day,{market,now}));
    options(game,[["","All games"],...slate.games.map(g=>[String(g.id),matchup(g)])]);
    options(stat,[["","All stats"],...[...new Set(slate.records.map(r=>r.stat))].sort((a,b)=>statRank(a)-statRank(b)||a.localeCompare(b)).map(s=>[s,displayMarket(s)])]);
-   const gamesSignature=JSON.stringify([source.league,day,source.status,slate.games.map(g=>[g.id,g.start,g.state,started(g,now),g.awayScore,g.homeScore,g.away_code,g.home_code,g.away,g.home])]);
+   const counts=new Map();
+   for(const r of slate.records)if(r.kind==="quote"){const id=String(r.game.id);counts.set(id,(counts.get(id)||0)+1);}
+   const cardScope=source.league+"|"+day;
+   const cards=slate.games.map(g=>[g,gameStripCard(g,now,root.DS5GameLines?.pregameMarkets?.(g,now),counts.get(String(g.id))||0)]);
+   const gamesSignature=JSON.stringify([cardScope,source.status,cards.map(([g,card])=>[g.id,g.start,g.state,card])]);
    if(lastGames!==gamesSignature){
-    lastGames=gamesSignature;
-    games.replaceChildren(...slate.games.map(g=>{
+    const sameScope=lastGamesScope===cardScope,scroll=games.scrollLeft;
+    const focused=sameScope&&games.contains(doc.activeElement)?doc.activeElement.dataset.ds5GameId:null;
+    lastGames=gamesSignature;lastGamesScope=cardScope;
+    games.replaceChildren(...cards.map(([g,card])=>{
      const button=node("button","simple-game");button.type="button";button.dataset.ds5GameId=String(g.id);button.dataset.ds5League=source.league;button.dataset.state=g.state;
-     const score=["live","final"].includes(g.state)&&finite(g.awayScore)&&finite(g.homeScore)?" · "+g.awayScore+"–"+g.homeScore:"";
-     const state=g.state==="live"?"LIVE":g.state==="final"?"Final":started(g,now)?"Awaiting score":time(g.start);
-     button.append(node("strong","",matchup(g)),node("span","",state+score));
-     button.setAttribute("aria-label",matchup(g)+", "+state+score+". View game lines");
+     button.setAttribute("aria-haspopup","dialog");
+     const state=card.state||time(g.start),label=node("span","simple-game-time",state);
+     button.append(label);
+     for(const side of card.sides){
+      const row=node("span","simple-game-team"),name=node("strong","",side.code);
+      const emblem=root.DS5TeamEmblem?.(source.league,side.code);
+      if(emblem)row.append(emblem);
+      row.append(name);
+      if(side.value)row.append(node("span","simple-game-value",side.value));
+      button.append(row);
+     }
+     if(card.footer)button.append(node("small","simple-game-market",card.footer));
+     const values=card.sides.filter(side=>side.value).map(side=>side.code+" "+side.value).join(", ");
+     const summary=[matchup(g),state,values?((card.prices?"Moneyline: ":"Score: ")+values):"",card.footer].filter(Boolean).join(". ");
+     button.setAttribute("aria-label",summary+". View game lines");
+     if(card.book)button.title=card.book+" via ESPN";
      button.addEventListener("click",()=>doc.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league:source.league,gameId:String(g.id)}})));return button;
     }));
-    if(!slate.games.length)games.append(node("p","simple-empty",source.status==="loading"?"Loading games…":"No "+source.league+" games are published for "+(day===today?"today":"tomorrow")+"."));
+    if(!cards.length)games.append(node("p","simple-empty",source.status==="loading"?"Loading games…":"No "+source.league+" games are published for "+(day===today?"today":"tomorrow")+"."));
+    games.scrollLeft=sameScope?scroll:0;
+    if(focused)[...games.children].find(el=>el.dataset.ds5GameId===focused)?.focus({preventScroll:true});
    }
    const nba=source.league==="NBA", hasQuotes=slate.records.some(r=>r.kind==="quote");
    const loading=nba&&market.NBA?.status==="loading";
