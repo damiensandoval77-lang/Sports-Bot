@@ -142,11 +142,17 @@ jobs:
           git fetch --no-tags --depth=1 origin main
           python - <<'PY'
           from pathlib import PurePosixPath
+          import re
           import subprocess
           paths = subprocess.check_output(
-              ['git', 'diff', '--name-only', 'HEAD', 'origin/main'], text=True).splitlines()
+              ['git', 'diff', '--no-renames', '--name-only', 'HEAD', 'origin/main'], text=True).splitlines()
           changed_source = [p for p in paths if not (
-              p.startswith('docs/') and PurePosixPath(p).suffix in {'.json', '.csv'})]
+              (p.startswith('docs/') and PurePosixPath(p).suffix in {'.json', '.csv'})
+              # These generated research ledgers are not staging build inputs.
+              # Keep this narrow: other data/config, source and tests still block.
+              or p in {'data/model_lab/slips.json', 'data/model_lab/feeds.json',
+                       'data/model_lab/market_learning.json'}
+              or re.fullmatch(r'data/model_lab/frozen_v2/\d{4}-\d{2}-\d{2}\.json', p))]
           if changed_source:
               raise SystemExit('Superseded source: the newer checked workflow must deploy. Changed: '
                                + ', '.join(changed_source[:12]))
