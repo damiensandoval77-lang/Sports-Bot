@@ -85,6 +85,7 @@ class DeploymentSourceGuard(unittest.TestCase):
         published = self.publish(['data/model_lab/slips.json',
                                   'data/model_lab/feeds.json',
                                   'data/model_lab/market_learning.json',
+                                  'data/model_lab/calibration_trials.json',
                                   'data/model_lab/frozen_v2/2026-12-18.json',
                                   'docs/model_learning.json',
                                   'docs/nfl/data/current.csv'])
@@ -93,6 +94,7 @@ class DeploymentSourceGuard(unittest.TestCase):
         self.assertEqual(self.git('rev-parse', 'HEAD').strip(), published)
         self.assertEqual((self.repo / worker).read_bytes(), original)
         self.assertTrue((self.repo / 'docs/model_learning.json').exists())
+        self.assertTrue((self.repo / 'data/model_lab/calibration_trials.json').exists())
 
     def test_actual_market_producer_outputs_and_retention_do_not_supersede_source(self):
         from iphone_bot import market_quote_producer as producer
@@ -133,7 +135,11 @@ class DeploymentSourceGuard(unittest.TestCase):
                    '.github/workflows/dames-cloudflare-staging.yml',
                    'tests/test_cloudflare_deployment_verification.py',
                    'scripts/export_nfl_schedule.py',
+                   'learning/validation.py',
                    'data/model_lab/settings.json',
+                   'data/model_lab/calibration_trials.js',
+                   'data/model_lab/calibration_trials.json.backup',
+                   'data/model_lab/calibration_trials/nested.json',
                    'data/model_lab/market_quotes.js',
                    'data/model_lab/market_quote_receipts/config.json',
                    'data/model_lab/market_quote_receipts/2026-12-18/config.json',

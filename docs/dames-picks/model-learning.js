@@ -36,7 +36,23 @@ function qualified(q,now){
  return observed<=when(q.capture)&&when(q.capture)<=now&&now-observed<windowMs&&
   valid(q.calibrated)&&q.calibrated>=.56&&q.calibrated<=1&&[1,-1].includes(q.side);
 }
-const api={ok,matches,decision,qualified};
+function passedValidation(group){
+ return group?.active===true&&group.validated===true&&group.status==="passed"&&
+  group.protocol==="frozen_prospective_calibration_v1"&&
+  [group.trial_id,group.mapping_digest].every(value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value));
+}
+function validationProgress(q,report){
+ if(report?.schema!=="DAMES_PREDICTION_VALIDATION_V1"||typeof q?.cohort!=="string")return null;
+ const group=report.cohorts?.[q.cohort];
+ if(!group||group.active!==true)return null;
+ if(passedValidation(group))return "Validation passed on a frozen test of later games.";
+ if(group.validated===true)return null;
+ if(![group.train,group.train_games,group.holdout,group.holdout_games].every(n=>Number.isInteger(n)&&n>=0))return null;
+ if(group.train<200||group.train_games<20)
+  return "Validation: "+group.train+"/200 results and "+group.train_games+"/20 games saved. A separate future test follows.";
+ return "Validation: "+(group.reason||"Waiting for the frozen test")+". "+group.holdout+" test predictions across "+group.holdout_games+" games.";
+}
+const api={ok,matches,decision,qualified,validationProgress};
 if(typeof module==="object"&&module.exports)module.exports=api;
 if(!root.document)return;
 const doc=root.document;
@@ -95,6 +111,8 @@ function forecast(q,full=false){
  if(q.line!=null){
   const move=q.movement;
   block.append(p("Line "+num(q.line)+" · "+reportedDecision(q,Date.now())));
+  const progress=validationProgress(q,data?.prediction_validation);
+  if(progress)block.append(p(progress));
   if(move?.snapshots>1)block.append(p("First saved "+num(move.open)+" → "+num(move.latest)+" across "+move.snapshots+" captures"));
   if(q.context.flags.includes("experimental market"))block.append(p("Experimental projection. Base uses historical results."));
  }
@@ -107,10 +125,13 @@ function resolve(r,league){
  if(match.length===1)return match[0];
 }
 function calibrationVerified(q){
- const calibration=data?.calibration;
+ const calibration=data?.calibration,report=data?.prediction_validation,group=calibration?.[q?.cohort],trial=report?.cohorts?.[q?.cohort];
  return !!(current()&&q&&data.cards.includes(q)&&ok(q,Date.now())&&
   typeof q.cohort==="string"&&calibration&&typeof calibration==="object"&&!Array.isArray(calibration)&&
-  Object.hasOwn(calibration,q.cohort)&&calibration[q.cohort]?.validated===true);
+  Object.hasOwn(calibration,q.cohort)&&report?.schema==="DAMES_PREDICTION_VALIDATION_V1"&&
+  report.generated===data.generated&&
+  passedValidation(group)&&passedValidation(trial)&&
+  group.trial_id===trial.trial_id&&group.mapping_digest===trial.mapping_digest);
 }
 function reportedDecision(q,now=Date.now()){
  return decision(calibrationVerified(q)?q:{...q,calibrated:null},now,lineContext);

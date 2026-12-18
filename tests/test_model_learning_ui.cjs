@@ -44,9 +44,13 @@ test("new non-PASS hold labels cannot qualify a pick",()=>{
 
 const modelSource=require("node:fs").readFileSync(require.resolve("../docs/dames-picks/model-learning.js"),"utf8");
 const cohort="v1|NBA PTS|A";
+const proof={active:true,validated:true,status:"passed",protocol:"frozen_prospective_calibration_v1",
+ trial_id:"a".repeat(64),mapping_digest:"b".repeat(64)};
 function modelReport(changes={}){
  return {schema:"DAMES_LEARNING_V1",generated:new Date(now).toISOString(),cards:[{...q,cohort}],
-  markets:{},counts:{},issues:[],calibration:{[cohort]:{validated:true}},...changes};
+  markets:{},counts:{},issues:[],calibration:{[cohort]:{...proof}},
+  prediction_validation:{schema:"DAMES_PREDICTION_VALIDATION_V1",generated:changes.generated||new Date(now).toISOString(),
+   cohorts:{[cohort]:{...proof}}},...changes};
 }
 async function browserLearning(report){
  let clock=now,served=report;
@@ -82,6 +86,23 @@ test("calibration proof requires the exact cohort's explicit boolean validation"
  }
  const browser=await browserLearning(modelReport({cards:[{...q}]}));
  assert.equal(browser.api.calibrationVerified(browser.api.resolve(r,"NBA")),false,"a number alone does not prove a cohort");
+});
+test("legacy, failed, retired and mismatched prospective evidence cannot certify a card",async()=>{
+ const missing=[undefined,{}, {schema:"old",cohorts:{[cohort]:proof}},
+  {schema:"DAMES_PREDICTION_VALIDATION_V1",generated:new Date(now+1).toISOString(),cohorts:{[cohort]:proof}},
+  {schema:"DAMES_PREDICTION_VALIDATION_V1",generated:new Date(now-1).toISOString(),cohorts:{[cohort]:proof}},
+  {schema:"DAMES_PREDICTION_VALIDATION_V1",cohorts:{other:proof}}];
+ const changed=[{status:"failed"},{validated:false},{active:false},{protocol:"rolling"},
+  {trial_id:"c".repeat(64)},{mapping_digest:"d".repeat(64)},{trial_id:""}]
+  .map(change=>({schema:"DAMES_PREDICTION_VALIDATION_V1",generated:new Date(now).toISOString(),
+   cohorts:{[cohort]:{...proof,...change}}}));
+ for(const prediction_validation of [...missing,...changed]){
+  const browser=await browserLearning(modelReport({prediction_validation})),accepted=browser.api.resolve(r,"NBA");
+  assert.ok(accepted);assert.equal(browser.api.calibrationVerified(accepted),false);
+  assert.equal(browser.api.qualified(accepted,now),false);
+ }
+ const browser=await browserLearning(modelReport({calibration:{[cohort]:{validated:true}}}));
+ assert.equal(browser.api.calibrationVerified(browser.api.resolve(r,"NBA")),false);
 });
 test("calibration proof expires with the report or game and rejects future reports",async()=>{
  const browser=await browserLearning(modelReport()),accepted=browser.api.resolve(r,"NBA");
