@@ -3,6 +3,9 @@ from copy import deepcopy
 from datetime import timedelta
 from unittest import TestCase
 from unittest.mock import patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
 
 from iphone_bot import nba_partner_board as board
 from iphone_bot import nba_odds_github_collector as c
@@ -279,6 +282,104 @@ class Partner(TestCase):
             d["markets"]=dict.fromkeys(c.STANDARD_MARKETS,1)
         self.assertEqual(board.refresh_interval(games,receipt,r.now),55)
         self.assertEqual(board.refresh_interval(games,receipt,r.tip-30*c.MIN),12)
+
+    def test_actual_timeout_receipt_keeps_bounded_short_recovery(self):
+        now = archive.moment("2026-12-18T07:30:00Z")
+        tip = archive.moment("2026-12-19T01:00:00Z")
+        games = {("LAL", "MIN", tip): {"id": "401910142"}}
+        failed = {"status": "unavailable", "error": "TimeoutError",
+                  "checked_at": "2026-12-18T07:17:44.350898+00:00",
+                  "last_success": "2026-12-18T07:02:05.519587+00:00"}
+        self.assertEqual(board.refresh_interval(games, failed, now), 12)
+        self.assertLess(archive.moment(failed["checked_at"]), now-12*c.MIN)
+        later = archive.moment("2026-12-18T08:33:00Z")
+        repeated = dict(failed, checked_at=(later-c.MIN).isoformat())
+        self.assertEqual(board.refresh_interval(games, repeated, later), 55)
+        self.assertEqual(board.refresh_interval({}, failed, now), 55)
+        for error, code in (("HTTPError", 429), ("HTTPError", 403), ("HTTPError", 401),
+                            ("HTTPError", 400), ("ValueError", None), ("HTTPError", None)):
+            hold = dict(failed, error=error, http_status=code)
+            self.assertEqual(board.refresh_interval(games, hold, now), 55)
+            self.assertEqual(board.refresh_interval(games, hold, tip-30*c.MIN), 55)
+        self.assertEqual(board.refresh_interval(games, dict(failed, error="HTTPError", http_status=503), now), 12)
+        self.assertEqual(board.refresh_interval(games, dict(failed, last_success=(now+c.MIN).isoformat()), now), 55)
+        near = {("LAL", "MIN", now+60*c.MIN): {"id": "401910142"}}
+        for success in (now+c.MIN, now-91*c.MIN):
+            self.assertEqual(board.refresh_interval(near, dict(failed, last_success=success.isoformat()), now), 55)
+
+    def test_failed_recovery_preserves_original_observations_and_budget(self):
+        now = archive.moment("2026-12-18T07:30:00Z")
+        failed = {"status": "unavailable", "error": "TimeoutError",
+                  "checked_at": "2026-12-18T07:17:44.350898+00:00",
+                  "last_success": "2026-12-18T07:02:05.519587+00:00"}
+        game = dict(id="401910142", start="2026-12-19T01:00:00Z", game_state="pre",
+                    away="Los Angeles Lakers", home="Minnesota Timberwolves",
+                    away_abbreviation="LAL", home_abbreviation="MIN")
+        initial = dict(schema=1, attempts=[], quotes=[{"captured_at": "2026-12-18T06:02:06Z"}],
+            generated_at="2026-12-18T07:02:05Z", partner_coverage=failed,
+            credit_upper_bounds={"monthly":152,"daily":0,"monthly_cap":450,"daily_cap":12})
+        schedule = dict(coverage_complete=True, generated_at=now.isoformat(), games=[game])
+        with TemporaryDirectory() as directory:
+            root = Path(directory); saved = root/"board.json"; fixture = root/"schedule.json"
+            saved.write_text(board.json.dumps(initial)); fixture.write_text(board.json.dumps(schedule))
+            published = []
+            with patch.object(c, "BOARD", saved), patch.object(c, "SCHEDULE", fixture), \
+                    patch.object(c, "clock", return_value=now), patch("builtins.print"), \
+                    patch.object(c, "persist", side_effect=lambda state:published.append(deepcopy(state))), \
+                    patch.object(board, "collect", side_effect=TimeoutError("transport timeout")) as fetch:
+                board.run(publish=True)
+                self.assertEqual(fetch.call_count, 1)
+            result, = published
+            for key in ("quotes", "attempts", "generated_at", "credit_upper_bounds"):
+                self.assertEqual(result[key], initial[key])
+            self.assertEqual(result["partner_coverage"]["last_success"], failed["last_success"])
+            self.assertEqual(result["partner_coverage"]["checked_at"], now.isoformat())
+            self.assertNotIn("raw_scope_receipt", result["partner_coverage"])
+            # An immediate wake cannot turn the retry into a request loop.
+            saved.write_text(board.json.dumps(result))
+            with patch.object(c, "BOARD", saved), patch.object(c, "SCHEDULE", fixture), \
+                    patch.object(c, "clock", return_value=now+c.MIN), patch("builtins.print"), \
+                    patch.object(c, "persist") as publish, patch.object(board, "collect") as fetch:
+                board.run(publish=True)
+                fetch.assert_not_called(); publish.assert_not_called()
+            # Preserve explicit HTTP rejection separately from transport errors.
+            saved.write_text(board.json.dumps(initial))
+            with patch.object(c, "BOARD", saved), patch.object(c, "SCHEDULE", fixture), \
+                    patch.object(c, "clock", return_value=now), patch("builtins.print"), \
+                    patch.object(c, "persist", side_effect=lambda state:published.append(deepcopy(state))), \
+                    patch.object(board, "collect", side_effect=HTTPError(board.URL, 429, "limited", {}, None)):
+                board.run(publish=True)
+            self.assertEqual(published[-1]["partner_coverage"]["http_status"], 429)
+
+    def test_rate_limit_cannot_be_bypassed_by_tip_boundary_or_model_refresh(self):
+        now = archive.moment("2026-12-18T07:30:00Z")
+        game = dict(id="401910142", start=(now+45*c.MIN).isoformat(), game_state="pre",
+                    away="Los Angeles Lakers", home="Minnesota Timberwolves",
+                    away_abbreviation="LAL", home_abbreviation="MIN")
+        failed = dict(status="unavailable", error="HTTPError", http_status=429,
+            checked_at=(now-c.MIN).isoformat(), last_success=(now-20*c.MIN).isoformat())
+        initial = dict(schema=1, attempts=[], quotes=[], partner_coverage=failed)
+        with TemporaryDirectory() as directory:
+            saved = Path(directory)/"board.json"; fixture = Path(directory)/"schedule.json"
+            saved.write_text(board.json.dumps(initial))
+            fixture.write_text(board.json.dumps(dict(coverage_complete=True, generated_at=now.isoformat(), games=[game])))
+            for model_refresh in (False, True):
+                with patch.object(c, "BOARD", saved), patch.object(c, "SCHEDULE", fixture), \
+                        patch.object(c, "clock", return_value=now), patch("builtins.print"), \
+                        patch.object(c, "persist") as publish, patch.object(board, "collect") as fetch:
+                    board.run(publish=True, injury_refresh=model_refresh)
+                    fetch.assert_not_called(); publish.assert_not_called()
+            # A successful observation retains the existing legitimate refresh
+            # exceptions; only failure cooldowns gain this protection.
+            initial["partner_coverage"] = dict(status="observed", listed_games=[game["id"]],
+                checked_at=(now-c.MIN).isoformat(), last_success=(now-c.MIN).isoformat())
+            saved.write_text(board.json.dumps(initial))
+            for model_refresh in (False, True):
+                with patch.object(c, "BOARD", saved), patch.object(c, "SCHEDULE", fixture), \
+                        patch.object(c, "clock", return_value=now), patch("builtins.print"), \
+                        patch.object(c, "persist"), patch.object(board, "collect", side_effect=TimeoutError) as fetch:
+                    board.run(publish=True, injury_refresh=model_refresh)
+                    self.assertEqual(fetch.call_count, 1)
 
     def partial_runner(self):
         r=self.early_runner()
