@@ -670,7 +670,18 @@ def verify_live_market_cards(browser, viewport, url, production):
             modeled = market.locator(".simple-player-card").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(modeled.locator("dd")).to_have_text(["21", "19.0"])
-            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("Unvalidated")
+            expect(modeled.locator(".ds5-nfl-lean")).to_have_text("UNDER · Research")
+            expect(modeled.locator(".ds5-nfl-lean")).to_have_css("color", "rgb(255, 82, 96)")
+            over = page.evaluate("""() => {
+                const card=window.DS5PlayerMarketCard({player:"Fixture",context:"Fixture",markets:[
+                  {market:"Points",line:10,projection:12,signal:{text:"Over",color:"over"}}]});
+                document.body.append(card);
+                try {
+                  const badge=card.querySelector(".ds5-nfl-lean");
+                  return [badge.textContent,getComputedStyle(badge).color];
+                } finally { card.remove(); }
+            }""")
+            assert over == ["OVER", "rgb(57, 255, 20)"], over
             expect(modeled.locator(".ds5-nfl-hit-estimate span")).to_have_text("Model estimate")
             expect(modeled.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(modeled.locator(".ds5-nfl-hit-estimate")).to_have_attribute("title", re.compile("Uncalibrated.*10.0% push"))
@@ -707,7 +718,8 @@ def verify_live_market_cards(browser, viewport, url, production):
             same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
             expect(same.locator("dd")).to_have_text(["21","19.0"])
-            expect(same.locator(".ds5-nfl-lean")).to_have_text("Research only")
+            expect(same.locator(".ds5-nfl-lean")).to_have_text("UNDER · Research")
+            expect(same.locator(".ds5-nfl-lean")).to_have_css("color", "rgb(255, 82, 96)")
             expect(same.locator(".ds5-nfl-hit-estimate strong")).to_have_text("60%")
             expect(detail).to_contain_text("Model saved Dec 13")
             detail.get_by_role("button",name="Close",exact=True).click()
