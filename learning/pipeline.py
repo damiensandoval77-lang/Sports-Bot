@@ -672,25 +672,62 @@ def restore_validation(path):
     return read(path) if path.exists() else None
 
 
+def comparison_reports(now, result, *, slip_ledger, market_ledger, finals,
+                       market_quotes, payout_quotes, enabled=True):
+    """Keep baseline research and current selected-method slips in one snapshot.
+
+    Both slip evaluations start from the same saved ledger. The preliminary
+    report supplies the market experiment's existing baseline paper allocator;
+    only the final evaluation is persisted, so the preliminary pass cannot
+    freeze a second set of new paper slips or replace original probabilities.
+    """
+    from . import slip_learning, market_learning, method_selection
+    baseline_result = {key: value for key, value in result.items() if key != "method_selection"}
+    _, baseline_slip = slip_learning.build(
+        now, baseline_result, ledger=slip_ledger, finals=finals, payout_quotes=payout_quotes)
+    market_state, market_report = market_learning.build(
+        now, result, ledger=market_ledger, finals=finals,
+        market_quotes=market_quotes, slip_report=baseline_slip)
+    selection_state, selection_report = method_selection.build(
+        now, result, market_state, finals=finals, market_quotes=market_quotes, enabled=enabled)
+    market_state["method_selection"] = selection_state
+    market_report["method_selection"] = selection_report
+    market_report["research_only_scope"] = "experiments_diagnostics_and_paper_portfolio"
+    market_report["safeguards"].pop("automatic_promotion", None)
+    market_report["safeguards"].update(
+        research_results_cannot_promote=True, controlled_method_selection_enabled=enabled,
+        current_promoted_decisions=selection_report["summary"]["promoted_decisions"])
+    market_report["portfolio"]["probability_scope"] = "calibrated_model_baseline"
+    for sport in market_report["sports"].values():
+        sport["portfolio"]["probability_scope"] = "calibrated_model_baseline"
+    result["method_selection"] = selection_report
+    slip_state, slip_report = slip_learning.build(
+        now, result, ledger=slip_ledger, finals=finals, payout_quotes=payout_quotes)
+    return slip_state, slip_report, market_state, market_report
+
+
 if __name__ == "__main__":
-    from . import slip_learning, market_learning
+    from . import evidence_audit
     now = dt.datetime.now(UTC)
     state = read(CACHE / "feeds.json")
     store = restore(now, CACHE / "frozen_v2")
     slip_context = {}
     validation_context = {"state": restore_validation(CACHE / "calibration_trials.json")}
     saved_market_quotes = read(CACHE / "market_quotes.json", default={})
+    enabled = os.getenv("BASELINE_ONLY") != "true"
     result = build(
-        now, state, store, os.getenv("BASELINE_ONLY") != "true", slip_context=slip_context,
+        now, state, store, enabled, slip_context=slip_context,
         market_quotes=saved_market_quotes, validation_context=validation_context
     )
-    slip_state, slip_report = slip_learning.build(
-        now, result, ledger=read(CACHE / "slips.json", default=None) if (CACHE / "slips.json").exists() else None,
-        finals=slip_context["finals"], payout_quotes=read(CACHE / "payout_quotes.json", default=[])
+    result["evidence_audit"] = evidence_audit.from_repository(
+        now, store, slip_context["finals"], report_counts=result["counts"],
+        coverage=result["coverage"], validation_report=result["prediction_validation"]
     )
-    market_state, market_report = market_learning.build(
-        now, result, ledger=read(CACHE / "market_learning.json", default={}),
-        finals=slip_context["finals"], market_quotes=saved_market_quotes, slip_report=slip_report
+    slip_state, slip_report, market_state, market_report = comparison_reports(
+        now, result, slip_ledger=read(CACHE / "slips.json") if (CACHE / "slips.json").exists() else None,
+        market_ledger=read(CACHE / "market_learning.json", default={}),
+        finals=slip_context["finals"], market_quotes=saved_market_quotes,
+        payout_quotes=read(CACHE / "payout_quotes.json", default=[]), enabled=enabled
     )
     collection = read(DOCS / "market_quote_collection.json", default={})
     if collection.get("schema") == "DAMES_MARKET_QUOTE_COLLECTION_V1":

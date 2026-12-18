@@ -319,7 +319,7 @@
           item.append(paragraph((row.robust_probability_floor !== null ? "Conservative scenario: " + pct(row.robust_probability_floor) : "") + (row.method_spread !== null ? (row.robust_probability_floor !== null ? " · " : "") + "Market-method spread: " + points(row.method_spread) : "")));
         item.append(paragraph(row.reason)); list.append(item);
       }
-      detail.append(list, paragraph("Ordered by disagreement, not by betting quality. Market prices and scenario floors are estimates; the primary model is unchanged."));
+      detail.append(list, paragraph("Ordered by disagreement, not by betting quality. Market prices and scenario floors are estimates. Current advice follows the separately verified method-selection policy; saved model probabilities remain unchanged."));
     }
     if (model.coverage) detail.append(paragraph(league + " · " + model.coverage.reference_unavailable + " candidates without a matching market reference in the published report."));
     detail.append(paragraph("Report published " + stamp(model.generated) + ". Reference quotes must independently pass their freshness checks."));
@@ -364,7 +364,7 @@
         table.append(head, body); resultsPanel.append(table);
       } else resultsPanel.append(paragraph("No prospective score is shown until verified matching results exist."));
       if (experiment.blend_weight !== null) resultsPanel.append(paragraph("Frozen blend weight: " + pct(experiment.blend_weight) + " model, " + pct(1 - experiment.blend_weight) + " market. Fit uses earlier results only."));
-      resultsPanel.append(paragraph(experiment.validated ? "This experiment has passed its reported validation checks; it does not automatically replace the primary predictions." : "Blend validation is pending. Apparent improvement is research evidence, not a verified betting edge."));
+      resultsPanel.append(paragraph(experiment.validated ? "This experiment has passed its reported validation checks. Current advice also requires the separate method-selection policy and this market's exact calibration evidence." : "Blend validation is pending. Apparent improvement is research evidence, not a verified betting edge."));
     }
     const closing = disclosure("Closing-price check", "closing"), values = model.closing;
     closing.append(paragraph("Compare the later market price at the original threshold, captured before the game. Changed lines are not treated as equivalent contracts."));

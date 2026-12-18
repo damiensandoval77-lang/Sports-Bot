@@ -20,7 +20,8 @@ from iphone_bot.nba_prospective_comparisons import freeze_board
 from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET, PARTNER, BOARD_SOURCE, valid_quote
 from iphone_bot.market_quote_producer import (
     BOOKMAKERS, PRICE_FORMAT, COST_DOC, identity_pool, normalize_response,
-    read_frozen_identity_rows, read_nfl_context, match_nfl_events, save_collections, collection_status, STATUS_PATH)
+    read_frozen_identity_rows, read_nfl_context, match_nfl_events, save_collections, collection_status,
+    reference_core_budget, STATUS_PATH)
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -56,7 +57,7 @@ REFERENCE_DAILY_CAP=2
 REFERENCE_CORE_RESERVE=8
 REFERENCE_CLOSE_WINDOW=15*MIN
 EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time",
-                "reference_budget_protected","reference_daily_limit"}
+                "reference_budget_protected","reference_daily_limit","reference_later_sport_reserved"}
 
 def clock():
     return dt.datetime.now(UTC)
@@ -519,7 +520,7 @@ def reference_core_fulfilled(state,schedule,now,covered):
 
 
 def reference_candidates(state,schedule,now,identities,events=None,sport="NBA"):
-    """One bounded points pilot: an initial request and a distinct close attempt.
+    """One initial request per sport, with a shared two-attempt daily ceiling.
 
     A closing receipt requires source timestamps inside the final 15 minutes;
     calling near tip alone never labels stale prices a close.
@@ -553,12 +554,33 @@ def reference_candidates(state,schedule,now,identities,events=None,sport="NBA"):
             stage="close"
         else:
             if (any(a.get("reference_counts_by_market",{}).get(market,0)>0 or a.get("purpose")=="market_reference" for a in previous)
-                    or any(a.get("reference_stage")=="initial" for a in today)):
+                    or any(a.get("reference_stage")=="initial" and a.get("sport","NBA")==sport for a in today)):
                 continue
             stage="initial"
         result.append((event,gid,cutoff,stage))
     result.sort(key=lambda x:(x[3]!="close",x[2],x[1]))
     return result,"ready" if result else "reference_not_due"
+
+
+def later_reference_windows(schedule,now,identities,sport):
+    """Plan only from currently verified identities; never create a quote or debit."""
+    now=now.astimezone(UTC)
+    if not isinstance(schedule,dict) or schedule.get("coverage_complete") is not True:
+        return []
+    generated=when(schedule.get("generated_at"))
+    if not generated or not generated<=now<=generated+dt.timedelta(hours=24 if sport=="NFL" else 12):
+        return []
+    market="player_points" if sport=="NBA" else "player_reception_yds"
+    eligible={key[0] for key in identity_pool(identities,schedule,now,sport) if key[1]==market}
+    windows=[]
+    for game in schedule.get("games",[]):
+        if not isinstance(game,dict) or str(game.get("id")) not in eligible:
+            continue
+        tip=when(game.get("start"))
+        opening=tip.astimezone(UTC)-COLLECTION_LOOKAHEAD if tip else None
+        if opening and now<opening and opening.date()==now.date():
+            windows.append(dict(sport=sport,game=str(game["id"]),opens_at=opening.isoformat()))
+    return sorted(windows,key=lambda row:(row["opens_at"],row["game"]))
 
 
 def nfl_request(path,params,key):
@@ -618,21 +640,26 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
                  and late_refresh(prior,now,cutoff)))
         for g in schedule.get("games",[]) if isinstance(g,dict))
     reference_due,reference_reason=reference_candidates(state,schedule,now,identities)
+    reference_note(state,now,"ready" if reference_due else "skipped",reference_reason)
     nfl_due=[]
     if isinstance(nfl_context,dict):
         if not isinstance(state.get("reference_inputs"),dict):state["reference_inputs"]={}
         state.setdefault("reference_inputs",{})["NFL"]={k:nfl_context.get(k) for k in ("status","reason")}
         if nfl_context.get("status")=="ready":
-            nfl_due,_=reference_candidates(state,nfl_context["schedule"],now,nfl_context["identities"],sport="NFL")
+            nfl_due,nfl_reason=reference_candidates(state,nfl_context["schedule"],now,nfl_context["identities"],sport="NFL")
+            reference_note(state,now,"ready" if nfl_due else "skipped",nfl_reason,sport="NFL")
+        else:
+            reference_note(state,now,nfl_context.get("status","unavailable_inputs"),
+                nfl_context.get("reason","Verified NFL schedule and identities unavailable"),sport="NFL")
     core_fulfilled=reference_core_fulfilled(state,schedule,now,covered)
     if core_due:
         reference_note(state,now,"skipped","Core PrizePicks capture has priority; references can piggyback this request")
-        if nfl_context:reference_note(state,now,"skipped","Core NBA PrizePicks capture has priority",sport="NFL")
+        if nfl_due:reference_note(state,now,"skipped","Core NBA PrizePicks capture has priority",sport="NFL")
     elif not core_fulfilled:
         reference_due=[]
-        nfl_due=[]
         reference_note(state,now,"skipped","Core line coverage remains incomplete; optional research credits are protected")
-        if nfl_context:reference_note(state,now,"skipped","Core NBA line coverage remains incomplete; research credits are protected",sport="NFL")
+        if nfl_due:reference_note(state,now,"skipped","Core NBA line coverage remains incomplete; research credits are protected",sport="NFL")
+        nfl_due=[]
     if not core_due and not reference_due and not nfl_due:
         if core_fulfilled:
             reference_note(state,now,"skipped",reference_reason)
@@ -704,16 +731,44 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         nba_options,reason=reference_candidates(state,schedule,now,identities,events)
         options=[(*c,"NBA") for c in nba_options]
         if nfl_due:
-            nfl_options,_=reference_candidates(state,nfl_context["schedule"],now,nfl_context["identities"],nfl_events,"NFL")
+            nfl_options,nfl_reason=reference_candidates(state,nfl_context["schedule"],now,nfl_context["identities"],nfl_events,"NFL")
+            reference_note(state,now,"ready" if nfl_options else "skipped",nfl_reason,sport="NFL")
             options.extend((*c,"NFL") for c in nfl_options)
-        options.sort(key=lambda c:(c[3]!="close",c[2],c[4],c[1]))
+        # Serve each due sport before buying a second optional observation for
+        # one sport. A real core piggyback counts as service, never as a debit
+        # against the shared optional-attempt limit.
+        served={a.get("sport","NBA") for a in attempts
+            if (at:=when(a.get("claimed_at"))) and at<=now and at.date()==now.date()
+            and (a.get("purpose")=="market_reference" or
+                 (number(a.get("reference_quote_count")) and a["reference_quote_count"]>0))}
+        options.sort(key=lambda c:(c[4] in served,c[3]!="close",c[2],c[4],c[1]))
         if not options:
             reference_note(state,now,"skipped",reason)
             return save_status(state,reason if reason in EXPECTED_STOPS else "no_eligible_pregame_event",persist)
+        # A known later window needs a chance at the shared daily pilot budget,
+        # even when the first sport reaches its closing window earlier.
+        later=[]
+        contexts=[("NBA",schedule,identities)]
+        if isinstance(nfl_context,dict) and nfl_context.get("status")=="ready":
+            contexts.append(("NFL",nfl_context["schedule"],nfl_context["identities"]))
+        for sport,future_schedule,future_identities in contexts:
+            if sport not in served:
+                windows=later_reference_windows(future_schedule,now,future_identities,sport)
+                if windows:later.append(windows[0])
+        reserved=sum(a.get("maximum_reserved",1) for a in attempts
+            if a.get("purpose")=="market_reference" and (at:=when(a.get("claimed_at")))
+            and at<=now and at.date()==now.date())
+        if options[0][4] in served and REFERENCE_DAILY_CAP-reserved-1<len(later):
+            waiting=sorted(later,key=lambda row:(row["opens_at"],row["sport"]))[0]
+            reason="Last optional attempt reserved for "+waiting["sport"]+" capture window at "+waiting["opens_at"]
+            reference_note(state,now,"skipped",reason,sport=options[0][4])
+            reference_note(state,now,"awaiting_window",reason,sport=waiting["sport"])
+            return save_status(state,"reference_later_sport_reserved",persist)
         first_pass_reserve=len(core_first_pass_reserve(schedule,state,now,options[0][2],covered))
-        if (extra_only or MAX_DAY-upper[1]-1<REFERENCE_CORE_RESERVE
+        core_budget=reference_core_budget(state,now)
+        if (extra_only or MAX_DAY-upper[1]-1<core_budget["protected_remaining_core_credits"]
                 or available-1<first_pass_reserve):
-            reason="Optional request would reduce the 8-credit daily core reserve or a larger scheduled first-pass reserve"
+            reason="Optional request would reduce the remaining 8-credit daily core allocation or a larger scheduled first-pass reserve"
             reference_note(state,now,"skipped",reason)
             if nfl_due:reference_note(state,now,"skipped",reason,sport="NFL")
             return save_status(state,"reference_budget_protected",persist)
@@ -757,7 +812,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         "provider_used_before":allowance[0]}
     if optional:
         claim.update(purpose="market_reference",reference_stage=reference_stage,
-            protected_daily_credits=REFERENCE_CORE_RESERVE,protected_scheduled_first_pass_credits=first_pass_reserve)
+            protected_daily_credits=REFERENCE_CORE_RESERVE,protected_scheduled_first_pass_credits=first_pass_reserve,
+            **core_budget)
     if gid in early:
         claim["early_gap"]=True
         if gid in targeted:
@@ -829,7 +885,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
                     claim["reference_capture_at"]=captured.isoformat()
                     claim["reference_closing_quotes"]=sum(q["closing_window_observation"] for q in refs)
                     claim["reference_closing_counts_by_market"]=dict(Counter(q["provider_market"] for q in refs if q["closing_window_observation"]))
-                    if optional and MAX_DAY-upper[1]<REFERENCE_CORE_RESERVE:
+                    if optional and MAX_DAY-upper[1]<core_budget["protected_remaining_core_credits"]:
                         claim["core_reserve_reduced_by_concurrent_provider_usage"]=True
                     reference_note(state,captured,batch["status"],batch["reason"],
                         sport=selected_sport,

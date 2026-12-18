@@ -380,6 +380,41 @@ def normalize_response(data, event, gid, schedule, identity_rows, captured, requ
                 rejected=dict(sorted(rejected.items())))
 
 
+def reference_core_budget(state, now):
+    """Protect eight daily core credits, including verified credits already used.
+
+    Unknown/external usage never earns a reduction in the reserve. Only metered
+    core requests in today's durable ledger count; duplicate or overlapping
+    provider-counter intervals cannot spend the same allocation twice.
+    """
+    receipts=[]
+    for claim in state.get("attempts", []):
+        if not isinstance(claim, dict):
+            continue
+        at=moment(claim.get("claimed_at"))
+        before,after,charge,reserved=(claim.get(k) for k in
+            ("provider_used_before","provider_used_after","credits","maximum_reserved"))
+        markets=claim.get("requested_markets")
+        if (not at or not at<=now or at.date()!=now.date()
+                or claim.get("purpose") not in (None,"core") or claim.get("sport","NBA")!="NBA"
+                or claim.get("outcome") not in ("verified","no_verified_rows")
+                or not all(type(v) is int for v in (before,after,charge,reserved))
+                or not 0<=before<after<=500 or not 1<=charge<=reserved<=4 or after-before<charge
+                or not isinstance(markets,list) or len(markets)!=reserved
+                or not all(isinstance(m,str) for m in markets)
+                or len(set(markets))!=len(markets) or any(m not in MARKETS for m in markets)):
+            continue
+        receipts.append((before,after,charge))
+    counted=[]
+    spent=0
+    for before,after,charge in sorted(receipts):
+        if any(before<old_after and old_before<after for old_before,old_after in counted):
+            continue
+        counted.append((before,after))
+        spent+=charge
+    return dict(verified_daily_core_credits=spent,protected_remaining_core_credits=max(0,8-spent))
+
+
 def collection_status(state, now, quotes=(), storage=None):
     all_info = state.get("market_reference_collection", {})
     all_info = all_info if isinstance(all_info, dict) else {}
@@ -407,6 +442,7 @@ def collection_status(state, now, quotes=(), storage=None):
     return dict(schema=STATUS_SCHEMA, generated_at=now.isoformat(), research_only=True,
         budget=dict(monthly_cap=450, daily_cap=12, provider_plan_credits=500,
             optional_daily_cap=2, protected_daily_credits=8,
+            **reference_core_budget(state,now),
             optional_daily_reserved=sum(a.get("maximum_reserved", 1) for a in attempts),
             optional_daily_used=sum(a.get("credits", a.get("maximum_reserved", 1)) for a in attempts),
             core_priority=True, cost_contract_source=COST_DOC),

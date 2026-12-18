@@ -14,7 +14,7 @@ import random
 from collections import Counter, defaultdict
 from statistics import median
 
-from . import market_reference, market_structures, slip_learning, slip_math
+from . import market_reference, market_structures, method_selection, slip_learning, slip_math
 from .feeds import ET, stamp
 
 SCHEMA = "DAMES_MARKET_INTELLIGENCE_V1"
@@ -41,8 +41,14 @@ def _prob(value):
 
 
 def _cohort(leg):
-    return "|".join(str(leg.get(k) or "-") for k in (
-        "sport", "stat", "cohort", "model_revision", "probability_revision", "probability_kind"))
+    parts = [str(leg.get(k) or "-") for k in (
+        "sport", "stat", "cohort", "model_revision", "probability_revision", "probability_kind")]
+    if leg.get("probability_kind") == "calibrated" and "calibration_proof" in leg:
+        # Different calibration mappings are different predictors. A raw or
+        # earlier mapping's comparison cannot authorize the current mapping.
+        proof = leg.get("calibration_proof") or {}
+        parts.insert(-1, "calibration:" + str(proof.get("mapping_digest") or "unverified"))
+    return "|".join(parts)
 
 
 def _event(leg):
@@ -384,6 +390,7 @@ def _train(state, rows, now):
                      latest_training_settlement=max(r["settlement_history"][-1]["observed_at"] for r in pool),
                      training_digest=_digest([(r["id"], r["selection_digest"], r["settlement_history"][-1]["digest"])
                                              for r in sorted(pool, key=lambda r: r["id"]) ]))
+        model["method_selection"] = method_selection.register(model, pool)
         model["digest"] = _digest(model)
         state["models"][cohort] = model
 
@@ -578,6 +585,7 @@ def _candidates(now, model_report, saved):
                 rejects[(sport, reason)] += 1
             continue
         reference = market_reference.match(card, saved, now, current_quotes)
+        leg["calibration_proof"] = method_selection.calibration_proof(model_report, leg["cohort"])
         leg["scoring_rules"] = card.get("scoring_rules")
         leg["model_context"] = {k: card.get("context", {}).get(k) for k in ("flags", "minutes", "lineup", "script_low", "script_high")}
         projections = [v for v in card["models"].values() if slip_learning.number(v)]

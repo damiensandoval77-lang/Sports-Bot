@@ -175,11 +175,24 @@
     return math.ok && Math.abs(math.expected_return - row.expected_return) < .00001 &&
       ["profit_probability", "any_return_probability", "partial_return_probability", "loss_probability"].every(k => Math.abs(math[k] - row[k]) < .00001);
   }
-  function recommendation(report, league, now = Date.now(), selectedDay) {
+  function selectedMethodVerified(leg,now,verify){
+    if(leg.probability_kind!=="method_selected")return true;
+    let current=null;try{current=verify?verify(leg,now):root.DS5Learning?.methodForLeg?.(leg,now);}catch{}
+    const saved=leg.method_decision;
+    const keys=["leg_id","cohort","binding_digest","model_version","assessment_digest","plan_digest","selected_method",
+      "selected_probability","selected_push_probability","market_probability","market_push_probability","blend_weight"];
+    return !!(current&&saved&&current.promoted===true&&current.eligible===true&&
+      keys.every(k=>current[k]===saved[k])&&current.leg_id===leg.leg_id&&
+      ["contract","input","calibration_proof","reference_quote_ids"].every(k=>JSON.stringify(current[k])===JSON.stringify(saved[k]))&&
+      current.reference_observed_at===saved.reference_observed_at&&current.selected_probability===leg.p&&current.selected_push_probability===leg.push_probability);
+  }
+  function recommendation(report, league, now = Date.now(), selectedDay,verifyMethod) {
     if (!["NBA", "NFL"].includes(league) || !reportFresh(report, now)) return null;
     const row = report.recommendation?.[league];
     if (!validComparison(row, league, now, selectedDay) || row.status !== "qualified" || row.research_only !== false ||
         row.calibration_verified !== true || row.payout_verified !== true || row.independence_assumed !== true || row.expected_return <= 0) return null;
+    if(row.legs.some(leg=>leg.probability_kind==="method_selected")&&
+       (row.method_selection_verified!==true||!row.legs.every(leg=>selectedMethodVerified(leg,now,verifyMethod))))return null;
     if (!boundQuote(row,now) ||
         row.stress?.kind !== "sensitivity_scenario_not_confidence_interval" || row.stress.probability_drop !== .02 ||
         !finite(row.stress.expected_return) || row.stress.expected_return <= 0) return null;
@@ -191,7 +204,7 @@
     if (!reportValid(report)) return {code: "unavailable", title: "PASS · Current report unavailable", reason: "A current published slip report is needed before a recommendation can appear."};
     if (!reportFresh(report, now)) return {code: "stale", title: "PASS · Awaiting a fresh report", reason: "The report has expired. Started games and old recommendations stay out of the current slate."};
     const chosen = recommendation(report, league, now, selectedDay);
-    if (chosen) return {code: "qualified", title: formatLabel(chosen.format), reason: "Calibrated estimates and a verified payout quote. Cross-game independence is assumed.", chosen};
+    if (chosen) return {code: "qualified", title: formatLabel(chosen.format), reason: "Validated estimates and a verified payout quote. Cross-game independence is assumed.", chosen};
     const labels = {
       "availability_hold": "Some players need availability confirmation.",
       "calibration pending": "Hit estimates still need calibration evidence.",
@@ -205,7 +218,7 @@
     const reasons = [...new Set(report.pass_reasons.filter(r => r?.sport === league && typeof r.message === "string" && r.message.trim()).map(r => labels[r.code] || r.message.trim().replace(/^./, c => c.toUpperCase()).replace(/[.!?]?$/, ".")))];
     return {code: "pass", title: "PASS · No qualified slip", reason: reasons.slice(0, 2).join(" ") || "No eligible upcoming combination has verified probabilities, a payout quote, and enough estimated value."};
   }
-  const api = {SCHEMA, MAX_AGE, basePayouts, parsePercent, evaluate, evaluateStates, equalBreakEven, reportValid, reportFresh, validComparison, recommendation, status, formatLabel};
+  const api = {SCHEMA, MAX_AGE, basePayouts, parsePercent, evaluate, evaluateStates, equalBreakEven, reportValid, reportFresh, validComparison, recommendation, selectedMethodVerified, status, formatLabel};
   if (typeof module === "object" && module.exports) module.exports = api;
   root.DamesSlipValue = api;
   if (!root.document) return;
@@ -350,7 +363,7 @@
         const side = [1, "MORE", "OVER", "More", "over"].includes(leg.side) ? "More" : "Less";
         list.append(make("li", "", leg.player + " · " + side + " " + leg.line + " " + leg.stat + " · " + pct(leg.p)));
       }
-      todayBody.append(list, paragraph("Payout verified · Calibration validated · Independence assumed · The estimate can change when a line or payout changes."));
+      todayBody.append(list, paragraph("Payout verified · Probability evidence validated · Independence assumed · The estimate can change when a line, method or payout changes."));
       todayBody.append(paragraph("With each chance 2 points lower: " + roi(row.stress.expected_return) + " estimated net return. Sensitivity scenario, not a confidence interval."));
     }
     const sourceContext=root.DS5ModelCards?.learningLineContext?.(null,now)||null;
@@ -384,6 +397,7 @@
     if (doc.body.dataset.appShell !== "simple") return;
     render(); refresh();
     for (const event of ["ds5:data-updated", "ds5:view-changed"]) doc.addEventListener(event, schedule);
+    doc.addEventListener("dames:reports-updated",event=>{if(event.detail?.source==="model-learning"){rendered="";schedule();}});
     doc.addEventListener("ds5:market-cache-updated",()=>{rendered="";schedule();});
     doc.addEventListener("change", event => { if (event.target?.id === "app-day") schedule(); });
     doc.querySelector(".sport-nav")?.addEventListener("click", schedule);
