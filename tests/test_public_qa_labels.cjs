@@ -77,7 +77,10 @@ test('a later or malformed returned receipt cannot make a mismatched audit pass'
   b=>b.quotes[0].provider_team="SAC",
   b=>b.quotes[0].event_start="2026-12-16T01:05:00Z",
   b=>b.quotes[0].captured_at="2026-12-15T15:00:00Z",
-  b=>{b.quotes[0].observed_at="2026-12-15T22:00:00";b.quotes[0].captured_at="2026-12-15T22:00:00";
+  b=>{const original=new Date(b.quotes[0].captured_at);
+    const naive=new Date(original.getTime()-original.getTimezoneOffset()*60000).toISOString().slice(0,-1);
+    assert.equal(Date.parse(naive),original.getTime(),'naive clocks preserve the instant in the host timezone');
+    b.quotes[0].observed_at=naive;b.quotes[0].captured_at=naive;
     b.quotes[0].player="Unreturned Player";b.quotes[0].provider_player_id="999";},
   b=>{b.quotes[0].source="the_odds_api";b.quotes[0].event_id="unverified-event";},
   b=>{const f=returnedFeed(b.quotes,"2026-12-15T23:36:00Z");b.partner_coverage=f.partnerCoverage;}
