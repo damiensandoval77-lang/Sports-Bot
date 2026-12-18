@@ -97,6 +97,28 @@ def expected_today_markets(quotes,report,now):
             expected.add(key)
     return expected,excluded
 
+def today_saved_quotes(board, day, now):
+    return [q for q in board.get("quotes", []) if isinstance(q, dict)
+            and valid_quote(q, moment(q.get("captured_at"))) and moment(q["captured_at"]) <= now
+            and moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat() == day]
+
+
+def exact_refresh_match(previous, refreshed, report, visible, day, now):
+    """Allow one newer authenticated board, never a fuzzy player or threshold match."""
+    if (not isinstance(refreshed, dict) or not isinstance(refreshed.get("quotes"), list)
+            or not isinstance(report, dict)):
+        return None
+    old = moment(previous.get("generated_at"))
+    new = moment(refreshed.get("generated_at"))
+    if not old or not new or not old < new <= now:
+        return None
+    quotes = today_saved_quotes(refreshed, day, now)
+    expected, excluded = expected_today_markets(quotes, report, now)
+    if not expected or expected != visible or excluded.intersection(visible):
+        return None
+    return quotes, expected, excluded
+
+
 def captured_game_keys(saved, board, schedule, now):
     """Count genuine pretip lines from both old and current collectors.
 
@@ -190,9 +212,7 @@ def main():
                 open_view(host,destination)
             host.wait_for_function("""()=>document.querySelector('#app-props-status')?.dataset.sport==='NBA'""",timeout=15000)
             day=now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
-            today=[q for q in shared_quotes.get("quotes",[]) if isinstance(q,dict)
-                   and valid_quote(q,moment(q.get("captured_at"))) and moment(q["captured_at"])<=now
-                   and moment(q["event_start"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()==day]
+            today=today_saved_quotes(shared_quotes,day,now)
             expected,excluded=expected_today_markets(today,get("injury_context.json"),now)
             expected_lines=len(expected)
             if today:
@@ -226,10 +246,30 @@ def main():
             visible={tuple(key) for key in display.pop("markets")}
             quotes,comparisons,estimates,forecasts=[int(display[k]) for k in ('quotes','comparisons','estimates','forecasts')]
             check("today_line_and_model_counts",today_counts_match(display),display)
-            check("verified_lines_reach_today",not today or (display["day"]==day and expected<=visible
-                  and not excluded.intersection(visible) and quotes==len(visible)==display["visibleQuotes"]==display["visible"]),
+            counts_exact=display["day"]==day and quotes==len(visible)==display["visibleQuotes"]==display["visible"]
+            matching=expected<=visible and not excluded.intersection(visible)
+            checked_generation=shared_quotes.get("generated_at")
+            refreshed_board=False
+            # The phone and the initial receipt can straddle a real board publication.
+            # A single re-read must explain every displayed line exactly; no relaxations.
+            if today and counts_exact and not matching:
+                try:
+                    latest=get("nba_odds_github_board.json")
+                    report_now=get("injury_context.json")
+                    verification_time=dt.datetime.now(dt.timezone.utc)
+                    refreshed=exact_refresh_match(shared_quotes,latest,report_now,visible,day,verification_time)
+                except (OSError, ValueError, TypeError):
+                    refreshed=None
+                if refreshed is not None:
+                    today,expected,excluded=refreshed
+                    expected_lines=len(expected)
+                    checked_generation=latest["generated_at"]
+                    refreshed_board=True
+                    matching=True
+            check("verified_lines_reach_today",not today or (counts_exact and matching),
                   {"verified_quotes":len(today),"distinct_player_markets":expected_lines+len(excluded),
                    "verified_out_markets":sorted(excluded),"missing_eligible_lines":sorted(expected-visible),
+                   "checked_board_generated_at":checked_generation,"board_refreshed_mid_check":refreshed_board,
                    "board_lines":quotes,"comparisons":comparisons,
                    "estimates":estimates,"settled_standard_picks":sum(r.get("grade")=="GRADED"
                    and r.get("pickem_tier")=="standard" and r.get("standard_line_two_sided_verified") is True
