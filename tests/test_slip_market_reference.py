@@ -176,6 +176,21 @@ class PairedScoresTests(unittest.TestCase):
         self.assertFalse(result["automatically_promoted"])
         self.assertEqual(result["status"], "diagnostic_only")
 
+    def test_incomplete_score_identity_stays_out_of_samples(self):
+        for key, value in (("game", None), ("game", " "), ("game", ["missing"]),
+                           ("candidate_id", ["not-a-key"]), ("candidate_id", " "),
+                           ("sport", None), ("sport", "unknown")):
+            with self.subTest(key=key, value=value):
+                self.assertEqual(market.paired_scores([scored(**{key: value})])["samples"], 0)
+
+    def test_numeric_and_string_fixture_ids_do_not_inflate_independent_games(self):
+        rows = [scored(candidate_id=7, game=123), scored(candidate_id="7", game="123"),
+                scored(candidate_id="case-b", game="123"),
+                scored(candidate_id="case-c", sport="NFL", game="123")]
+        result = market.paired_scores(rows)
+        self.assertEqual(result["samples"], 3)
+        self.assertEqual(result["games"], 2)
+
     def test_predictions_and_settlements_require_correct_chronology(self):
         for change in [dict(frozen_at="2026-12-18T00:00:00Z"),
                        dict(frozen_at="2026-12-18T01:00:00Z"),
