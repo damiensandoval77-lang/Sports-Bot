@@ -8,7 +8,7 @@ import math
 from collections import Counter
 from statistics import median
 from .feeds import stamp, dt
-from . import market_math
+from . import market_math, quote_currentness
 
 SCHEMA = "DAMES_MARKET_QUOTES_V1"
 INTEGER_STATS = frozenset({
@@ -88,7 +88,7 @@ def _same_identity(card, quote):
     return stamp(card.get("start")) == stamp(quote.get("start"))
 
 
-def match(card, saved, now):
+def match(card, saved, now, current_quotes=None):
     """Return a fresh exact-line estimate, or explain why it is unavailable.
 
     Required quote fields: sport/game/start/pid/team/stat/line/period,
@@ -122,6 +122,9 @@ def match(card, saved, now):
             or card.get("period") != "full_game"):
         return dict(out, reason="Candidate identity, time or scope is incomplete")
     max_age = dt.timedelta(minutes=30) if card.get("sport") == "NBA" else dt.timedelta(hours=12)
+    observed = quote_currentness.observed_at(card, now, current_quotes)
+    if not observed:
+        return dict(out, reason="Candidate line is absent from the latest verified response")
     if now - observed >= max_age:
         return dict(out, reason="Candidate line is stale")
     rejected = Counter()

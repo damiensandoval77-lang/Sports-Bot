@@ -144,17 +144,19 @@
     const payouts=Array.from({length:row.legs.length+1},(_,i)=>row.payouts[i]??0);
     return evaluateStates(states,row.format,payouts,quote?.reverted_payouts);
   }
-  function validComparison(row, league, now, selectedDay) {
+  function validComparison(row, league, now, selectedDay, sourceContext) {
     if (!row || row.sport !== league || !BASE[row.format] || !Array.isArray(row.legs) ||
         row.legs.length !== Number(row.format[0]) || !finite(row.expected_return) ||
         ![row.profit_probability, row.any_return_probability, row.partial_return_probability, row.loss_probability].every(probability)) return false;
     if (row.profit_probability > row.any_return_probability + 1e-9 || row.partial_return_probability > row.any_return_probability + 1e-9) return false;
+    if(sourceContext===undefined)sourceContext=root.DS5ModelCards?.learningLineContext?.(null,now);
     const games = new Set(), fixtures = new Set(), players = new Set(), teams = new Set(); let ties = false;
     for (const leg of row.legs) {
       const start = asTime(leg?.start), observed = asTime(leg?.observed), capture = asTime(leg?.capture), pid = leg?.player_id ?? leg?.pid;
+      const observation=root.DS5ModelCards?.learningLineObservation?.(leg,sourceContext,now),latest=observation?.status==="current"?asTime(observation.observedAt):observed;
       if (!leg || !probability(leg.p) || !probability(leg.push_probability) || leg.p + leg.push_probability > 1 + 1e-9 ||
           !finite(leg.line) || !finite(start) || start <= now || !finite(observed) || !finite(capture) ||
-          observed > capture || capture > now || now - observed >= (league === "NBA" ? 30 * 60000 : 12 * 3600000) ||
+          observation?.status==="saved_only" || observed > capture || capture > now || !finite(latest) || latest>now || now - latest >= (league === "NBA" ? 30 * 60000 : 12 * 3600000) ||
           ![1, -1, "MORE", "LESS", "OVER", "UNDER", "More", "Less", "over", "under"].includes(leg.side) ||
           leg.sport !== league || typeof leg.team !== "string" || !leg.team.trim() ||
           typeof leg.player !== "string" || !leg.player.trim() || pid == null || !String(pid).trim() ||
@@ -334,7 +336,7 @@
     if (!ensurePanels()) return;
     const league = sport(), selectedDay = doc.querySelector("#app-day")?.value || dayAt(Date.now()), now = Date.now();
     const state = status(data, league, now, selectedDay);
-    const key = JSON.stringify([league, selectedDay, data?.generated, state.code, state.chosen?.format, state.chosen?.legs?.map(leg => leg.leg_id)]);
+    const key = JSON.stringify([league, selectedDay, data?.generated, Math.floor(now/60000), state.code, state.chosen?.format, state.chosen?.legs?.map(leg => leg.leg_id)]);
     if (key === rendered) return; rendered = key;
     todayBody.replaceChildren(make("strong", "slip-decision" + (state.chosen ? " slip-positive" : ""), state.title), paragraph(state.reason));
     const coverage = reportValid(data) ? data.coverage[league] : null;
@@ -351,7 +353,8 @@
       todayBody.append(list, paragraph("Payout verified · Calibration validated · Independence assumed · The estimate can change when a line or payout changes."));
       todayBody.append(paragraph("With each chance 2 points lower: " + roi(row.stress.expected_return) + " estimated net return. Sensitivity scenario, not a confidence interval."));
     }
-    const research = reportFresh(data, now) ? data.comparisons.filter(row => row?.status === "research" && validComparison(row, league, now, selectedDay)) : [];
+    const sourceContext=root.DS5ModelCards?.learningLineContext?.(null,now)||null;
+    const research = reportFresh(data, now) ? data.comparisons.filter(row => row?.status === "research" && validComparison(row, league, now, selectedDay,sourceContext)) : [];
     if (research.length && !state.chosen) {
       const details = make("details", "slip-research"); details.append(make("summary", "", "Research comparisons · not qualified"));
       details.append(paragraph("These use unvalidated probabilities or unverified payouts. Their returns are hypothetical and are excluded from recommendations."));
@@ -381,6 +384,7 @@
     if (doc.body.dataset.appShell !== "simple") return;
     render(); refresh();
     for (const event of ["ds5:data-updated", "ds5:view-changed"]) doc.addEventListener(event, schedule);
+    doc.addEventListener("ds5:market-cache-updated",()=>{rendered="";schedule();});
     doc.addEventListener("change", event => { if (event.target?.id === "app-day") schedule(); });
     doc.querySelector(".sport-nav")?.addEventListener("click", schedule);
     doc.addEventListener("visibilitychange", () => { if (!doc.hidden) { render(); refresh(); } });

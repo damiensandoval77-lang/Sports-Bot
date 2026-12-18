@@ -40,12 +40,14 @@
     if (league === "NBA" && collection.pilot_market === "PTS") return {status: collection.status, message: "NBA market collection is a limited points pilot. It shares the existing free data budget, so coverage can be incomplete."};
     return {status: textValue(collection.status) ? collection.status : "unknown", message: textValue(collection.reason) ? collection.reason : "Market collection is waiting for verified pairs."};
   }
-  function candidateView(row, league, now = Date.now(), selectedDay) {
+  function candidateView(row, league, now = Date.now(), selectedDay, sourceContext) {
     if (!object(row) || row.sport !== league || !["NBA", "NFL"].includes(league) ||
         ![row.id, row.pid, row.player, row.game, row.stat].every(textValue) || !finite(row.line) || row.line < 0 ||
         ![1, -1].includes(row.side) || !probability(row.model_probability)) return null;
-    const start = asTime(row.start), observed = asTime(row.observed), maxAge = league === "NBA" ? 30 * 60000 : 12 * 3600000;
-    if (!finite(start) || !finite(observed) || !(observed <= now && now < start) || now - observed >= maxAge ||
+    if(sourceContext===undefined)sourceContext=root.DS5ModelCards?.learningLineContext?.(null,now);
+    const observation=root.DS5ModelCards?.learningLineObservation?.(row,sourceContext,now);
+    const start = asTime(row.start), original = asTime(row.observed), observed = observation?.status==="current"?asTime(observation.observedAt):original, maxAge = league === "NBA" ? 30 * 60000 : 12 * 3600000;
+    if (observation?.status==="saved_only" || !finite(start) || !finite(original) || !(original <= now) || !finite(observed) || !(observed <= now && now < start) || now - observed >= maxAge ||
         selectedDay && dayAt(start) !== selectedDay) return null;
     const referenceTime = asTime(row.reference_observed_at), books = bookCount(row.reference_books);
     const reference = probability(row.market_probability) && books !== null && books > 0 && finite(referenceTime) &&
@@ -237,7 +239,8 @@
     if (!validReport(report) || !["NBA", "NFL"].includes(league) || asTime(report.generated) > now || !object(report.sports[league]))
       return {status: "unavailable", title: "Market evidence pending", reason: "A current published market report is needed before comparisons appear."};
     const sport = report.sports[league], fresh = freshReport(report, now);
-    const current = fresh && Array.isArray(sport.candidates) ? sport.candidates.map(row => candidateView(row, league, now, selectedDay)).filter(Boolean) : [];
+    const sourceContext=root.DS5ModelCards?.learningLineContext?.(null,now)||null;
+    const current = fresh && Array.isArray(sport.candidates) ? sport.candidates.map(row => candidateView(row, league, now, selectedDay,sourceContext)).filter(Boolean) : [];
     const byContract = new Map(), priority = row => row.probability_kind === "calibrated" ? row.qualified ? 2 : 0 : 1;
     for (const row of current) {
       const key = JSON.stringify([row.fixture || row.game, row.start, row.pid, row.stat, row.line, row.side]), prior = byContract.get(key);
@@ -458,6 +461,7 @@
     render(); refresh();
     const schedule = () => queueMicrotask(render);
     for (const event of ["ds5:data-updated", "ds5:view-changed"]) doc.addEventListener(event, schedule);
+    doc.addEventListener("ds5:market-cache-updated",()=>{signature="";schedule();});
     doc.addEventListener("change", event => { if (event.target?.id === "app-day") schedule(); });
     doc.querySelector(".sport-nav")?.addEventListener("click", schedule);
     doc.addEventListener("visibilitychange", () => { if (!doc.hidden) { render(); refresh(); } });

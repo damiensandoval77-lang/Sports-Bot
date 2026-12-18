@@ -5,6 +5,7 @@ from statistics import fmean, stdev, median
 from math import sqrt, isfinite, floor, log
 from .feeds import stamp, dt
 from .nba import avg, clamp
+from . import quote_currentness
 from scripts.recent_catch_rate_receipt import METHOD as POINT_ONLY_METHOD
 
 CANDIDATES = ("A", "B", "C", "D", "E")
@@ -316,16 +317,18 @@ def learn(values, weights, prior, personal):
     )
 
 
-def assess(q, now, ctx, models, selected, prior, scale, apply):
+def assess(q, now, ctx, models, selected, prior, scale, apply, current_quotes=None):
     line = q["line"]
     if line is None:
         return dict(side=0, p=None, calibrated=None, reasons=[])
     value = models[selected]
     side = int(value > line) - int(value < line)
     reasons = ctx["flags"].copy()
-    observed = stamp(q.get("observed",q["capture"]))
+    original_observed = stamp(q.get("observed",q["capture"]))
+    observed = quote_currentness.observed_at(q, now, current_quotes)
     window = dt.timedelta(minutes=30) if q["sport"]=="NBA" else dt.timedelta(hours=12)
-    if not observed or not observed <= stamp(q["capture"]) <= now or now-observed >= window:
+    if (not original_observed or not original_observed <= stamp(q["capture"]) <= now
+            or not observed or now-observed >= window):
         reasons.append("old line")
     if q.get("research_only"):
         reasons.append("research only")
