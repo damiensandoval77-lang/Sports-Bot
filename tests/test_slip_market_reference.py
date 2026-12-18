@@ -72,6 +72,22 @@ class SavedMarketReferenceTests(unittest.TestCase):
         fantasy.pop("scoring_rules")
         self.assertEqual(market.match(fantasy, saved(prices), NOW)["status"], "unavailable")
 
+    def test_incomplete_or_malformed_identity_cannot_match_even_if_equal(self):
+        for field in ("game", "pid", "team"):
+            missing = quote()
+            del missing[field]
+            self.assertEqual(market.match(candidate(**{field: ""}), saved(missing), NOW)["status"], "unavailable")
+            for value in ("", " \t", None, False, True, 0, -1, 2.5, ["id"], {"id": 1}):
+                with self.subTest(field=field, value=value):
+                    change = {field: value}
+                    result = market.match(candidate(**change), saved(quote(**change)), NOW)
+                    self.assertEqual(result["status"], "unavailable")
+                    self.assertIsNone(result["probability"])
+
+        # Numeric provider IDs and their canonical string representation still match.
+        result = market.match(candidate(game="123", pid=456), saved(quote(game=123, pid="456")), NOW)
+        self.assertEqual(result["status"], "matched")
+
     def test_quote_age_capture_order_and_decision_alignment(self):
         changes = [
             dict(observed_at="2026-12-18T00:30:00Z", captured_at="2026-12-18T00:31:00Z"),
