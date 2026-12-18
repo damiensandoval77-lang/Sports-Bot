@@ -119,8 +119,8 @@ def observe_page(host):
             note=(estimate.get_attribute("title") or "").lower()
             result["cardEstimateUncalibrated"]=(label=="Model estimate" and "uncalibrated" in note
                 or label=="Hit estimate" and value in ("Not calibrated","Unavailable","No lean"))
-            card.get_by_text("Source details",exact=True).click()
             detail=card.locator(".simple-card-details")
+            detail.locator(":scope > summary").click()
             detail_text=detail.inner_text().lower()
             result["noRedundantDetailLabel"]="matchup model" not in detail_text
             result["detailExplainsUncertainty"]=("uncalibrated" in detail_text
