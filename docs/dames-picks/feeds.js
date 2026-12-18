@@ -314,6 +314,8 @@ function nflQuoteOnly(snapshot,schedule,now=Date.now()){
   game:q.team+" vs "+q.opponent,gameId:q.game_id,start:q.provider_start_time,stat:q.stat,target:q.target,
   source:"PrizePicks",marketTier:"standard",line:q.line,projection:null,direction:null,chance:null,
   quoteOnly:true,quoteVerified:true,quoteId:q.provider_projection_id,providerGameId:q.provider_game_id,
+  providerPlayerId:text(q.provider_player_id)?q.provider_player_id:null,sourceIdentity:"prizepicks",
+  providerIsPregame:q.provider_is_pregame===true,
   quoteObservedAt:q.captured_at,captured:q.captured_at,quoteSourceCommit:q.source_commit,
   chanceMethod:null,chanceSource:"Provider line only; no supported model estimate",chanceCalibrated:false,
   grade:"PENDING",actual:null,hit:null,gradeSource:null,form:{season:null,l5:null,l10:null,games:null},logs:[],modelId:null,component:null

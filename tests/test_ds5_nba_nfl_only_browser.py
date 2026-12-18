@@ -42,7 +42,7 @@ def main():
                     frame.wait_for_function("league => typeof state!=='undefined' && state.league===league",arg=league,timeout=15000)
                     assert frame.locator(f'button[data-league="{league}"]').get_attribute("class")=="active"
                 assert not any("tennis" in u.lower() for u in requested),requested
-                print(f"PASS {width}px: NBA/NFL-only UI, four destinations and shared sport switcher; no removed provider requests",flush=True)
+                print(f"PASS {width}px: NBA/NFL-only UI, five destinations and shared sport switcher; no removed provider requests",flush=True)
                 page.close()
             browser.close()
     finally:

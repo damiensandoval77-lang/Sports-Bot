@@ -889,13 +889,13 @@ def main():
                     verify_public_game_cards(page,"NBA",name)
                     page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
                     verify_public_game_cards(page,"NFL",name)
-                for view in ("players","results","today"):
+                for view in ("players","slip","results","today"):
                     open_view(page,view)
                 open_live_frame(page)
                 open_view(page,"today")
                 assert not errors,errors
                 page.close()
-                print(f"PASS {name}: four destinations, one visible page, no duplicate old panels or runtime errors",flush=True)
+                print(f"PASS {name}: five destinations, one visible page, no duplicate old panels or runtime errors",flush=True)
             browser.close()
 
 if __name__=="__main__":main()

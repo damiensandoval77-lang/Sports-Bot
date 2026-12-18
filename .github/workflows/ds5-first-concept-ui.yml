@@ -9,6 +9,9 @@ on:
       - 'docs/dames-picks/simple-app.js'
       - 'docs/dames-picks/simple-app.css'
       - 'docs/dames-picks/simple-today.js'
+      - 'docs/dames-picks/slip-builder.*'
+      - 'tests/test_slip_builder.cjs'
+      - 'tests/test_compact_slip_browser.py'
       - 'docs/dames-picks/model-learning.js'
       - 'docs/dames-picks/model-learning.css'
       - 'tests/test_model_learning_ui.cjs'
@@ -42,6 +45,9 @@ on:
       - 'docs/dames-picks/simple-app.js'
       - 'docs/dames-picks/simple-app.css'
       - 'docs/dames-picks/simple-today.js'
+      - 'docs/dames-picks/slip-builder.*'
+      - 'tests/test_slip_builder.cjs'
+      - 'tests/test_compact_slip_browser.py'
       - 'docs/dames-picks/model-learning.js'
       - 'docs/dames-picks/model-learning.css'
       - 'tests/test_model_learning_ui.cjs'
@@ -84,6 +90,8 @@ jobs:
           node --check docs/dames-picks/unified-shell.js
           node --check docs/dames-picks/simple-app.js
           node --check docs/dames-picks/simple-today.js
+          node --check docs/dames-picks/slip-builder.js
+          node --test tests/test_slip_builder.cjs
           node tests/test_simple_today_data.js
           node --test tests/test_model_learning_ui.cjs tests/test_nfl_fixture_display.cjs
           node --test tests/test_ds5_slate_context.cjs tests/test_standard_quote_adapters.cjs
@@ -96,7 +104,9 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - name: Verify desktop and iPhone DS5 first-concept UI
-        run: python tests/test_ds5_first_concept_browser.py
+        run: |
+          python tests/test_ds5_first_concept_browser.py
+          python tests/test_compact_slip_browser.py
       - name: Verify public Pages serves the new DS5 assets (not just source)
         if: github.event_name != 'pull_request'
         run: |
@@ -106,7 +116,7 @@ jobs:
           import os, hashlib
           from pathlib import Path
           base='https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/'
-          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','player-detail.css',
+          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','slip-builder.js','slip-builder.css','player-detail.css',
                   'concept-3-connected.js','ds5-v1.js','game-lines.js','slate-context.js','results-watchlist.js']
           expected={name:hashlib.sha256((Path('docs/dames-picks')/name).read_bytes()).hexdigest() for name in assets}
           for path,digest in expected.items():
@@ -140,7 +150,7 @@ jobs:
           base='https://dames-picks-staging.damiensandoval77.workers.dev/dames-picks/'
           import hashlib
           from pathlib import Path
-          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','player-detail.css']
+          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','slip-builder.js','slip-builder.css','player-detail.css']
           for path in assets:
             expected=hashlib.sha256((Path('cloudflare/dames-picks/dist/dames-picks')/path).read_bytes()).hexdigest()
             last=None

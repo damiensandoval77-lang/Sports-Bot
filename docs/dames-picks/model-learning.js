@@ -104,6 +104,12 @@ function resolve(r,league){
  const match=(byGame.get(String(r.game.id))||[]).filter(q=>matches(q,r,league,Date.now()));
  if(match.length===1)return match[0];
 }
+function calibrationVerified(q){
+ const calibration=data?.calibration;
+ return !!(current()&&q&&data.cards.includes(q)&&ok(q,Date.now())&&
+  typeof q.cohort==="string"&&calibration&&typeof calibration==="object"&&!Array.isArray(calibration)&&
+  Object.hasOwn(calibration,q.cohort)&&calibration[q.cohort]?.validated===true);
+}
 function attach(el,group,league){
  const rows=group.records.map(r=>resolve(r,league)).filter(Boolean);
  if(!rows.length)return;
@@ -111,19 +117,24 @@ function attach(el,group,league){
  section.append(make("summary","Compare forecasts"),context(rows[0]));
  for(const q of rows)section.append(forecast(q));
  section.append(p("The highlighted model is in use. The blend learns from past errors."));
- el.append(section);
+ (el.querySelector(".simple-card-details")||el).append(section);
 }
 function render(){
  const anchor=doc.querySelector("#app-results #ds5-official-results");
  const league=root.DS5DashboardSource?.()?.league;
  if(!anchor||!["NBA","NFL"].includes(league))return;
  const key=league+version()+":"+data?.cards.filter(q=>q.sport===league&&ok(q,Date.now())).length;
- let area=doc.getElementById("learning-results");
+ let disclosure=doc.getElementById("learning-results"),area=disclosure?.querySelector(".learn-results-body");
  if(area&&seen===key)return;
  seen=key;
- if(!area){area=make("section",null,"learn-panel learn-results");area.id="learning-results";anchor.after(area);}
+ if(!area){
+  disclosure=make("details",null,"learn-panel learn-results simple-disclosure simple-secondary-section");disclosure.id="learning-results";
+  area=make("div",null,"learn-results-body");disclosure.append(make("summary",league+" model comparison"),area);
+  (doc.getElementById("app-results-research")||anchor.parentElement).append(disclosure);
+ }
+ disclosure.querySelector("summary").textContent=league+" model comparison";
  const previous=area.querySelector("select")?.value;
- area.replaceChildren(make("h2",league+" model comparison"));
+ area.replaceChildren();
  if(!current()){area.append(p("Awaiting a current model update. Saved results are unchanged."));return;}
  const rows=data.cards.filter(q=>q.sport===league&&ok(q,Date.now()));
  const markets=Object.keys(data.markets).filter(k=>k.startsWith(league+" ")).sort();
@@ -191,10 +202,11 @@ async function refresh(){
   byGame.clear();
   for(const q of rows){const k=String(q.game);if(!byGame.has(k))byGame.set(k,[]);byGame.get(k).push(q);}
   data={...d,cards:rows};
+  doc.dispatchEvent(new CustomEvent("dames:reports-updated",{detail:{source:"model-learning",generated:d.generated}}));
   root.DamesToday?.refresh();
  }catch{if(!data)requested=0;}finally{busy=false;render();}
 }
-root.DS5Learning={attach,resolve,decision,qualified,version};
+root.DS5Learning={attach,resolve,decision,qualified,calibrationVerified,version};
 for(const event of ["ds5:data-updated","ds5:view-changed"])doc.addEventListener(event,()=>queueMicrotask(render));
 doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
 setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);
