@@ -489,7 +489,8 @@ def verify_live_market_cards(browser, viewport, url, production):
         expect(market.locator(".ds5-nfl-hit-estimate")).to_have_count(0)
         expect(market).to_contain_text("Quote only. No verified model comparison is attached.")
         expect(market.get_by_text("Projection", exact=True).first).to_be_visible()
-        assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").all_text_contents())
+        assert all(t == "No forecast" for t in market.locator(".ds5-nfl-lean").all_text_contents())
+        assert all(t == "Quote only" for t in market.locator(".ds5-nfl-lean").evaluate_all("els=>els.map(el=>el.title)"))
         assert page.locator("#ds5-top-cards article").count() == 0
         # A periodic data refresh can replace the card between Playwright's
         # count assertion and bounding_box().  Check the expected visible
