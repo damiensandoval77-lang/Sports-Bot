@@ -66,7 +66,7 @@
   const playerDetail=make("div","simple-player-detail");playerDetail.id="app-player-detail";
   const recent=$('[aria-label="Recent game performance"]');
   for(const node of [$("#intelligence"),$("#lab"),recent])if(node)playerDetail.append(node);
-  const playerEvidence=$("#player-evidence"),splits=$("#splits");if(splits)(playerEvidence||playerDetail).append(splits);
+  const playerEvidence=playerDetail.querySelector("#player-evidence"),splits=$("#splits");if(splits)(playerEvidence||playerDetail).append(splits);
   const ai=$("#ai");
   if(ai){
    const disclosure=make("details","simple-disclosure simple-player-ai");disclosure.id="app-player-ai";

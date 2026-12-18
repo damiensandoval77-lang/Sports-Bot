@@ -112,6 +112,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(proof.locator(":scope > summary")).to_have_text("Details")
         assert not proof.evaluate("el=>el.open"), "Player evidence should start closed"
         expect(proof.locator("#detail-evidence-note")).to_be_hidden()
+        expect(proof.locator("#app-player-ai")).to_have_count(1)
         expect(proof.locator("#app-player-ai")).to_be_hidden()
         expect(proof.locator("#splits")).to_have_count(1)
         save_screenshot(page,"player-nba")
@@ -327,6 +328,7 @@ def verify_saved_nfl_detail(browser, viewport, url, standalone=False):
         proof=page.locator("#player-evidence")
         assert not proof.evaluate("el=>el.open")
         if not standalone:
+            expect(proof.locator("#app-player-ai")).to_have_count(1)
             expect(proof.locator("#app-player-ai")).to_be_hidden()
             save_screenshot(page,"player-nfl")
         proof.locator(":scope > summary").click()
