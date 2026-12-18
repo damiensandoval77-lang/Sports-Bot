@@ -232,8 +232,14 @@ def paired_scores(rows):
     """
     first, conflicts = {}, set()
     for r in rows:
-        if not isinstance(r, dict) or not r.get("candidate_id"):
+        if not isinstance(r, dict):
             continue
+        uid = _identity_value(r.get("candidate_id"))
+        game = _identity_value(r.get("game"))
+        if uid is None or game is None or r.get("sport") not in ("NBA", "NFL"):
+            continue
+        # Canonical identifiers prevent re-serialized IDs from inflating sample sizes.
+        r = dict(r, candidate_id=uid, game=game)
         saved, start, settled = (stamp(r.get(k)) for k in ("frozen_at", "start", "settled_at"))
         if not saved or not start or not settled or not saved < start <= settled:
             continue
@@ -241,7 +247,6 @@ def paired_scores(rows):
             continue
         if any(not finite(r.get(k)) or not 0 <= r[k] <= 1 for k in ("model_probability", "market_probability")):
             continue
-        uid = r["candidate_id"]
         old = first.get(uid)
         if old is None or saved < stamp(old["frozen_at"]):
             first[uid] = r
