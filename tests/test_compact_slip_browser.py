@@ -67,7 +67,7 @@ def verify_builder(browser, viewport, base):
         assert nav_box and nav_box["y"] > viewport["height"] * .75, "Navigation must stay at the bottom"
         expect(page.locator("#app-today #dames-slip-value")).to_have_count(0)
         expect(page.locator("#app-today #dames-market-check")).to_have_count(0)
-        tile = page.locator('#app-props-list article[data-player="Zion Williamson"] [data-stat="AST"]')
+        tile = page.locator('#app-props-list article[data-player="Zion Williamson"] .ds5-nfl-market-tile[data-stat="AST"]')
         add = tile.locator("button.simple-slip-add")
         expect(add).to_be_enabled(timeout=45000)
         page.wait_for_function("window.DS5Learning?.version?.() === '2026-12-14T01:41:00Z'")
