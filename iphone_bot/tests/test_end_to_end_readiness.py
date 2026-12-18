@@ -72,6 +72,28 @@ class ReadinessTests(unittest.TestCase):
         failures=evaluate(*a,now=NOW)["failures"]
         self.assertIn("STALE_PRIZEPICKS_SOURCE",failures)
         self.assertIn("PREVIOUS_DAY_FORECASTS_UNGRADED",failures)
+    def test_expected_pre_capture_wait_does_not_certify_picks(self):
+        a = fixtures()
+        a[0]["games"][0]["start"] = "2026-11-10T00:00:00Z"
+        a[2].update(status="WAITING_FOR_CAPTURE", operationally_ready=False,
+                    ready_for_trustworthy_picks=False, blocking_components=[], degraded_components=[],
+                    waiting_components=["pregame_capture", "prizepicks_lines"])
+        row = {"status":"WAITING_FOR_CAPTURE_WINDOW", "capture_due":False, "unresolved_quotes":0}
+        shared = {"games":{GAME:row}, "waiting_games":1, "errors":[]}
+        result = evaluate(*a, now=NOW, shared=shared)
+        self.assertEqual(result["status"], "WAITING_FOR_CAPTURE")
+        self.assertFalse(result["pick_certified"])
+        self.assertEqual(result["failures"], [])
+        self.assertIn("PUBLISHED_PICK_BOARD_NOT_READY", result["readiness_holds"])
+        for changed in (dict(capture_due=True), dict(unresolved_quotes=1), dict(status="CAPTURE_OPEN")):
+            self.assertEqual(evaluate(*a, now=NOW, shared=dict(shared, games={GAME:dict(row, **changed)}))["status"], "DEGRADED")
+        for changed in (dict(blocking_components=["public_browser"]), dict(degraded_components=["nightly_grades"]),
+                        dict(checked_at="2026-11-09T15:00:00Z"), dict(status="DEGRADED")):
+            b = list(a); b[2] = dict(a[2], **changed)
+            self.assertEqual(evaluate(*b, now=NOW, shared=shared)["status"], "DEGRADED")
+        a[3]["ungraded"] = 1
+        self.assertEqual(evaluate(*a, now=NOW, shared=shared)["status"], "DEGRADED")
+
     def test_missing_schedule_fails_closed(self):
         self.assertIn("INCOMPLETE_VERIFIED_SLATE",evaluate({}, {}, {}, {}, now=NOW)["failures"])
 

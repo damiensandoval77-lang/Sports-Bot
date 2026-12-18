@@ -28,7 +28,12 @@ jobs:
         run: python -m unittest discover -s iphone_bot/tests -p 'test_end_to_end_readiness.py' -v
       - name: Audit real committed snapshots (no sportsbook credits)
         if: github.event_name != 'pull_request'
-        run: python -m iphone_bot.end_to_end_readiness
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            python -m iphone_bot.end_to_end_readiness
+          else
+            python -m iphone_bot.end_to_end_readiness --allow-expected-wait
+          fi
       - name: Retain evidence even when a real capture gap keeps the gate red
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
