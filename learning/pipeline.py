@@ -6,7 +6,7 @@ import json
 import os
 from collections import defaultdict, Counter
 from .feeds import CACHE, DOCS, dt, UTC, read, save, stamp
-from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_reference
+from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_reference, quote_currentness
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
@@ -34,7 +34,7 @@ def identity(q):
     ).hexdigest()[:32]
 
 
-def nba_offers(now):
+def nba_offers(now, board=None):
     schedule = read(DOCS / "nba_schedule.json")["games"]
     games = {
         (g["game"], stamp(g["start"])): g
@@ -70,7 +70,8 @@ def nba_offers(now):
             ),
             g,
         )
-    for r in read(DOCS / "nba_odds_github_board.json")["quotes"]:
+    board = read(DOCS / "nba_odds_github_board.json") if board is None else board
+    for r in board["quotes"]:
         if not valid_comparison(r, now):
             continue
         m = r["model_attachment"]
@@ -93,6 +94,10 @@ def nba_offers(now):
                 observed=r["observed_at"],
                 research_only=True,
                 provider_start=r["event_start"],
+                provider_event_id=r.get("event_id"),
+                provider_player_id=r.get("provider_player_id"),
+                provider_player=r.get("player"),
+                provider_opponent=r.get("provider_opponent"),
                 bookmaker=r.get("bookmaker"),
                 source=r.get("source"),
                 is_standard=r.get("is_standard") is True and r.get("odds_type") == "standard" and r.get("is_promo") is not True,
@@ -412,10 +417,13 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         cal[c], functions[c] = policy.calibration(obs)
         cal[c]["shadow_challenger"] = shadow.calibration_challenger(obs,cal[c])
     context = nba.build_context(now, state)
+    board = read(DOCS / "nba_odds_github_board.json")
+    observation_receipt = quote_currentness.snapshot(board, now)
+    current_quotes = quote_currentness.index(observation_receipt, now)
 
     def stream():
         if context:
-            for q, g in nba_offers(now):
+            for q, g in nba_offers(now, board):
                 r = dict(
                     team=q["team"],
                     player_id=q["pid"],
@@ -517,7 +525,7 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         if probability_revision:
             cohort += "|" + probability_revision
         verdict = policy.assess(
-            q, now, ctx, models, chosen, history, scale, functions.get(cohort)
+            q, now, ctx, models, chosen, history, scale, functions.get(cohort), current_quotes
         )
         if prev and q["line"] is not None:
             movement = (q["line"] - prev[0]["line"]) * verdict["side"]
@@ -549,7 +557,8 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         item.update(probability_model=chosen, probability_side=verdict["side"],
                     probability_line=q["line"], probability_cohort=cohort,
                     probability_revision=probability_revision)
-        item["market_reference"] = market_reference.match(item, market_quotes or {}, now)
+        item["line_currentness"] = quote_currentness.observation(item, now, current_quotes)
+        item["market_reference"] = market_reference.match(item, market_quotes or {}, now, current_quotes)
         # Snapshot context with the first forecast and each genuine provider observation.
         frozen = dict(item, context=ctx)
         movement = record(store, frozen)
@@ -566,6 +575,7 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         schema="DAMES_LEARNING_V1",
         revision=memory.VERSION,
         generated=now.isoformat(),
+        quote_currentness=observation_receipt,
         sources={
             k: state.get(k, {}).get("observed")
             for k in ("hoops", "football", "stadiums")

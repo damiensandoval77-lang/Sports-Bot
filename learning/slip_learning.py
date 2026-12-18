@@ -18,7 +18,7 @@ import math
 from collections import Counter, defaultdict
 from zoneinfo import ZoneInfo
 
-from . import market_reference, slip_math
+from . import market_reference, slip_math, quote_currentness
 
 
 SCHEMA = "DAMES_SLIP_VALUE_V1"
@@ -86,7 +86,7 @@ def _cohort(q):
     return prefix + "|" + str(q.get("source_model"))
 
 
-def _candidate(q, report, now):
+def _candidate(q, report, now, current_quotes=None):
     """Return (leg or None, audit). Data eligibility and wagering qualification differ."""
     sport = q.get("sport", "unknown")
     sport = sport if isinstance(sport, str) else "unknown"
@@ -103,9 +103,15 @@ def _candidate(q, report, now):
     if "fixture" in q and (not isinstance(q["fixture"], str) or not q["fixture"]):
         reasons.append("invalid_fixture_identity")
     start, observed, captured = (moment(q.get(k)) for k in ("start", "observed", "capture"))
+    if current_quotes is None:
+        current_quotes = quote_currentness.index(report.get("quote_currentness"), now)
+    line_currentness = quote_currentness.observation(q, now, current_quotes)
+    latest_observed = quote_currentness.observed_at(q, now, current_quotes)
     if not start or not observed or not captured or not observed <= captured <= now < start:
         reasons.append("not_fresh_pregame_evidence")
-    elif now - observed >= dt.timedelta(minutes=30 if sport == "NBA" else 720):
+    elif line_currentness["status"] == "saved_only":
+        reasons.append("line_absent_from_latest_verified_response")
+    elif not latest_observed or now - latest_observed >= dt.timedelta(minutes=30 if sport == "NBA" else 720):
         reasons.append("stale_quote")
     models, chosen = q.get("models", {}), q.get("chosen")
     projection = models.get(chosen) if isinstance(models, dict) and isinstance(chosen, str) and chosen in ("A", "B", "C", "D", "E") else None
@@ -168,6 +174,8 @@ def _candidate(q, report, now):
                model=chosen, model_revision=q.get("revision"), probability_revision=q.get("probability_revision"), cohort=q["cohort"],
                raw_probability=float(q["p"]), calibrated_probability=calibrated,
                p=float(q["p"]), push_probability=float(push), qualified=qualified,
+               line_currentness=line_currentness,
+               quote_identity={k: q.get(k) for k in quote_currentness.IDENTITY_FIELDS},
                qualification_reasons=sorted(set(holds)), market_reference=copy.deepcopy(q.get("market_reference", {"status": "unavailable"})))
     return leg, dict(audit, leg_id=leg["leg_id"], eligible=True, qualified=qualified,
                      calibration_verified=cohort.get("validated") is True, reasons=leg["qualification_reasons"])
@@ -630,6 +638,7 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
     if not isinstance(cards, list):
         cards = []
     audit, eligible = [], []
+    current_quotes = quote_currentness.index(model_report.get("quote_currentness"), now)
     for q in cards:
         if not isinstance(q, dict):
             audit.append(dict(sport="unknown", eligible=False, qualified=False, reasons=["invalid_candidate_record"]))
@@ -637,7 +646,7 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
         if not report_ok:
             audit.append(dict(sport=q.get("sport", "unknown"), player=q.get("player"), eligible=False, qualified=False, reasons=["stale_or_invalid_model_report"]))
             continue
-        leg, evidence = _candidate(q, model_report, now)
+        leg, evidence = _candidate(q, model_report, now, current_quotes)
         audit.append(evidence)
         if leg:
             eligible.append(leg)

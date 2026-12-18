@@ -255,6 +255,30 @@
   return current?{status:"current",...current,checkedAt:proof.checkedAt}:
    {status:"saved_only",observedAt:null,capturedAt:null,checkedAt:proof.checkedAt};
  }
+ function learningLineContext(receipt,now=Date.now()){
+  let feed=null;try{feed=root.DS5MarketCacheSnapshot?.()?.NBA;}catch(_){}
+  const saved=receipt?.schema==="DAMES_QUOTE_CURRENTNESS_V1"?{status:"available",partnerCoverage:receipt.partner_coverage}:null;
+  // A later live omission must outrank an older report's observation.
+  for(const source of [feed,saved].filter(Boolean).sort((a,b)=>t(b.partnerCoverage?.checked_at)-t(a.partnerCoverage?.checked_at))){
+   const context=lineContext(source,now);if(context)return context;
+  }
+  return null;
+ }
+ function learningLineObservation(row,context,now=Date.now()){
+  const fields=["source","bookmaker","is_standard","period","provider_start","provider_event_id","provider_player_id","provider_player","provider_opponent"];
+  const proof=context&&lineContexts.get(context),q=rowObject(row?.quote_identity)?{...row,...Object.fromEntries(fields.map(k=>[k,row.quote_identity[k]]))}:row;
+  if(!proof||!rowObject(q)||q.sport!=="NBA"||q.source!=="prizepicks_partner"||q.bookmaker!=="prizepicks"||q.is_standard!==true||
+   q.period!=="full_game"||!finite(q.line)||q.line<0||!Object.values(stats).includes(q.stat)||
+   !["game","team","player","provider_event_id","provider_player_id","provider_player","provider_opponent"].every(k=>typeof q[k]==="string"&&q[k].length>0)||
+   !["start","provider_start","observed","capture"].every(k=>aware(q[k]))||t(q.start)!==t(q.provider_start)||
+   !(t(q.observed)<=t(q.capture)&&t(q.capture)<=proof.checked&&proof.checked<=now&&now-proof.checked<=90*60000&&now<t(q.start)))return null;
+  const raw={canonical_game_id:q.game,event_start:q.start,event_id:q.provider_event_id,provider_player_id:q.provider_player_id,
+   player:q.provider_player,provider_team:q.team,provider_opponent:q.provider_opponent,market_key:Object.keys(stats).find(k=>stats[k]===q.stat),line:q.line};
+  const current=proof.contracts.get(contractKey(raw));
+  if(!current)return {status:"saved_only",observedAt:null,checkedAt:proof.checkedAt};
+  return t(q.capture)<=t(current.observedAt)&&t(current.observedAt)<=proof.checked?
+   {status:"current",...current,checkedAt:proof.checkedAt}:null;
+ }
  function nbaIdentity(q,now=Date.now()){
   const x=q?.model_attachment,tip=t(q?.event_start),seen=t(q?.observed_at),received=t(q?.captured_at);
   if(!x||x.schema!=="NBA_EXACT_LINE_MODEL_COMPARISON_V1"||x.calibrated!==false||x.research_only!==true||
@@ -348,7 +372,7 @@
   return {...base,estimate:signal.side==="MORE"?x.moreRate:x.lessRate,estimateLabel:"Model estimate",
    estimateNote:note(x.asOf,x.pushRate)};
  }
- const api={nba,nbaIdentity,partnerQuote,lineContext,lineObservation,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
+ const api={nba,nbaIdentity,partnerQuote,lineContext,lineObservation,learningLineContext,learningLineObservation,nfl,lean,validDeparture,departedBefore,setRosterDepartures,loadRoster,loadReviews,
   rosterStatus:()=>rosterState,rosterReports:()=>[{roster_departures:[...rosterDepartures]}]};
  root.DS5ModelCards=api;
  if(root.document){loadRoster();root.document.addEventListener("ds5:recheck-published-lines",()=>loadRoster(true));}

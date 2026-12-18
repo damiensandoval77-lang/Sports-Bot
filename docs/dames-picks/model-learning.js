@@ -18,10 +18,11 @@ function matches(q,r,league,now){
  [q.stat,q.label].includes(r.stat)&&r.line===q.line&&
  (r.line==null?valid(r.projection)&&Math.abs(r.projection-q.models.A)<.0001:when(r.capturedAt)===when(q.capture));
 }
-function decision(q,now){
+function decision(q,now,sourceContext=null){
  if(q.line==null)return "Projection only";
- const observed=when(q.observed??q.capture),windowMs=q.sport==="NBA"?30*60000:12*3600000;
- if(!(observed<=when(q.capture)&&when(q.capture)<=now&&now-observed<windowMs))return "Stale line";
+ const original=when(q.observed??q.capture),proof=root.DS5ModelCards?.learningLineObservation?.(q,sourceContext,now),
+  observed=proof?.status==="current"?when(proof.observedAt):original,windowMs=q.sport==="NBA"?30*60000:12*3600000;
+ if(proof?.status==="saved_only"||!(original<=when(q.capture)&&when(q.capture)<=now&&observed<=now&&now-observed<windowMs))return "Stale line";
  if(q.research_only===true||q.sport==="NBA"&&q.provider_start)return "Research only · not certified";
  if(q.reasons.length){const label=q.reasons.includes("availability")?"Availability hold":q.reasons.includes("calibration pending")?"Calibration pending":q.reasons.includes("experimental market")?"Experimental market":"PASS";return [label,...q.reasons.filter(r=>r!=="calibration pending")].join(" · ");}
  if(!valid(q.calibrated)||q.calibrated>1||q.calibrated<0)return "Calibration pending";
@@ -41,7 +42,8 @@ if(!root.document)return;
 const doc=root.document;
 const make=(tag,text,cls)=>{const el=doc.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;};
 const p=t=>make("p",t);
-let data=null,seen="",busy=false,requested=0;
+let data=null,seen="",busy=false,requested=0,lineContext=null;
+function updateLineContext(){lineContext=root.DS5ModelCards?.learningLineContext?.(data?.quote_currentness,Date.now())||null;}
 const byGame=new Map();
 const current=()=>data&&when(data.generated)<=Date.now()&&Date.now()-when(data.generated)<90*60000;
 const version=()=>current()?data.generated:"";
@@ -111,7 +113,7 @@ function calibrationVerified(q){
   Object.hasOwn(calibration,q.cohort)&&calibration[q.cohort]?.validated===true);
 }
 function reportedDecision(q,now=Date.now()){
- return decision(calibrationVerified(q)?q:{...q,calibrated:null},now);
+ return decision(calibrationVerified(q)?q:{...q,calibrated:null},now,lineContext);
 }
 function reportedQualified(q,now=Date.now()){
  return calibrationVerified(q)&&qualified(q,now);
@@ -208,12 +210,14 @@ async function refresh(){
   byGame.clear();
   for(const q of rows){const k=String(q.game);if(!byGame.has(k))byGame.set(k,[]);byGame.get(k).push(q);}
   data={...d,cards:rows};
+  updateLineContext();
   doc.dispatchEvent(new CustomEvent("dames:reports-updated",{detail:{source:"model-learning",generated:d.generated}}));
   root.DamesToday?.refresh();
  }catch{if(!data)requested=0;}finally{busy=false;render();}
 }
 root.DS5Learning={attach,resolve,decision:reportedDecision,qualified:reportedQualified,calibrationVerified,version};
 for(const event of ["ds5:data-updated","ds5:view-changed"])doc.addEventListener(event,()=>queueMicrotask(render));
+doc.addEventListener("ds5:market-cache-updated",()=>{updateLineContext();seen="";queueMicrotask(render);});
 doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
 setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);
 refresh();

@@ -15,6 +15,7 @@ on:
       - 'docs/dames-picks/model-learning.js'
       - 'docs/dames-picks/model-learning.css'
       - 'tests/test_model_learning_ui.cjs'
+      - 'tests/test_learning_quote_currentness_ui.cjs'
       - 'tests/test_model_archive_retry.cjs'
       - 'tests/test_nfl_fixture_display.cjs'
       - 'docs/dames-picks/results-watchlist.js'
@@ -55,6 +56,7 @@ on:
       - 'docs/dames-picks/model-learning.js'
       - 'docs/dames-picks/model-learning.css'
       - 'tests/test_model_learning_ui.cjs'
+      - 'tests/test_learning_quote_currentness_ui.cjs'
       - 'tests/test_model_archive_retry.cjs'
       - 'tests/test_nfl_fixture_display.cjs'
       - 'docs/dames-picks/results-watchlist.js'
@@ -110,7 +112,7 @@ jobs:
           node --test tests/test_slip_builder.cjs
           node --test tests/test_player_lookup.cjs
           node tests/test_simple_today_data.js
-          node --test tests/test_model_learning_ui.cjs tests/test_nfl_fixture_display.cjs tests/test_model_archive_retry.cjs
+          node --test tests/test_model_learning_ui.cjs tests/test_learning_quote_currentness_ui.cjs tests/test_nfl_fixture_display.cjs tests/test_model_archive_retry.cjs
           node --test iphone_bot/tests/test_dames_take.cjs
           node --test tests/test_ds5_slate_context.cjs tests/test_standard_quote_adapters.cjs
           node --test tests/test_dames_forward_pass.cjs

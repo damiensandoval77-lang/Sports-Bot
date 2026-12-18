@@ -563,6 +563,7 @@ def _candidates(now, model_report, saved):
     report_valid = (model_report.get("schema") == "DAMES_LEARNING_V1" and generated is not None
                     and generated <= now and now - generated < dt.timedelta(minutes=90))
     cards = model_report.get("cards", [])
+    current_quotes = slip_learning.quote_currentness.index(model_report.get("quote_currentness"), now)
     for card in cards if isinstance(cards, list) else []:
         if not isinstance(card, dict) or card.get("sport") not in SPORTS:
             continue
@@ -571,12 +572,12 @@ def _candidates(now, model_report, saved):
         if not report_valid:
             rejects[(sport, "stale_or_invalid_model_report")] += 1
             continue
-        leg, audit = slip_learning._candidate(card, model_report, now)
+        leg, audit = slip_learning._candidate(card, model_report, now, current_quotes)
         if leg is None:
             for reason in audit["reasons"]:
                 rejects[(sport, reason)] += 1
             continue
-        reference = market_reference.match(card, saved, now)
+        reference = market_reference.match(card, saved, now, current_quotes)
         leg["scoring_rules"] = card.get("scoring_rules")
         leg["model_context"] = {k: card.get("context", {}).get(k) for k in ("flags", "minutes", "lineup", "script_low", "script_high")}
         projections = [v for v in card["models"].values() if slip_learning.number(v)]
@@ -783,6 +784,8 @@ def build(now, model_report, ledger=None, finals=None, market_quotes=None, slip_
                       "Exact-line comparison recorded; forecasts remain under prospective evaluation")
             item = dict(id=uid, leg_id=leg["leg_id"], sport=leg["sport"], game=leg["game"], fixture=leg.get("fixture"),
                         start=leg["start"], observed=leg["observed"], reference_observed_at=reference.get("observed_at"),
+                        line_currentness=leg.get("line_currentness"), quote_identity=leg.get("quote_identity"),
+                        capture=leg["capture"], team=leg["team"],
                         pid=leg["pid"], player=leg["player"], stat=leg["stat"], line=leg["line"], side=leg["side"],
                         probability_kind=leg["probability_kind"], model_probability=leg["p"], market_probability=p_market,
                         blend_probability=p_blend, blend_validated=False, qualified=leg["qualified"],
