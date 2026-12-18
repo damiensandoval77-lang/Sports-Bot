@@ -41,6 +41,8 @@ on:
       - 'tests/test_simple_today_data.js'
       - 'tests/test_standard_quote_adapters.cjs'
       - 'scripts/simple_app_contract.py'
+      - 'scripts/verify_ds5_staging_assets.py'
+      - 'tests/test_ds5_staging_assets.py'
       - '.github/workflows/ds5-first-concept-ui.yml'
   pull_request:
     paths:
@@ -81,6 +83,8 @@ on:
       - 'tests/test_simple_today_data.js'
       - 'tests/test_standard_quote_adapters.cjs'
       - 'scripts/simple_app_contract.py'
+      - 'scripts/verify_ds5_staging_assets.py'
+      - 'tests/test_ds5_staging_assets.py'
       - '.github/workflows/ds5-first-concept-ui.yml'
   workflow_dispatch:
 permissions:
@@ -118,6 +122,7 @@ jobs:
           node --test tests/test_dames_forward_pass.cjs
           node --test tests/test_model_card_evidence.cjs tests/test_nfl_training_support.cjs tests/test_nfl_matchup_evidence.cjs tests/test_ds5_game_lines.cjs
           python -m unittest iphone_bot.tests.test_nba_market_projection_join iphone_bot.tests.test_nba_odds_github_collector -v
+          python -m unittest tests.test_ds5_staging_assets -v
           python -m py_compile tests/test_ds5_first_concept_browser.py
       - name: Install headless browser
         id: browser_setup
@@ -186,7 +191,7 @@ jobs:
     # browser checks. A quota or old staging asset remains a failing check.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -195,27 +200,4 @@ jobs:
       - name: Verify Cloudflare staging is actually showing DS5 branding
         run: |
           node cloudflare/dames-picks/scripts/build-assets.mjs
-          python - <<'PY'
-          from urllib.request import Request, urlopen
-          from time import sleep
-          base='https://dames-picks-staging.damiensandoval77.workers.dev/dames-picks/'
-          import hashlib
-          from pathlib import Path
-          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','slip-builder.js','slip-builder.css','player-detail.css']
-          for path in assets:
-            expected=hashlib.sha256((Path('cloudflare/dames-picks/dist/dames-picks')/path).read_bytes()).hexdigest()
-            last=None
-            for attempt in range(8):
-              try:
-                request=Request(base+path,headers={'User-Agent':'DamesPicksDeploymentVerifier/1.0 (+https://github.com/damiensandoval77-lang/Sports-Bot)'})
-                with urlopen(request,timeout=12) as response:
-                  raw=response.read()
-                if hashlib.sha256(raw).hexdigest()==expected:
-                  print('STAGING VERIFIED',base+path)
-                  break
-                last='still serving older design'
-              except Exception as e: last=str(e)
-              sleep(6)
-            else:
-              raise SystemExit('Cloudflare staging not yet updated for '+path+': '+str(last))
-          PY
+          python scripts/verify_ds5_staging_assets.py
