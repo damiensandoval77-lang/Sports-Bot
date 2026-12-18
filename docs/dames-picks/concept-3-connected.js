@@ -578,9 +578,15 @@ for(const event of ["ds5:market-cache-updated","ds5:roster-context-updated","ds5
 }
 function choose(name,market,playerId,team,gameId){
  const group=state.league==="NBA"?state.form?.players:state.nflPicks;
- if(!Array.isArray(group))return false;
- const found=group.find(p=>norm(p.player)===norm(name)&&(!playerId||String(p.player_id||p.playerId)===String(playerId))&&(!team||p.team===team));
- if(!found){changeNotice("Player not found in available "+state.league+" feed");return false;}
+ const found=Array.isArray(group)?group.find(p=>norm(p.player)===norm(name)&&(!playerId||String(p.player_id||p.playerId)===String(playerId))&&(!team||p.team===team)):null;
+ // Publish this attempt's result, rather than let the shell infer success from
+ // an earlier selected name or an input changed by a later browser event.
+ state.playerLookup=Object.freeze({query:String(name||""),league:state.league,matched:!!found});
+ if(!found){
+  if(state.league==="NBA")state.selected=null;else state.nflSelected=null;
+  state.detailGameId=null;state.playerPhoto=null;photoRequest++;
+  render();changeNotice("Player not found in available "+state.league+" feed");return false;
+ }
  state.detailGameId=gameId===undefined||gameId===null||gameId===""?null:String(gameId);
  if(state.league==="NBA"){state.selected=found;if(market&&supported[market]){state.stat=market;wireNBAStat()}}else {state.nflSelected=found;state.stat=market||found.stat;wireNFLStat()}
  $("search").value=found.player;
@@ -776,6 +782,7 @@ window.DS5DashboardSource=()=>({
  nflGrading:state.nflGrading||null,nflGradingStatus:state.nflGradingStatus||"unavailable",
  picks:state.league==="NBA"?state.picks:state.nflPicks,
  games:gameRows(),selectedPick:chosenPick(),matchEvent:matchesEvent,selectPlayer:choose,
+ playerLookup:state.playerLookup||null,
  formPlayers:state.league==="NBA"?state.form?.players||[]:[],
  selectedPlayer:(state.league==="NBA"?state.selected:state.nflSelected)?.player||null
 });

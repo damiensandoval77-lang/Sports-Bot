@@ -144,9 +144,26 @@ def verify_nba_lab_comparison(browser, viewport, url):
         page.evaluate("window.DamesSimpleApp.selectPlayer('Zion Williamson','AST','999999','NOP','401910103')")
         expect(page.locator("#app-player-detail")).to_be_hidden()
         expect(page.locator("#app-player-search-status")).to_contain_text("Player details are not available")
-        search.fill("No Such NBA Player");submit.click()
+        assert page.evaluate("window.DS5DashboardSource().selectedPlayer") is None
+        search.fill("No Such NBA Player")
+        expect(search).to_have_value("No Such NBA Player")
+        submit.click()
+        lookup=page.evaluate("""() => ({input:document.querySelector('#mobile-player-search').value,
+            selected:window.DS5DashboardSource().selectedPlayer,
+            lookup:window.DS5DashboardSource().playerLookup,
+            hidden:document.querySelector('#app-player-detail').hidden})""")
+        assert lookup["selected"] is None and lookup["hidden"], lookup
+        assert lookup["lookup"] == {"query":"No Such NBA Player","league":"NBA","matched":False}, lookup
+        # A late source refresh must not restore the previously selected player
+        # after a failed lookup. The original quotes and forecasts remain saved.
+        page.evaluate("""async () => {
+            for(const name of ['ds5:data-updated','ds5:market-cache-updated','ds5:model-archive-updated']) {
+                await Promise.resolve();document.dispatchEvent(new Event(name));
+            }
+        }""")
         expect(page.locator("#app-player-detail")).to_be_hidden()
         expect(page.locator("#app-player-search-status")).to_contain_text("No matching NBA player")
+        assert page.evaluate("window.DS5DashboardSource().selectedPlayer") is None
         search.fill("Jalen Green")
         submit.click()
         lab.locator("#stat").select_option("PTS")
