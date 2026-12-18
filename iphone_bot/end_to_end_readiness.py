@@ -190,11 +190,11 @@ def load(path):
     except (OSError, ValueError):
         return {}
 
-def main():
+def main(argv=()):
     parser = argparse.ArgumentParser()
     parser.add_argument("--allow-expected-wait", action="store_true",
                         help="Monitor mode only; do not treat the expected pre-capture wait as a failure.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     now = dt.datetime.now(UTC)
     day = now.astimezone(ZoneInfo("America/New_York")).date()
     schedule = load("docs/nba_schedule.json")
@@ -221,4 +221,4 @@ def main():
         sys.exit(1)
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
