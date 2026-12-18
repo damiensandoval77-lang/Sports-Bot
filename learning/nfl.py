@@ -8,6 +8,7 @@ import random
 import re
 from .feeds import DOCS, ROOT, read, stamp, num, dt
 from .nba import avg, clamp
+from scripts.recent_catch_rate_receipt import METHOD as POINT_ONLY_METHOD, valid_point_only
 
 NFLDIR = DOCS / "nfl/data"
 EXTRA = {
@@ -428,6 +429,8 @@ def offers(games, now, groups, names):
                 ):
                     continue
                 if (r["team"], r["player_id"]) not in groups:
+                    continue
+                if e.get("method") == POINT_ONLY_METHOD and not valid_point_only(r, e):
                     continue
                 if (
                     stamp(e.get("captured_at")) != stamp(r["captured_at"])

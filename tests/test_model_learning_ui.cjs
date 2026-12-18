@@ -100,3 +100,27 @@ test("calibration proof expires with the report or game and rejects future repor
  assert.equal(rejected.api.resolve(r,"NBA"),undefined);
  assert.equal(rejected.api.calibrationVerified({...q,cohort}),false);
 });
+test("browser decisions never advertise calibration without the report's cohort proof",async()=>{
+ for(const calibration of [{},{[cohort]:{validated:false}},{other:{validated:true}}]){
+  const browser=await browserLearning(modelReport({calibration})),accepted=browser.api.resolve(r,"NBA");
+  assert.equal(browser.api.qualified(accepted,now),false);
+  assert.equal(browser.api.decision(accepted,now),"Calibration pending");
+ }
+ const browser=await browserLearning(modelReport()),accepted=browser.api.resolve(r,"NBA");
+ assert.equal(browser.api.qualified(accepted,now),true);
+ assert.match(browser.api.decision(accepted,now),/60% calibrated/);
+ assert.equal(browser.api.qualified({...accepted},now),false);
+ assert.equal(browser.api.decision({...accepted},now),"Calibration pending");
+});
+test("a future report cannot poison the last accepted report or block a later valid update",async()=>{
+ const browser=await browserLearning(modelReport()),accepted=browser.api.resolve(r,"NBA");
+ await browser.replace(modelReport({generated:new Date(now+86400000).toISOString()}),now+5*60000);
+ assert.equal(browser.api.resolve(r,"NBA"),accepted);
+ assert.equal(browser.api.calibrationVerified(accepted),true);
+ const later=now+10*60000;
+ await browser.replace(modelReport({generated:new Date(later).toISOString(),calibration:{}}),later);
+ const replacement=browser.api.resolve(r,"NBA");
+ assert.ok(replacement);assert.notEqual(replacement,accepted);
+ assert.equal(browser.api.calibrationVerified(accepted),false);
+ assert.equal(browser.api.decision(replacement,later),"Calibration pending");
+});

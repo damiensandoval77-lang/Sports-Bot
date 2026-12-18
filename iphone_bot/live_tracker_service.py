@@ -12,14 +12,12 @@ import time
 from datetime import datetime,timezone
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo
 
 try:
-    from .publish_live_tracker_feed import build,get
+    from .publish_live_tracker_feed import build,collect_scoreboard,get
 except ImportError:
-    from publish_live_tracker_feed import build,get
+    from publish_live_tracker_feed import build,collect_scoreboard,get
 
-ET=ZoneInfo("America/New_York")
 POLL_SECONDS=max(20,min(90,int(os.environ.get("LIVE_POLL_SECONDS","35"))))
 ALLOWED_ORIGIN=os.environ.get("LIVE_CORS_ORIGIN","https://damiensandoval77-lang.github.io")
 STATE={"payload":None,"last_error":None,"last_attempt":None}
@@ -27,8 +25,7 @@ LOCK=threading.RLock()
 
 def collect(previous=None,request=get,now=None):
     now=now or datetime.now(timezone.utc)
-    date=now.astimezone(ET).strftime("%Y%m%d")
-    board=request("/scoreboard?dates="+date+"&limit=100")
+    board=collect_scoreboard(now,request)
     summaries={}
     failures=[]
     for e in board.get("events",[]):
@@ -39,10 +36,29 @@ def collect(previous=None,request=get,now=None):
         try:summaries[event_id]=request("/summary?event="+event_id)
         except Exception as error:failures.append({"event_id":event_id,"reason":type(error).__name__})
     result=build(now,board,summaries,previous)
+    result["dates_eastern"]=board["dates_eastern"]
     result["errors"].extend(failures)
     result["polling_interval_seconds"]=POLL_SECONDS
     result["delivery"]="ALWAYS_ON_SERVICE_WHEN_HOSTED"
     return result
+
+def health(data,error=None,attempt=None,now=None):
+    """Fresh timestamps alone do not prove complete, current observations."""
+    now=now or datetime.now(timezone.utc)
+    age=None
+    if isinstance(data,dict):
+        try:
+            stamp=datetime.fromisoformat(str(data.get("captured_at")).replace("Z","+00:00"))
+            if stamp.tzinfo:age=(now-stamp).total_seconds()
+        except (TypeError,ValueError):pass
+    coverage=data.get("coverage") if isinstance(data,dict) else None
+    healthy=(age is not None and 0<=age<2*POLL_SECONDS+30 and error is None
+             and isinstance(coverage,dict) and coverage.get("complete") is True
+             and data.get("errors")==[])
+    return {"status":"HEALTHY" if healthy else "DEGRADED","last_attempt":attempt,
+            "last_success":data.get("captured_at") if isinstance(data,dict) else None,
+            "age_seconds":round(age,1) if age is not None else None,
+            "coverage":coverage,"last_error_type":error}
 
 def poll_forever(request=get,stop=None):
     while not (stop and stop.is_set()):
@@ -80,14 +96,8 @@ class Handler(BaseHTTPRequestHandler):
             error=STATE["last_error"]
             attempt=STATE["last_attempt"]
         if path=="/healthz":
-            age=(datetime.now(timezone.utc)-
-                 datetime.fromisoformat(data["captured_at"])).total_seconds() if data else None
-            healthy=data is not None and age is not None and age<2*POLL_SECONDS+30
-            self.respond(200 if healthy else 503,{"status":"HEALTHY" if healthy else "DEGRADED",
-                "last_attempt":attempt,"last_success":data.get("captured_at") if data else None,
-                "age_seconds":round(age,1) if age is not None else None,
-                "coverage":data.get("coverage") if data else None,
-                "last_error_type":error})
+            report=health(data,error,attempt)
+            self.respond(200 if report["status"]=="HEALTHY" else 503,report)
         elif path=="/live_player_tracking.json":
             if data is None:
                 self.respond(503,{"status":"NO_VERIFIED_ESPN_DATA","last_error_type":error})

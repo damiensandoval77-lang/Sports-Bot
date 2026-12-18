@@ -6,23 +6,23 @@
 "use strict";
 const POOL={
  LOCK:[
-  "Line looking light tonight","He been right there lately","This number ain't keeping up",
+  "Line looking light tonight","The projection shows some room","This number ain't keeping up",
   "The model likes this spot","This the one the model likes","The gap says plenty",
-  "He got room on this line","This one stands out on paper","The numbers been talking",
+  "He got room on this line","This one stands out on paper","The projection gives us a lean",
   "That line looking behind","No need to force this one","The model seeing a gap",
   "This the strongest look here","He got a clean number","That projection says enough",
   "This is the top look","The numbers favor this","This one got the best read"
  ],
  OVER:[
-  "He been getting to it","This number looking light","Bro got room to clear",
+  "The projection leans over","This number looking light","Bro got room to clear",
   "They set this one low","His numbers sitting higher","That line ain't caught up",
   "I like the over here","He got some space on this","This over got a case",
-  "He been above this pace","That's a reachable number","He can get past that",
+  "The projection sits above this","That's a reachable number","He can get past that",
   "The model got him higher","This side looking better","There's room on the over",
   "Over makes sense here","I see him clearing","Not sold on that low line"
  ],
  UNDER:[
-  "They asking too much","That number sitting high","He ain't been near that",
+  "They asking too much","That number sitting high","The projection sits below this",
   "Under looking cleaner here","I don't love that line","This feels a little rich",
   "That line needs a lot","They got him too high","I see him staying below",
   "The model leaning under","That under got a case","His numbers sitting lower",

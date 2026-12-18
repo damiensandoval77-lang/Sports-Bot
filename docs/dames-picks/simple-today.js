@@ -323,7 +323,7 @@
     if(q.line==null||!finite(market.projection))return market;
     const now=Date.now(),verdict=root.DS5Learning.decision(q,now),qualified=root.DS5Learning.qualified?.(q,now)===true;
     market.signal=qualified?{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"}:{text:verdict.split(" · ")[0],color:"neutral",side:null};
-    if(finite(q.calibrated)){
+    if(finite(q.calibrated)&&root.DS5Learning.calibrationVerified?.(q)===true){
      market.estimate=q.calibrated;market.estimateLabel="Calibrated "+(q.side===1?"More":"Less");
      market.estimateNote="Estimated chance of winning, with pushes counted as non-wins";
     }

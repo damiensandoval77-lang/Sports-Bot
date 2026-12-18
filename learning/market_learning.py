@@ -616,7 +616,8 @@ def _portfolio_plan(candidates, slip_report, now):
             reasons["Verified payout and validated probabilities required"] += 1
             continue
         legs = slip.get("legs", [])
-        if (not isinstance(legs, list) or not 2 <= len(legs) <= 6 or slip.get("format") not in slip_math.BASE_PAYOUTS
+        if (not isinstance(legs, list) or not 2 <= len(legs) <= 6
+                or not isinstance(slip.get("format"), str) or slip["format"] not in slip_math.BASE_PAYOUTS
                 or any(not isinstance(l, dict) or l.get("probability_kind") != "calibrated" for l in legs)):
             reasons["Unsupported or uncalibrated comparison"] += 1
             continue
@@ -626,6 +627,14 @@ def _portfolio_plan(candidates, slip_report, now):
             exact = False
         if not exact:
             reasons["Leg identity changed after the offered receipt"] += 1
+            continue
+        if (any(any(not isinstance(leg.get(key), str) or not leg[key] for key in ("sport", "game", "pid", "team"))
+                or (leg.get("fixture") is not None and not isinstance(leg["fixture"], str)) for leg in legs)
+                or len({(leg["sport"], leg["game"]) for leg in legs}) != len(legs)
+                or len({_event(leg) for leg in legs}) != len(legs)
+                or len({(leg["sport"], leg["pid"]) for leg in legs}) != len(legs)
+                or len({leg["team"].strip().upper() for leg in legs}) < 2):
+            reasons["Shared game/player or invalid team eligibility within entry"] += 1
             continue
         verified_offer = slip_learning._quote(slip.get("payout_quote"), legs, slip["format"], now)
         if verified_offer is None or any(stamp(leg.get("start")) is None or stamp(leg["start"]) <= now for leg in legs):

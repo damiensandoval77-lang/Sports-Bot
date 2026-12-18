@@ -5,6 +5,7 @@ from statistics import fmean, stdev, median
 from math import sqrt, isfinite, floor, log
 from .feeds import stamp, dt
 from .nba import avg, clamp
+from scripts.recent_catch_rate_receipt import METHOD as POINT_ONLY_METHOD
 
 CANDIDATES = ("A", "B", "C", "D", "E")
 DEFAULT = (0.42, 0.28, 0.15, 0.15)
@@ -342,7 +343,11 @@ def assess(q, now, ctx, models, selected, prior, scale, apply):
         reasons.append("at line")
     p = None
     push_probability = None
-    if selected == "A" and side == q.get("direction") and q.get("raw") is not None:
+    if selected == "A" and q.get("source_model") == POINT_ONLY_METHOD:
+        # This source deliberately publishes a point forecast without a
+        # distribution. Another model's pooled errors cannot fill that gap.
+        reasons.append("point estimate only")
+    elif selected == "A" and side == q.get("direction") and q.get("raw") is not None:
         p = q["raw"]
         push_probability = q.get("raw_push")
     elif side and len(prior) >= 100:
@@ -358,6 +363,15 @@ def assess(q, now, ctx, models, selected, prior, scale, apply):
             floor((value + d) * unit + 0.5) / unit == line for d in sample
         )
     estimate = apply(p) if apply and p is not None and not q.get("research_only") else None
+    if estimate is not None and (
+        type(estimate) not in (int, float) or not isfinite(estimate) or not 0 <= estimate <= 1
+        or type(push_probability) not in (int, float) or not isfinite(push_probability)
+        or not 0 <= push_probability <= 1 or estimate + push_probability > 1 + 1e-8
+    ):
+        # Keep the tested mapping unchanged. An incompatible integer push
+        # mass makes this estimate unavailable; clipping would invent a fit.
+        estimate = None
+        reasons.append("calibration distribution invalid")
     if estimate is None:
         reasons.append("calibration pending")
     elif estimate < 0.56:

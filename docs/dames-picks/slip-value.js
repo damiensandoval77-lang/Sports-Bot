@@ -16,7 +16,7 @@
   const pct = n => finite(n) ? (100 * n).toFixed(1) + "%" : "—";
   const signed = n => finite(n) ? (n > 0 ? "+" : "") + n.toFixed(2) : "—";
   const roi = n => finite(n) ? (n > 0 ? "+" : "") + pct(n) : "—";
-  const asTime = s => typeof s === "string" && s.trim() ? Date.parse(s) : NaN;
+  const asTime = s => typeof s === "string" && /(?:Z|[+-]\d{2}:\d{2})$/i.test(s) ? Date.parse(s) : NaN;
   const dayAt = ms => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(ms);
   const formatLabel = key => /^[2-6]_(power|flex)$/.test(key || "") ? key[0] + "-pick " + (key.endsWith("flex") ? "Flex" : "Power") : "Unknown format";
   function basePayouts(size, type) {
@@ -59,6 +59,51 @@
       refund_probability: refund, loss_probability: loss, full_loss_probability: 1 - any,
       variance: Math.max(0, second - gross * gross)};
   }
+  function evaluateStates(legs, format, payouts, reversions = null) {
+    if (!Array.isArray(legs) || legs.length < 2 || legs.length > 6 || !Object.hasOwn(BASE, format) || Number(format[0]) !== legs.length ||
+        !Array.isArray(payouts) || payouts.length !== legs.length + 1 || !payouts.every(x => finite(x) && x >= 0 && x <= 1000000) ||
+        !legs.every(x => probability(x.probability) && probability(x.push) && x.probability + x.push <= 1 + 1e-9))
+      return {ok:false, error:"Exact probabilities and payouts are unavailable."};
+    const allHit = legs.reduce((p, leg) => p * leg.probability, 1);
+    if (legs.every(leg => leg.push === 0)) return {...evaluate(legs.map(x => x.probability), payouts), all_hit_probability:allHit};
+    if (legs.filter(leg => leg.push > 0).length > 1)
+      return {ok:false, all_hit_probability:allHit, error:"Multiple possible ties need verified settlement rules; payout estimates are unavailable."};
+    const n = legs.length, type = format.split("_")[1], base = basePayouts(n, type);
+    if (!base || !["power","flex"].includes(type)) return {ok:false, error:"Unsupported payout format."};
+    const adjusted = !base.every((value, index) => value === payouts[index]), returns = new Map(); let error = null;
+    function finish(states, mass) {
+      const ties = states.filter(x => x === "tie").length, wins = states.filter(x => x === "win").length;
+      let vector = payouts;
+      if (ties) {
+        const target = n === 2 ? format + ":tie" : (n === 3 && type === "flex" ? "2_power" : (n-1) + "_" + type);
+        const indices = states.map((state, i) => state === "tie" ? null : i).filter(i => i !== null);
+        vector = (reversions && typeof reversions === "object" && !Array.isArray(reversions)) ? reversions[target + "@" + indices.join(",")] ?? reversions[target] : null;
+        if (vector == null && !adjusted) vector = n === 2 ? [0,1.5] : basePayouts(n-1, n === 3 && type === "flex" ? "power" : type);
+        if (!Array.isArray(vector) || vector.length !== (n === 2 ? 2 : n) || !vector.every(x => finite(x) && x >= 0 && x <= 1000000)) {
+          error = "This adjusted payout needs a verified tie reversion quote."; return;
+        }
+      }
+      const gross = vector[wins]; returns.set(gross, (returns.get(gross) || 0) + mass);
+    }
+    function walk(index, states, mass) {
+      if (index === n) { finish(states, mass); return; }
+      const leg = legs[index];
+      for (const [state, p] of [["win",leg.probability],["loss",Math.max(0,1-leg.probability-leg.push)],["tie",leg.push]])
+        if (p > 0) walk(index+1, [...states,state], mass*p);
+    }
+    walk(0, [], 1);
+    if (error) return {ok:false, all_hit_probability:allHit, error};
+    let gross=0, second=0, profit=0, any=0, partial=0, refund=0, loss=0;
+    for (const [pay,mass] of returns) {
+      gross += pay*mass; second += pay*pay*mass;
+      if (pay>1) profit+=mass; if (pay>0) any+=mass; if (pay>0 && pay<1) partial+=mass;
+      if (pay===1) refund+=mass; if (pay<1) loss+=mass;
+    }
+    return {ok:true, expected_return:gross-1, expected_gross_return:gross, profit_probability:profit,
+      any_return_probability:any, partial_return_probability:partial, refund_probability:refund, loss_probability:loss,
+      full_loss_probability:1-any, variance:Math.max(0,second-gross*gross), all_hit_probability:allHit,
+      return_distribution:[...returns].sort((a,b)=>a[0]-b[0]).map(([gross_return,probability])=>({gross_return,probability}))};
+  }
   function equalBreakEven(payouts) {
     if (!Array.isArray(payouts) || payouts.length < 3 || payouts.length > 7 ||
         !payouts.every((n, i) => finite(n) && n >= 0 && (!i || n >= payouts[i - 1])) || payouts[0] >= 1 || payouts.at(-1) <= 1) return null;
@@ -78,50 +123,66 @@
   function reportFresh(report, now = Date.now()) {
     return reportValid(report) && finite(now) && now >= asTime(report.generated) && now - asTime(report.generated) < MAX_AGE;
   }
+  function boundQuote(row, now) {
+    const quote=row.payout_quote, observed=asTime(quote?.observed_at);
+    if(!quote || quote.verified!==true || quote.offered!==true || quote.format!==row.format ||
+       typeof quote.id!=="string" || !quote.id || typeof quote.source!=="string" || !quote.source ||
+       !finite(observed) || observed>now || now-observed>=30*60000 ||
+       row.legs.some(leg=>asTime(leg.capture)>observed || observed>=asTime(leg.start)) ||
+       !Array.isArray(quote.payout_vector) || quote.payout_vector.length!==row.legs.length+1 ||
+       !quote.payout_vector.every((value,hits)=>finite(value)&&value===(row.payouts[hits]??0)) ||
+       !Array.isArray(quote.leg_ids) || quote.leg_ids.length!==row.legs.length ||
+       !quote.leg_ids.every(uid=>typeof uid==="string"&&uid.trim()) || new Set(quote.leg_ids).size!==row.legs.length ||
+       new Set(row.legs.map(leg=>leg.leg_id)).size!==row.legs.length ||
+       JSON.stringify(quote.leg_ids.slice().sort())!==JSON.stringify(row.legs.map(leg=>leg.leg_id).sort()))return null;
+    return quote;
+  }
+  function comparisonMath(row, now, drop=0) {
+    const quote=boundQuote(row,now), byId=new Map(row.legs.map(leg=>[leg.leg_id,leg]));
+    const ordered=quote?quote.leg_ids.map(uid=>byId.get(uid)):row.legs;
+    const states=ordered.map(leg=>({probability:Math.max(0,leg.p-drop),push:leg.push_probability}));
+    const payouts=Array.from({length:row.legs.length+1},(_,i)=>row.payouts[i]??0);
+    return evaluateStates(states,row.format,payouts,quote?.reverted_payouts);
+  }
   function validComparison(row, league, now, selectedDay) {
     if (!row || row.sport !== league || !BASE[row.format] || !Array.isArray(row.legs) ||
         row.legs.length !== Number(row.format[0]) || !finite(row.expected_return) ||
         ![row.profit_probability, row.any_return_probability, row.partial_return_probability, row.loss_probability].every(probability)) return false;
     if (row.profit_probability > row.any_return_probability + 1e-9 || row.partial_return_probability > row.any_return_probability + 1e-9) return false;
-    const games = new Set(), players = new Set(); let ties = false;
+    const games = new Set(), fixtures = new Set(), players = new Set(), teams = new Set(); let ties = false;
     for (const leg of row.legs) {
       const start = asTime(leg?.start), observed = asTime(leg?.observed), capture = asTime(leg?.capture), pid = leg?.player_id ?? leg?.pid;
       if (!leg || !probability(leg.p) || !probability(leg.push_probability) || leg.p + leg.push_probability > 1 + 1e-9 ||
           !finite(leg.line) || !finite(start) || start <= now || !finite(observed) || !finite(capture) ||
           observed > capture || capture > now || now - observed >= (league === "NBA" ? 30 * 60000 : 12 * 3600000) ||
           ![1, -1, "MORE", "LESS", "OVER", "UNDER", "More", "Less", "over", "under"].includes(leg.side) ||
+          leg.sport !== league || typeof leg.team !== "string" || !leg.team.trim() ||
           typeof leg.player !== "string" || !leg.player.trim() || pid == null || !String(pid).trim() ||
           leg.game == null || !String(leg.game).trim() || selectedDay && dayAt(start) !== selectedDay) return false;
-      if (games.has(String(leg.game)) || players.has(String(pid))) return false;
+      const fixture=JSON.stringify([leg.fixture||String(leg.game),start]);
+      if (games.has(String(leg.game)) || fixtures.has(fixture) || players.has(String(pid))) return false;
       games.add(String(leg.game)); players.add(String(pid));
+      fixtures.add(fixture); teams.add(leg.team.trim().toUpperCase());
       ties = ties || leg.push_probability > 0;
     }
+    if(teams.size<2)return false;
     if (!row.payouts || typeof row.payouts !== "object" || Array.isArray(row.payouts) ||
         !Object.entries(row.payouts).every(([key, value]) => /^\d$/.test(key) && Number(key) <= row.legs.length && finite(value) && value >= 0)) return false;
-    const payouts = Array.from({length: row.legs.length + 1}, (_, i) => Object.hasOwn(row.payouts, i) ? row.payouts[i] : 0);
-    const math = evaluate(row.legs.map(leg => leg.p), payouts);
-    // The backend enumerates explicit tie outcomes and their reverted payouts.
-    // A two-state browser check must not erase those ties or call them losses.
-    if (ties) return math.ok && row.assumes_no_dnp_or_reboot === true && row.expected_return >= -1;
+    if(ties&&row.assumes_no_dnp_or_reboot!==true)return false;
+    const math = comparisonMath(row,now);
     return math.ok && Math.abs(math.expected_return - row.expected_return) < .00001 &&
       ["profit_probability", "any_return_probability", "partial_return_probability", "loss_probability"].every(k => Math.abs(math[k] - row[k]) < .00001);
   }
   function recommendation(report, league, now = Date.now(), selectedDay) {
     if (!["NBA", "NFL"].includes(league) || !reportFresh(report, now)) return null;
     const row = report.recommendation?.[league];
-    if (!validComparison(row, league, now, selectedDay) || row.status !== "qualified" || row.research_only === true ||
+    if (!validComparison(row, league, now, selectedDay) || row.status !== "qualified" || row.research_only !== false ||
         row.calibration_verified !== true || row.payout_verified !== true || row.independence_assumed !== true || row.expected_return <= 0) return null;
-    const quote = row.payout_quote, observed = asTime(quote?.observed_at);
-    if (!quote || quote.verified !== true || quote.offered !== true || quote.format !== row.format ||
-        typeof quote.id !== "string" || !quote.id || typeof quote.source !== "string" || !quote.source ||
-        !finite(observed) || observed > now || now - observed >= 30 * 60000 ||
-        row.legs.some(leg => asTime(leg.capture) > observed) ||
-        !Array.isArray(quote.payout_vector) || quote.payout_vector.length !== row.legs.length + 1 ||
-        !quote.payout_vector.every((value, hits) => finite(value) && value === (row.payouts[hits] ?? 0)) ||
-        !Array.isArray(quote.leg_ids) || quote.leg_ids.length !== row.legs.length ||
-        JSON.stringify(quote.leg_ids.slice().sort()) !== JSON.stringify(row.legs.map(leg => leg.leg_id).sort()) ||
+    if (!boundQuote(row,now) ||
         row.stress?.kind !== "sensitivity_scenario_not_confidence_interval" || row.stress.probability_drop !== .02 ||
         !finite(row.stress.expected_return) || row.stress.expected_return <= 0) return null;
+    const stress=comparisonMath(row,now,.02);
+    if(!stress.ok||stress.expected_return<=0||Math.abs(stress.expected_return-row.stress.expected_return)>=.00001)return null;
     return row;
   }
   function status(report, league, now = Date.now(), selectedDay) {
@@ -142,7 +203,7 @@
     const reasons = [...new Set(report.pass_reasons.filter(r => r?.sport === league && typeof r.message === "string" && r.message.trim()).map(r => labels[r.code] || r.message.trim().replace(/^./, c => c.toUpperCase()).replace(/[.!?]?$/, ".")))];
     return {code: "pass", title: "PASS · No qualified slip", reason: reasons.slice(0, 2).join(" ") || "No eligible upcoming combination has verified probabilities, a payout quote, and enough estimated value."};
   }
-  const api = {SCHEMA, MAX_AGE, basePayouts, parsePercent, evaluate, equalBreakEven, reportValid, reportFresh, validComparison, recommendation, status, formatLabel};
+  const api = {SCHEMA, MAX_AGE, basePayouts, parsePercent, evaluate, evaluateStates, equalBreakEven, reportValid, reportFresh, validComparison, recommendation, status, formatLabel};
   if (typeof module === "object" && module.exports) module.exports = api;
   root.DamesSlipValue = api;
   if (!root.document) return;

@@ -251,3 +251,35 @@ The already-deployed site's NBA PrizePicks lines must be checked against actual 
 observations with the first unattended run, not only a passing test or a successful
 Cron invocation. Prevent paid top-ups or plan changes; do not activate if the Worker
 key's plan or operating caps cannot be verified. Do not claim full slate or market coverage.
+## December 18 company audit: build budget and staging publication
+
+The live application is the NBA/NFL GitHub Pages site at
+`https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/`.
+Its compact destinations are Today, Players, Slip, Live and Results. The
+Cloudflare website remains an explicitly labelled staging snapshot; its
+independent runtime clock does not require rebuilding that snapshot whenever
+a score, forecast, or health report is published.
+
+On December 18, the dashboard reported all 3,000 included monthly Workers Build
+minutes used. The existing watch path was `*`, so routine repository data
+publications also triggered complete staging builds. The following dashboard
+watch paths were saved during the audit:
+
+| Setting | Paths |
+| --- | --- |
+| Include | `cloudflare/dames-picks/*`, `docs/dames-picks/*`, `docs/index.html`, `docs/nfl/index.html`, `docs/assets/*` |
+| Exclude | `docs/dames-picks/*.json` |
+
+The exclusions prevent frequent public JSON snapshots inside the app folder
+from rebuilding the staging bundle. Other generated data directories are not
+included. An app or Worker source release still builds a complete snapshot of
+the then-current public data. Verify these settings in Cloudflare after a
+repository reconnect; dashboard build settings are separate from Wrangler.
+
+The build/deploy commands, existing credentials, runtime clock, provider
+permissions and 450/month and 12/day credit caps were not changed. No paid plan
+was enabled. This reduces future build waste; it does not restore minutes
+already consumed. The dashboard displayed the next reset as December 31,
+2026, 6:59 p.m. Eastern. The staging check must remain failed while its assets
+are older than the release being verified. Its separate CI job keeps that
+result distinct from actual production Pages browser verification.

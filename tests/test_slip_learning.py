@@ -164,6 +164,44 @@ class PaperSlipTests(unittest.TestCase):
         self.assertEqual(len(state["records"][0]["settlement_history"]),2)
         self.assertEqual(state["records"][0]["selection_digest"],digest)
 
+    def test_restored_settlements_cannot_leak_from_the_future_or_skip_evidence_checks(self):
+        cards=[card(i) for i in range(2)]
+        state,_=slips.build(NOW,report(cards))
+        later=NOW+dt.timedelta(hours=4)
+        state,_=slips.build(later,report([]),state,finals(cards,25))
+        # The forecast existed at NOW, but its later result did not.
+        with self.assertRaises(ValueError):
+            slips.build(NOW,report([]),state,{})
+        for change in ("digest", "payout", "actual", "revision", "not_mapping"):
+            bad=copy.deepcopy(state)
+            history=bad["records"][0]["settlement_history"]
+            if change=="not_mapping":
+                history[0]=[]
+            else:
+                entry=history[0]
+                if change=="digest":entry["evidence_digest"]="changed"
+                elif change=="payout":entry["result"]["gross_return"]=999
+                elif change=="actual":entry["evidence"][0]["actual"]=0
+                else:entry["revision"]=2
+                if change in ("payout","actual"):
+                    entry["evidence_digest"]=slips.digest({k:entry[k] for k in ("outcomes","evidence","result")})
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                slips.build(later+dt.timedelta(minutes=1),report([]),bad,{})
+
+    def test_restored_settlement_revisions_require_chronological_original_receipts(self):
+        cards=[card(i) for i in range(2)]
+        state,_=slips.build(NOW,report(cards))
+        later=NOW+dt.timedelta(hours=4)
+        state,_=slips.build(later,report([]),state,finals(cards,25))
+        state,_=slips.build(later+dt.timedelta(minutes=2),report([]),state,finals(cards,10))
+        # Preserve legitimate verified corrections on the same frozen picks.
+        restored,_=slips.build(later+dt.timedelta(minutes=3),report([]),state,{})
+        self.assertEqual(restored,state)
+        bad=copy.deepcopy(state)
+        bad["records"][0]["settlement_history"][1]["observed_at"]=(later-dt.timedelta(minutes=1)).isoformat()
+        with self.assertRaises(ValueError):
+            slips.build(later+dt.timedelta(minutes=3),report([]),bad,{})
+
     def test_verified_dnp_refunds_two_pick_but_never_becomes_win(self):
         cards=[card(i) for i in range(2)]
         state,_=slips.build(NOW,report(cards))
@@ -201,6 +239,35 @@ class PaperSlipTests(unittest.TestCase):
         c=next(x for x in p["comparisons"] if x["format"]=="2_power")
         self.assertGreater(c["expected_return"],0)
         self.assertLess(c["stress"]["expected_return"],0)
+
+    def test_latest_exact_payout_receipt_supersedes_an_older_better_offer(self):
+        cards=[card(i,True,p=.64,calibrated=.64) for i in range(2)]
+        r=report(cards,True)
+        _,p=slips.build(NOW,r)
+        base=next(x for x in p["comparisons"] if x["format"]=="2_power")
+        old=dict(id="old",source="PrizePicks entry detail",observed_at=NOW.isoformat(),
+                 verified=True,offered=True,format="2_power",leg_ids=[x["leg_id"] for x in base["legs"]],payout_vector=[0,0,3])
+        new=dict(old,id="new",observed_at=(NOW+dt.timedelta(minutes=1)).isoformat(),payout_vector=[0,0,2])
+        for quotes in ([old,new],[new,old]):
+            _,p=slips.build(NOW+dt.timedelta(minutes=2),r,payout_quotes=quotes)
+            row=next(x for x in p["comparisons"] if x["format"]=="2_power")
+            self.assertEqual(row["payout_quote"]["id"],"new")
+            self.assertLess(row["expected_return"],0)
+            self.assertIsNone(p["recommendation"]["NBA"])
+
+    def test_conflicting_simultaneous_payout_schedules_do_not_select_the_better_one(self):
+        cards=[card(i,True,p=.64,calibrated=.64) for i in range(2)]
+        r=report(cards,True)
+        _,p=slips.build(NOW,r)
+        base=next(x for x in p["comparisons"] if x["format"]=="2_power")
+        a=dict(id="a",source="PrizePicks entry detail",observed_at=NOW.isoformat(),
+               verified=True,offered=True,format="2_power",leg_ids=[x["leg_id"] for x in base["legs"]],payout_vector=[0,0,3])
+        b=dict(a,id="b",payout_vector=[0,0,2])
+        _,p=slips.build(NOW,r,payout_quotes=[a,b])
+        row=next(x for x in p["comparisons"] if x["format"]=="2_power")
+        self.assertFalse(row["payout_verified"])
+        self.assertIsNone(p["recommendation"]["NBA"])
+        self.assertTrue(any(x["code"]=="conflicting_payout_receipts" for x in p["pass_reasons"]))
 
     def test_corrupt_or_stale_report_fails_closed(self):
         r=report([card(1),card(2)]);r["generated"]=(NOW-dt.timedelta(hours=2)).isoformat()

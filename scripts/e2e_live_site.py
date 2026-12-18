@@ -28,6 +28,24 @@ def stamp(raw):
     value=dt.datetime.fromisoformat(str(raw).replace("Z","+00:00"))
     return value if value.tzinfo else value.replace(tzinfo=dt.timezone.utc)
 
+def today_counts_match(display):
+    """Check the fully expanded default board against its compact visible count.
+
+    Coverage details may be collapsed. The visible player/prop summary must
+    still agree with the actual DOM and the independent source counters.
+    """
+    fields=("quotes","comparisons","estimates","forecasts","visible","visibleQuotes","visiblePlayers")
+    if any(not re.fullmatch(r"\d+",str(display.get(k,""))) for k in fields):return False
+    quotes,comparisons,estimates,forecasts,visible,visible_quotes,players=(int(display[k]) for k in fields)
+    if not 0<=estimates<=comparisons<=quotes:return False
+    expected=quotes if quotes else forecasts
+    if visible!=expected or visible_quotes!=quotes:return False
+    notice=str(display.get("notice",""))
+    match=re.match(r"^Showing (\d+) of (\d+) players · (\d+) props?\b",notice)
+    if not expected:return players==0 and match is None
+    return bool(match and 0<players<=visible and
+                tuple(map(int,match.groups()))==(players,players,visible))
+
 def expected_today_markets(quotes,report,now):
     """Independently verify each exception. A name or a missing forecast cannot excuse a line."""
     from iphone_bot.nba_prospective_comparisons import valid_comparison, MARKETS
@@ -142,7 +160,7 @@ def main():
         host.locator("#simple-app").wait_for(timeout=45000)
         try:
             assert_simple_shell(host)
-            for destination in ("players","results","today"):
+            for destination in ("players","slip","results","today"):
                 open_view(host,destination)
             host.wait_for_function("""()=>document.querySelector('#app-props-status')?.dataset.sport==='NBA'""",timeout=15000)
             day=now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
@@ -180,13 +198,12 @@ def main():
                 return [group.dataset.gameId,group.querySelector('h4').textContent,n.dataset.stat,value?Number(value):null];
               });
               return {...el.dataset,visible:cards.length,visibleQuotes:cards.filter(n=>n.dataset.recordKind==='quote').length,
+                visiblePlayers:[...document.querySelectorAll('#app-props-list .simple-player-card')].filter(n=>n.getClientRects().length).length,
                 markets,fresh:window.DS5OfficialAvailability?.fresh?.()===true,notice:el.textContent};
             }""")
             visible={tuple(key) for key in display.pop("markets")}
             quotes,comparisons,estimates,forecasts=[int(display[k]) for k in ('quotes','comparisons','estimates','forecasts')]
-            check("today_line_and_model_counts",0<=estimates<=comparisons<=quotes and
-                  (not quotes+forecasts or 0<display["visible"]<=quotes+forecasts) and
-                  (not quotes or (str(quotes)+" saved lines") in display["notice"]),display)
+            check("today_line_and_model_counts",today_counts_match(display),display)
             check("verified_lines_reach_today",not today or (display["day"]==day and expected<=visible
                   and not excluded.intersection(visible) and quotes==len(visible)==display["visibleQuotes"]==display["visible"]),
                   {"verified_quotes":len(today),"distinct_player_markets":expected_lines+len(excluded),

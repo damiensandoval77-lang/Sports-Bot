@@ -10,6 +10,7 @@ from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_refere
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
+from scripts.recent_catch_rate_receipt import valid_point_only
 
 
 def key(q):
@@ -255,7 +256,8 @@ def labels(games, groups, now, examples=None):
                     continue
                 e = json.loads(r["matchup_evidence"])
                 if (
-                    any(
+                    not valid_point_only(r, e)
+                    or any(
                         e.get(a) != r[a]
                         for a in ("game_id", "player_id", "team", "opponent", "target")
                     )
@@ -265,6 +267,12 @@ def labels(games, groups, now, examples=None):
                     or not stamp(r["captured_at"]) < k[2]
                     or number(e.get("original_line")) != number(r["line"])
                 ):
+                    continue
+                actual, line = number(r["actual"]), number(r["line"])
+                result = "Push" if actual == line else "More" if actual > line else "Less"
+                if (r.get("result") != result or
+                        (r.get("won") not in ("", None) if result == "Push" else
+                         number(r.get("won")) != int(r.get("pick") == result))):
                     continue
             elif not x["evidence_cohort"].startswith("event_attested/"):
                 continue
@@ -322,6 +330,7 @@ def settle(store, final, cohorts, now):
                 or not stamp(r["capture"])
                 <= stamp(r["saved"])
                 < min(stamp(r["start"]), stamp(r.get("provider_start", r["start"])))
+                or stamp(r["saved"]) > now
                 or set(r["models"]) != set(policy.CANDIDATES)
             ):
                 raise ValueError("invalid pregame freeze")

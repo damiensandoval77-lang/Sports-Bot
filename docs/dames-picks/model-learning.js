@@ -92,7 +92,7 @@ function forecast(q,full=false){
  block.append(make("strong",title),metrics(q.models,q.chosen));
  if(q.line!=null){
   const move=q.movement;
-  block.append(p("Line "+num(q.line)+" · "+decision(q,Date.now())));
+  block.append(p("Line "+num(q.line)+" · "+reportedDecision(q,Date.now())));
   if(move?.snapshots>1)block.append(p("First saved "+num(move.open)+" → "+num(move.latest)+" across "+move.snapshots+" captures"));
   if(q.context.flags.includes("experimental market"))block.append(p("Experimental projection. Base uses historical results."));
  }
@@ -109,6 +109,12 @@ function calibrationVerified(q){
  return !!(current()&&q&&data.cards.includes(q)&&ok(q,Date.now())&&
   typeof q.cohort==="string"&&calibration&&typeof calibration==="object"&&!Array.isArray(calibration)&&
   Object.hasOwn(calibration,q.cohort)&&calibration[q.cohort]?.validated===true);
+}
+function reportedDecision(q,now=Date.now()){
+ return decision(calibrationVerified(q)?q:{...q,calibrated:null},now);
+}
+function reportedQualified(q,now=Date.now()){
+ return calibrationVerified(q)&&qualified(q,now);
 }
 function attach(el,group,league){
  const rows=group.records.map(r=>resolve(r,league)).filter(Boolean);
@@ -140,7 +146,7 @@ function render(){
  const markets=Object.keys(data.markets).filter(k=>k.startsWith(league+" ")).sort();
  const keys=markets.filter(k=>rows.some(q=>k===league+" "+q.stat));
  const count=rows.filter(q=>q.line!=null).length;
- const calibrated=rows.filter(q=>!q.research_only&&!(q.sport==="NBA"&&q.provider_start)&&valid(q.calibrated)).length;
+ const calibrated=rows.filter(q=>!q.research_only&&!(q.sport==="NBA"&&q.provider_start)&&valid(q.calibrated)&&calibrationVerified(q)).length;
  area.append(p(rows.length+" upcoming forecasts · "+count+" with lines · "+calibrated+" calibrated"));
  const coverage=Object.entries(data.coverage||{}).filter(([k])=>k.startsWith(league+" "));
  const total=field=>coverage.reduce((n,[,c])=>n+(c[field]||0),0);
@@ -196,7 +202,7 @@ async function refresh(){
   const res=await fetch("../model_learning.json",{cache:"no-cache",signal:AbortSignal.timeout(16000)});
   if(!res.ok)throw Error("unavailable");
   const d=await res.json();
-  if(d?.schema!=="DAMES_LEARNING_V1"||!Array.isArray(d.cards)||!d.markets||!d.counts||!Array.isArray(d.issues)||!Number.isFinite(when(d.generated)))return;
+  if(d?.schema!=="DAMES_LEARNING_V1"||!Array.isArray(d.cards)||!d.markets||!d.counts||!Array.isArray(d.issues)||!Number.isFinite(when(d.generated))||when(d.generated)>Date.now())return;
   if(data&&when(d.generated)<=when(data.generated))return;
   const rows=d.cards.filter(q=>ok(q,Date.now()));
   byGame.clear();
@@ -206,7 +212,7 @@ async function refresh(){
   root.DamesToday?.refresh();
  }catch{if(!data)requested=0;}finally{busy=false;render();}
 }
-root.DS5Learning={attach,resolve,decision,qualified,calibrationVerified,version};
+root.DS5Learning={attach,resolve,decision:reportedDecision,qualified:reportedQualified,calibrationVerified,version};
 for(const event of ["ds5:data-updated","ds5:view-changed"])doc.addEventListener(event,()=>queueMicrotask(render));
 doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
 setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);

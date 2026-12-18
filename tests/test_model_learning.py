@@ -168,6 +168,17 @@ class FreezeTests(unittest.TestCase):
             1,
         )
 
+    def test_future_clock_freeze_is_rejected_even_before_an_upcoming_game(self):
+        for changes in (
+            dict(saved=(NOW + dt.timedelta(minutes=1)).isoformat()),
+            dict(capture=(NOW + dt.timedelta(minutes=1)).isoformat(),
+                 saved=(NOW + dt.timedelta(minutes=2)).isoformat()),
+        ):
+            store = {}
+            lab.record(store, dict(fixture(), **changes))
+            with self.assertRaisesRegex(ValueError, "invalid pregame freeze"):
+                lab.settle(store, {}, defaultdict(list), NOW)
+
 
 class FeatureTests(unittest.TestCase):
     def test_stale_and_future(self):

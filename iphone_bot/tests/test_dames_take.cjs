@@ -52,6 +52,18 @@ test("Recent performance is only used when verifiable and supports side",()=>{
  p=pick("LESS",{projection:null,recentGames:[{actual:35},{actual:null},{actual:12}]});
  assert.equal(t.support(p),null);
 });
+test("Projection-only takes never invent recent form in their rotating openers",()=>{
+ for(const [tier,pool] of Object.entries(t.POOL)){
+  for(const opening of pool){
+   const side=tier==="UNDER"?"LESS":"MORE";
+   const p=pick(side,{projection:side==="LESS"?24:30.1,confidenceTier:tier,form:{}});
+   const used=new Set(pool.filter(value=>value!==opening));
+   const text=t.damesTake(p,{usedOpeners:used});
+   assert.doesNotMatch(text,/\bbeen\b|\blately\b|\brecently\b|last [0-9]+/i,tier+": "+text);
+   assert.ok(text.split(/\s+/).length<=20);
+  }
+ }
+});
 test("No evidence gives opener only; no pick gives no take",()=>{
  assert.equal(t.damesTake(pick("MORE",{projection:null,form:{}})).split(". ").length,1);
  assert.equal(t.damesTake(pick("MORE",{quoteOnly:true})),null);

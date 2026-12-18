@@ -5,10 +5,37 @@ import json
 from pathlib import Path
 import unittest
 
-from scripts.e2e_live_site import captured_game_keys, expected_today_markets
+from scripts.e2e_live_site import captured_game_keys, expected_today_markets, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
+
+
+class CompactCountTests(unittest.TestCase):
+    def setUp(self):
+        self.display=dict(quotes="494",comparisons="442",estimates="331",forecasts="625",
+            visible=494,visibleQuotes=494,visiblePlayers=169,
+            notice="Showing 169 of 169 players · 494 props")
+
+    def test_compact_summary_and_hidden_coverage_copy_do_not_hide_real_counts(self):
+        self.assertTrue(today_counts_match(self.display))
+        self.assertTrue(today_counts_match(dict(self.display,notice=self.display['notice']+" · Checking saved projections…")))
+
+    def test_source_counts_missing_or_duplicate_dom_rows_and_incomplete_pagination_fail(self):
+        for change in (dict(estimates="443"),dict(comparisons="495"),dict(quotes="NaN"),
+                       dict(visible=493),dict(visible=495),dict(visibleQuotes=493),
+                       dict(visiblePlayers=168),dict(notice="Showing 12 of 169 players · 494 props"),
+                       dict(notice="Showing 169 of 169 players · 493 props"),
+                       dict(notice="494 saved lines")):
+            with self.subTest(change=change):self.assertFalse(today_counts_match(dict(self.display,**change)))
+
+    def test_unpriced_forecast_and_empty_slate_are_explicit(self):
+        forecast=dict(quotes="0",comparisons="0",estimates="0",forecasts="1",visible=1,
+            visibleQuotes=0,visiblePlayers=1,notice="Showing 1 of 1 players · 1 prop")
+        self.assertTrue(today_counts_match(forecast))
+        self.assertFalse(today_counts_match(dict(forecast,estimates="1")))
+        self.assertTrue(today_counts_match(dict(forecast,forecasts="0",visible=0,visiblePlayers=0,
+            notice="No published props for this slate yet.")))
 
 
 class CapturedSourceScopeTests(unittest.TestCase):

@@ -53,12 +53,18 @@ def stage(candidate_daily,candidate_master,current_daily,current_master,now=None
     return result,master
 
 def main():
+    from iphone_bot.audit_nba_schedule_horizon import audit
+
+    now=dt.datetime.now(dt.timezone.utc)
     temp=Path(os.environ["RUNNER_TEMP"])
     proposed=read(temp/"new-day.json")
     incoming=read(temp/"new-season.json")
     current=read(DOCS/"nba_schedule.json")
     archived=read(DOCS/"nba_season_schedule_2026_27.json")
-    day,season=stage(proposed,incoming,current,archived)
+    day,season=stage(proposed,incoming,current,archived,now=now)
+    # The daily dates and horizon must describe one publication. A separate
+    # four-hour audit can otherwise remain on yesterday across ET midnight.
+    horizon=audit(season,day,now=now)
     DOCS.mkdir(parents=True,exist_ok=True)
     (DOCS/"nba_schedule.json").write_text(json.dumps(day,indent=2)+"\n")
     if archived.get("games")!=season.get("games"):
@@ -70,6 +76,7 @@ def main():
                   coverage_complete=day["coverage_complete"],
                   season_baseline_total=season["total_games"])
     (DOCS/"nba_schedule_status.json").write_text(json.dumps(status,indent=2)+"\n")
+    (DOCS/"nba_schedule_horizon_audit.json").write_text(json.dumps(horizon,indent=2)+"\n")
     print("SAFE NBA SCHEDULE PUBLISH:",day["total_games"],
           "current fixtures; published season",season["total_games"],
           "recovered",day["baseline_recovered"])

@@ -8,7 +8,9 @@ import datetime as dt
 import json
 import os
 import sys
+import time
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -22,6 +24,52 @@ EXPECTED={"Cleveland Cavaliers @ Charlotte Hornets",
           "Denver Nuggets @ Houston Rockets",
           "San Antonio Spurs @ Phoenix Suns",
           "New Orleans Pelicans @ Golden State Warriors"}
+
+READINESS_PHASES={
+    "source_readiness":("dashboard_complete","today_api","game_lines_api"),
+    "evidence_readiness":("roster_ready","forecast_archive_ready","market_snapshot_usable"),
+}
+READINESS_SNAPSHOT="""() => {
+  const read=fn=>{try{return fn()}catch{return null}},source=read(()=>window.DS5DashboardSource?.()),
+    archive=read(()=>window.DS5ModelOnlySnapshot?.()),market=read(()=>window.DS5MarketCacheSnapshot?.()?.NBA),
+    roster=read(()=>window.DS5ModelCards?.rosterStatus?.()),loader=read(()=>window.DS5ModelArchiveStatus?.());
+  return {document_state:document.readyState,simple_app:!!document.querySelector('#simple-app'),
+    source_status:source?.status??null,source_sport:source?.league??null,roster_status:roster,
+    archive_status:archive?.status??null,archive_predictions:Array.isArray(archive?.predictions)?archive.predictions.length:null,
+    archive_loader:loader,market_status:market?.status??null,market_quotes:Array.isArray(market?.quotes)?market.quotes.length:null,
+    predicates:{dashboard_complete:source?.status==='complete',today_api:!!window.DamesToday,game_lines_api:!!window.DS5GameLines,
+      roster_ready:roster==='ready',forecast_archive_ready:archive?.status==='IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE',
+      market_snapshot_usable:['available','empty'].includes(market?.status)}};
+}"""
+
+
+def readiness_diagnostics(snapshot,phase):
+    """Describe failed predicates without relaxing or inferring readiness."""
+    snapshot=snapshot if isinstance(snapshot,dict) else {}
+    predicates=snapshot.get("predicates")
+    predicates=predicates if isinstance(predicates,dict) else {}
+    required=READINESS_PHASES.get(phase,())
+    return dict(phase=phase,readiness=snapshot,
+                blocked_predicates=[name for name in required if predicates.get(name) is not True])
+
+
+def capture_readiness(page):
+    try:
+        return page.evaluate(READINESS_SNAPSHOT)
+    except Exception as error:
+        return {"diagnostic_error":type(error).__name__+":"+str(error)[:160]}
+
+
+class BrowserProbeFailure(RuntimeError):
+    def __init__(self,phase,error,diagnostics):
+        super().__init__(f"{phase}: {type(error).__name__}: {str(error)[:240]}")
+        self.diagnostics=diagnostics
+
+
+def _public_resource(url):
+    # Public diagnostics need only the requested filename, never query strings.
+    name=Path(urlsplit(url).path).name
+    return name if name.endswith((".json",".js")) else None
 
 def slate_requirements(games, now):
     """The full slate stays visible; capture is due 30 minutes before tip."""
@@ -97,6 +145,25 @@ def probe():
     from scripts.simple_app_contract import assert_simple_shell, select_sport
     now=dt.datetime.now(dt.timezone.utc)
     errors=[]
+    phase="browser_setup"
+    phase_trace=[]
+    resource_failures=[]
+    started=time.monotonic()
+
+    def enter(name):
+        nonlocal phase
+        phase=name
+        phase_trace.append(dict(phase=name,elapsed_ms=round((time.monotonic()-started)*1000)))
+
+    def request_failed(request):
+        resource=_public_resource(request.url)
+        if resource and len(resource_failures)<16:
+            resource_failures.append(dict(resource=resource,error=str(request.failure or "request failed")[:160]))
+
+    def response_received(response):
+        resource=_public_resource(response.url)
+        if resource and response.status>=400 and len(resource_failures)<16:
+            resource_failures.append(dict(resource=resource,http_status=response.status))
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,args=["--no-sandbox"],
                                    executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
@@ -104,17 +171,24 @@ def probe():
             page=browser.new_page(viewport={"width":390,"height":844},
                                   locale="en-US",timezone_id="America/New_York")
             page.on("pageerror",lambda e:errors.append(str(e)[:240]))
+            page.on("requestfailed",request_failed)
+            page.on("response",response_received)
+            enter("public_navigation")
             response=page.goto(URL,wait_until="domcontentloaded",timeout=45000)
             if response is None or response.status!=200:raise RuntimeError("Public DS5 HTTP status not 200")
+            enter("simple_shell")
             page.locator("#simple-app").wait_for(timeout=45000)
             if not "Dame’s Picks" in page.title():
                 raise RuntimeError("DS5 parent brand missing")
             assert_simple_shell(page)
             select_sport(page,"NBA")
+            enter("source_readiness")
             page.wait_for_function("() => window.DS5DashboardSource?.().status==='complete' && !!window.DamesToday && !!window.DS5GameLines",timeout=60000)
+            enter("evidence_readiness")
             page.wait_for_function("""() => window.DS5ModelCards?.rosterStatus?.()==='ready' &&
                 window.DS5ModelOnlySnapshot?.()?.status==='IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE' &&
                 ['available','empty'].includes(window.DS5MarketCacheSnapshot?.()?.NBA?.status)""",timeout=45000)
+            enter("today_rendering")
             # Test both views. The default must only show priced tiles when
             # prices exist. Check every forecast in the expanded view below.
             default_error=page.evaluate("""()=>{
@@ -175,6 +249,7 @@ def probe():
             }""")
             # The independent published schedule is the denominator. An empty
             # renderer must not prove its own completeness with an empty list.
+            enter("official_schedule")
             schedule=page.request.get(page.url.split('/dames-picks',1)[0]+"/nba_schedule.json").json()
             expected,upcoming,due,window=slate_requirements(schedule.get('games',[]),now)
             day=now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
@@ -183,6 +258,7 @@ def probe():
                           standard_lines=obs['standard'],model_chances=obs['chances'],
                           expected_games=expected,required_upcoming=due,all_upcoming=upcoming,collection_window_open=window,
                           diagnostics={"scheduleUsable":schedule_usable,"viewport":obs['viewport'],"source":obs['sourceStatus'],
+                            "phase_trace":phase_trace,"readiness":capture_readiness(page),"resource_failures":resource_failures,
                             "eligible_market_render_problems":obs['problems'],"capture_due_minutes_before_tip":30,"collection_window_hours_before_tip":6})
             result['rendered_quote_only_lines']=obs['quoteOnly'];result['rendered_quotes_by_game']=obs['quotesByGame']
             result['rendered_today_market_tiles']=obs['totalTiles']
@@ -194,6 +270,12 @@ def probe():
             if result['reasons']:
                 result['status']='DEGRADED';result['browser_render_verified']=False
             return result
+        except Exception as error:
+            snapshot=capture_readiness(page) if "page" in locals() else {}
+            diagnostics=readiness_diagnostics(snapshot,phase)
+            diagnostics.update(phase_trace=phase_trace,resource_failures=resource_failures,
+                               elapsed_ms=round((time.monotonic()-started)*1000),unhandled_js_errors=errors[:8])
+            raise BrowserProbeFailure(phase,error,diagnostics) from error
         finally:browser.close()
 
 def failed_probe(error,now):
@@ -203,6 +285,7 @@ def failed_probe(error,now):
             "line_and_projection_cards":None,"missing_official_games":None,
             "reasons":["PUBLIC_BROWSER_PROBE_FAILED"],
             "browser_errors":[type(error).__name__+":"+str(error)[:280]],
+            "diagnostics":getattr(error,"diagnostics",{}),
             "public_site":URL,
             "note":"The probe did not complete; rendered coverage and missing games are unknown."}
 

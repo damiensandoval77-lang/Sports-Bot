@@ -109,6 +109,14 @@ test("expired, wrong-side, mismatched and contradictory offers cannot become ver
   r=>r.comparisons.push({...clone(r.comparisons[0]),payout_quote:{...clone(r.comparisons[0].payout_quote),payout_vector:[0,0,99]}})
  ]){const h=harness();h.env.slips=offered(h);mutate(h.env.slips);assert.equal(h.store.analyze().payout_verified,false);}
 });
+test("every same-time receipt must agree, including indexed tie payouts",()=>{
+ for(const change of[{payout_vector:[0,0,99]},{reverted_payouts:{"2_power:tie@0":[0,1.1]}}]){
+  const h=harness();h.env.slips=offered(h);const first=h.env.slips.comparisons[0];
+  h.env.slips.comparisons.push(clone(first));
+  h.env.slips.comparisons.push({...clone(first),payout_quote:{...clone(first.payout_quote),...change}});
+  assert.equal(h.store.analyze().payout_verified,false,JSON.stringify(change));
+ }
+});
 test("single tie exact settlement matches backend; multiple ties or missing adjusted reversion fail closed",()=>{
  const legs=[{probability:.6,push:.1},{probability:.61,push:0}];
  const result=builder.evaluateStates(legs,"2_power",[0,0,3],math);

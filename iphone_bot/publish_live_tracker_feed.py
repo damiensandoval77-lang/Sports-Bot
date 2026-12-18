@@ -22,6 +22,57 @@ OUTPUT=ROOT/"docs/live_player_tracking.json"
 BASE="https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 ET=ZoneInfo("America/New_York")
 
+def scoreboard_dates(now):
+    """Keep the preceding NBA gameday through the overnight live window."""
+    local=now.astimezone(ET)
+    days=[local.date()]
+    if local.hour<6:days.insert(0,local.date()-timedelta(days=1))
+    return days
+
+def capture_due(now,daily,season):
+    """Bound the independent wake to verified fixture windows, without odds."""
+    try:
+        from iphone_bot.season_schedule_baseline import validate
+        schedule=validate(season)
+    except (ValueError,KeyError,TypeError):
+        # An unknown calendar cannot prove there is no live game. Permit a
+        # free source observation while the independent schedule recovers.
+        if not isinstance(daily,dict) or daily.get("coverage_complete") is not True:return True
+        dates=set(daily.get("dates_eastern") or [])
+        if not {day.isoformat() for day in scoreboard_dates(now)}.issubset(dates):return True
+        schedule=daily
+    for game in schedule.get("games",[]):
+        start=event_start({"date":game.get("start")})
+        if start and -timedelta(minutes=30)<=now-start<=timedelta(hours=6):return True
+    return False
+
+def event_start(event):
+    try:
+        value=datetime.fromisoformat(str(event.get("date")).replace("Z","+00:00"))
+        return value.astimezone(timezone.utc) if value.tzinfo else None
+    except (TypeError,ValueError):
+        return None
+
+def collect_scoreboard(now,fetch):
+    """A missing/foreign-date response cannot become a fresh empty slate."""
+    found={}
+    days=scoreboard_dates(now)
+    for day in days:
+        board=fetch("/scoreboard?dates="+day.strftime("%Y%m%d")+"&limit=100")
+        if not isinstance(board,dict) or not isinstance(board.get("events"),list):
+            raise ValueError("SCOREBOARD_EVENTS_MISSING")
+        for event in board["events"]:
+            if not isinstance(event,dict):raise ValueError("INVALID_SCOREBOARD_EVENT")
+            start=event_start(event);ident=str(event.get("id") or "")
+            if start is None or not ident.isdecimal():raise ValueError("INVALID_SCOREBOARD_IDENTITY")
+            if start.astimezone(ET).date()!=day:raise ValueError("SCOREBOARD_DATE_MISMATCH")
+            contests=event.get("competitions")
+            if not isinstance(contests,list) or len(contests)!=1 or not matchup(contests[0].get("competitors")):
+                raise ValueError("INVALID_SCOREBOARD_FIXTURE")
+            if ident in found and found[ident]!=event:raise ValueError("CONFLICTING_SCOREBOARD_EVENT")
+            found[ident]=event
+    return {"events":list(found.values()),"dates_eastern":[day.isoformat() for day in days]}
+
 def get(path):
     # Share JSON validation / retry behavior with immutable research capture.
     # A broken ESPN scoreboard must not overwrite the last verified snapshot.
@@ -35,6 +86,8 @@ def summary_observation(event, summary):
     comp=comps[0]; ident=str(event.get("id",""))
     if str(header.get("id",""))!=ident or str(comp.get("id",""))!=ident:
         raise ValueError("DIFFERENT_EVENT")
+    if comp.get("date") is not None and event_start({"date":comp["date"]})!=event_start(event):
+        raise ValueError("DIFFERENT_START")
     competitors=comp.get("competitors") or []
     if len(competitors)!=2 or {c.get("homeAway") for c in competitors}!={"home","away"}:
         raise ValueError("DIFFERENT_GAME")
@@ -95,8 +148,10 @@ def build(now,scoreboard,summaries,previous=None):
         if not rows:
             data["errors"].append({"event_id":event_id,"reason":"NO_VERIFIED_STATS"})
             continue
+        start=event_start(event)
         data["games"].append({"game":expected,"event_id":event_id,
             **observation,
+            **({"start":start.isoformat(),"date_eastern":start.astimezone(ET).date().isoformat()} if start else {}),
             "player_rows":rows,"observed_at":now.isoformat(),"stale":False})
     active={}
     for event in scoreboard.get("events",[]):
@@ -108,7 +163,7 @@ def build(now,scoreboard,summaries,previous=None):
     observed={g["game"] for g in data["games"] if g["state"] in ("in","post") and g["game"] in active}
     missing=sorted(set(active)-observed)
     old=previous or {}
-    if old.get("date_eastern")==data["date_eastern"] and old.get("status")==data["status"]:
+    if old.get("status")==data["status"]:
         current={str(g["event_id"]) for g in data["games"]}
         for prior in old.get("games",[]):
             ident=str(prior.get("event_id",""))
@@ -130,8 +185,7 @@ def build(now,scoreboard,summaries,previous=None):
 
 def main():
     now=datetime.now(timezone.utc)
-    date=now.astimezone(ET).strftime("%Y%m%d")
-    board=get("/scoreboard?dates="+date+"&limit=100")
+    board=collect_scoreboard(now,get)
     summaries={}
     for event in board.get("events",[]):
         if event.get("status",{}).get("type",{}).get("state") not in ("in","post"):continue
@@ -144,6 +198,7 @@ def main():
         try:previous=json.loads(OUTPUT.read_text())
         except (OSError,ValueError):pass
     data=build(now,board,summaries,previous)
+    data["dates_eastern"]=board["dates_eastern"]
     print("LIVE TRACKER COVERAGE:",json.dumps(data["coverage"],sort_keys=True),flush=True)
     # Publish data even when one game is missing; never let the dashboard
     # confuse retained observations with current player totals.
