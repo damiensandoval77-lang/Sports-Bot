@@ -28,6 +28,14 @@ def stamp(raw):
     value=dt.datetime.fromisoformat(str(raw).replace("Z","+00:00"))
     return value if value.tzinfo else value.replace(tzinfo=dt.timezone.utc)
 
+def browser_error_summary(error):
+    """Keep the end of locator call logs, where the actual obstruction is reported."""
+    detail = str(error)
+    if len(detail) > 1600:
+        detail = detail[:760] + "\n…\n" + detail[-760:]
+    return type(error).__name__ + ":" + detail
+
+
 def today_counts_match(display):
     """Check the fully expanded default board against its compact visible count.
 
@@ -218,7 +226,7 @@ def main():
             parent_ok="Dame’s Picks" in host.title() and not parent_errors
         except Exception as error:
             parent_ok=False
-            parent_errors.append(type(error).__name__+":"+str(error)[:300])
+            parent_errors.append(browser_error_summary(error))
         check("ds5_public_homepage_and_unified_workspace",parent_ok,
               {"title":host.title(),"errors":parent_errors[:6]})
         host.close()
