@@ -42,6 +42,8 @@ on:
       - 'tests/test_standard_quote_adapters.cjs'
       - 'scripts/simple_app_contract.py'
       - 'scripts/verify_ds5_staging_assets.py'
+      - 'scripts/verify_public_dames_release.py'
+      - 'iphone_bot/tests/test_public_release_gate.py'
       - 'tests/test_ds5_staging_assets.py'
       - '.github/workflows/ds5-first-concept-ui.yml'
   pull_request:
@@ -84,6 +86,8 @@ on:
       - 'tests/test_standard_quote_adapters.cjs'
       - 'scripts/simple_app_contract.py'
       - 'scripts/verify_ds5_staging_assets.py'
+      - 'scripts/verify_public_dames_release.py'
+      - 'iphone_bot/tests/test_public_release_gate.py'
       - 'tests/test_ds5_staging_assets.py'
       - '.github/workflows/ds5-first-concept-ui.yml'
   workflow_dispatch:
@@ -122,7 +126,7 @@ jobs:
           node --test tests/test_dames_forward_pass.cjs
           node --test tests/test_model_card_evidence.cjs tests/test_nfl_training_support.cjs tests/test_nfl_matchup_evidence.cjs tests/test_ds5_game_lines.cjs
           python -m unittest iphone_bot.tests.test_nba_market_projection_join iphone_bot.tests.test_nba_odds_github_collector -v
-          python -m unittest tests.test_ds5_staging_assets -v
+          python -m unittest tests.test_ds5_staging_assets iphone_bot.tests.test_public_release_gate -v
           python -m py_compile tests/test_ds5_first_concept_browser.py
       - name: Install headless browser
         id: browser_setup
@@ -146,31 +150,7 @@ jobs:
           retention-days: 14
       - name: Verify public Pages serves the new DS5 assets (not just source)
         if: github.event_name != 'pull_request'
-        run: |
-          python - <<'PY'
-          from urllib.request import urlopen
-          from time import sleep
-          import os, hashlib
-          from pathlib import Path
-          base='https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/'
-          assets=['index.html','simple-app.js','simple-app.css','simple-today.js','slip-builder.js','slip-builder.css','model-card-evidence.js','model-learning.js','player-detail.css',
-                  'concept-3-connected.js','ds5-v1.js','game-lines.js','live-odds-bridge.js','slate-context.js','results-watchlist.js']
-          expected={name:hashlib.sha256((Path('docs/dames-picks')/name).read_bytes()).hexdigest() for name in assets}
-          for path,digest in expected.items():
-            last=None
-            for attempt in range(12):
-              try:
-                with urlopen(base+path+'?ui-check='+os.environ.get('GITHUB_SHA','')+str(attempt),timeout=15) as r: raw=r.read()
-                if hashlib.sha256(raw).hexdigest()==digest:
-                  print('PASS exact deployed asset',base+path)
-                  break
-                last='asset bytes do not match the checked-out deployment'
-              except Exception as e:
-                last=str(e)
-              sleep(6)
-            else:
-              raise SystemExit('FAILED public Pages '+path+': '+str(last))
-          PY
+        run: python scripts/verify_public_dames_release.py --timeout-seconds 480
       - name: Verify actual public DS5 desktop and phone browser experience
         if: github.event_name != 'pull_request'
         env:

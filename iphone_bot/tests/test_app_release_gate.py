@@ -1,3 +1,4 @@
+import copy
 import datetime as dt
 import unittest
 from iphone_bot.app_release_gate import evaluate
@@ -136,6 +137,59 @@ class AppReleaseGateTests(unittest.TestCase):
         inp["nba_production"]["checked_at"]=(NOW-dt.timedelta(hours=3)).isoformat()
         r=evaluate(inp,NOW)
         self.assertIn("MISSING_OR_STALE_REPORT",r["checks"]["nba_production"]["issues"])
+
+    def scheduled_capture_wait(self):
+        inp=fixture()
+        inp["nba_production"].update(status="WAITING_FOR_CAPTURE",operationally_ready=False,
+            ready_for_trustworthy_picks=False,components={
+                name:{"required":True,"state":"WAITING","reasons":["SCHEDULED_CAPTURE_NOT_YET_DUE"]}
+                for name in ("prizepicks_lines","pregame_capture")})
+        return inp
+
+    def test_not_yet_due_capture_is_waiting_but_cannot_start_or_keep_a_release_streak(self):
+        inp=self.scheduled_capture_wait()
+        original=copy.deepcopy(inp)
+        previous={"checks_passing":True,"checked_at":STAMP,"blocking_checks":[],
+                  "healthy_streak_started_at":(NOW-dt.timedelta(hours=80)).isoformat()}
+        report=evaluate(inp,NOW,previous)
+        self.assertEqual(report["checks"]["nba_production"],{
+            "state":"WAITING","issues":["NBA_PRODUCTION_WAITING_FOR_CAPTURE",
+                "NBA_WAITING_PRIZEPICKS_LINES","NBA_WAITING_PREGAME_CAPTURE"]})
+        self.assertEqual((report["status"],report["checks_passing"],report["release_certified"],
+                          report["healthy_streak_hours"],report["healthy_streak_started_at"],
+                          report["blocking_checks"],report["required_consecutive_hours"]),
+                         ("DEGRADED",False,False,0,None,["nba_production"],72))
+        self.assertEqual(inp,original)
+
+    def test_due_capture_failure_retains_failed_reasons_and_blocks_release(self):
+        inp=self.scheduled_capture_wait()
+        inp["nba_production"]["status"]="DEGRADED"
+        for component in inp["nba_production"]["components"].values():
+            component.update(state="DEGRADED",reasons=["DUE_SHARED_STANDARD_CAPTURES_MISSING"])
+        report=evaluate(inp,NOW)
+        self.assertEqual(report["checks"]["nba_production"],{
+            "state":"DEGRADED","issues":["NBA_PRODUCTION_NOT_READY",
+                "NBA_FAILED_PRIZEPICKS_LINES","NBA_FAILED_PREGAME_CAPTURE"]})
+        self.assertEqual((report["checks_passing"],report["release_certified"],
+                          report["healthy_streak_hours"],report["blocking_checks"]),
+                         (False,False,0,["nba_production"]))
+
+    def test_waiting_status_cannot_hide_stale_or_failed_components(self):
+        stale=self.scheduled_capture_wait()
+        stale["nba_production"]["checked_at"]=(NOW-dt.timedelta(minutes=56)).isoformat()
+        cases=[(stale,"MISSING_OR_STALE_REPORT")]
+        for state in ("BLOCKED","DEGRADED","UNKNOWN"):
+            inp=self.scheduled_capture_wait()
+            inp["nba_production"]["components"]["ai_forecasts"]={"required":True,"state":state}
+            cases.append((inp,"NBA_FAILED_AI_FORECASTS"))
+        for inp,reason in cases:
+            with self.subTest(reason=reason,production=inp["nba_production"]):
+                report=evaluate(inp,NOW)
+                self.assertEqual(report["checks"]["nba_production"]["state"],"DEGRADED")
+                self.assertIn(reason,report["checks"]["nba_production"]["issues"])
+                self.assertFalse(report["checks_passing"])
+                self.assertFalse(report["release_certified"])
+                self.assertEqual(report["healthy_streak_hours"],0)
     def test_nfl_historical_grades_require_standard_only(self):
         inp=fixture()
         inp["nfl_grading"]["official_grading_scope"]="ALL_TIERS"
@@ -152,7 +206,6 @@ class StandardOnlyReleaseTests(unittest.TestCase):
             inp=fixture();inp["nfl_grading"]["standard_pending_picks"]=value
             self.assertEqual(evaluate(inp,NOW)["checks"]["nfl_grading"]["state"],"DEGRADED")
 
-import copy
 import datetime as dt
 import unittest
 from iphone_bot.app_release_gate import evaluate
