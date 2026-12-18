@@ -174,10 +174,12 @@ def returned_standard_evidence(board, now):
         rows = [row["quote"] for row in receipt["standard_rows"]
                 if row.get("quote") is not None and row["quote"].get("market_key") is not None]
         keys = [contract_key(q) for q in rows]
-        # Multiple returned prices for the same provider player/market are
-        # ambiguous even when one happens to match an older retained price.
+        # A stable provider fixture/player/market cannot have conflicting
+        # returned offers. Names and team labels must not split that identity
+        # and disguise a second price or contradictory player description.
+        stable = {(key[0], key[1], key[2], key[3], key[7]) for key in keys}
         if (type(partner.get("accepted")) is not int or partner["accepted"] != len(rows)
-                or len({key[:-1] for key in keys}) != len(keys)):
+                or len(stable) != len(keys)):
             return None
         return {"checked_at": checked, "contracts": frozenset(keys), "source_scope": SCOPE,
                 "basis": "DECLARED_TOTAL_COUNT" if declared else "OBSERVED_PAGE_SEQUENCE"}

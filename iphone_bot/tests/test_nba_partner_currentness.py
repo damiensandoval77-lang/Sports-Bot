@@ -124,6 +124,31 @@ class ReturnedScopeCurrentness(TestCase):
         self.assertIsNone(scope.returned_standard_evidence(board, self.now))
         self.assertEqual(self.evaluate(board)["retained_saved_only_quotes"], 0)
 
+    def test_mutable_player_labels_cannot_disguise_duplicate_provider_identity(self):
+        for declared in (True, False):
+            for change in ({"player":"Another Player"}, {"provider_team":"DEN"},
+                           {"provider_opponent":"UTA"}):
+                with self.subTest(declared_total=declared, change=change):
+                    bad = deepcopy(self.board)
+                    p = bad["partner_coverage"]
+                    raw = p["raw_scope_receipt"]
+                    other = deepcopy(raw["standard_rows"][0])
+                    other["provider_projection_id"] = "1004"
+                    other["quote"].update(provider_projection_id="1004", line=6.5, **change)
+                    raw["standard_rows"].append(other)
+                    count = 2 if declared else None
+                    raw.update(returned_rows=2, declared_total_count=count, page_counts=[2])
+                    raw["page_observations"][0].update(declared_total_count=count,
+                        returned_projection_ids=[r["provider_projection_id"] for r in raw["standard_rows"]])
+                    p.update(raw=2, accepted=2)
+                    # All source/header evidence is valid; only the conflicting
+                    # stable player identity should invalidate currentness.
+                    self.assertTrue(scope.observed_pages_accounted(raw))
+                    self.assertTrue(scope.valid_scope_quote(other["quote"], self.now))
+                    self.assertIsNone(scope.returned_standard_evidence(bad, self.now))
+                    self.assertEqual(self.evaluate(bad)["retained_saved_only_quotes"], 0)
+                    self.assertEqual(self.evaluate(bad)["source_quotes"], 2)
+
     def test_page_receipts_are_bound_to_exact_returned_ids_headers_and_clocks(self):
         p = self.provider
         p.body["meta"].pop("total_count")
