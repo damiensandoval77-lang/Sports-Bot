@@ -265,6 +265,34 @@ class MethodSelectionTests(unittest.TestCase):
                 self.assertEqual(next(iter(public["decisions"].values()))["selected_method"], "pass")
                 self.assertIsNone(selection.decision_for_card(q, r, now, public))
 
+    def test_compact_pass_preserves_audit_identity_and_cannot_authorize(self):
+        q, r, state, public, now = self.current(research_only=True)
+        decision = next(iter(public["decisions"].values()))
+        self.assertEqual(decision["schema"], "DAMES_METHOD_DECISION_V1")
+        self.assertEqual(decision["version"], selection.VERSION)
+        self.assertEqual(decision["generated"], now.isoformat())
+        self.assertEqual(decision["contract"], selection.slip_learning._identity(q))
+        self.assertEqual(decision["leg_id"], selection._digest(decision["contract"]))
+        self.assertEqual(decision["binding_digest"], selection._binding(q, r))
+        self.assertEqual(decision["selected_method"], "pass")
+        self.assertTrue(decision["reasons"])
+        for flag in ("eligible", "promoted", "fallback"):
+            self.assertIs(decision[flag], False)
+        for omitted in ("input", "calibration_proof", "selected_probability", "incumbent_probability",
+                        "market_probability", "market_push_probability", "selected_push_probability",
+                        "blend_weight", "reference_observed_at", "reference_quote_ids"):
+            self.assertNotIn(omitted, decision)
+        self.assertTrue(selection._valid_digest(decision))
+        self.assertEqual(state["assessments"], self.state["assessments"])
+        self.assertEqual(public["summary"]["selected_methods"], {"pass": 1})
+        self.assertEqual(public["summary"]["promoted_decisions"], 0)
+        self.assertIsNone(selection.decision_for_card(q, r, now, public))
+        # Restoring pick-like flags and rehashing cannot replace omitted proof.
+        decision.update(eligible=True, selected_method="model", selected_probability=q["calibrated"],
+                        selected_push_probability=q["push_probability"])
+        selection._signed(decision)
+        self.assertIsNone(selection.decision_for_card(q, r, now, public))
+
     def test_consumer_rejects_changed_contract_probability_model_and_report(self):
         q, r, _, public, now = self.current()
         for changed in (dict(line=21.5), dict(side=-1), dict(calibrated=.81), dict(p=.91),

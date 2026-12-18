@@ -82,6 +82,10 @@ Reuse the existing atomic market/model publication paths. The report includes
 per-cohort authority, exact decisions keyed by the Slip `leg_id`, transition
 counts and explicit pass/fallback reasons. State retains fixed assessments,
 invalidations and transition history.
+Ineligible PASS receipts retain their contract identity, binding digest, clocks,
+status and reasons, but omit duplicated input, calibration and probability
+context. They cannot authorize a consumer. Eligible selections retain the full
+verification receipt, and frozen ledger evidence is unchanged.
 
 `decision_for_card(card, model_report, now)` returns a currently verified
 decision or `None`. Its `selected_probability`, `selected_push_probability`

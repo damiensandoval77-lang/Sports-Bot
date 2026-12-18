@@ -389,6 +389,13 @@ def build(now, model_report, market_state, *, finals, market_quotes=None, ledger
             eligible=qualified, calibration_proof=proof, reference_observed_at=reference.get("observed_at"),
             reference_quote_ids=sorted(book["quote_id"] for book in reference.get("books", [])),
             reasons=sorted(set(reasons)))
+        if method == "pass" and not qualified:
+            # PASS is an audit receipt, never a probability-selection proof.
+            # Keep identity and reasons without duplicating the source card.
+            for key in ("input", "calibration_proof", "selected_probability", "incumbent_probability",
+                        "market_probability", "market_push_probability", "selected_push_probability",
+                        "blend_weight", "reference_observed_at", "reference_quote_ids"):
+                decision.pop(key)
         decisions[leg["leg_id"]] = _signed(decision)
     state["updated_at"] = now.isoformat()
     _signed(state)
