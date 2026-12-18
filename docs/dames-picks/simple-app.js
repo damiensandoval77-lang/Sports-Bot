@@ -1,6 +1,29 @@
 /* Five destinations, one sport, one history owner. Data adapters remain read-only. */
 (() => {
  "use strict";
+ const scoreValue=value=>Number.isInteger(value)&&value>=0;
+ function liveScoreCards(source,now=Date.now()){
+  const games=Array.isArray(source?.games)?source.games:[];
+  const ids=new Map();
+  for(const game of games){
+   const id=String(game?.id??"");if(id)ids.set(id,(ids.get(id)||0)+1);
+  }
+  return games.filter(g=>{
+   const start=Date.parse(g?.start),id=String(g?.id??"");
+   return ids.get(id)===1&&Number.isFinite(start)&&
+    (g.state==="live"||(start>=now-86400000&&start<=now+7*86400000));
+  }).map(g=>{
+   const start=Date.parse(g.start), state=g.state==="live"?"live":g.state==="final"?"final":start>now?"upcoming":"waiting";
+   const showScore=["live","final"].includes(state)&&scoreValue(g.awayScore)&&scoreValue(g.homeScore);
+   return {id:String(g.id),start,state,away:g.away_code||g.away||g.away_name||"Away",
+    home:g.home_code||g.home||g.home_name||"Home",awayScore:showScore?g.awayScore:null,
+    homeScore:showScore?g.homeScore:null};
+  }).sort((a,b)=>{
+   const rank={live:0,waiting:1,upcoming:2,final:3},order=rank[a.state]-rank[b.state];
+   return order||(a.state==="final"?b.start-a.start:a.start-b.start)||a.id.localeCompare(b.id);
+  });
+ }
+ if(typeof module==="object"&&module.exports){module.exports={liveScoreCards};return;}
  if(document.body.dataset.appShell!=="simple")return;
  const $=s=>document.querySelector(s);
  const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
@@ -98,10 +121,39 @@
   search?.querySelector("button")?.addEventListener("click",searchFeedback);
   searchInput?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFeedback();});
   heading("live");
+  const liveStatus=make("p","simple-live-status");liveStatus.setAttribute("role","status");
+  const liveBoard=make("div","simple-live-board");liveBoard.id="app-live-board";
+  const tracker=make("details","simple-disclosure simple-live-tracker");
+  tracker.id="app-live-tracker";tracker.append(make("summary","","Live player tracker"));
+  panels.live.append(liveStatus,liveBoard,tracker);
+  const gameClock=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit"});
+  let liveSignature="";
+  function drawLive(){
+   const source=window.DS5DashboardSource?.(),now=Date.now();
+   const league=source?.league;
+   const rows=league===sport()?liveScoreCards(source,now):[];
+   const signature=JSON.stringify([league,sport(),source?.status,rows]);
+   if(liveSignature===signature)return;
+   liveSignature=signature;
+   const active=rows.filter(r=>r.state==="live").length;
+   liveStatus.textContent=rows.length
+    ?active?active+" live "+(active===1?"game":"games"):"No games live right now"
+    :source?.status==="loading"||league!==sport()?"Loading "+sport()+" games…":"No published "+sport()+" games in this view.";
+   liveBoard.replaceChildren(...rows.map(r=>{
+    const button=make("button","simple-live-game");button.type="button";
+    button.dataset.ds5GameId=r.id;button.dataset.ds5League=league;button.dataset.state=r.state;
+    const teams=make("strong","",r.away+" @ "+r.home);
+    const score=r.awayScore===null?"":r.awayScore+"–"+r.homeScore;
+    const status=r.state==="live"?"Live":r.state==="final"?"Final":r.state==="waiting"?"Score pending":gameClock.format(r.start)+" ET";
+    button.append(teams,make("span","simple-live-game-score",score),make("span","simple-live-game-status",status));
+    button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league,gameId:r.id}})));
+    return button;
+   }));
+  }
   const stage=make("section","simple-live-stage");stage.id="unified-workspace";
   const liveNotice=make("p","simple-live-status","Loading live games…");liveNotice.setAttribute("role","status");
   const frame=make("iframe");frame.id="unified-frame";frame.title="Live games and player tracking";frame.setAttribute("referrerpolicy","same-origin");
-  stage.append(liveNotice,frame);panels.live.append(stage);
+  stage.append(liveNotice,frame);tracker.append(stage);
   let frameLoaded=false,frameReady=false,lastFrameSport="",frameResize;
   function syncFrame(){
    if(!frameLoaded)return;
@@ -116,7 +168,8 @@
    }catch{}
   }
   frame.addEventListener("load",()=>{
-   if(!frameLoaded)return;frameReady=true;liveNotice.hidden=true;
+   if(!frameLoaded||frame.contentDocument?.location.pathname.split("/").pop()!=="classic.html")return;
+   frameReady=true;liveNotice.hidden=true;
    try{
     const doc=frame.contentDocument,style=doc.createElement("style");style.id="simple-live-embed";
     style.textContent=`
@@ -165,6 +218,14 @@
    if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");frameLoaded=true;frame.src=u.href;}
    syncFrame();requestAnimationFrame(sizeFrame);
   }
+  function closeTracker(){
+   if(!frameLoaded)return;
+   frameLoaded=false;frameReady=false;lastFrameSport="";
+   frameResize?.disconnect();
+   frame.removeAttribute("src");frame.style.removeProperty("height");
+   liveNotice.hidden=false;liveNotice.textContent="Loading live player tracking…";
+  }
+  tracker.addEventListener("toggle",()=>{if(tracker.open&&current==="live")loadLive();else closeTracker();});
   window.addEventListener("message",event=>{
    if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
    if(event.data?.type==="dames:workspace-detail"&&current==="live")panels.live.querySelector("h1")?.scrollIntoView({block:"start"});
@@ -232,7 +293,8 @@
    document.body.classList.remove("unified-tool-mode");document.body.dataset.appView=view;
    for(const key of Object.keys(names)){panels[key].hidden=key!==view;navButtons[key].classList.toggle("selected",key===view);
     if(key===view)navButtons[key].setAttribute("aria-current","page");else navButtons[key].removeAttribute("aria-current");}
-   if(view==="live")loadLive();
+   if(view==="live"){drawLive();if(tracker.open)loadLive();}
+   else if(tracker.open){tracker.open=false;closeTracker();}
    if(view==="results")window.DS5ResultsView?.open();
    if(view==="today")window.DamesToday?.refresh?.();
    if(view==="players")updatePlayer();
@@ -250,7 +312,7 @@
   window.DamesUnifiedUI={open:(view)=>open(normalize(view)),current:()=>current==="players"?"player":current==="live"?"live":current==="results"?"saved":current==="slip"?"slip":"board",version:"simple-20261218"};
   brand.addEventListener("click",e=>{e.preventDefault();open("today");});
   function sync(){
-   updatePlayer();syncFrame();updateSlipCount();
+   updatePlayer();if(current==="live"){drawLive();syncFrame();}updateSlipCount();
    for(const button of leagueNav?.querySelectorAll("button")||[])button.setAttribute("aria-pressed",String(button.textContent.trim()===sport()));
    topDisclosure.hidden=!topCards?.querySelector(".ds5-top-card");
   }

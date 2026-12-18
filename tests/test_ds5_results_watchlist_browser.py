@@ -39,6 +39,8 @@ def main():
             browser = launch_browser(pw)
             page = browser.new_page(viewport={"width":390,"height":844})
             errors = []
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true")
             page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
@@ -58,8 +60,11 @@ def main():
             expect(grade_counts).to_have_count(1,timeout=25000)
             expect(grade_counts).to_be_hidden()
             expect(details.locator("#app-results-research")).to_have_count(1)
+            assert not any("nba_prospective_comparison_audit.json" in url for url in requests), requests
+            assert not any("nba_forecast_accountability.json" in url for url in requests), requests
             save_screenshot(page,"results")
-            details.locator(":scope > summary").click()
+            with page.expect_request("**/nba_prospective_comparison_audit.json"):
+                details.locator(":scope > summary").click()
             expect(grade_counts).to_be_visible(timeout=25000)
             expect(details.locator(".results-definition")).to_contain_text("Hit rate = wins ÷ (wins + losses)")
             expect(details.locator(".results-definition")).to_contain_text("Pushes, voids and pending")

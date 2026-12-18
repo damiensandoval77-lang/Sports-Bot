@@ -201,3 +201,11 @@ body[data-app-shell="simple"] #app-player-ai #ai{display:block!important;min-wid
  .simple-prop-grid .ds5-nfl-market-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){body[data-app-shell="simple"] *{scroll-behavior:auto!important;transition:none!important}}
+.simple-live-board{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));margin:10px 0 16px}
+.simple-live-board .simple-live-game{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:56px;margin:0;text-align:left;background:#1c1b27}
+.simple-live-game strong{overflow-wrap:anywhere}
+.simple-live-game-score{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.simple-live-game-status{color:#c9bfd9;font-size:12px;text-align:right}
+.simple-live-game[data-state="live"] .simple-live-game-status{color:#aaf1c8;font-weight:750}
+.simple-live-tracker{margin-top:10px}
+#app-results .simple-results-detail[open]>summary{display:none}

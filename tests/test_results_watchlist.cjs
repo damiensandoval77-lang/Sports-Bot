@@ -121,3 +121,23 @@ test("NBA homepage summary counts verified 30 Eastern calendar dates independent
  const result=nbaSummary({status:"FROZEN_NEW_AI_ALL_MARKET",records:rows},Date.parse("2026-12-13T14:40:00Z"));
  assert.equal(result.decisions,2);assert.equal(result.rate,50);assert.equal(result.from,"2026-11-14");assert.equal(result.to,"2026-12-13");
 });
+
+test("native Live uses the shared scores without relabeling pregame or missing scores",()=>{
+ const {liveScoreCards}=require("../docs/dames-picks/simple-app.js");
+ const now=Date.parse("2026-12-18T23:30:00Z");
+ const game=(id,start,state,awayScore,homeScore)=>({id,start,state,away:"AAA",home:"BBB",awayScore,homeScore});
+ const cards=liveScoreCards({games:[
+  game("later","2026-12-19T00:30:00Z","scheduled",0,0),
+  game("past","2026-12-18T00:05:00Z","final",101,98),
+  game("playing","2026-12-18T23:00:00Z","live",0,17),
+  game("unknown","2026-12-18T23:05:00Z","live",null,7),
+  game("waiting","2026-12-18T23:10:00Z","scheduled",0,0),
+  game("future","2027-01-01T23:05:00Z","scheduled",0,0),
+  game("dupe","2026-12-19T00:00:00Z","scheduled",0,0),
+  game("dupe","2026-12-19T01:00:00Z","scheduled",0,0)
+ ]},now);
+ assert.deepEqual(cards.map(({id,state,awayScore,homeScore})=>[id,state,awayScore,homeScore]),[
+  ["playing","live",0,17],["unknown","live",null,null],["waiting","waiting",null,null],
+  ["later","upcoming",null,null],["past","final",101,98]
+ ]);
+});

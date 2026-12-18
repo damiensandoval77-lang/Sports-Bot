@@ -72,6 +72,10 @@ def assert_simple_shell(page, view="today"):
 
 def open_live_frame(page):
     open_view(page, "live")
+    expect(page.locator("#app-live #app-live-board")).to_be_visible(timeout=20000)
+    tracker = page.locator("#app-live-tracker")
+    if not tracker.evaluate("element => element.open"):
+        tracker.locator(":scope > summary").click()
     expect(page.locator("#app-live #unified-workspace")).to_be_visible(timeout=20000)
     expect(page.locator("#unified-frame")).to_have_count(1)
     page.frame_locator("#unified-frame").locator('button[data-league="NBA"]').wait_for(

@@ -5,6 +5,7 @@ Checked-in data only. Synthetic card examples below verify presentation
 invariants; they do not become provider records or model results.
 """
 import os
+import re
 import sys
 import threading
 from functools import partial
@@ -60,6 +61,9 @@ def main():
             page.go_forward();assert_destination(page,"results")
             expect(page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True)).to_have_class("selected")
             assert_route_url(page,"results")
+            open_view(page,"live")
+            expect(page.locator("#app-live-board .simple-live-game").first).to_be_visible(timeout=15000)
+            expect(page.locator("#unified-frame")).not_to_have_attribute("src", re.compile("classic"))
             old=open_live_frame(page)
             old.wait_for_function("() => typeof state!=='undefined' && state.mode==='live'",timeout=35000)
             expect(old.locator('.nav')).to_be_hidden()
@@ -114,7 +118,8 @@ def main():
             page.screenshot(path=str(OUT/f"dames-unified-live-{w}.png"),full_page=True)
             open_view(page,"today")
             assert page.locator("#unified-workspace").is_hidden()
-            # Returning to Live reuses the loaded renderer and league selection.
+            # Leaving Live unloads the optional tracker; the same frame element can be reopened.
+            expect(page.locator("#unified-frame")).not_to_have_attribute("src", re.compile("classic"))
             again=open_live_frame(page)
             assert again==old
             open_view(page,"results")
