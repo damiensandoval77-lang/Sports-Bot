@@ -209,6 +209,7 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
  const checked=Date.parse(report.checked_at),s=report.summary,rows=report.games;
  const empty=x=>Array.isArray(x)&&!x.length;
+ const aware=x=>typeof x==="string"&&/(?:Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(Date.parse(x));
  if(!(checked<=now&&now-checked<=90*60000)||report.game_date_eastern!==day||
     report.scope!=="CURRENT_EASTERN_NBA_SLATE"||report.is_a_simulated_outcome!==false||
     report.ready_for_trustworthy_picks!==false||report.primary_pick_certification!=="NOT_CERTIFIED_SHARED_RESEARCH"||
@@ -225,6 +226,10 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  if(typeof cards?.lineContext!=="function"||typeof cards?.lineObservation!=="function"||
     typeof feeds?.nbaStandardQuotes!=="function")return failed;
  const currentness=report.current_upcoming_coverage?.currentness_evidence;
+ const sourceAt=report.current_upcoming_coverage?.observed_at;
+ if(sourceAt!=null&&(!aware(sourceAt)||!aware(board.handoff_observation?.last_observed_at)||
+    Date.parse(sourceAt)!==Date.parse(board.handoff_observation.last_observed_at)||
+    !(Date.parse(sourceAt)<=checked&&checked-Date.parse(sourceAt)<=45*60000)))return failed;
  const sourceContext=cards.lineContext({status:"available",partnerCoverage:board.partner_coverage},checked);
  if(currentness?.status==="VERIFIED_RETURNED_SCOPE"&&(!sourceContext||
     Date.parse(currentness.observed_at)!==Date.parse(board.partner_coverage?.raw_scope_receipt?.checked_at)))return failed;
@@ -233,10 +238,16 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
   const game=games.find(g=>String(g.id)===q?.canonical_game_id),tip=Date.parse(game?.start);
   if(!game||tip<=checked)continue;
   const captured=Date.parse(q.captured_at);
-  if(Date.parse(q.event_start)!==tip||!(captured<=checked&&checked-captured<=6*3600000)||
+  if(!["observed_at","captured_at","event_start"].every(k=>aware(q[k]))||
+     !/^(?:401\d{6}|002\d{7})$/.test(q.canonical_game_id)||
+     (q.source==="the_odds_api"&&!/^[a-f0-9]{32}$/.test(q.event_id))||
+     (q.source==="prizepicks_partner"&&!["provider_updated_at","provider_start_time"].every(k=>aware(q[k])))||
+     Date.parse(q.event_start)!==tip||!(captured<=checked&&checked-captured<=6*3600000)||
      Date.parse(q.captured_at)-Date.parse(q.observed_at)>30*60000||
      typeof q.line!=="number"||q.line>=200)continue;
-  if(cards.lineObservation(q,sourceContext,checked)?.status==="saved_only")continue;
+  const observed=cards.lineObservation(q,sourceContext,checked);
+  if(observed?.status==="saved_only"||(sourceContext&&q.source==="prizepicks_partner"&&
+     captured<=Date.parse(board.partner_coverage.raw_scope_receipt.checked_at)&&observed?.status!=="current"))continue;
   if(feeds.nbaStandardQuotes({...board,quotes:[q]},schedule,checked).length!==1)continue;
   current.get(String(game.id)).add(JSON.stringify([q.event_id,q.player,q.market_key,q.line]));
  }
@@ -247,7 +258,9 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
   // Once play begins, the audit uses the original append-only pretip archive,
   // not today's latest-price display. Its saved proof must still be intact.
   const count=Date.parse(r.start)>checked?current.get(r.game_id)?.size:r.originally_saved_pretip_quotes;
-  if(count!==r.source_quotes||!Number.isInteger(r.frozen_research_comparisons)||r.frozen_research_comparisons<0)return failed;
+  if(!Number.isSafeInteger(count)||count<0||count!==r.source_quotes||
+     !Number.isSafeInteger(r.originally_saved_pretip_quotes)||r.originally_saved_pretip_quotes<0||
+     !Number.isInteger(r.frozen_research_comparisons)||r.frozen_research_comparisons<0)return failed;
   if(r.status==="WAITING_FOR_CAPTURE"&&!count&&Date.parse(r.start)>now+30*60000)waiting++;
   else if(r.status!=="OBSERVED_SOURCE_CAPTURE"||!count||!Number.isInteger(r.originally_saved_pretip_quotes)||
           r.originally_saved_pretip_quotes<count||!Number.isInteger(r.frozen_ai_only)||r.frozen_ai_only<1)return failed;

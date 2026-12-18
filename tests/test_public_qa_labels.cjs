@@ -77,11 +77,31 @@ test('a later or malformed returned receipt cannot make a mismatched audit pass'
   b=>b.quotes[0].provider_team="SAC",
   b=>b.quotes[0].event_start="2026-12-16T01:05:00Z",
   b=>b.quotes[0].captured_at="2026-12-15T15:00:00Z",
+  b=>{b.quotes[0].observed_at="2026-12-15T22:00:00";b.quotes[0].captured_at="2026-12-15T22:00:00";
+    b.quotes[0].player="Unreturned Player";b.quotes[0].provider_player_id="999";},
+  b=>{b.quotes[0].source="the_odds_api";b.quotes[0].event_id="unverified-event";},
   b=>{const f=returnedFeed(b.quotes,"2026-12-15T23:36:00Z");b.partner_coverage=f.partnerCoverage;}
  ]){
   const {now,board,schedule,receipt}=captureFixture();change(board);
   assert.ok(status(receipt,schedule,board,now).error,String(change));
  }
+});
+test('the report must use the same shared-source observation as the raw board',()=>{
+ const {now,board,schedule,receipt}=captureFixture();
+ receipt.current_upcoming_coverage.observed_at="2026-12-15T23:31:00Z";
+ board.handoff_observation={last_observed_at:"2026-12-15T23:31:00Z"};
+ assert.ok(!status(receipt,schedule,board,now).error);
+ board.handoff_observation.last_observed_at="2026-12-15T23:32:00Z";
+ assert.ok(status(receipt,schedule,board,now).error);
+});
+test('tipoff between the audit and browser refresh does not change the audit denominator',()=>{
+ const {start,board,schedule,receipt}=captureFixture();
+ receipt.checked_at=new Date(Date.parse(start)-60000).toISOString();
+ const feed=returnedFeed(board.quotes,new Date(Date.parse(start)-2*60000).toISOString());
+ board.partner_coverage=feed.partnerCoverage;
+ receipt.current_upcoming_coverage.currentness_evidence.observed_at=feed.partnerCoverage.checked_at;
+ receipt.games[0].originally_saved_pretip_quotes=3;
+ assert.equal(status(receipt,schedule,board,Date.parse(start)+60000).text,"1 saved NBA line · 1 frozen research comparison");
 });
 test('after tipoff the original archive denominator survives price changes and a retired live row',()=>{
  const {start,board,schedule,receipt}=captureFixture();
@@ -96,4 +116,9 @@ test('after tipoff the original archive denominator survives price changes and a
  assert.ok(status(receipt,schedule,board,now).error);
  receipt.games[0].originally_saved_pretip_quotes=2;
  assert.ok(status(receipt,schedule,board,now).error);
+ for(const invalid of [-1,1.5,NaN,Infinity,"3"]){
+  receipt.games[0].source_quotes=receipt.games[0].originally_saved_pretip_quotes=invalid;
+  receipt.summary.total_standard_source_quotes=invalid;
+  assert.ok(status(receipt,schedule,board,now).error,String(invalid));
+ }
 });
