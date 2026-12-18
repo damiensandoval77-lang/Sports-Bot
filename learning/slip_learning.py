@@ -287,11 +287,22 @@ def _comparison(legs, fmt, now, quote=None):
     if evaluation.get("status") != "evaluated":
         return None
     stress = _evaluate(legs, fmt, vector, reverted, STRESS_DROP)
-    calibration_verified = all(x["qualified"] and x.get("probability_kind") == "calibrated" for x in legs)
+    selected_methods = [x for x in legs if x.get("probability_kind") == "method_selected"]
+    method_verified = bool(selected_methods) and all(
+        isinstance(x.get("method_decision"), dict)
+        and x["method_decision"].get("promoted") is True
+        and x["method_decision"].get("eligible") is True
+        and x["method_decision"].get("leg_id") == x["leg_id"]
+        and x["method_decision"].get("selected_probability") == x["p"]
+        and x["method_decision"].get("selected_push_probability") == x["push_probability"]
+        for x in selected_methods)
+    calibration_verified = all(x["qualified"] and (x.get("probability_kind") == "calibrated"
+        or x.get("probability_kind") == "method_selected" and method_verified) for x in legs)
     offered = quoted is not None
     qualifies = (calibration_verified and offered and evaluation["expected_net_return"] > 0
                  and stress.get("status") == "evaluated" and stress["expected_net_return"] > 0)
-    strategy = "calibrated_probability" if calibration_verified else "raw_probability"
+    strategy = ("selected_method_probability" if method_verified and calibration_verified else
+                "calibrated_probability" if calibration_verified else "raw_probability")
     if offered:
         strategy += "_offered_payout"
     return dict(sport=legs[0]["sport"], format=fmt, format_label=format_label(fmt),
@@ -304,7 +315,8 @@ def _comparison(legs, fmt, now, quote=None):
                 payout_version=slip_math.PAYOUT_VERSION, payout_verified=offered,
                 payout_source=quoted[0]["source"] if quoted else "Published standard base payout scenario",
                 payout_quote=copy.deepcopy(quoted[0]) if quoted else None,
-                calibration_verified=calibration_verified, independence_assumed=True,
+                calibration_verified=calibration_verified, method_selection_verified=method_verified,
+                independence_assumed=True,
                 dependency_status="cross_game_independence_assumed",
                 assumes_no_dnp_or_reboot=True,
                 stress={"kind": "sensitivity_scenario_not_confidence_interval", "probability_drop": STRESS_DROP,
@@ -507,9 +519,13 @@ def _performance(records):
 
 
 def _candidate_id(leg):
-    return digest(dict(event=list(_event(leg)), player=leg["pid"], stat=leg["stat"],
+    identity = dict(event=list(_event(leg)), player=leg["pid"], stat=leg["stat"],
                        model=leg["model"], revision=leg["model_revision"], cohort=leg["cohort"],
-                       probability_kind=leg.get("probability_kind", "raw")))
+                       probability_kind=leg.get("probability_kind", "raw"))
+    if leg.get("probability_kind") == "method_selected":
+        choice = leg.get("method_decision", {})
+        identity.update(selected_method=choice.get("selected_method"), method_version=choice.get("model_version"))
+    return digest(identity)
 
 
 def _freeze_candidates(state, eligible, comparisons, now):
@@ -548,6 +564,9 @@ def _quality_pool(first, finals, now):
             exclusions[outcome] += 1
             continue
         cohort = leg["sport"] + "|" + leg["cohort"] + "|" + leg.get("probability_kind", "raw")
+        if leg.get("probability_kind") == "method_selected":
+            choice = leg.get("method_decision", {})
+            cohort += "|" + str(choice.get("selected_method")) + "|" + str(choice.get("model_version"))
         groups[cohort].append((leg, outcome))
         for category in ("qualified_at_freeze" if item.get("qualified_at_freeze") else "held_at_freeze",
                          "selected_at_freeze" if item.get("selected_at_freeze") else "not_selected_at_freeze"):
@@ -637,7 +656,7 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
     malformed_cards = not isinstance(cards, list)
     if not isinstance(cards, list):
         cards = []
-    audit, eligible = [], []
+    audit, eligible, method_choices = [], [], {}
     current_quotes = quote_currentness.index(model_report.get("quote_currentness"), now)
     for q in cards:
         if not isinstance(q, dict):
@@ -650,6 +669,11 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
         audit.append(evidence)
         if leg:
             eligible.append(leg)
+            if model_report.get("method_selection") is not None:
+                from . import method_selection
+                selected = method_selection.decision_for_card(q, model_report, now)
+                if selected is not None and selected.get("promoted") is True:
+                    method_choices[leg["leg_id"]] = selected
     eligible, duplicates, conflicts = _deduplicate(eligible)
     conflict_set = set(conflicts)
     for row in audit:
@@ -681,8 +705,16 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
             n = int(fmt[0])
             selected_pool = qualified if len({_event(x) for x in qualified}) >= n else pool
             calibrated = selected_pool is qualified
-            prepared = [dict(x, p=x["calibrated_probability"] if calibrated else x["raw_probability"],
-                             probability_kind="calibrated" if calibrated else "raw") for x in selected_pool]
+            prepared = []
+            for original in selected_pool:
+                leg = dict(original, p=original["calibrated_probability"] if calibrated else original["raw_probability"],
+                           probability_kind="calibrated" if calibrated else "raw")
+                selected = method_choices.get(original["leg_id"]) if calibrated else None
+                if selected is not None:
+                    leg.update(p=selected["selected_probability"], push_probability=selected["selected_push_probability"],
+                               original_push_probability=original["push_probability"],
+                               probability_kind="method_selected", method_decision=copy.deepcopy(selected))
+                prepared.append(leg)
             comparison = _search(prepared, fmt, now, quote_index)
             if comparison:
                 comparisons.append(comparison)
@@ -720,6 +752,8 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
     public_slips = [dict(r, settlement=r["settlement_history"][-1]["result"] if r["settlement_history"] else {"status": "pending"}) for r in state["records"]]
     public = dict(schema=SCHEMA, generated=now.isoformat(), strategy_version=STRATEGY_VERSION,
         research_only=True, source_generated=model_report.get("generated"), coverage=coverage,
+        method_selection_generated=(model_report["method_selection"].get("generated")
+            if isinstance(model_report.get("method_selection"), dict) else None),
         pass_reasons=[dict(sport=sport, code=reason, message=reason.replace("_", " "), count=count) for (sport, reason), count in sorted(reasons.items())],
         candidates=audit, repeated_observations=duplicates, conflicting_observations=len(conflicts),
         comparisons=comparisons, recommendation=recommendation, slips=public_slips,
@@ -731,6 +765,7 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
             "Different-game legs assume independence; same-game and repeated-player combinations are withheld.",
             "The two-percentage-point stress is a sensitivity example, not a confidence bound.",
             "Expected returns depend on probability accuracy. An unvalidated estimate cannot become a recommendation.",
+            "Selected market or blend probabilities require current future-test evidence and retain the original model estimates separately.",
             "Only the first daily comparison per sport, format and strategy is frozen. Later display updates do not rewrite it.",
             "Refreshing the same future contracts on a later day does not create another paper trial.",
             "Format comparisons reuse legs; cumulative paper units are not independent bankroll results.",

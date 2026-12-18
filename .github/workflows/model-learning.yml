@@ -38,7 +38,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: node --test tests/test_model_learning_ui.cjs tests/test_model_learning_validation_ui.cjs
       - run: node --test tests/test_slip_value_ui.cjs tests/test_learning_quote_currentness_ui.cjs
-      - run: node --test tests/test_market_intelligence_ui.cjs
+      - run: node --test tests/test_market_intelligence_ui.cjs tests/test_market_method_selection_consumers.cjs
   publish:
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
@@ -70,7 +70,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: node --test tests/test_model_learning_ui.cjs tests/test_model_learning_validation_ui.cjs
       - run: node --test tests/test_slip_value_ui.cjs tests/test_learning_quote_currentness_ui.cjs
-      - run: node --test tests/test_market_intelligence_ui.cjs
+      - run: node --test tests/test_market_intelligence_ui.cjs tests/test_market_method_selection_consumers.cjs
       - name: Refresh public statistics without any pricing requests
         run: |
           python -m learning.feeds
@@ -96,7 +96,7 @@ jobs:
       - name: Verify both observation sources and prospective grading
         run: |
           python - <<'PY'
-          import json
+          import json, os
           d=json.load(open('docs/model_learning.json'))
           state=json.load(open('data/model_lab/calibration_trials.json'))
           validation=d['prediction_validation']
@@ -106,8 +106,24 @@ jobs:
           active={key for key,row in validation['cohorts'].items() if row['active'] is True}
           assert set(d['calibration'])==active==set(state['active'])
           assert validation['summary']['active_cohorts']==len(active)
+          audit=d['evidence_audit']
+          assert audit['schema']=='DAMES_PREDICTION_EVIDENCE_AUDIT_V1'
+          assert audit['generated']==d['generated']
+          assert audit['reconciliation']['state_counts_match_ledger'] is True
+          assert audit['reconciliation']['published_counts_match'] is True
+          market=json.load(open('docs/market_intelligence.json'))
+          market_state=json.load(open('data/model_lab/market_learning.json'))
+          methods=d['method_selection']
+          assert methods['schema']=='DAMES_METHOD_SELECTION_V1'
+          assert methods['enabled'] is (os.getenv('BASELINE_ONLY')!='true')
+          assert methods==market['method_selection']
+          assert market_state['method_selection']['schema']=='DAMES_METHOD_SELECTION_STATE_V1'
+          assert market_state['method_selection']['updated_at']==methods['generated']==market['generated']==d['generated']
           print('Frozen prediction validation:', validation['summary'])
+          print('Prediction evidence audit:', audit['status'], audit['alerts'])
+          print('Controlled method selection:', methods['summary'])
           print(d['issues'],d['coverage'],d['counts'])
-          if d['counts'].get('overdue') or any('expired' in x for x in d['issues']):
-              raise SystemExit('Inspect missing observation source or overdue research records')
+          if (d['counts'].get('overdue') or any('expired' in x for x in d['issues'])
+                  or audit['status']!='reconciled' or validation['summary']['overdue_selected_finals']):
+              raise SystemExit('Inspect missing observation source, unreconciled evidence or overdue selected finals')
           PY

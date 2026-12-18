@@ -110,7 +110,7 @@
  function marketPresentation(r,league,q,learning=root.DS5Learning,now=Date.now()){
   const market={market:displayMarket(r.stat,r.market),line:r.line,projection:r.projection,signal:r.signal,estimate:r.estimate,
    estimateLabel:finite(r.estimate)?"Uncalibrated estimate":r.estimateLabel,estimateNote:r.estimateNote,unknown:r.unknown};
-  let source=r.researchOnly===true?"frozen_comparison":"published_display",side=null,conditional=null;
+  let source=r.researchOnly===true?"frozen_comparison":"published_display",side=null,conditional=null,methodReceipt=null;
   if(q&&!r.researchOnly){
    if(q.chosen!=="A"&&finite(r.projection)){
     market.projection=q.models?.[q.chosen];market.estimate=null;market.estimateNote="Selected from verified results";
@@ -121,10 +121,15 @@
     market.signal=qualified?{text:q.side===1?"Over":"Under",color:q.side===1?"over":"under"}:{text:verdict.split(" · ")[0],color:"neutral",side:null};
     if(finite(q.calibrated)&&q.calibrated>=0&&q.calibrated<=1&&[1,-1].includes(q.side)&&
        finite(q.models?.[q.chosen])&&learning?.calibrationVerified?.(q)===true){
+     const effective=learning?.effectiveProbability?.(q,now),selected=effective?.kind==="method_selected"&&effective.qualified===true&&
+      finite(effective.probability)&&effective.probability>=.56&&effective.probability<=1&&
+      finite(effective.push)&&effective.push>=0&&effective.probability+effective.push<=1+1e-9&&effective.method_decision?.promoted===true;
      market.projection=q.models[q.chosen];
-     market.estimate=q.calibrated;market.estimateLabel="Calibrated "+(q.side===1?"More":"Less");
+     market.estimate=selected?effective.probability:q.calibrated;
+     market.estimateLabel=(selected?effective.label:"Calibrated")+" "+(q.side===1?"More":"Less");
      market.estimateNote="Estimated chance of winning, with pushes counted as non-wins";
-     source="learning";side=q.side;conditional=false;
+     source=selected?"method_selection":"learning";side=q.side;conditional=false;
+     if(selected)methodReceipt=effective.method_decision;
     }
    }
   }
@@ -133,9 +138,10 @@
   if(source==="frozen_comparison"||/conditional on the player playing/i.test(market.estimateNote||""))conditional=true;
   market.selection={schema:"DAMES_SELECTED_FORECAST_V1",source,side,projection:finite(market.projection)?market.projection:null,
    estimate:finite(market.estimate)?market.estimate:null,label:market.estimateLabel||"Model estimate",conditional_on_playing:conditional,
-   forecast_captured_at:source==="learning"?q.saved:r.forecastCapturedAt||null,
+   forecast_captured_at:["learning","method_selection"].includes(source)?q.saved:r.forecastCapturedAt||null,
    model_reference:source==="frozen_comparison"?r.rawQuote?.model_attachment?.model_reference||null:null,
-   probability_reference:source==="frozen_comparison"?r.rawQuote?.model_attachment?.error_reference_id||null:null};
+   probability_reference:source==="frozen_comparison"?r.rawQuote?.model_attachment?.error_reference_id||null:null,
+   ...(methodReceipt?{method_receipt:methodReceipt}:{})};
   market.selectedLearning=q||null;
   return market;
  }

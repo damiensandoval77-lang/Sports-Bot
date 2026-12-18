@@ -1,6 +1,6 @@
 # Market Intelligence: implementation and evidence contract
 
-This feature compares Dame’s forecasts with saved sportsbook prices, freezes a separate research blend, tracks comparable closing prices, and allocates a shared paper budget. It never submits entries, accesses an account balance, or replaces primary predictions. The original slip feature and receipt formats are documented in [SLIP_VALUE.md](SLIP_VALUE.md).
+This feature compares Dame’s forecasts with saved sportsbook prices, freezes a separate research blend, tracks comparable closing prices, and allocates a shared paper budget. Original model probabilities and grades remain immutable. The separate [method-selection policy](METHOD_SELECTION.md) may change current advice only after the exact calibrated market cohort passes its registered future test. These features never submit entries or access an account balance. The original slip feature and receipt formats are documented in [SLIP_VALUE.md](SLIP_VALUE.md).
 
 ## Data flow and schemas
 
@@ -30,6 +30,10 @@ Current candidate fields include exact event/player/stat/line/side identity; `ob
 
 The collector status describes limited NBA points (`PTS`) and NFL receiving-yards (`REC_YDS`) pilots. NFL collection requires verified schedule and full-name player identity inputs; unavailable inputs remain explicit. Optional captures and quotes returned alongside core requests share the existing free-credit budget. The configured ceiling remains 450 monthly and 12 daily credits. NBA and NFL share one optional two-credit daily cap, with eight credits protected for core work. This is not full-slate or continuous closing-price coverage. The UI follows published per-sport status, including `awaiting_collection`, `unavailable_inputs` or a retained `not_connected` status, instead of assuming that receipts exist.
 
+Each sport may use one initial optional attempt inside its verified six-hour pregame window. An NBA initial does not block NFL's first initial, or vice versa. When both sports are due, a sport without a reference attempt or successful core piggyback that UTC day precedes a second optional observation for the other sport; otherwise closing observations retain priority. Both sports still share only two reserved attempts, including uncertain or empty responses, so there is no promise of a closing observation for every entry. Confirmed core debits count toward the protected eight-credit daily allocation; the remaining core allocation and any larger scheduled first-pass requirement remain reserved. Unknown, optional, duplicate or overlapping debits cannot release this reserve. Reports publish both confirmed core spending and the remaining protection. Each run refreshes each sport's current eligibility reason while preserving its genuine capture and source observation times.
+
+When the other sport has a verified capture window opening later in the same UTC budget day, its first optional attempt is reserved before spending the last shared slot on another observation for a sport already served. This planning requires current schedule and player identities; it creates no quote or credit debit. A window on a later budget day does not reserve today's capacity.
+
 The matcher requires the same player, event start, team, market, period and exact threshold. Fantasy scoring definitions must match explicitly. It rejects unsupported prices, stale/future observations, mismatched receipt identities and contradictory same-time book quotes. NBA references expire after 30 minutes; NFL references after 12 hours. Reference and candidate observation times must align within 15 minutes. Duplicate book receipts do not become independent evidence.
 
 Proportional de-vig remains the primary market estimate. Power and Shin methods are sensitivity comparisons. Their spread is neither permission to choose the most favorable probability nor a confidence interval. Integer or other tie-capable lines need explicit push mass; a probability conditional on no push cannot silently become an unconditional win probability.
@@ -50,7 +54,7 @@ Evaluation waits until **24 hours after the latest selected game start** and req
 
 Evidence checks require the blend’s date-block bootstrap Brier-difference interval to favor it over both baselines, lower log loss than both, and absolute calibration gap no greater than `0.05`. Bootstrap resampling uses 500 whole-date replicates to retain within-date dependence.
 
-These are research checks with explicit minimums, not proof of a profitable strategy. Comparisons across cohorts remain exploratory. No automatic promotion or repeated fitting against held-out results occurs. Training cases, prospective cases, distinct games and score scope are reported separately.
+These are research checks with explicit minimums, not proof of a profitable strategy. Comparisons across cohorts remain exploratory. This research result alone grants no production authority: the separate method-selection policy requires its registered challenger, completed fixed sample, current calibration identity and current authoritative finals. Repeated fitting against held-out results is prohibited. Training cases, prospective cases, distinct games and score scope are reported separately.
 
 ## Uncertainty, disagreement and closing prices
 

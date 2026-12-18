@@ -390,8 +390,13 @@ class NflReferenceCollectorTests(unittest.TestCase):
         claim=h.state["attempts"][-1]
         self.assertEqual(claim["maximum_reserved"],1)
         self.assertNotIn("credits",claim)
-        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
-        self.assertEqual(sum(p.endswith("/odds") for p in self.calls+h.calls),1)
+        # An uncertain NFL debit stays reserved and is never retried. The other
+        # sport may still use the one remaining shared optional attempt.
+        self.assertEqual(self.run_once(),"reference_collected")
+        self.assertEqual(h.state["attempts"][-1]["sport"],"NBA")
+        self.assertEqual(self.run_once(),"reference_daily_limit")
+        self.assertEqual(sum(p.endswith("/odds") for p in self.calls),1)
+        self.assertEqual(sum(a["maximum_reserved"] for a in h.state["attempts"]),2)
 
     def test_frozen_pass_identity_can_survive_current_nfl_card_removal(self):
         from learning.slip_learning import digest,_candidate_id
@@ -408,6 +413,195 @@ class NflReferenceCollectorTests(unittest.TestCase):
         record["leg"]["pid"]="00-0099999"
         p.write_text(json.dumps(dict(schema="DAMES_PAPER_SLIPS_V1",candidate_records=[record])))
         self.assertEqual(producer.read_nfl_context(self.root,self.h.now)["status"],"unavailable_inputs")
+
+
+class PilotContinuityTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture=NflReferenceCollectorTests("runTest")
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.h=self.fixture.h
+
+    def core_receipt(self, before=0, charge=4, **changes):
+        now=self.h.now
+        claim=dict(sport="NBA",event_id=format(before+1,"032x"),canonical_id=str(401900000+before),
+            claimed_at=(now-dt.timedelta(hours=1)).isoformat(),cutoff=(now-dt.timedelta(minutes=20)).isoformat(),
+            outcome="verified",maximum_reserved=charge,credits=charge,
+            requested_markets=list(collector.STANDARD_MARKETS[:charge]),
+            provider_used_before=before,provider_used_after=before+charge)
+        claim.update(changes)
+        return claim
+
+    def test_each_sport_can_use_one_initial_attempt_under_shared_two_attempt_cap(self):
+        # The NBA initial must not prohibit the NFL initial simply because both
+        # pilots use the same optional-credit ledger.
+        self.assertEqual(self.h.run_once(),"reference_collected")
+        self.assertEqual(self.h.state["attempts"][-1]["sport"],"NBA")
+        self.assertEqual(self.fixture.run_once(),"reference_collected")
+        self.assertEqual(self.h.state["attempts"][-1]["sport"],"NFL")
+        self.assertEqual(self.fixture.run_once(),"reference_daily_limit")
+        self.assertEqual(sum(a["maximum_reserved"] for a in self.h.state["attempts"]),2)
+
+    def test_unserved_sport_precedes_a_second_optional_observation_for_served_sport(self):
+        self.assertEqual(self.h.run_once(),"reference_collected")
+        # NBA is now inside its closing window; NFL still needs its first pair.
+        tip=self.h.now+dt.timedelta(hours=1)
+        self.fixture.context["schedule"]["games"][0]["start"]=tip.isoformat()
+        self.fixture.context["identities"][0]["start"]=tip.isoformat()
+        self.fixture.event["commence_time"]=tip.isoformat()
+        self.fixture.payload["commence_time"]=tip.isoformat()
+        self.h.now=self.h.tip-dt.timedelta(minutes=10)
+        self.fixture.market["last_update"]=self.h.now.isoformat()
+        self.fixture.base.book["markets"][0]["last_update"]=self.h.now.isoformat()
+        self.assertEqual(self.fixture.run_once(),"reference_collected")
+        self.assertEqual(self.h.state["attempts"][-1]["sport"],"NFL")
+        self.assertEqual(self.h.state["attempts"][-1]["reference_stage"],"initial")
+
+    def test_last_optional_slot_waits_for_known_later_sport_window(self):
+        self.assertEqual(self.h.run_once(),"reference_collected")
+        self.h.now=self.h.tip-dt.timedelta(minutes=10)
+        later_tip=self.h.now+dt.timedelta(hours=7)
+        context=self.fixture.context
+        context["schedule"]["games"][0]["start"]=later_tip.isoformat()
+        context["identities"][0]["start"]=later_tip.isoformat()
+        self.fixture.event["commence_time"]=later_tip.isoformat()
+        self.fixture.payload["commence_time"]=later_tip.isoformat()
+        self.fixture.base.book["markets"][0]["last_update"]=self.h.now.isoformat()
+        self.assertEqual(self.fixture.run_once(),"reference_later_sport_reserved")
+        self.assertEqual(len(self.h.state["attempts"]),1)
+        self.assertEqual(sum(p.endswith("/odds") for p in self.h.calls+self.fixture.calls),1)
+        self.assertEqual(self.h.state["market_reference_collection"]["NFL"]["status"],"awaiting_window")
+        self.h.now=later_tip-collector.COLLECTION_LOOKAHEAD
+        self.fixture.market["last_update"]=self.h.now.isoformat()
+        self.assertEqual(self.fixture.run_once(),"reference_collected")
+        self.assertEqual(self.h.state["attempts"][-1]["sport"],"NFL")
+        self.assertEqual(sum(a["maximum_reserved"] for a in self.h.state["attempts"]),2)
+        self.assertEqual(self.fixture.run_once(),"reference_daily_limit")
+
+    def test_later_window_reservations_need_current_identity_and_same_budget_day(self):
+        context=self.fixture.context
+        later_tip=self.h.now+dt.timedelta(hours=7)
+        context["schedule"]["games"][0]["start"]=later_tip.isoformat()
+        context["identities"][0]["start"]=later_tip.isoformat()
+        args=(context["schedule"],self.h.now,context["identities"],"NFL")
+        self.assertEqual(len(collector.later_reference_windows(*args)),1)
+        self.assertEqual(collector.later_reference_windows(context["schedule"],self.h.now,[],"NFL"),[])
+        context["schedule"]["generated_at"]=(self.h.now-dt.timedelta(hours=25)).isoformat()
+        self.assertEqual(collector.later_reference_windows(*args),[])
+        context["schedule"]["generated_at"]=self.h.now.isoformat()
+        tomorrow_tip=self.h.now+dt.timedelta(days=1)
+        context["schedule"]["games"][0]["start"]=tomorrow_tip.isoformat()
+        context["identities"][0]["start"]=tomorrow_tip.isoformat()
+        self.assertEqual(collector.later_reference_windows(*args),[])
+
+    def test_confirmed_core_spend_counts_toward_protected_daily_core_allocation(self):
+        self.h.state["attempts"]=[self.core_receipt(),self.core_receipt(4)]
+        self.h.used=8
+        self.assertEqual(self.fixture.run_once(),"reference_collected")
+        claim=self.h.state["attempts"][-1]
+        self.assertEqual(claim["sport"],"NFL")
+        self.assertEqual(claim["protected_daily_credits"],8)
+        self.assertEqual(claim["verified_daily_core_credits"],8)
+        self.assertEqual(claim["protected_remaining_core_credits"],0)
+        self.assertEqual(self.h.state["credit_upper_bounds"]["daily"],9)
+        self.assertEqual(self.h.state["credit_upper_bounds"]["daily_cap"],12)
+
+    def test_later_windows_use_the_same_utc_budget_day_for_equivalent_offsets(self):
+        context=self.fixture.context
+        now=(self.h.now+dt.timedelta(days=1)).replace(hour=1,minute=30)
+        tip=now+dt.timedelta(hours=7)
+        context["schedule"]["generated_at"]=now.isoformat()
+        results=[]
+        for zone in (dt.timezone.utc,dt.timezone(dt.timedelta(hours=-5))):
+            encoded=tip.astimezone(zone).isoformat()
+            context["schedule"]["games"][0]["start"]=encoded
+            context["identities"][0]["start"]=encoded
+            results.append(collector.later_reference_windows(
+                context["schedule"],now.astimezone(zone),context["identities"],"NFL"))
+        self.assertEqual(len(results[0]),1)
+        self.assertEqual(results[0],results[1])
+        self.assertEqual(results[0][0]["opens_at"],(now+dt.timedelta(hours=1)).isoformat())
+
+    def test_unverified_optional_or_duplicate_debits_cannot_release_core_reserve(self):
+        first=self.core_receipt(charge=2)
+        self.h.state["attempts"]=[first,copy.deepcopy(first),
+            self.core_receipt(2,charge=2,provider_used_after=None),
+            self.core_receipt(4,charge=2,purpose="market_reference")]
+        self.assertEqual(collector.reference_core_budget(self.h.state,self.h.now),
+            {"verified_daily_core_credits":2,"protected_remaining_core_credits":6})
+        first["claimed_at"]=(self.h.now+dt.timedelta(seconds=1)).isoformat()
+        self.h.state["attempts"]=[first]
+        self.assertEqual(collector.reference_core_budget(self.h.state,self.h.now)["protected_remaining_core_credits"],8)
+
+    def test_actual_remaining_scheduled_core_work_is_still_reserved_after_core_spend(self):
+        self.h.state["attempts"]=[self.core_receipt(),self.core_receipt(4)]
+        self.h.used=8
+        for i in range(4):
+            self.h.schedule["games"].append(dict(self.h.fixture,id=str(401910200+i),home="Later Home "+str(i),
+                away="Later Away "+str(i),start=(self.h.now+dt.timedelta(hours=7)).isoformat()))
+        self.assertEqual(self.fixture.run_once(),"reference_budget_protected")
+        self.assertFalse(any(p.endswith("/odds") for p in self.fixture.calls+self.h.calls))
+
+    def test_outside_nfl_window_refreshes_reason_without_changing_last_capture_clock(self):
+        tip=self.h.now+dt.timedelta(days=1)
+        self.fixture.context["schedule"]["games"][0]["start"]=tip.isoformat()
+        self.fixture.context["identities"][0]["start"]=tip.isoformat()
+        old=(self.h.now-dt.timedelta(hours=3)).isoformat()
+        self.h.state["market_reference_collection"]={"NFL":dict(status="skipped",
+            reason="Core NBA PrizePicks capture has priority",checked_at=old,last_capture_at=old)}
+        self.h.state["quotes"]=[]
+        self.assertEqual(self.fixture.run_once(),"no_eligible_pregame_event")
+        info=self.h.state["market_reference_collection"]["NFL"]
+        self.assertEqual(info["reason"],"reference_not_due")
+        self.assertEqual(info["checked_at"],self.h.now.isoformat())
+        self.assertEqual(info["last_capture_at"],old)
+        self.assertEqual(self.fixture.calls,[])
+        self.assertEqual(self.h.calls,[])
+
+    def test_unavailable_nfl_inputs_override_a_previous_success_status(self):
+        self.fixture.context=dict(status="unavailable_inputs",reason="NFL schedule is stale",schedule=None,identities=[])
+        self.h.state["market_reference_collection"]={"NFL":dict(status="collected",reason="old success")}
+        self.h.state["quotes"]=[]
+        self.assertEqual(self.fixture.run_once(),"no_eligible_pregame_event")
+        info=self.h.state["market_reference_collection"]["NFL"]
+        self.assertEqual(info["status"],"unavailable_inputs")
+        self.assertEqual(info["reason"],"NFL schedule is stale")
+        self.assertEqual(self.fixture.calls,[])
+
+    def test_both_pilots_freeze_and_settle_after_current_references_expire(self):
+        from learning import market_learning
+        self.assertEqual(self.h.run_once(),"reference_collected")
+        self.assertEqual(self.fixture.run_once(),"reference_collected")
+        producer.save_collections(self.fixture.root,self.h.state,self.h.now)
+        saved=json.loads((self.fixture.root/producer.QUOTE_PATH).read_text())
+        cards=[]
+        for q in saved["quotes"]:
+            cohort=f"v1|{q['sport']} {q['stat']}|A"
+            card={k:q[k] for k in ("sport","game","start","pid","team","stat","line","period")}
+            card.update(player=q["player"],side=1,is_standard=True,bookmaker="prizepicks",source="prizepicks_partner",
+                quote_id="pp-"+q["quote_id"],observed=self.h.now.isoformat(),capture=self.h.now.isoformat(),
+                chosen="A",models={"A":q["line"]+2},revision="memory_1",cohort=cohort,
+                probability_cohort=cohort,probability_side=1,probability_line=q["line"],probability_model="A",
+                p=.7,push_probability=0.,calibrated=None,reasons=["calibration pending"],context={"flags":[]})
+            cards.append(card)
+        report=dict(schema="DAMES_LEARNING_V1",generated=self.h.now.isoformat(),cards=cards,calibration={})
+        state,public=market_learning.build(self.h.now,report,market_quotes=saved)
+        self.assertEqual({c["sport"] for c in cards},{"NBA","NFL"})
+        self.assertEqual(len(state["records"]),2)
+        frozen={r["id"]:copy.deepcopy(market_learning._selection(r)) for r in state["records"]}
+        later=max(dt.datetime.fromisoformat(c["start"]) for c in cards)+dt.timedelta(hours=3)
+        empty=dict(report,generated=later.isoformat(),cards=[])
+        state,pending=market_learning.build(later,empty,state)
+        self.assertEqual(sum(x["coverage"]["paired_settled"] for x in pending["sports"].values()),0)
+        finals={(c["sport"],c["game"],dt.datetime.fromisoformat(c["start"]),c["team"],c["pid"],c["stat"]):
+            c["line"]+(1 if c["sport"]=="NBA" else -1) for c in cards}
+        state,settled=market_learning.build(later,empty,state,finals=finals)
+        for sport in ("NBA","NFL"):
+            self.assertEqual(settled["sports"][sport]["coverage"]["paired_settled"],1)
+            self.assertFalse(settled["sports"][sport]["experiment"]["validated"])
+        self.assertEqual({r["sport"]:r["settlement_history"][-1]["outcome"] for r in state["records"]},
+            {"NBA":"win","NFL":"loss"})
+        self.assertEqual({r["id"]:market_learning._selection(r) for r in state["records"]},frozen)
 
 
 if __name__=="__main__":

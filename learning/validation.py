@@ -493,6 +493,79 @@ def _report(cohort, rows, active, trial, outcomes, missing, training_evidence=No
     return out
 
 
+def _lifecycle(report, trial, missing, now):
+    """Explain the next evidence event; never change or restart a trial.
+
+    A selected final that is still absent after the fixed grace needs recovery,
+    not replacement predictions. Retired trials continue to settle, but their
+    verified results never count as an active validation.
+    """
+    plan = trial["plan"] if trial else None
+    status = trial["status"] if trial else None
+    grace_complete = now >= _time(plan["final_deadline"]) if plan else None
+    blocked = Counter()
+    missing_ids = set(missing)
+    if plan:
+        for case in trial["decisions"].values():
+            if case["id"] in missing_ids:
+                blocked[(case["sport"], case["fixture"], case["start"], case["stat"])] += 1
+    blocking_games = [dict(sport=sport, fixture=fixture, start=start, stat=stat, pending=count)
+                      for (sport, fixture, start, stat), count in sorted(blocked.items())]
+    diagnostic = dict(trial_status=status, grace_complete=grace_complete,
+                      overdue_selected_finals=len(missing) if grace_complete else 0,
+                      pending_final_games=len(blocking_games), blocking_games=blocking_games[:8],
+                      blocking_games_truncated=max(0, len(blocking_games)-8))
+    if status in TERMINAL - {"passed"}:
+        action, detail = ("review_terminal_trial",
+                          "Review the terminal result; a revised candidate needs a separate future trial. "
+                          "Keep this trial unchanged.")
+    elif not report.get("training_evidence", {}).get("verified", True):
+        action, detail = ("restore_training_evidence",
+                          "Restore verification of the frozen original training receipts; "
+                          "keep the mapping and assessment unchanged.")
+    elif plan and missing:
+        action = "recover_selected_finals" if grace_complete else "await_selected_finals"
+        detail = (f"Recover {len(missing)} missing selected finals; keep the fixed sample."
+                  if grace_complete else
+                  f"Await {len(missing)} selected verified finals and the fixed final grace.")
+    elif plan and trial["assessment"] is None:
+        action, detail = ("wait_final_grace",
+                          f"Assess the fixed sample on the first learning run at or after {plan['final_deadline']}.")
+    elif report["validated"]:
+        action, detail = (("monitor_validated_mapping", "Keep verifying the frozen training and final evidence.")
+                          if report["active"] else
+                          ("retain_verified_history", "Retain the verified result; this family has no current cards."))
+    elif not report["active"]:
+        action, detail = ("await_active_family",
+                          "Await current cards from this exact family; keep its historical evidence and trial.")
+    elif trial:
+        need = report["requirements"]
+        remaining = []
+        if need["holdout_examples_needed"]:
+            remaining.append(f"{need['holdout_examples_needed']} more eligible pregame decisions")
+        if need["holdout_games_needed"]:
+            remaining.append(f"{need['holdout_games_needed']} more distinct future games")
+        action, detail = ("collect_future_decisions",
+                          "Collect at least " + " and ".join(remaining) + ".")
+    elif report["status"] == "awaiting_probability_support":
+        action, detail = ("collect_probability_support",
+                          "Collect original training evidence until a probability bin has the required support.")
+    elif report["status"] == "ready_to_freeze_training":
+        action, detail = ("await_current_cards",
+                          "Freeze qualifying training when the next current cards from this family are produced.")
+    else:
+        need = report["requirements"]
+        remaining = []
+        if need["train_examples_needed"]:
+            remaining.append(f"{need['train_examples_needed']} more verified training predictions")
+        if need["train_games_needed"]:
+            remaining.append(f"{need['train_games_needed']} more distinct training games")
+        action, detail = ("collect_training",
+                          "Collect at least " + " and ".join(remaining) + ".")
+    diagnostic.update(next_action=action, next_action_detail=detail)
+    return diagnostic
+
+
 def advance(cohorts, cards, finals, now, state=None, *, refresh_active=False):
     """Return (persistable state, report, verified passed mappings).
 
@@ -559,6 +632,7 @@ def advance(cohorts, cards, finals, now, state=None, *, refresh_active=False):
             outcomes, missing = _outcomes(trial, finals) if trial and trial["plan"] else ({}, [])
         reports[cohort] = _report(cohort, normalized.get(cohort, []), cohort in state["active"],
                                   trial, outcomes, missing, proof)
+        reports[cohort]["lifecycle"] = _lifecycle(reports[cohort], trial, missing, now)
         if reports[cohort]["validated"]:
             mapping = deepcopy(trial["mapping"])
             mappings[cohort] = lambda p, mapping=mapping: _apply(mapping, p)
@@ -568,7 +642,11 @@ def advance(cohorts, cards, finals, now, state=None, *, refresh_active=False):
                    active_without_history=sum(not normalized.get(c) for c in state["active"]),
                    trials=len(state["trials"]), validated=sum(r["active"] and r["validated"] for r in reports.values()),
                    verified_historical_passes=sum(not r["active"] and r["validated"] for r in reports.values()),
-                   status_counts=dict(Counter(r["status"] for r in reports.values())))
+                   status_counts=dict(Counter(r["status"] for r in reports.values())),
+                   active_next_action_counts=dict(Counter(r["lifecycle"]["next_action"]
+                                                         for r in reports.values() if r["active"])),
+                   overdue_selected_finals=sum(r["lifecycle"]["overdue_selected_finals"]
+                                               for r in reports.values() if r["active"]))
     report = dict(schema=REPORT_SCHEMA, protocol=PROTOCOL, generated=now.isoformat(),
                   active_observed_at=state.get("active_observed_at"),
                   research_only=True, source_certification_unchanged=True,

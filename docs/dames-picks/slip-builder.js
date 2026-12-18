@@ -80,7 +80,7 @@
     }
     return {draft:result, skipped, invalid:false};
   }
-  function modelProbability(leg, current, q, now, qualified, calibrationVerified) {
+  function modelProbability(leg, current, q, now, qualified, calibrationVerified, effectiveProbability) {
     const contract = identity(leg.record, leg.league), unavailable = reason => ({ok:false, probability:null, push:null, reason});
     if (!object(q)) return unavailable("No exact model is attached to this saved line.");
     // Do not accept DS5Learning's legacy display-name fallback as canonical identity.
@@ -110,13 +110,21 @@
     let calibrationProof=false;try{calibrationProof=calibrationVerified?.(q)===true;}catch{}
     const calibrated = calibrationProof && (q.models[q.chosen]-q.line)*q.side>0 &&
       probability(q.calibrated) && q.calibrated + q.push_probability <= 1 + 1e-9;
-    const original = calibrated ? q.calibrated : q.p, opposite = leg.side !== q.probability_side;
-    const p = opposite ? Math.max(0, 1 - original - q.push_probability) : original;
-    return {ok:true, probability:p, push:q.push_probability, opposite, kind:calibrated ? "calibrated" : "raw",
+    let effective=null;try{effective=effectiveProbability?.(q,now);}catch{}
+    const selected=calibrated&&certified&&effective?.kind==="method_selected"&&effective.qualified===true&&
+      effective.method_decision?.promoted===true&&probability(effective.probability)&&effective.probability>=.56&&
+      probability(effective.push)&&effective.probability+effective.push<=1+1e-9&&
+      effective.method_decision.selected_probability===effective.probability&&effective.method_decision.selected_push_probability===effective.push;
+    const original = selected?effective.probability:calibrated ? q.calibrated : q.p, opposite = leg.side !== q.probability_side,
+      push=selected?effective.push:q.push_probability;
+    const p = opposite ? Math.max(0, 1 - original - push) : original;
+    return {ok:true, probability:p, push, opposite, kind:selected?"method_selected":calibrated ? "calibrated" : "raw",
+      method_decision:selected?effective.method_decision:null,
       certified:certified && calibrated && !opposite, research_only:!certified || !calibrated || opposite || q.research_only === true,
-      label:(calibrated ? "Calibrated" : "Raw model") + " " + sideName(leg.side),
+      label:(selected?effective.label:calibrated ? "Calibrated" : "Raw model") + " " + sideName(leg.side),
       reason:opposite ? "Opposite-side chance = 1 − original win chance − explicit push chance." :
-        calibrated ? "Exact selected-side calibrated estimate." : "Research estimate; calibration has not cleared the current gate.",
+        selected?"The method passed its fixed future-game comparison for this exact calibrated cohort.":
+         calibrated ? "Exact selected-side calibrated estimate." : "Research estimate; calibration has not cleared the current gate.",
       model:q.chosen, fixture:q.fixture || q.game, stat:q.stat, observed:q.observed, capture:q.capture,
       source:q.source || "Published model", model_revision:q.revision || null, q};
   }
@@ -141,7 +149,7 @@
       q.probability_side,q.probability_line,q.probability_model,q.probability_cohort,
       time(q.observed),time(q.capture),time(q.saved),q.source,q.quote_id,q.period,q.bookmaker,q.is_standard];
   }
-  function selectedProbability(leg, current, evidence, modelCards, now) {
+  function selectedProbability(leg, current, evidence, modelCards, now, receiptEqual) {
     const selection=selectedForecast(leg.record);
     if(selection===null&&!Object.hasOwn(leg.record,"slipSelection"))return evidence;
     const paused=reason=>({...evidence,ok:false,probability:null,push:null,certified:false,research_only:true,
@@ -149,7 +157,7 @@
         model:evidence.model,revision:evidence.model_revision,projection:evidence.q?.models?.[evidence.model],
         published_at:evidence.q?.saved,forecast_capture:evidence.q?.capture,source:evidence.source}:null});
     if(!object(selection)||selection.schema!=="DAMES_SELECTED_FORECAST_V1"||
-        !["frozen_comparison","learning","published_display"].includes(selection.source)||
+        !["frozen_comparison","learning","method_selection","published_display"].includes(selection.source)||
         !(selection.side===null||[1,-1].includes(selection.side))||
         !(selection.estimate===null||probability(selection.estimate))||
         !(selection.projection===null||finite(selection.projection)))
@@ -181,6 +189,17 @@
         kind:"frozen_conditional",display:{...display,probability:x.probability[leg.side===1?"more":"less"],
           push:x.probability.push,conditional_on_playing:true,verified:true}};
     }
+    if(selection.source==="method_selection"){
+      const frozen=leg.record.learning;let sameReceipt=false;
+      try{sameReceipt=receiptEqual?.(selection.method_receipt,evidence.method_decision)===true;}catch{}
+      if(evidence.ok&&evidence.kind==="method_selected"&&sameReceipt&&same(learningIdentity(frozen),learningIdentity(evidence.q))&&
+          selection.conditional_on_playing===false&&selection.side===frozen.side&&
+          selection.projection===frozen.models?.[frozen.chosen]&&selection.estimate===selection.method_receipt.selected_probability&&
+          time(selection.forecast_captured_at)===time(frozen.saved))
+        return {...evidence,display:{...display,probability:evidence.probability,push:evidence.push,verified:true,
+          method:selection.method_receipt.selected_method,method_version:selection.method_receipt.model_version}};
+      return {...paused("The selected method's evidence changed or is no longer valid. Choose the current forecast again."),display};
+    }
     if(selection.source==="learning"){
       const frozen=leg.record.learning;
       if(evidence.ok&&same(learningIdentity(frozen),learningIdentity(evidence.q))&&
@@ -197,6 +216,7 @@
       {ok:false, error:"Exact payout arithmetic is unavailable."};
   }
   function marketEvidence(leg, report, api, now) {
+    if(leg.kind==="method_selected")return leg;
     const empty={status:"unavailable",model_probability:leg.probability,market_probability:null,blend_probability:null,
       blend_validated:false,used_for_probability:false,reason:"No fresh exact-contract market comparison."};
     if(!leg.ok||!api?.freshReport?.(report,now)||!api.candidateView)return {...leg,market:empty};
@@ -302,6 +322,8 @@
     const resolver = (r,s) => options.resolve ? options.resolve(r,s) : root.DS5Learning?.resolve(r,s);
     const qualify = (q,t) => options.qualified ? options.qualified(q,t) : root.DS5Learning?.qualified(q,t);
     const calibration = q => options.calibrationVerified ? options.calibrationVerified(q) : root.DS5Learning?.calibrationVerified?.(q);
+    const effective = (q,t) => options.effectiveProbability ? options.effectiveProbability(q,t) : root.DS5Learning?.effectiveProbability?.(q,t);
+    const receiptEqual = (a,b) => options.methodReceiptEqual ? options.methodReceiptEqual(a,b) : root.DS5Learning?.methodReceiptEqual?.(a,b);
     let storage, storageMessage="", saved=null;
     try { storage = Object.hasOwn(options,"storage") ? options.storage : root.localStorage; if(storage) saved=JSON.parse(storage.getItem(STORAGE_KEY)||"null"); }
     catch { storageMessage="Browser storage is unavailable; this draft stays in this tab."; }
@@ -377,8 +399,8 @@
         catch { return {...base,reason:"The current model or availability evidence is unavailable."}; }
         if(hold)return {...base,reason:String(hold)};
         const evidence={...base,line_current_verified:observation?.status==="current",
-          line_observed_at:observation?.status==="current"?observation.observedAt:null,...modelProbability(leg,current,q,at,qualify,calibration)};
-        const selected=selectedProbability(leg,current,evidence,modelCards,at);
+          line_observed_at:observation?.status==="current"?observation.observedAt:null,...modelProbability(leg,current,q,at,qualify,calibration,effective)};
+        const selected=selectedProbability(leg,current,evidence,modelCards,at,receiptEqual);
         return selected.ok?marketEvidence(selected,marketReport,marketApi,at):selected;
       });
       const n=legs.length, format=n+"_"+draft.format, preset=m?.basePayouts?.(n,draft.format)||null;
@@ -423,17 +445,20 @@
       const stress=evaluateStates(offer?offer.ordered.map(x=>({...x,probability:Math.max(0,x.probability-.02)})):legs.map(x=>({...x,probability:Math.max(0,x.probability-.02)})),format,vector,m,offer?.quote.reverted_payouts);
       let backendGate=false;
       if(offer&&m?.recommendation){
-        try{const league=legs[0].contract.league;backendGate=m.recommendation({...report,recommendation:{...report.recommendation,[league]:offer.row}},league,at)===offer.row;}
+        try{const league=legs[0].contract.league,verify=backend=>legs.find(leg=>leg.kind==="method_selected"&&
+          leg.method_decision?.leg_id===backend.leg_id&&receiptEqual(leg.method_decision,backend.method_decision))?.method_decision||null;
+          backendGate=m.recommendation({...report,recommendation:{...report.recommendation,[league]:offer.row}},league,at,undefined,verify)===offer.row;}
         catch{/* A malformed or unverified backend comparison never qualifies. */}
       }
       const identicalForecasts=offer&&offer.row.legs.every(backend=>{
         const leg=offer.ordered[offer.quote.leg_ids.indexOf(backend.leg_id)];
-        return leg&&backend.probability_kind==="calibrated"&&Math.abs(backend.p-leg.probability)<1e-9&&backend.push_probability===leg.push;
+        const sameMethod=backend.probability_kind==="method_selected"&&leg?.kind==="method_selected"&&receiptEqual(backend.method_decision,leg.method_decision);
+        return leg&&(sameMethod||backend.probability_kind==="calibrated"&&leg.kind==="calibrated")&&Math.abs(backend.p-leg.probability)<1e-9&&backend.push_probability===leg.push;
       });
       result.qualified=!!offer&&backendGate&&identicalForecasts&&legs.every(x=>x.certified&&!x.research_only)&&evaluated.expected_return>0&&stress.ok&&stress.expected_return>0;
       result.research_only=!result.qualified;result.status=result.qualified?"qualified":"research";
       result.title=result.qualified?"Verified payout · positive estimate":evaluated.expected_return>1e-10?"Positive model scenario":evaluated.expected_return< -1e-10?"Negative model scenario":"Break-even model scenario";
-      result.reason=offer?(result.qualified?"Exact calibrated choices and the bound offer pass the current checks. This is still a hypothetical draft.":"The offered payout is verified; the probabilities or sensitivity check remain research."):
+      result.reason=offer?(result.qualified?"Exact validated choices and the bound offer pass the current checks. This is still a hypothetical draft.":"The offered payout is verified; the probabilities or sensitivity check remain research."):
         "Calculated from your chosen sides using a base payout example. The actual offered payout has not been verified.";
       result.stress_return=stress.ok?stress.expected_return:null;
       return result;
@@ -453,11 +478,11 @@
     if(leg?.line_current_verified===true&&reason==="The model or source line needs a fresh update.")return missing("Forecast outdated");
     if(/line.*(?:stale|changed)|offer is no longer current|saved line is no longer verified|source line needs a fresh/i.test(reason))return missing("Line outdated");
     if(/^Refresh the .+ board/i.test(reason))return missing("Refresh needed");
-    if(/selected model's probability is no longer verified/i.test(reason))return missing("Estimate changed");
+    if(/selected model's probability is no longer verified|selected method's evidence changed/i.test(reason))return missing("Estimate changed");
     const shown=leg?.display,estimate=shown?.verified===true&&probability(shown.probability)?shown.probability:
       leg?.ok===true&&probability(leg.probability)?leg.probability:null;
     if(estimate===null)return missing("Not enough data");
-    return {label:"Model estimate",estimate,
+    return {label:leg.kind==="method_selected"?(leg.method_decision?.selected_method==="market"?"Market estimate":"Blended estimate"):"Model estimate",estimate,
       validation:leg.certified===true&&leg.research_only===false?"":"Not yet validated",state:"model"};
   }
   function slipSummary(analysis) {
