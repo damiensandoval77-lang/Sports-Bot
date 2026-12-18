@@ -77,6 +77,25 @@ def verify_builder(browser, viewport, base):
         add.click()
         expect(add).to_have_attribute("aria-pressed", "true")
         expect(nav.locator('[data-app-view="slip"]')).to_contain_text("1")
+        notice = page.locator("#app-today .simple-slip-notice")
+        expect(notice).to_be_visible()
+        expect(notice).to_contain_text("Added Zion Williamson")
+        expect(notice).to_contain_text("Slip (1 pick)")
+        # A later removal must clear the old Add confirmation on Today. A new
+        # successful Add still announces its result after the change event.
+        open_view(page, "slip")
+        page.locator('.slip-builder-leg [data-slip-action="remove"]').click()
+        expect(page.locator(".slip-builder-leg")).to_have_count(0)
+        assert page.evaluate("DamesSlipBuilder.count()") == 0
+        open_view(page, "today")
+        expect(notice).to_be_hidden()
+        expect(notice).to_have_text("")
+        expect(add).to_have_attribute("aria-pressed", "false")
+        add.click()
+        expect(add).to_have_attribute("aria-pressed", "true")
+        expect(notice).to_be_visible()
+        expect(notice).to_contain_text("Added Zion Williamson")
+        expect(notice).to_contain_text("Slip (1 pick)")
         # Filtering is only presentation and must not withdraw a chosen quote.
         page.locator("#app-prop-search").fill("Nobody matches this filter")
         expect(nav.locator('[data-app-view="slip"]')).to_contain_text("1")
@@ -103,6 +122,8 @@ def verify_builder(browser, viewport, base):
         less.click()
         expect(less).to_have_attribute("aria-pressed", "true")
         expect(row).to_contain_text("Less 43%")
+        expect(notice).to_have_attribute("hidden", "")
+        expect(notice).to_have_text("")
         page.get_by_label("Slip format", exact=True).select_option("flex")
         page.get_by_label("Hypothetical stake", exact=True).fill("17.50")
         # The route, exact selected line, direction, format and amount survive reload.
@@ -134,7 +155,7 @@ def verify_builder(browser, viewport, base):
         expect(page.locator(".slip-builder-leg")).to_have_count(0)
         assert_destination(page, "slip")
         assert not errors, errors
-        print("PASS compact slip", viewport["width"], "add/filter/side/format/stake/reload/sport/start/remove", flush=True)
+        print("PASS compact slip", viewport["width"], "add/feedback/filter/side/format/stake/reload/sport/start/remove", flush=True)
     finally:
         page.close()
 

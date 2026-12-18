@@ -62,6 +62,23 @@ def compact(value):
 
 LOG_FIELDS=["date","opponent","PTS","REB","AST","PRA","MIN"]
 
+def retry_receipts(previous, cached):
+    """Reuse raw observations absent from current main, never old form claims.
+
+    collect() revalidates every receipt against the latest independent inputs.
+    Current published receipts take precedence and retain their original times.
+    """
+    def receipts(value):
+        proof=value.get("official_form_supplement") if isinstance(value,dict) else None
+        rows=proof.get("receipts") if isinstance(proof,dict) else None
+        return rows if isinstance(rows,list) else []
+    current=receipts(previous)
+    ids={r.get("canonical_game_id") for r in current
+         if isinstance(r,dict) and isinstance(r.get("canonical_game_id"),str)}
+    extra=[r for r in receipts(cached) if isinstance(r,dict)
+           and isinstance(r.get("canonical_game_id"),str) and r["canonical_game_id"] not in ids]
+    return {"official_form_supplement":{"receipts":current+extra}}
+
 def reconcile_official_form(games, cache):
     """Correct current inputs only from unique exact official final rows.
 
@@ -197,9 +214,13 @@ def main():
         except (OSError,ValueError):return {}
     csv_latest=latest
     csv_count=sum(len(v) for v in by_player.values())
+    previous=saved(OUT)
+    retry_path=os.environ.get("NBA_FORM_RETRY_RECEIPTS")
+    if retry_path:
+        previous=retry_receipts(previous,saved(pathlib.Path(retry_path)))
     extra,official_supplement=supplement(local_games,version,
         saved(ROOT/"docs/nba_season_schedule_2026_27.json"),
-        saved(ROOT/"docs/official_nba_game_ids.json"),saved(OUT),
+        saved(ROOT/"docs/official_nba_game_ids.json"),previous,
         dt.datetime.now(dt.timezone.utc),
         revisions=saved(ROOT/"docs/nba/verified_historical_start_revisions.json"))
     for game in extra:

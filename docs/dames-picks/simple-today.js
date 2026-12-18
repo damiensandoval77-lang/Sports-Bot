@@ -516,7 +516,11 @@
   reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
   more.addEventListener("click",()=>{const previous=limit;limit+=12;render();const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
   for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
-  doc.addEventListener("dames:slip-changed",updateSlipControls);
+  doc.addEventListener("dames:slip-changed",()=>{
+   // Add emits this before announcing its result; later draft edits invalidate that notice.
+   slipNotice.hidden=true;slipNotice.textContent="";
+   updateSlipControls();
+  });
   setInterval(()=>{if(!doc.hidden)schedule();},30000);
   doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)schedule();});
   const result={render};installed.set(host,result);active=result;render();return result;
