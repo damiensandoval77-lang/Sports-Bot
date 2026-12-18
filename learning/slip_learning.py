@@ -363,6 +363,14 @@ def _contracts(record):
     return digest(dict(format=record["format"], strategy=record["strategy"], legs=legs))
 
 
+def _verified_provider_outcome(detail, outcome, leg):
+    """Use the same provider-receipt contract at ingestion and restore."""
+    return (isinstance(detail, dict) and outcome in ("dnp", "reboot")
+            and detail.get("verified") is True and isinstance(detail.get("source"), str)
+            and bool(detail["source"]) and detail.get("outcome") == outcome
+            and (outcome != "reboot" or leg["side"] == 1))
+
+
 def _validate_settlements(record, now):
     """Restore only results supported by the original, chronological receipts."""
     prior = moment(record["frozen_at"])
@@ -387,10 +395,8 @@ def _validate_settlements(record, now):
                 derived = "tie" if actual == leg["line"] else "win" if (actual-leg["line"])*leg["side"] > 0 else "loss"
                 valid = outcome == derived
             elif outcome in ("dnp", "reboot"):
-                valid = (outcome == "dnp" and detail == {"status": "verified_nonparticipant"}) or (
-                    detail.get("verified") is True and isinstance(detail.get("source"), str)
-                    and bool(detail["source"]) and detail.get("outcome") == outcome
-                    and (outcome != "reboot" or leg["side"] == 1))
+                valid = ((outcome == "dnp" and detail == {"status": "verified_nonparticipant"})
+                         or _verified_provider_outcome(detail, outcome, leg))
             else:
                 valid = False
             if not valid:
@@ -451,9 +457,7 @@ def _final(leg, finals, now):
     if number(value):
         outcome = "tie" if value == leg["line"] else "win" if (value - leg["line"]) * leg["side"] > 0 else "loss"
         return outcome, dict(actual=value, source="verified_upstream_final_map")
-    if isinstance(value, dict) and value.get("verified") is True and value.get("source") and value.get("outcome") in ("dnp", "reboot"):
-        if value["outcome"] == "reboot" and leg["side"] != 1:
-            return "pending", None
+    if isinstance(value, dict) and _verified_provider_outcome(value, value.get("outcome"), leg):
         return value["outcome"], copy.deepcopy(value)
     return "pending", None
 
