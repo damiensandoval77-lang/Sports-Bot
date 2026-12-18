@@ -306,8 +306,14 @@
  function playerMarketTile({market,line,projection,signal,estimate=null,unknown="Not calibrated",estimateLabel="Hit estimate",estimateNote=""}){
   const tile=el("section","ds5-stat-box ds5-nfl-market-tile");
   const heading=el("header","ds5-nfl-market-heading");
-  const badge=el("span","ds5-nfl-lean ds5-nfl-lean-"+signal.color,signal.text);
-  badge.setAttribute("aria-label",signal.text==="No line"?"Verified line unavailable":signal.text==="Quote only"?"Source-verified quote, no prediction":"Projection lean: "+signal.text);
+  // Direction is a display label, not certification or a replacement for Pass.
+  const gap=num(projection)===null||num(line)===null?null:num(projection)-num(line);
+  const research=signal.text==="Research only"&&gap!==null&&Math.abs(gap)>.25+1e-9;
+  const direction=research?(gap>0?"over":"under"):signal.color;
+  const label=direction==="over"||direction==="under"?
+   direction.toUpperCase()+(research?" · Research":""):signal.text;
+  const badge=el("span","ds5-nfl-lean ds5-nfl-lean-"+direction,label);
+  badge.setAttribute("aria-label",signal.text==="No line"?"Verified line unavailable":signal.text==="Quote only"?"Source-verified quote, no prediction":"Projection lean: "+label);
   heading.append(el("h5","",market),badge);
   const values=el("dl","ds5-nfl-market-values");
   for(const [caption,value] of [["Line",num(line)===null?"—":String(line)],["Projection",fmt(projection)]]){
