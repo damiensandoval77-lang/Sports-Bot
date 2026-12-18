@@ -7,6 +7,7 @@ const today=require("../docs/dames-picks/simple-today.js");
 const games=require("../docs/dames-picks/game-lines.js");
 const context=require("../docs/dames-picks/slate-context.js");
 const model=require("../docs/dames-picks/model-card-evidence.js");
+const {partner:partnerFixture,returnedFeed}=require("./fixtures/nba_returned_scope.cjs");
 const quotes=JSON.parse(fs.readFileSync(path.join(__dirname,"fixtures/ds5_lab_20261214_pretip_quotes.json"),"utf8"));
 const now=Date.parse("2026-12-14T01:40:00Z");
 const game={id:"401910103",start:"2026-12-14T02:00:00Z",state:"scheduled",
@@ -199,8 +200,7 @@ assert.equal(providerProp.team,"NOP");assert.equal(providerProp.projection,null)
 assert.equal(today.slipEligibility(providerProp,"NBA",now).enabled,true);
 assert.equal(today.addToSlip(providerProp,"NBA",builder,()=>null,now).ok,true);
 assert.equal(calls.at(-1)[0].learning,null,"quote-only drafts do not inherit model probabilities");
-const removedFeed={status:"available",quotes:[partner],partnerCoverage:{status:"observed",checked_at:new Date(now).toISOString(),
- games:{[game.id]:{start:game.start,saved_only_ids:[partner.provider_projection_id]}}}};
+const removedFeed=returnedFeed([partner],new Date(now).toISOString(),[]);
 const removedProp=read({market:{NBA:removedFeed}}).records[0];
 assert.equal(games.savedOnly(partner,removedFeed,now),true,"the existing adapter independently confirms withdrawal evidence");
 assert.equal(removedProp.sourceCurrent,false);assert.equal(removedProp.sourceAvailability,"saved_only");
@@ -208,10 +208,51 @@ assert.equal(removedProp.availabilityCheckedAt,removedFeed.partnerCoverage.check
 assert.equal(removedProp.status,"Saved pregame lines");
 assert.equal(today.slipEligibility(removedProp,"NBA",now).enabled,true,"removed real receipts can remain drafts for review");
 assert.equal(removedProp.rawQuote,partner,"withdrawal evidence does not replace the immutable original quote");
-const wrongRemoval={...removedFeed,partnerCoverage:{...removedFeed.partnerCoverage,games:{[game.id]:{start:"2026-12-15T02:00:00Z",saved_only_ids:[partner.provider_projection_id]}}}};
-assert.equal(read({market:{NBA:wrongRemoval}}).records[0].sourceCurrent,null,"removal evidence must match the exact fixture start");
+const wrongRemoval=structuredClone(removedFeed);wrongRemoval.partnerCoverage.raw_scope_receipt.page_observations=[];
+assert.equal(read({market:{NBA:wrongRemoval}}).records[0].sourceCurrent,null,"an incomplete response cannot establish removal");
 const failedRemoval={...removedFeed,status:"unavailable"};
 assert.equal(read({market:{NBA:failedRemoval}}).records[0].sourceCurrent,null,"a failed refresh cannot invent a new removal");
+const oldModeled=partnerFixture(quotes.quotes.find(q=>q.model_attachment),{
+ observed_at:"2026-12-14T00:55:00Z",captured_at:"2026-12-14T00:55:00Z",provider_updated_at:"2026-12-14T00:54:00Z"});
+const originalModeled=JSON.stringify(oldModeled),repeatFeed=returnedFeed([oldModeled],"2026-12-14T01:39:00Z");
+const repeated=read({market:{NBA:repeatFeed}}).records[0];
+assert.equal(repeated.status,"Current standard lines");assert.equal(repeated.signal.text,"Research only");
+assert.equal(repeated.latestLineObservedAt,"2026-12-14T01:39:00Z");
+assert.equal(repeated.seen,Date.parse(oldModeled.observed_at));assert.equal(repeated.capturedAt,oldModeled.captured_at);
+assert.equal(repeated.forecastCapturedAt,oldModeled.model_attachment.forecast_captured_at);
+assert.equal(repeated.rawQuote,oldModeled);assert.equal(JSON.stringify(oldModeled),originalModeled);
+assert.equal(read({market:{NBA:{...repeatFeed,status:"unavailable"}}}).records[0].signal.text,"Stale line");
+const laterModeled=partnerFixture(oldModeled,{observed_at:"2026-12-14T01:20:00Z",captured_at:"2026-12-14T01:20:00Z",provider_updated_at:"2026-12-14T01:19:00Z"});
+laterModeled.model_attachment.forecast_captured_at="2026-12-14T01:05:00Z";
+const laterProbability=laterModeled.model_attachment.probability;laterProbability.counts.more++;laterProbability.counts.less--;
+laterProbability.more=laterProbability.counts.more/laterProbability.sample_size;laterProbability.less=laterProbability.counts.less/laterProbability.sample_size;
+assert.notEqual(model.nba(oldModeled,now).estimate,model.nba(laterModeled,now).estimate);
+const versionInputs=JSON.stringify([oldModeled,laterModeled]);
+const mergedVersions=(rows,returned=[laterModeled])=>{
+ const feed=returnedFeed(rows,"2026-12-14T01:39:00Z",returned);
+ // Each adapter row is independently valid. Exercise Today's own final merge,
+ // including an adapter that supplied both versions of the unchanged price.
+ const lines=rows.flatMap(q=>games.collect(source,{league:"NBA",gameId:game.id},now,
+  {market:{NBA:{...feed,quotes:[q]}}}).lines);
+ return read({market:{NBA:feed},collect:()=>({lines})}).records;
+};
+for(const rows of [[oldModeled,laterModeled],[laterModeled,oldModeled]]){
+ const merged=mergedVersions(rows);assert.equal(merged.length,1);
+ assert.equal(merged[0].seen,Date.parse(laterModeled.observed_at));assert.equal(merged[0].capturedAt,laterModeled.captured_at);
+ assert.equal(merged[0].forecastCapturedAt,laterModeled.model_attachment.forecast_captured_at);
+ assert.equal(merged[0].rawQuote,laterModeled);assert.equal(merged[0].estimate,model.nba(laterModeled,now).estimate);
+}
+assert.equal(JSON.stringify([oldModeled,laterModeled]),versionInputs);
+const tiedPrice=structuredClone(quotes.quotes.find(q=>q.model_attachment));
+tiedPrice.line+=1;tiedPrice.observed_at=tiedPrice.captured_at="2026-12-14T01:39:00Z";
+Object.assign(tiedPrice.model_attachment,{line:tiedPrice.line,quote_observed_at:tiedPrice.observed_at,quote_captured_at:tiedPrice.captured_at,attached_at:tiedPrice.captured_at});
+assert(model.nba(tiedPrice,now));
+for(const rows of [[oldModeled,tiedPrice,laterModeled],[tiedPrice,laterModeled,oldModeled]])
+ assert.equal(mergedVersions(rows).length,0,"a same-clock price conflict cannot be cleared by another version of either line");
+const resolvedPrice=structuredClone(tiedPrice);resolvedPrice.observed_at=resolvedPrice.captured_at="2026-12-14T01:39:30Z";
+Object.assign(resolvedPrice.model_attachment,{quote_observed_at:resolvedPrice.observed_at,quote_captured_at:resolvedPrice.captured_at,attached_at:resolvedPrice.captured_at});
+const resolvedRows=mergedVersions([oldModeled,tiedPrice,laterModeled,resolvedPrice]);
+assert.equal(resolvedRows.length,1);assert.equal(resolvedRows[0].rawQuote,resolvedPrice,"only a later genuine observation can resolve the price conflict");
 const ambiguous=providerRead([partner,{...partner,provider_player_id:"444",provider_projection_id:"555"}]);
 assert.equal(today.slipEligibility(ambiguous,"NBA",now).enabled,false,"same display label cannot choose between provider identities");
 const wrongClock=read({collect:()=>({lines:[{...collectBefore.lines.find(r=>r.player==="Zion Williamson"),capturedAt:"2026-12-14T01:32:00Z"}]})}).records[0];

@@ -1,6 +1,9 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict");
 const {collect}=require("../docs/dames-picks/game-lines.js");
+const cards=require("../docs/dames-picks/model-card-evidence.js");
+const {partner,returnedFeed}=require("./fixtures/nba_returned_scope.cjs");
+const savedQuote=require("./fixtures/ds5_lab_20261214_pretip_quotes.json").quotes.find(q=>q.model_attachment);
 const now=Date.parse("2026-12-13T23:00:00Z"), iso=t=>new Date(t).toISOString();
 const tip=now+20*60000, start=iso(tip);
 const first={id:"401",start,away_code:"DET",home_code:"IND",away_name:"Detroit Pistons",home_name:"Indiana Pacers",state:"scheduled"};
@@ -69,10 +72,43 @@ test("game gaps require a recent exact fixture and a complete partner receipt",(
  assert.equal(pendingReason({...first,start:iso(tip+60000)},feed,now),"");
  assert.equal(pendingReason(first,{...feed,status:"unavailable"},now),"");
  const row=quote({source:"prizepicks_partner",provider_projection_id:"99"});
- assert.equal(savedOnly(row,feed,now),true);
+ assert.equal(savedOnly(row,feed,now),false,"a saved-only ID list without the independently accounted response is not proof");
  assert.equal(savedOnly({...row,provider_projection_id:"98"},feed,now),false);
  Object.assign(info,{listed:false,raw:0,reason:"fixture_not_listed"});
  assert.match(pendingReason(first,feed,now),/did not list this matchup/);
  receipt.checked_at=iso(now-91*60000);
  assert.equal(pendingReason(first,feed,now),"");
+});
+
+test("a shared later confirmation keeps the newest frozen version regardless of input order",()=>{
+ const at=Date.parse("2026-12-14T01:40:00Z"),confirmed="2026-12-14T01:39:00Z";
+ const old=partner(savedQuote,{observed_at:"2026-12-14T01:00:00Z",captured_at:"2026-12-14T01:00:00Z",provider_updated_at:"2026-12-14T00:59:00Z"});
+ const latest=partner(savedQuote,{observed_at:"2026-12-14T01:20:00Z",captured_at:"2026-12-14T01:20:00Z",provider_updated_at:"2026-12-14T01:19:00Z"});
+ latest.model_attachment.forecast_captured_at="2026-12-14T01:05:00Z";
+ const probability=latest.model_attachment.probability;probability.counts.more++;probability.counts.less--;
+ probability.more=probability.counts.more/probability.sample_size;probability.less=probability.counts.less/probability.sample_size;
+ const game={id:old.canonical_game_id,start:old.event_start,state:"scheduled",away_code:"NOP",home_code:"SAC",away_name:"New Orleans Pelicans",home_name:"Sacramento Kings"};
+ const source={league:"NBA",games:[game],picks:[]};
+ const original=JSON.stringify([old,latest]);
+ assert(cards.nba(old,at));assert(cards.nba(latest,at));assert.notEqual(cards.nba(old,at).estimate,cards.nba(latest,at).estimate);
+ for(const rows of [[old,latest],[latest,old]]){
+  const feed=returnedFeed(rows,confirmed,[latest]);
+  const result=collect(source,{league:"NBA",gameId:game.id},at,{market:{NBA:feed}}).lines;
+  assert.equal(result.length,1);assert.equal(result[0].seen,Date.parse(latest.observed_at));
+  assert.equal(result[0].capturedAt,latest.captured_at);assert.equal(result[0].latestLineObservedAt,confirmed);
+  assert.equal(result[0].comparison.forecastCapturedAt,latest.model_attachment.forecast_captured_at);
+  assert.equal(result[0].comparison.estimate,cards.nba(latest,at).estimate);
+ }
+ assert.equal(JSON.stringify([old,latest]),original);
+ // A newer original receipt cannot decide between two different prices with
+ // the same effective observation time.
+ const other={...savedQuote,line:old.line+1,observed_at:confirmed,captured_at:confirmed};delete other.model_attachment;
+ for(const rows of [[old,other],[other,old],[old,other,latest],[other,latest,old]]){
+  const feed=returnedFeed(rows,confirmed,[old]);
+  assert.equal(collect(source,{league:"NBA",gameId:game.id},at,{market:{NBA:feed}}).lines.length,0);
+ }
+ const newerPrice={...other,line:other.line+1,observed_at:"2026-12-14T01:39:30Z",captured_at:"2026-12-14T01:39:30Z"};
+ const feed=returnedFeed([old,other,latest,newerPrice],confirmed,[old]);
+ const resolved=collect(source,{league:"NBA",gameId:game.id},at,{market:{NBA:feed}}).lines;
+ assert.equal(resolved.length,1);assert.equal(resolved[0].line,newerPrice.line);assert.equal(resolved[0].capturedAt,newerPrice.captured_at);
 });

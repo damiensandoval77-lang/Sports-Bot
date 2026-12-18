@@ -5,6 +5,7 @@ const math=require("../docs/dames-picks/slip-value.js");
 const marketApi=require("../docs/dames-picks/market-intelligence.js");
 const today=require("../docs/dames-picks/simple-today.js");
 const modelCards=require("../docs/dames-picks/model-card-evidence.js");
+const {partner,returnedFeed}=require("./fixtures/nba_returned_scope.cjs");
 const savedQuote=require("./fixtures/ds5_lab_20261214_pretip_quotes.json").quotes.find(q=>q.model_attachment);
 const NOW=Date.parse("2026-12-18T01:00:00Z"), ISO=t=>new Date(t).toISOString();
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} != ${b}`);
@@ -253,6 +254,50 @@ function selectedHarness(rows,models){
  rows.forEach((r,i)=>assert.equal(today.addToSlip(r,"NBA",h.store,()=>models[i],NOW).ok,true));
  return h;
 }
+function oldPartnerRecord(){
+ const r=frozenRecord(0,{player:"Repeated real contract",line:7.5,projection:8.6,more:.54,less:.46});
+ Object.assign(r,{seen:NOW-50*60000,capturedAt:ISO(NOW-50*60000),forecastCapturedAt:ISO(NOW-60*60000),
+  source:"prizepicks_partner",sourceIdentity:"prizepicks",providerPlayerId:"222",quoteId:"12345"});
+ const x=r.rawQuote.model_attachment;
+ x.forecast_captured_at=r.forecastCapturedAt;x.probability.reference_generated_at=r.forecastCapturedAt;
+ x.availability.observed_at=ISO(NOW-70*60000);
+ r.rawQuote=partner(r.rawQuote,{observed_at:ISO(r.seen),captured_at:r.capturedAt,provider_updated_at:ISO(r.seen),
+  provider_team:r.team,provider_opponent:"OKC"});
+ const view=modelCards.nba(r.rawQuote,NOW);assert(view);assert.equal(view.signal.text,"Stale line");
+ Object.assign(r,{estimate:view.estimate,estimateNote:view.estimateNote,signal:view.signal});return r;
+}
+test("Slip rechecks the exact returned line without changing the selected forecast or entering conditional EV",()=>{
+ const r=oldPartnerRecord();let feed=returnedFeed([r.rawQuote],ISO(NOW-60000));
+ const h=harness([],{modelCards,marketSnapshot:()=>({NBA:feed})});
+ h.env.models.set(h.key(r),model(r,"NBA",{p:.9}));h.board([r]);
+ assert.equal(today.addToSlip(r,"NBA",h.store,()=>h.env.models.get(h.key(r)),NOW).ok,true);
+ const frozen=JSON.stringify(h.store.snapshot()),leg=h.store.analyze().legs[0];
+ assert.equal(leg.line_current_verified,true);assert.equal(leg.line_observed_at,ISO(NOW-60000));
+ close(leg.display.probability,.54);assert.equal(leg.display.forecast_captured_at,r.forecastCapturedAt);
+ assert.equal(leg.kind,"frozen_conditional");assert.equal(leg.probability,null);assert.equal(leg.current_model,null);
+ assert.equal(JSON.stringify(h.store.snapshot()),frozen);
+ h.store.setSide(h.store.snapshot().legs[0].key,-1);close(h.store.analyze().legs[0].display.probability,.46);
+ feed={...feed,status:"unavailable"};
+ assert.match(h.store.analyze().legs[0].reason,/source line is stale/);
+ feed=returnedFeed([r.rawQuote],ISO(NOW-60000),[]);
+ assert.match(h.store.analyze().legs[0].reason,/offer is no longer current/);
+});
+test("line receipt freshness does not renew old model probability or trust persisted derived clocks",()=>{
+ const r=oldPartnerRecord();r.researchOnly=false;delete r.slipSelection;delete r.learning;
+ let feed=returnedFeed([r.rawQuote],ISO(NOW-60000));
+ const h=harness([r,record(1)],{modelCards,marketSnapshot:()=>({NBA:feed})});
+ h.env.calibration=h.env.qualified=true;
+ for(const q of h.env.models.values())Object.assign(q,{calibrated:.9,reasons:[]});
+ const before=JSON.stringify(h.store.snapshot()),a=h.store.analyze();
+ assert.equal(a.legs[0].line_current_verified,true);assert.equal(a.legs[0].ok,false);assert.equal(a.legs[0].probability,null);
+ assert.equal(builder.legSummary(a.legs[0]).label,"Forecast outdated");
+ assert.equal(a.expected_return,null);assert.equal(a.qualified,false);assert.equal(JSON.stringify(h.store.snapshot()),before);
+ feed=null;h.board([{...r,latestLineObservedAt:ISO(NOW),sourceCurrent:true},record(1)]);
+ assert.match(h.store.analyze().legs[0].reason,/source line is stale/,'derived record labels are not source proof');
+ feed=returnedFeed([r.rawQuote],ISO(NOW-60000));
+ const mismatch={...r,rawQuote:{...r.rawQuote,provider_player_id:'999'}};h.board([mismatch,record(1)]);
+ assert.match(h.store.analyze().legs[0].reason,/source line is stale/,'the fresh receipt cannot cross provider player identity');
+});
 test("Today frozen forecast and side survive a different learner for Stirtz and Miller style cases",()=>{
  const rows=[frozenRecord(0,{player:"Bennett Stirtz",line:7.5,projection:8.6,more:.54,less:.46}),
   frozenRecord(1,{player:"Brandon Miller",line:21.5,projection:19.8,more:.39,less:.61})];

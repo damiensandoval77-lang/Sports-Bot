@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://dames-picks-staging.damiensandoval77.workers.dev"
 ASSETS = ["index.html", "simple-app.js", "simple-app.css", "simple-today.js",
           "slip-builder.js", "slip-builder.css", "results-watchlist.js",
-          "concept-3-connected.js"]
+          "concept-3-connected.js", "model-card-evidence.js", "game-lines.js",
+          "live-odds-bridge.js"]
 
 
 def fetch(path):

@@ -38,15 +38,17 @@
   return Number.isFinite(d)?new Intl.DateTimeFormat("en-US",{
     timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"
   }).format(new Date(d))+" ET":"time unavailable"};
- function valid(p,now){
-  if(p?.league==="NBA"&&window.DS5GameLines?.savedOnly?.(p,health.NBA,now))return false;
+ function valid(p,now,sourceContext){
+  const observation=p?.league==="NBA"?window.DS5ModelCards?.lineObservation?.(p,sourceContext,now):null;
+  if(observation?.status==="saved_only")return false;
+  const seen=Date.parse(observation?.status==="current"?observation.observedAt:p?.observed_at);
   return p&&p.is_standard===true&&["prizepicks","underdog","fanduel","draftkings"].includes(p.bookmaker)&&
     Number.isFinite(Number(p.line))&&p.line!==null&&typeof p.player==="string"&&
     typeof p.market_key==="string"&&Number.isFinite(Date.parse(p.event_start))&&
-    Date.parse(p.event_start)>now&&Number.isFinite(Date.parse(p.observed_at))&&
-    Date.parse(p.observed_at)>now-(p.league==="NBA"&&p.bookmaker==="prizepicks"?30:90)*60000&&Date.parse(p.observed_at)<=now&&Date.parse(p.observed_at)<Date.parse(p.event_start);
+    Date.parse(p.event_start)>now&&Number.isFinite(seen)&&
+    seen>now-(p.league==="NBA"&&p.bookmaker==="prizepicks"?30:90)*60000&&seen<=now&&seen<Date.parse(p.event_start);
  }
- function renderNBACards(quotes){
+ function renderNBACards(quotes,now,sourceContext){
   const card=window.DS5PlayerMarketCard;
   if(typeof card!=="function")return false;
   const groups=new Map();
@@ -57,7 +59,7 @@
    if(!groups.has(key))groups.set(key,{game:q,players:new Map()});
    const {players}=groups.get(key), player=q.player.trim();
    if(!players.has(player))players.set(player,[]);
-   const comparison=window.DS5ModelCards?.nba(q);
+   const comparison=window.DS5ModelCards?.nba(q,now,sourceContext);
    players.get(player).push({market:NBA_MARKETS[q.market_key],line:q.line,
     ...(comparison||{projection:null,signal:{text:"Quote only",color:"neutral"},estimate:null,unknown:"Unavailable"})});
   }
@@ -74,7 +76,8 @@
  }
  function render(){
   const sport=league.value,quotes=state[sport],now=Date.now();
-  const fresh=quotes.filter(q=>valid(q,now));
+  const sourceContext=sport==="NBA"?window.DS5ModelCards?.lineContext?.(health.NBA,now):null;
+  const fresh=quotes.filter(q=>valid(q,now,sourceContext));
   link.hidden=sport==="NBA";history.href=sport==="NFL"?"nfl-line-history.html":"line-history.html";
   grid.replaceChildren();
   if(state.loading&&!state.lastFetch){status.textContent="Reading published market data…";return}
@@ -82,7 +85,7 @@
   status.textContent=fresh.length
    ?fresh.length+" source-verified standard "+sport+" market rows · last cache check "+readableTime(state.lastFetch)
    :"No recent source-verified standard "+sport+" lines are available. Unverified lines are not displayed.";
-  if(sport==="NBA"&&renderNBACards(fresh))return;
+  if(sport==="NBA"&&renderNBACards(fresh,now,sourceContext))return;
   for(const q of (sport==="NBA"?fresh:fresh.slice(0,4))){
     const row=el("article","ds5-odds-row");
     const player=el("div","ds5-odds-player");
