@@ -4,7 +4,8 @@
   "calibrated": false,
   "archive_sha256": "17e563365c24c070e9f6434541f54063aff68c55d838a1b0d1fff3e19326cd6d",
   "sampling_policy": "One first-durable-pretip comparison per game/player/team/stat/line; repeated captures never replace it",
-  "probability_policy": "Strict unconditional More/Less/Push; selected-side Brier counts push as a nonwin; verified DNP is void",
+  "probability_policy": "More/Less/Push probabilities are not conditioned on a non-push outcome; evaluation population is verified appearances. Selected-side Brier counts push as a nonwin; verified DNP is void and verified former-team transfers are separately excluded",
+  "multiclass_brier_summation": "MATH_FSUM_V1",
   "limitations": [
     "Descriptive prospective evidence, not proof of calibrated accuracy or a wagering edge",
     "Different lines and stats from the same game are correlated, not independent samples",
@@ -14,10 +15,13 @@
   "summary": {
     "records": 2349,
     "statuses": {
+      "EXCLUDED_VERIFIED_TRANSFER": 2,
       "GRADED_RESEARCH": 1610,
-      "PENDING_VERIFIED_FINAL": 662,
+      "PENDING_VERIFIED_FINAL": 660,
       "VOID_VERIFIED_DNP": 77
     },
+    "verified_transfer_exclusions": 2,
+    "verified_dnp_voids": 77,
     "projection_samples": 1610,
     "mae": 4.5503316,
     "mean_error": 0.1477071,
@@ -45,6 +49,8 @@
         "PENDING_VERIFIED_FINAL": 44,
         "VOID_VERIFIED_DNP": 3
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 3,
       "projection_samples": 135,
       "mae": 1.9899867,
       "mean_error": -0.3248594,
@@ -67,10 +73,13 @@
     "PRA": {
       "records": 851,
       "statuses": {
+        "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 563,
-        "PENDING_VERIFIED_FINAL": 258,
+        "PENDING_VERIFIED_FINAL": 257,
         "VOID_VERIFIED_DNP": 30
       },
+      "verified_transfer_exclusions": 1,
+      "verified_dnp_voids": 30,
       "projection_samples": 563,
       "mae": 6.0301175,
       "mean_error": 0.516192,
@@ -92,10 +101,13 @@
     "PTS": {
       "records": 893,
       "statuses": {
+        "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 633,
-        "PENDING_VERIFIED_FINAL": 231,
+        "PENDING_VERIFIED_FINAL": 230,
         "VOID_VERIFIED_DNP": 29
       },
+      "verified_transfer_exclusions": 1,
+      "verified_dnp_voids": 29,
       "projection_samples": 633,
       "mae": 4.8701838,
       "mean_error": -0.1325211,
@@ -122,6 +134,8 @@
         "PENDING_VERIFIED_FINAL": 129,
         "VOID_VERIFIED_DNP": 15
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 15,
       "projection_samples": 279,
       "mae": 2.0774309,
       "mean_error": 0.2685812,
@@ -148,6 +162,8 @@
       "statuses": {
         "GRADED_RESEARCH": 9
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 0,
       "projection_samples": 9,
       "mae": 4.1333333,
       "mean_error": 0.6,
@@ -170,6 +186,8 @@
       "statuses": {
         "GRADED_RESEARCH": 8
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 0,
       "projection_samples": 8,
       "mae": 2.1,
       "mean_error": 0.025,
@@ -191,10 +209,13 @@
     "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b": {
       "records": 851,
       "statuses": {
+        "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 563,
-        "PENDING_VERIFIED_FINAL": 258,
+        "PENDING_VERIFIED_FINAL": 257,
         "VOID_VERIFIED_DNP": 30
       },
+      "verified_transfer_exclusions": 1,
+      "verified_dnp_voids": 30,
       "projection_samples": 563,
       "mae": 6.0301175,
       "mean_error": 0.516192,
@@ -218,6 +239,8 @@
       "statuses": {
         "GRADED_RESEARCH": 4
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 0,
       "projection_samples": 4,
       "mae": 1.7,
       "mean_error": 0.0,
@@ -243,6 +266,8 @@
         "PENDING_VERIFIED_FINAL": 44,
         "VOID_VERIFIED_DNP": 3
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 3,
       "projection_samples": 131,
       "mae": 1.9988412,
       "mean_error": -0.3347788,
@@ -269,6 +294,8 @@
         "PENDING_VERIFIED_FINAL": 129,
         "VOID_VERIFIED_DNP": 15
       },
+      "verified_transfer_exclusions": 0,
+      "verified_dnp_voids": 15,
       "projection_samples": 271,
       "mae": 2.0767646,
       "mean_error": 0.2757718,
@@ -291,10 +318,13 @@
     "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535": {
       "records": 884,
       "statuses": {
+        "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 624,
-        "PENDING_VERIFIED_FINAL": 231,
+        "PENDING_VERIFIED_FINAL": 230,
         "VOID_VERIFIED_DNP": 29
       },
+      "verified_transfer_exclusions": 1,
+      "verified_dnp_voids": 29,
       "projection_samples": 624,
       "mae": 4.8808115,
       "mean_error": -0.1430863,
@@ -377,7 +407,7 @@
         }
       ],
       "brier_more": 0.09363381013573327,
-      "brier_multiclass": 0.4309849899240047
+      "brier_multiclass": 0.43098498992400464
     },
     {
       "comparison_id": "1d73b7ccce68f03700bb2ac4248fcb930bced6667fc6d553d121e901660ccc7a",
@@ -3475,7 +3505,7 @@
         }
       ],
       "brier_more": 0.09885014694485156,
-      "brier_multiclass": 0.2802963451784441,
+      "brier_multiclass": 0.28029634517844404,
       "selected_probability": 0.5858725761772853,
       "selected_won": 1,
       "selected_brier": 0.1715015231620384
@@ -3651,7 +3681,7 @@
         }
       ],
       "brier_more": 0.22176011540734034,
-      "brier_multiclass": 0.6590244260113275,
+      "brier_multiclass": 0.6590244260113276,
       "selected_probability": 0.4709141274238227,
       "selected_won": 0,
       "selected_brier": 0.22176011540734034
@@ -5389,7 +5419,7 @@
         }
       ],
       "brier_more": 0.15929901508156358,
-      "brier_multiclass": 0.36498946191839127,
+      "brier_multiclass": 0.3649894619183913,
       "selected_probability": 0.5493998153277931,
       "selected_won": 1,
       "selected_brier": 0.20304052642662693
@@ -5474,7 +5504,7 @@
         }
       ],
       "brier_more": 0.322210850728415,
-      "brier_multiclass": 0.7044625493119978,
+      "brier_multiclass": 0.7044625493119979,
       "selected_probability": 0.5676361957525392,
       "selected_won": 0,
       "selected_brier": 0.322210850728415
@@ -6715,7 +6745,7 @@
         }
       ],
       "brier_more": 0.1461314753570031,
-      "brier_multiclass": 0.35576427095829194,
+      "brier_multiclass": 0.3557642709582919,
       "selected_probability": 0.5475530932594644,
       "selected_won": 1,
       "selected_brier": 0.2047082034190789
@@ -7963,7 +7993,7 @@
         }
       ],
       "brier_more": 0.1813910459557554,
-      "brier_multiclass": 0.5467960949416356,
+      "brier_multiclass": 0.5467960949416355,
       "selected_probability": 0.42590027700831024,
       "selected_won": 0,
       "selected_brier": 0.1813910459557554
@@ -11338,7 +11368,7 @@
         }
       ],
       "brier_more": 0.1355640324873027,
-      "brier_multiclass": 0.2112598677283187,
+      "brier_multiclass": 0.21125986772831867,
       "selected_probability": 0.6318097876269622,
       "selected_won": 1,
       "selected_brier": 0.1355640324873027
@@ -11475,7 +11505,7 @@
         }
       ],
       "brier_more": 0.10534010464758388,
-      "brier_multiclass": 0.348804426505833,
+      "brier_multiclass": 0.34880442650583304,
       "selected_probability": 0.5288550323176362,
       "selected_won": 1,
       "selected_brier": 0.22197758057241562
@@ -12764,7 +12794,7 @@
         }
       ],
       "brier_more": 0.2502308935457661,
-      "brier_multiclass": 0.5640076554558873,
+      "brier_multiclass": 0.5640076554558872,
       "selected_probability": 0.5002308402585411,
       "selected_won": 0,
       "selected_brier": 0.2502308935457661
@@ -13928,7 +13958,7 @@
         }
       ],
       "brier_more": 0.13134768081208023,
-      "brier_multiclass": 0.3181280368389506,
+      "brier_multiclass": 0.31812803683895063,
       "selected_probability": 0.5727146814404432,
       "selected_won": 1,
       "selected_brier": 0.1825727434565419
@@ -15971,7 +16001,7 @@
         }
       ],
       "brier_more": 0.5422561299492108,
-      "brier_multiclass": 0.9347180338463401,
+      "brier_multiclass": 0.93471803384634,
       "selected_probability": 0.6144967682363804,
       "selected_won": 0,
       "selected_brier": 0.37760627817295583
@@ -16185,7 +16215,7 @@
         }
       ],
       "brier_more": 0.2558043109791293,
-      "brier_multiclass": 0.5795242559185054,
+      "brier_multiclass": 0.5795242559185055,
       "selected_probability": 0.5057710064635272,
       "selected_won": 0,
       "selected_brier": 0.2558043109791293
@@ -17073,7 +17103,7 @@
         }
       ],
       "brier_more": 0.07689704434387817,
-      "brier_multiclass": 0.1806319062483657,
+      "brier_multiclass": 0.18063190624836567,
       "selected_probability": 0.6806742091895636,
       "selected_won": 1,
       "selected_brier": 0.10196896067671062
@@ -18086,7 +18116,7 @@
         }
       ],
       "brier_more": 0.2680906398644714,
-      "brier_multiclass": 0.477424440846491,
+      "brier_multiclass": 0.47742444084649105,
       "selected_probability": 0.4822253000923361,
       "selected_won": 1,
       "selected_brier": 0.2680906398644714
@@ -19438,7 +19468,7 @@
         }
       ],
       "brier_more": 0.3516829491111265,
-      "brier_multiclass": 0.759233290618294,
+      "brier_multiclass": 0.7592332906182939,
       "selected_probability": 0.5930286241920592,
       "selected_won": 0,
       "selected_brier": 0.3516829491111265
@@ -22176,7 +22206,7 @@
         }
       ],
       "brier_more": 0.1527344552638826,
-      "brier_multiclass": 0.34964082278885733,
+      "brier_multiclass": 0.3496408227888573,
       "selected_probability": 0.5590951061865189,
       "selected_won": 1,
       "selected_brier": 0.19439712538867704
@@ -25375,7 +25405,7 @@
         }
       ],
       "brier_more": 0.13370063151756048,
-      "brier_multiclass": 0.36787379283120564,
+      "brier_multiclass": 0.3678737928312057,
       "selected_probability": 0.5279316712834718,
       "selected_won": 1,
       "selected_brier": 0.2228485069772161
@@ -26780,7 +26810,7 @@
         }
       ],
       "brier_more": 0.33091707740459675,
-      "brier_multiclass": 0.5523938113495822
+      "brier_multiclass": 0.5523938113495821
     },
     {
       "comparison_id": "9de6ce46478c9de922a34e7e6df8325509862f02ed99cb5b4b264693fc885c9d",
@@ -27175,7 +27205,7 @@
         }
       ],
       "brier_more": 0.30616755933425926,
-      "brier_multiclass": 0.6632425361649738,
+      "brier_multiclass": 0.6632425361649739,
       "selected_probability": 0.5533240997229917,
       "selected_won": 0,
       "selected_brier": 0.30616755933425926
@@ -27197,7 +27227,7 @@
         }
       ],
       "brier_more": 0.23432572263871515,
-      "brier_multiclass": 0.614016650339461,
+      "brier_multiclass": 0.6140166503394608,
       "selected_probability": 0.4840720221606648,
       "selected_won": 0,
       "selected_brier": 0.23432572263871515
@@ -29016,7 +29046,7 @@
         }
       ],
       "brier_more": 0.07071768939771796,
-      "brier_multiclass": 0.21500851743003818,
+      "brier_multiclass": 0.21500851743003815,
       "selected_probability": 0.6336565096952909,
       "selected_won": 1,
       "selected_brier": 0.13420755288863653
@@ -30188,7 +30218,7 @@
         }
       ],
       "brier_more": 0.4668813502385989,
-      "brier_multiclass": 0.8639267015037229,
+      "brier_multiclass": 0.8639267015037227,
       "selected_probability": 0.6276546629732225,
       "selected_won": 0,
       "selected_brier": 0.3939503759520295
@@ -30528,7 +30558,7 @@
         }
       ],
       "brier_more": 0.1956203869249349,
-      "brier_multiclass": 0.5294017592457599
+      "brier_multiclass": 0.5294017592457598
     },
     {
       "comparison_id": "1c2c52f253d8fdbc68805a25a7c1d9c23fcd66306f1db26b7897e6a6bd4149df",
@@ -30912,7 +30942,7 @@
         }
       ],
       "brier_more": 0.36690257986902425,
-      "brier_multiclass": 0.968168343295913,
+      "brier_multiclass": 0.9681683432959128,
       "selected_probability": 0.605724838411819,
       "selected_won": 0,
       "selected_brier": 0.36690257986902425
@@ -30934,7 +30964,7 @@
         }
       ],
       "brier_more": 0.4461906854521224,
-      "brier_multiclass": 0.8211652890266489,
+      "brier_multiclass": 0.821165289026649,
       "selected_probability": 0.6095589933040868,
       "selected_won": 0,
       "selected_brier": 0.37156216631789174
@@ -32048,7 +32078,7 @@
         }
       ],
       "brier_more": 0.13268966628555645,
-      "brier_multiclass": 1.0646854689574208
+      "brier_multiclass": 1.0646854689574206
     },
     {
       "comparison_id": "9c8dbf6b703382d2ff9df218159c29a8dc97625500e1651a6c9b442b0a3d6e70",
@@ -32876,7 +32906,7 @@
         }
       ],
       "brier_more": 0.34054714469996733,
-      "brier_multiclass": 0.5696550355574995
+      "brier_multiclass": 0.5696550355574994
     },
     {
       "comparison_id": "e526be1c94c7afcb28a9bbe0fbffd20e74531b5100ed0f9fca1a3c55a9b878cb",
@@ -33301,7 +33331,7 @@
         }
       ],
       "brier_more": 0.14648466308405997,
-      "brier_multiclass": 0.3293064177428554,
+      "brier_multiclass": 0.32930641774285546,
       "selected_probability": 0.5745614035087719,
       "selected_won": 1,
       "selected_brier": 0.18099799938442596
@@ -33345,7 +33375,7 @@
         }
       ],
       "brier_more": 0.4700412826789236,
-      "brier_multiclass": 0.8860049842738742,
+      "brier_multiclass": 0.8860049842738741,
       "selected_probability": 0.6435826408125577,
       "selected_won": 0,
       "selected_brier": 0.4141986155552656
@@ -33518,7 +33548,7 @@
         }
       ],
       "brier_more": 0.05897318501580286,
-      "brier_multiclass": 0.20506458837963354,
+      "brier_multiclass": 0.2050645883796335,
       "selected_probability": 0.6371191135734072,
       "selected_won": 1,
       "selected_brier": 0.13168253773374972
@@ -33628,7 +33658,7 @@
         }
       ],
       "brier_more": 0.45986623740687826,
-      "brier_multiclass": 0.7453036138333763,
+      "brier_multiclass": 0.7453036138333764,
       "selected_probability": 0.5056568921727084,
       "selected_won": 0,
       "selected_brier": 0.25568889260176203
@@ -33713,7 +33743,7 @@
         }
       ],
       "brier_more": 0.7263509164123799,
-      "brier_multiclass": 1.3092931215144823,
+      "brier_multiclass": 1.3092931215144825,
       "selected_probability": 0.7576177285318559,
       "selected_won": 0,
       "selected_brier": 0.573984622585769
@@ -34264,7 +34294,176 @@
     },
     {
       "comparison_id": "798f3470f2c9efb37f6cb3459363e322435bf40acd42289aad9743bb96222a28",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "EXCLUDED_VERIFIED_TRANSFER",
+      "actual": null,
+      "grade_excluded": true,
+      "reason": "VERIFIED_PRETIP_TRADE_NOT_AVAILABLE_FOR_ORIGINAL_TEAM",
+      "verified_nonparticipation_evidence": {
+        "effective_at": "2026-12-17T05:32:00+00:00",
+        "observed_at": "2026-12-18T05:28:38+00:00",
+        "departed_team": "DEN",
+        "destination_team": "LAC",
+        "sources": [
+          "https://www.nba.com/clippers/news/clippers-acquire-gordon-nnaji-and-draft-capital-from-denver",
+          "https://www.nba.com/nuggets/news/nuggets-acquire-rui-hachimura-derrick-jones-jr-and-kris-dunn",
+          "https://www.nba.com/player/203932/aaron-gordon"
+        ],
+        "original_start": "2026-12-18T02:00:00+00:00",
+        "final_source": "NBA_CDN_FINAL",
+        "source_game_id": "0022600383",
+        "verified_played_identities_by_team": {
+          "DEN": 9,
+          "ATL": 9
+        }
+      },
+      "transfer_evidence_sha256": "30bc3a1149379ccd8d5c17282efdca6019f185ff523638844a32bf093f6f429f",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "05e4bdc529bb22a8038ebdc778b2fa835a7e3e0c33a352284d39a220c0c6a76e"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "0e48a763c7f334b82dbde8c9bebb1758dfc3256d9d0d2a4782af4e63dc3ec0ca"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "106abcf43f00f077159e58fcd59c04c56d59ad066d82c2e3137ea9c29df01b05"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "39be37c824cadd4f46416c0efde52a1afaf4163eff27e11f7331dca8be733365"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "426e763b3f7cd2f074cd88f62af90c46658aba7b65b39b9d34cabfeec715276e"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "47fd8590a8933af3b848627ae95fb4b85a01e1bc207947de8fe328e691731d5d"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "55dd928fb92923e56d1125e1cb48435a248dde39b0c9de04177ede096fed2286"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "5955d818f2ef35b3af49cde7060e9bc6f1689f6c1564472aa267663e2d4d74cb"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "5a44be1da22a0f42cae5d038f58819d12962fd22377e81bf7cc88231d1f282ff"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "655c90f9707c1c33dde4f5b24533c900071ec5c1e743306f66f7c1984fed3505"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "673446ddc9b79dcd4c358c5a5417747989335c78b0c94bc27d47bc248c9e3e27"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "77ac4c26c5480f0a73067465ba68d8d21d2b8b34dd4825d53242f9a86dba0945"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "7a78c21021b1fbc1581597849d022cf13880d24c3a07e13348299a5a34c696d1"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "7f54836fba8bc26d6f4a7db8d20f191382cdde1c75888d2e3c012ca2fdcaee2c"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "8fa8777a31fe15b19f577a68080f57758b0effda01f6832c16af297158b43552"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "a798b094729f3d33c3be21d546ecd9ba9db9dbba14b4ab116d35862d4df894e7"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "a7e14dc1a699be45b9792e5da6e5b19f1f308093c6e6a0187735fee1ca3244df"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "b4ff5d1f510fc0f558f4b2c4264d6d6dacce0c5b5ec0989d5952ab3b8b8dc1cb"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "b5da364812b649c1e5ab3be9e5a0463dd203534ddeca7fb72a62d0a60ef71064"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "b84c1044e72623737beeb6d4679ca65199a261dbc498eb6133620d3b3dfc27d2"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "c6576a73699ed72d544606215b27e0bf1bad5fcf090cdc2aea02d0e14929cabd"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "c9dd1b1b249281a2174e832c0fba4205f18381eb483536484ae17366ce42698b"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "d30a0a43219923b2f36e7f7d84f0ca0d75582b54556b1402a86bec89f02d7714"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "dbd25aae082b4b7daab381f9840bad4bf47f0a6dc69df1a9568092f50d55f976"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "de93cbb0ad9d2da0b9727724759c7da2012c59a31fede6a7e3cb96922681c343"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "dfb819203d062dbe6c3e3ad2f2dbd0b798c3500000cf7284ee684831d444b9ce"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "e3e642158e2edb46ce008dbe09a39ce0861d2768d49bef64e835d94f9a3a2d78"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "e4add4c647a231e724a8fb7e7e678a1797720d5d57ccff75e1d3feed748fc038"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "fa5cb6539d2fcb9a844de96f3943a3e5ee7d4d75772add466d4029dc53fd2529"
+        }
+      ]
     },
     {
       "comparison_id": "7a67ecd40adaad96e88c6e2e82735a76c81450b4351a041f265371ca1eb64cb2",
@@ -34356,7 +34555,176 @@
     },
     {
       "comparison_id": "842d24e8863c671e9e9fbfcf24cefb154109d8f47c6893160a4c18869cc2afd6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "EXCLUDED_VERIFIED_TRANSFER",
+      "actual": null,
+      "grade_excluded": true,
+      "reason": "VERIFIED_PRETIP_TRADE_NOT_AVAILABLE_FOR_ORIGINAL_TEAM",
+      "verified_nonparticipation_evidence": {
+        "effective_at": "2026-12-17T05:32:00+00:00",
+        "observed_at": "2026-12-18T05:28:38+00:00",
+        "departed_team": "DEN",
+        "destination_team": "LAC",
+        "sources": [
+          "https://www.nba.com/clippers/news/clippers-acquire-gordon-nnaji-and-draft-capital-from-denver",
+          "https://www.nba.com/nuggets/news/nuggets-acquire-rui-hachimura-derrick-jones-jr-and-kris-dunn",
+          "https://www.nba.com/player/203932/aaron-gordon"
+        ],
+        "original_start": "2026-12-18T02:00:00+00:00",
+        "final_source": "NBA_CDN_FINAL",
+        "source_game_id": "0022600383",
+        "verified_played_identities_by_team": {
+          "DEN": 9,
+          "ATL": 9
+        }
+      },
+      "transfer_evidence_sha256": "30bc3a1149379ccd8d5c17282efdca6019f185ff523638844a32bf093f6f429f",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "05e4bdc529bb22a8038ebdc778b2fa835a7e3e0c33a352284d39a220c0c6a76e"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "0e48a763c7f334b82dbde8c9bebb1758dfc3256d9d0d2a4782af4e63dc3ec0ca"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "106abcf43f00f077159e58fcd59c04c56d59ad066d82c2e3137ea9c29df01b05"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "39be37c824cadd4f46416c0efde52a1afaf4163eff27e11f7331dca8be733365"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "426e763b3f7cd2f074cd88f62af90c46658aba7b65b39b9d34cabfeec715276e"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "47fd8590a8933af3b848627ae95fb4b85a01e1bc207947de8fe328e691731d5d"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "55dd928fb92923e56d1125e1cb48435a248dde39b0c9de04177ede096fed2286"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "5955d818f2ef35b3af49cde7060e9bc6f1689f6c1564472aa267663e2d4d74cb"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "5a44be1da22a0f42cae5d038f58819d12962fd22377e81bf7cc88231d1f282ff"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "655c90f9707c1c33dde4f5b24533c900071ec5c1e743306f66f7c1984fed3505"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "673446ddc9b79dcd4c358c5a5417747989335c78b0c94bc27d47bc248c9e3e27"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "77ac4c26c5480f0a73067465ba68d8d21d2b8b34dd4825d53242f9a86dba0945"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "7a78c21021b1fbc1581597849d022cf13880d24c3a07e13348299a5a34c696d1"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "7f54836fba8bc26d6f4a7db8d20f191382cdde1c75888d2e3c012ca2fdcaee2c"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "8fa8777a31fe15b19f577a68080f57758b0effda01f6832c16af297158b43552"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "a798b094729f3d33c3be21d546ecd9ba9db9dbba14b4ab116d35862d4df894e7"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "a7e14dc1a699be45b9792e5da6e5b19f1f308093c6e6a0187735fee1ca3244df"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "b4ff5d1f510fc0f558f4b2c4264d6d6dacce0c5b5ec0989d5952ab3b8b8dc1cb"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "b5da364812b649c1e5ab3be9e5a0463dd203534ddeca7fb72a62d0a60ef71064"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "b84c1044e72623737beeb6d4679ca65199a261dbc498eb6133620d3b3dfc27d2"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "c6576a73699ed72d544606215b27e0bf1bad5fcf090cdc2aea02d0e14929cabd"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "c9dd1b1b249281a2174e832c0fba4205f18381eb483536484ae17366ce42698b"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "d30a0a43219923b2f36e7f7d84f0ca0d75582b54556b1402a86bec89f02d7714"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "dbd25aae082b4b7daab381f9840bad4bf47f0a6dc69df1a9568092f50d55f976"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "de93cbb0ad9d2da0b9727724759c7da2012c59a31fede6a7e3cb96922681c343"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "dfb819203d062dbe6c3e3ad2f2dbd0b798c3500000cf7284ee684831d444b9ce"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "e3e642158e2edb46ce008dbe09a39ce0861d2768d49bef64e835d94f9a3a2d78"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "e4add4c647a231e724a8fb7e7e678a1797720d5d57ccff75e1d3feed748fc038"
+        },
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600383",
+          "source_row_sha256": "fa5cb6539d2fcb9a844de96f3943a3e5ee7d4d75772add466d4029dc53fd2529"
+        }
+      ]
     },
     {
       "comparison_id": "84cada4fed4c6a09b3f86f5a96ef0254b208f7b489bfc67cdfb06515c732cf09",
@@ -37852,5 +38220,5 @@
       "status": "PENDING_VERIFIED_FINAL"
     }
   ],
-  "generated_at": "2026-12-18T06:03:08.713534+00:00"
+  "generated_at": "2026-12-18T06:08:07.151985+00:00"
 }
