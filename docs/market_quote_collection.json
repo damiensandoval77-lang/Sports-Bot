@@ -1,6 +1,6 @@
 {
   "schema": "DAMES_MARKET_QUOTE_COLLECTION_V1",
-  "generated_at": "2026-12-18T08:02:03.599785+00:00",
+  "generated_at": "2026-12-18T08:02:06.546953+00:00",
   "research_only": true,
   "budget": {
     "monthly_cap": 450,
@@ -14,19 +14,25 @@
     "cost_contract_source": "https://the-odds-api.com/liveapi/guides/v4/"
   },
   "NBA": {
-    "status": "skipped",
-    "reason": "Core PrizePicks capture has priority; references can piggyback this request",
-    "checked_at": "2026-12-18T08:02:03.325580+00:00",
-    "last_capture_at": null,
-    "last_observation_at": null,
-    "normalized_quotes": 0,
-    "matched_players": 0,
-    "books": [],
+    "status": "collected",
+    "reason": "Verified prospective paired prices",
+    "checked_at": "2026-12-18T08:02:06.236307+00:00",
+    "last_capture_at": "2026-12-18T08:02:06.236307+00:00",
+    "last_observation_at": "2026-12-18T08:01:11+00:00",
+    "normalized_quotes": 12,
+    "matched_players": 6,
+    "books": [
+      "draftkings",
+      "fanduel"
+    ],
     "pilot_market": "PTS",
     "coverage": "limited_points_pilot_with_core_request_piggyback",
     "closing_window_minutes": 15,
     "closing_quotes": 0,
-    "rejected": {}
+    "rejected": {
+      "book_missing_or_duplicate": 1,
+      "player_identity_unverified_or_ambiguous": 10
+    }
   },
   "NFL": {
     "status": "skipped",
