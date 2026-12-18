@@ -72,9 +72,18 @@ def _dispersion(values):
                 is_confidence_interval=False)
 
 
+def _identity_value(value):
+    if isinstance(value, str) and value.strip():
+        return value
+    if type(value) is int and value > 0:
+        return str(value)
+    return None
+
+
 def _same_identity(card, quote):
     for name in ("sport", "game", "pid", "team", "stat"):
-        if card.get(name) is None or str(card[name]) != str(quote.get(name, "")):
+        expected = _identity_value(card.get(name))
+        if expected is None or expected != _identity_value(quote.get(name)):
             return False
     return stamp(card.get("start")) == stamp(quote.get("start"))
 
@@ -106,6 +115,7 @@ def match(card, saved, now):
     start = stamp(card.get("start"))
     if (not isinstance(card.get("stat"), str) or not card["stat"]
             or card.get("sport") not in ("NBA", "NFL")
+            or any(_identity_value(card.get(field)) is None for field in ("game", "pid", "team"))
             or not observed or not start or not candidate_capture or not observed <= candidate_capture <= now < start
             or not finite(card.get("line")) or type(card.get("side")) is not int
             or card.get("side") not in (1, -1)
