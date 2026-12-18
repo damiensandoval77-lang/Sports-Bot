@@ -5,10 +5,25 @@ import json
 from pathlib import Path
 import unittest
 
-from scripts.e2e_live_site import captured_game_keys, expected_today_markets, today_counts_match
+from scripts.e2e_live_site import browser_error_summary, captured_game_keys, expected_today_markets, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
+
+
+class BrowserFailureEvidenceTests(unittest.TestCase):
+    def test_long_error_retains_locator_and_final_hit_target(self):
+        message = ("Locator.click: timeout on #app-today .simple-more\n"
+                   + "retrying action; waiting for element to stabilize\n" * 65
+                   + ".simple-bottom-nav intercepts pointer events")
+        result = browser_error_summary(TimeoutError(message))
+        self.assertTrue(result.startswith("TimeoutError:Locator.click: timeout"))
+        self.assertIn("#app-today .simple-more", result)
+        self.assertTrue(result.endswith(".simple-bottom-nav intercepts pointer events"))
+        self.assertLess(len(result), 1640)
+
+    def test_short_error_is_unchanged(self):
+        self.assertEqual(browser_error_summary(ValueError("missing view")), "ValueError:missing view")
 
 
 class CompactCountTests(unittest.TestCase):
