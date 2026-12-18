@@ -36,6 +36,24 @@ def browser_error_summary(error):
     return type(error).__name__ + ":" + detail
 
 
+def paginate_today(page, max_pages=200):
+    """Expand the phone board with real touch input and require progress after each tap."""
+    more = page.locator("#app-today .simple-more")
+    selector = "#app-props-list .simple-player-card"
+    cards = page.locator(selector)
+    for _ in range(max_pages):
+        if not more.is_visible():
+            return
+        before = cards.count()
+        more.tap(timeout=8000)
+        page.wait_for_function(
+            "([selector, before]) => document.querySelectorAll(selector).length > before",
+            arg=[selector, before], timeout=5000,
+        )
+    if more.is_visible():
+        raise RuntimeError("Today pagination did not finish")
+
+
 def today_counts_match(display):
     """Check the fully expanded default board against its compact visible count.
 
@@ -192,11 +210,7 @@ def main():
                     }""",arg=[day,expected_lines],timeout=25000)
                 except BrowserTimeout:
                     pass
-            more=host.locator("#app-today .simple-more")
-            for _ in range(200):
-                if not more.is_visible():break
-                more.click(timeout=5000)
-            else:raise RuntimeError("Today pagination did not finish")
+            paginate_today(host)
             display=host.evaluate("""()=>{
               const el=document.querySelector('#app-props-status');
               const cards=[...document.querySelectorAll('#app-props-list [data-record-kind]')].filter(n=>n.getClientRects().length);
