@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail-closed, zero-provider-cost cross-check of published pregame and grade snapshots."""
+import argparse
 import datetime as dt
 import json
 import sys
@@ -148,9 +149,26 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
     require(age_ok(grades.get("generated_at"), now, 180), "STALE_GRADE_STATUS")
     require(grades.get("ungraded") == 0 and grades.get("recorded_pregame_forecasts", 0) > 0,
             "PREVIOUS_DAY_FORECASTS_UNGRADED")
+    # A scheduled wait is not a missing capture. Only reclassify these two
+    # holds when both independent receipts agree and every other check passed.
+    waiting_holds = {"PRODUCTION_OPERATIONS_DEGRADED", "PUBLISHED_PICK_BOARD_NOT_READY"}
+    shared_games = shared.get("games", {}) if shared is not None else {}
+    scheduled_wait = bool(
+        names and upcoming == names
+        and all(parse_time(g.get("start")) and parse_time(g["start"]) > now for g in games)
+        and set(failures) == waiting_holds
+        and production.get("status") == "WAITING_FOR_CAPTURE"
+        and production.get("blocking_components") == []
+        and production.get("degraded_components") == []
+        and set(production.get("waiting_components") or ()) == {"prizepicks_lines", "pregame_capture"}
+        and set(shared_games) == names and shared.get("waiting_games") == len(names)
+        and all(row.get("status") == "WAITING_FOR_CAPTURE_WINDOW"
+                and row.get("capture_due") is False and row.get("unresolved_quotes") == 0
+                for row in shared_games.values())
+    )
     return {
         "checked_at": now.isoformat(), "date_eastern": day,
-        "status": "READY" if not failures else "DEGRADED",
+        "status": "WAITING_FOR_CAPTURE" if scheduled_wait else "DEGRADED" if failures else "READY",
         "verified_slate_games": len(names), "official_expected_games": official.get("official_expected"),
         "slate_reference":reference,"upcoming_games":len(upcoming),"started_games":len(started),
         "games_with_matching_offers": sum(v > 0 for v in observed.values()),
@@ -160,7 +178,9 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
         "research_only_not_actionable": health.get("research_only", True),
         "shared_evidence": shared,
         "pick_certified": production.get("ready_for_trustworthy_picks") is True,
-        "failures": sorted(set(failures)),
+        "failures": [] if scheduled_wait else sorted(set(failures)),
+        "readiness_holds": ["SCHEDULED_CAPTURE_NOT_YET_DUE", "PUBLISHED_PICK_BOARD_NOT_READY"]
+                           if scheduled_wait else [],
         "note": "Snapshot readiness only. No live API calls, no credit use, and no claim about betting accuracy."
     }
 
@@ -171,6 +191,10 @@ def load(path):
         return {}
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--allow-expected-wait", action="store_true",
+                        help="Monitor mode only; do not treat the expected pre-capture wait as a failure.")
+    args = parser.parse_args()
     now = dt.datetime.now(UTC)
     day = now.astimezone(ZoneInfo("America/New_York")).date()
     schedule = load("docs/nba_schedule.json")
@@ -190,6 +214,9 @@ def main():
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report, indent=2))
+    if report["status"] == "WAITING_FOR_CAPTURE" and args.allow_expected_wait:
+        print("::notice::Scheduled NBA capture has not opened. The pick board is not certified.")
+        return
     if report["status"] != "READY":
         sys.exit(1)
 
