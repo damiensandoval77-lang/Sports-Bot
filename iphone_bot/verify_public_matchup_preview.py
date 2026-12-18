@@ -1,6 +1,6 @@
 """Read-only public-phone acceptance for current exact-line NBA research.
 
-The four-destination homepage and the lazy classic renderer have separate
+The five-destination homepage and the lazy classic renderer have separate
 release identities. Research estimates stay explicitly uncertified; missing
 eligible research is reported as blocked, never substituted with sample data.
 """
@@ -100,8 +100,12 @@ def observe_page(host):
     if result["matchupPreviewRows"]>0:
         host.locator("#app-day").select_option(result["firstDay"])
         host.locator("#app-prop-search").fill(result["firstPlayer"])
+        filters=host.locator("#app-today .simple-filter-panel")
+        if not filters.evaluate("element => element.open"):
+            filters.locator(":scope > summary").click()
         host.locator("#app-game-filter").select_option(result["firstGame"])
         host.locator("#app-stat-filter").select_option(result["firstMarket"])
+        filters.get_by_role("button",name="Done",exact=True).click()
         card=host.locator('#app-props-list .simple-player-card[data-player='+json.dumps(result["firstPlayer"])+
             '][data-game-id='+json.dumps(result["firstGame"])+']')
         result["renderedCardCount"]=host.locator("#app-props-list .simple-player-card").count()

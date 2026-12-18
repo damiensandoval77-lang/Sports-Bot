@@ -152,11 +152,18 @@ def evaluate(inputs, now=None, previous=None):
                 errors.append(sport+"_BROWSER_REPORTED_ISSUES")
 
     nba,errors=check("nba_production",inputs.get("nba_production"),55)
+    pending_components=[(name,component) for name,component in nba.get("components",{}).items()
+                        if component.get("required") and component.get("state")!="READY"]
+    # A scheduled capture wait still blocks the release and its healthy streak.
+    # Preserve that distinction without calling a not-yet-due collection failed.
+    nba_waiting=(not errors and nba.get("status")=="WAITING_FOR_CAPTURE" and
+                 bool(pending_components) and
+                 all(component.get("state")=="WAITING" for _,component in pending_components))
     if nba.get("status")!="READY" or nba.get("ready_for_trustworthy_picks") is not True:
-        errors.append("NBA_PRODUCTION_NOT_READY")
-    for name,component in nba.get("components",{}).items():
-        if component.get("required") and component.get("state")!="READY":
-            errors.append("NBA_FAILED_"+name.upper())
+        errors.append("NBA_PRODUCTION_WAITING_FOR_CAPTURE" if nba_waiting else "NBA_PRODUCTION_NOT_READY")
+    for name,component in pending_components:
+        prefix="NBA_WAITING_" if component.get("state")=="WAITING" else "NBA_FAILED_"
+        errors.append(prefix+name.upper())
 
     capture,errors=check("nba_capture",inputs.get("nba_capture"),70)
     # Valid saved picks remain usable, but incomplete standard coverage cannot
@@ -305,7 +312,8 @@ def evaluate(inputs, now=None, previous=None):
             "nfl_decision_evidence":split,
             "nfl_missing_provenance_reported":max(withholding,default=0)},
         "blocking_checks":failing,
-        "checks":{key:{"state":"READY" if not issues else "DEGRADED","issues":issues}
+        "checks":{key:{"state":"READY" if not issues else
+                       "WAITING" if key=="nba_production" and nba_waiting else "DEGRADED","issues":issues}
                   for key,issues in reasons.items()},
         "scope":"UNIFIED_DAMES_PICKS_NBA_NFL_RELEASE_GATE",
         "note":"72h sustained clean artifacts and observed public browser, pretip captures, frozen standard-only grading and current source gates; this does not prove predictive accuracy or zero downtime."
