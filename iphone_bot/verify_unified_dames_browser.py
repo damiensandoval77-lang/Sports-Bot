@@ -436,7 +436,7 @@ def probe():
                       player_missing:active.filter(g=>!Array.isArray(g.players)||g.players.length===0).length
                     };
                   })(),
-                  errors:state.errors.slice(0,12),
+                  errors:typeof classicStatusIssues==='function'?classicStatusIssues(state).slice(0,12):state.errors.slice(0,12),
                   status:document.querySelector('#status')?.textContent?.slice(0,250)
                 })""",sport)
                 observation["market_render"]=observe_market_render(page)

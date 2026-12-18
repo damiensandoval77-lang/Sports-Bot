@@ -1,5 +1,7 @@
 import json
 import unittest
+from pathlib import Path
+import subprocess
 from iphone_bot.verify_unified_dames_browser import assess, assess_live_order, assess_confidence, assess_pace, assess_market_render
 
 def market_audit(count=1, groups=None):
@@ -229,5 +231,24 @@ class PaceAssessmentTests(unittest.TestCase):
         o=self.obs();del o["expected_ids"]
         self.assertIn("LIVE_PACE_COVERAGE_NOT_TESTED",assess_pace(o))
 
+
+
+class ClassicStatusScopeTests(unittest.TestCase):
+    def test_archive_warning_stays_in_nfl_tracker_and_live_errors_stay_visible(self):
+        html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source=html.split("function classicStatusIssues(",1)[1].split("\nfunction render(){",1)[0]
+        fixture=r'''
+const assert=require("node:assert/strict");
+const state={league:"NBA",mode:"board",errors:["NBA frozen ledger unavailable","NFL feed partially loaded","Shared clock unavailable"],health:{captureText:"453 saved NBA lines",nflHistoricalWarning:"NFL: 400 historical grades withheld because pregame provenance is unverified",gradeCoverage:{day:"2026-12-17",graded:224,pending:0,voided:76}}};
+assert.deepEqual(classicStatusIssues(state),["NBA frozen ledger unavailable","Shared clock unavailable"]);
+assert.deepEqual(classicStatusIssues(state,"NBA","tracker"),["NBA frozen ledger unavailable","Shared clock unavailable"]);
+assert.deepEqual(classicStatusIssues(state,"NFL","live"),["NFL feed partially loaded","Shared clock unavailable"]);
+assert.deepEqual(classicStatusIssues(state,"NFL","tracker"),["NFL feed partially loaded","Shared clock unavailable",state.health.nflHistoricalWarning]);
+assert.equal(classicStatusContext(state)[0],"453 saved NBA lines");
+assert.deepEqual(classicStatusContext({...state,league:"NFL"}),[]);
+assert.deepEqual(classicStatusIssues({league:"NFL",mode:"tracker",errors:[],health:null}),[]);
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="function classicStatusIssues("+source+fixture,
+                       text=True,check=True,capture_output=True)
 
 if __name__=="__main__":unittest.main()
