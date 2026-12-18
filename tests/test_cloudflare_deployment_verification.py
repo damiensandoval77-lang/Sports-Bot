@@ -2,6 +2,7 @@
 import copy
 import datetime as dt
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import textwrap
@@ -126,6 +127,47 @@ class DeploymentSourceGuard(unittest.TestCase):
                 self.assertTrue((self.repo / producer.QUOTE_PATH).is_file())
                 self.checked = published
 
+    def test_concurrent_exact_line_ledger_publication_preserves_checked_source(self):
+        ledger = 'data/nba/research/exact_line_model_comparisons.json'
+        worker = self.repo / 'cloudflare/dames-picks/src/worker.js'
+        original = worker.read_bytes()
+        self.write(ledger, '{"original_forecasts": [1]}\n')
+        self.git('add', ledger)
+        self.git('commit', '-qm', 'existing research ledger')
+        self.checked = self.git('rev-parse', 'HEAD').strip()
+        published = self.publish([ledger, 'docs/nba_current_comparison_status.json',
+                                  'docs/nba_prospective_comparison_audit.json'])
+        result = self.run_guard()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git('rev-parse', 'HEAD').strip(), published)
+        self.assertEqual(worker.read_bytes(), original)
+        self.assertEqual((self.repo / ledger).read_text(), '{}\n')
+
+    def test_private_exact_line_ledger_does_not_change_actual_staging_build(self):
+        root = Path(__file__).resolve().parents[1]
+        builder = 'cloudflare/dames-picks/scripts/build-assets.mjs'
+        source = (root / builder).read_text()
+        self.write(builder, source)
+        required = re.search(r'const required = \[(.*?)\];', source, re.S)
+        self.assertIsNotNone(required)
+        for name in re.findall(r'["\']([^"\']+)["\']', required.group(1)):
+            self.write('docs/' + name, '<html><head></head><body></body></html>\n'
+                       if name.endswith('.html') else '{}\n')
+        for name in ('market-explorer.html', 'market-explorer.js'):
+            path = 'cloudflare/dames-picks/static/' + name
+            self.write(path, (root / path).read_text())
+        ledger = 'data/nba/research/exact_line_model_comparisons.json'
+        output = self.repo / 'cloudflare/dames-picks/dist'
+        snapshots = []
+        for contents in ('{"private_ledger": "before"}\n', 'changed research ledger; not a build input\n'):
+            self.write(ledger, contents)
+            result = subprocess.run(['node', builder], cwd=self.repo, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            snapshots.append({str(path.relative_to(output)): path.read_bytes()
+                              for path in output.rglob('*') if path.is_file()})
+        self.assertEqual(snapshots[0], snapshots[1])
+        self.assertFalse((output / ledger).exists())
+
     def test_new_source_or_unrecognized_data_never_replaces_checked_source(self):
         blocked = ['cloudflare/dames-picks/src/worker.js',
                    'cloudflare/dames-picks/wrangler.jsonc',
@@ -140,6 +182,11 @@ class DeploymentSourceGuard(unittest.TestCase):
                    'data/model_lab/calibration_trials.js',
                    'data/model_lab/calibration_trials.json.backup',
                    'data/model_lab/calibration_trials/nested.json',
+                   'data/nba/research/settings.json',
+                   'data/nba/research/another_ledger.json',
+                   'data/nba/research/exact_line_model_comparisons.js',
+                   'data/nba/research/exact_line_model_comparisons.json.backup',
+                   'data/nba/research/nested/exact_line_model_comparisons.json',
                    'data/model_lab/market_quotes.js',
                    'data/model_lab/market_quote_receipts/config.json',
                    'data/model_lab/market_quote_receipts/2026-12-18/config.json',
@@ -158,16 +205,18 @@ class DeploymentSourceGuard(unittest.TestCase):
 
     def test_source_renamed_into_allowed_data_still_blocks_deployment(self):
         worker = 'cloudflare/dames-picks/src/worker.js'
-        (self.repo / 'data/model_lab').mkdir(parents=True)
-        self.git('mv', worker, 'data/model_lab/slips.json')
-        self.git('commit', '-qm', 'rename source into allowed data')
-        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-        self.git('checkout', '-q', '--detach', self.checked)
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(worker, result.stderr)
-        self.assertEqual(self.git('rev-parse', 'HEAD').strip(), self.checked)
-        self.assertTrue((self.repo / worker).is_file())
+        for target in ('data/model_lab/slips.json', 'data/nba/research/exact_line_model_comparisons.json'):
+            with self.subTest(target=target):
+                (self.repo / target).parent.mkdir(parents=True, exist_ok=True)
+                self.git('mv', worker, target)
+                self.git('commit', '-qm', 'rename source into allowed data')
+                self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+                self.git('checkout', '-q', '--detach', self.checked)
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(worker, result.stderr)
+                self.assertEqual(self.git('rev-parse', 'HEAD').strip(), self.checked)
+                self.assertTrue((self.repo / worker).is_file())
 
 
 if __name__ == "__main__":
