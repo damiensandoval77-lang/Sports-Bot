@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-12-18T03:32:59.406114+00:00",
+  "checked_at": "2026-12-18T03:34:38.670078+00:00",
   "game_date_eastern": "2026-12-17",
-  "status": "BLOCKED",
-  "operationally_ready": false,
+  "status": "READY",
+  "operationally_ready": true,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
   "readiness_is_not_model_accuracy": true,
@@ -12,18 +12,16 @@
   "next_tip_at": null,
   "components": {
     "schedule": {
-      "state": "BLOCKED",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "STALE_SOURCE"
-      ],
-      "age_minutes": 129.4
+      "reasons": [],
+      "age_minutes": 0.8
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 413.5
+      "age_minutes": 415.1
     },
     "ai_forecasts": {
       "state": "BLOCKED",
@@ -31,9 +29,9 @@
       "reasons": [
         "STALE_SOURCE"
       ],
-      "age_minutes": 129.4,
+      "age_minutes": 131.1,
       "artifact_generated_at": "2026-12-18T01:23:34.980169+00:00",
-      "artifact_age_minutes": 129.4,
+      "artifact_age_minutes": 131.1,
       "oldest_upcoming_capture": null,
       "oldest_row_age_minutes": null,
       "verified_upcoming_rows": 0
@@ -42,31 +40,31 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 14.2
+      "age_minutes": 0.2
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 13.0
+      "age_minutes": 0.4
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.3
+      "age_minutes": 0.8
     },
     "live_player_stats": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.3
+      "age_minutes": 0.8
     },
     "nightly_grades": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 14.5,
+      "age_minutes": 0.7,
       "shared_evidence": {
         "date_eastern": "2026-12-16",
         "games": 13,
@@ -87,7 +85,7 @@
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.9,
+      "age_minutes": 2.5,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -97,40 +95,6 @@
       "reasons": [],
       "age_minutes": null,
       "games": [
-        {
-          "game_id": "401910131",
-          "game": "Dallas Mavericks @ Philadelphia 76ers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 18,
-              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
-              "projections_without_verified_match": 9
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
-              "projections_without_verified_match": 15
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 9,
-              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
-              "projections_without_verified_match": 17
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 18,
-              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
-              "projections_without_verified_match": 9
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 9,
-          "players_with_saved_lines": 19,
-          "late_refresh_attempted": true
-        },
         {
           "game_id": "401910130",
           "game": "Portland Trail Blazers @ Indiana Pacers",
@@ -163,6 +127,40 @@
           "projected_players": 24,
           "players_without_verified_match": 8,
           "players_with_saved_lines": 16,
+          "late_refresh_attempted": true
+        },
+        {
+          "game_id": "401910131",
+          "game": "Dallas Mavericks @ Philadelphia 76ers",
+          "markets": {
+            "PTS": {
+              "state": "saved",
+              "lines": 18,
+              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
+              "projections_without_verified_match": 9
+            },
+            "REB": {
+              "state": "saved",
+              "lines": 13,
+              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
+              "projections_without_verified_match": 15
+            },
+            "AST": {
+              "state": "saved",
+              "lines": 9,
+              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
+              "projections_without_verified_match": 17
+            },
+            "PRA": {
+              "state": "saved",
+              "lines": 18,
+              "latest_capture": "2026-12-17T23:46:37.010500+00:00",
+              "projections_without_verified_match": 9
+            }
+          },
+          "projected_players": 26,
+          "players_without_verified_match": 9,
+          "players_with_saved_lines": 19,
           "late_refresh_attempted": true
         },
         {
@@ -209,7 +207,7 @@
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 13.3
+      "age_minutes": 0.8
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -228,9 +226,7 @@
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [
-    "schedule"
-  ],
+  "blocking_components": [],
   "degraded_components": [],
   "waiting_components": [],
   "active_standard_source": {
@@ -287,25 +283,25 @@
         "STALE_SOURCE",
         "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE"
       ],
-      "age_minutes": 46417.6
+      "age_minutes": 46419.3
     },
     "pregame_capture": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 13.3
+      "age_minutes": 0.8
     },
     "current_primary_model_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 13.3
+      "age_minutes": 0.8
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 13.3
+      "age_minutes": 0.8
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -315,7 +311,7 @@
         "PUBLISHED_PICK_BOARD_STALE",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 57820.8
+      "age_minutes": 57822.4
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -328,11 +324,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 5540.4
+      "age_minutes": 5542.1
     }
   },
   "required_checks": 8,
-  "passing_required_checks": 7,
+  "passing_required_checks": 8,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
