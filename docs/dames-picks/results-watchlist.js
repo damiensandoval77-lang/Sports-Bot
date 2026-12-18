@@ -230,7 +230,7 @@ function load(sport,force=false){
 }
 function context(sport,{rows,audit,queue,health}){
  const dates=rows.map(r=>r.day).sort();
- const parts=[dates.length?sport+" frozen standard lines · "+dates[0]+" to "+dates.at(-1)+" ET":"No verified standard lines"];
+ const parts=[dates.length?sport+" · "+dates[0]+" to "+dates.at(-1)+" ET":"No verified results"];
  if(sport==="NFL"){
   const held=health?.standard_quarantined_team_conflicts,retry=health?.standard_retryable_pending;
   const invalid=invalidFixtures(health);

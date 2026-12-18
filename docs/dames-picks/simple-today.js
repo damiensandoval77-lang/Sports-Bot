@@ -419,7 +419,6 @@
     tile.append(slipControl(r,league,markets[i]));
    });
    const actions=node("div","simple-card-actions"),research=node("button","","View player");research.type="button";
-   if(group.records.some(r=>r.researchOnly))el.append(node("p","simple-model-note","Estimates not yet validated"));
    research.setAttribute("aria-label","View "+group.player+" player details");
    research.addEventListener("click",()=>root.DamesSimpleApp?.selectPlayer(group.player,group.records[0]?.stat,group.playerId,group.team,String(group.game.id)));
    actions.append(research);
