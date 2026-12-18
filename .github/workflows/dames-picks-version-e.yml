@@ -19,6 +19,8 @@ on:
       - 'tests/test_nfl_matchup_evidence.cjs'
       - 'tests/test_open_tab_release.cjs'
       - 'tests/test_feed_deadlines.cjs'
+      - 'tests/test_public_qa_labels.cjs'
+      - 'tests/fixtures/nba_returned_scope.cjs'
       - 'iphone_bot/tests/test_dames_take.cjs'
       - 'iphone_bot/tests/test_live_direct.cjs'
       - 'iphone_bot/tests/test_line_history.cjs'
@@ -44,6 +46,8 @@ on:
       - 'tests/test_nfl_matchup_evidence.cjs'
       - 'tests/test_open_tab_release.cjs'
       - 'tests/test_feed_deadlines.cjs'
+      - 'tests/test_public_qa_labels.cjs'
+      - 'tests/fixtures/nba_returned_scope.cjs'
       - 'iphone_bot/tests/test_dames_take.cjs'
       - 'iphone_bot/verify_dames_picks_browser.py'
       - '.github/workflows/dames-picks-version-e.yml'
@@ -61,6 +65,7 @@ jobs:
         run: node --test tests/test_nfl_standard_frozen_lines.cjs tests/test_nfl_frozen_line_history_ui.cjs tests/test_nba_final_display.cjs tests/test_nfl_boxscore_display.cjs tests/test_nfl_browser_live.cjs tests/test_pick_hit_sort.cjs tests/test_nfl_matchup_evidence.cjs tests/test_open_tab_release.cjs tests/test_live_pace_sort.cjs tests/test_live_slate.cjs iphone_bot/tests/test_short_history_panel.cjs iphone_bot/tests/test_provisional_panel.cjs iphone_bot/tests/test_dames_picks_vE.cjs iphone_bot/tests/test_dames_take.cjs iphone_bot/tests/test_line_history.cjs iphone_bot/tests/test_standard_quote_history.cjs iphone_bot/tests/test_live_direct.cjs
       - name: Validate JavaScript for mobile dashboard
         run: |
+          node --test tests/test_public_qa_labels.cjs
           node --check docs/dames-picks/feeds.js
           node --check docs/dames-picks/live_direct.js
           node --check docs/dames-picks/dames_take.js

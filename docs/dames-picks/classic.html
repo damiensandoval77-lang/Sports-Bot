@@ -197,7 +197,7 @@ async function getMatchupResearch(){
  }
  throw Error("Matchup research estimates unavailable");
 }
-function nbaCaptureSummary(report,schedule,quotes,now=Date.now()){
+function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  const failed={error:"NBA published capture incomplete",text:"NBA capture unverified"};
  if(!report)return {error:"NBA capture report unavailable",text:failed.text};
  if(report.schema!=="SHARED_NBA_CAPTURE_GRADEABILITY_V1"){
@@ -214,14 +214,39 @@ function nbaCaptureSummary(report,schedule,quotes,now=Date.now()){
     report.ready_for_trustworthy_picks!==false||report.primary_pick_certification!=="NOT_CERTIFIED_SHARED_RESEARCH"||
     report.historical_capture_status!=="VERIFIED"||!empty(report.historical_capture_gaps)||!empty(report.issues)||
     !Array.isArray(rows)||s?.schedule_games!==rows.length||!Array.isArray(schedule?.games)||
-    schedule.coverage_complete!==true||!schedule.dates_eastern?.includes(day)||!Array.isArray(quotes))return failed;
+    schedule.coverage_complete!==true||!schedule.dates_eastern?.includes(day)||board?.schema!==1||
+    !["the_odds_api","nba_standard_board"].includes(board.source)||!Array.isArray(board.quotes)||board.quotes.length>100000)return failed;
  const games=schedule.games.filter(g=>g?.date_eastern===day&&!["cancelled","postponed"].includes(g.game_state));
  if(games.length!==rows.length||new Set(rows.map(r=>r?.game_id)).size!==rows.length)return failed;
+ // The display adapter retains older prices and keeps only the latest row per
+ // player/stat. Neither population is the capture audit's denominator. Replay
+ // its exact returned scope at the audit time, without changing saved quotes.
+ const cards=globalThis.DS5ModelCards,feeds=globalThis.DamesPicksModel;
+ if(typeof cards?.lineContext!=="function"||typeof cards?.lineObservation!=="function"||
+    typeof feeds?.nbaStandardQuotes!=="function")return failed;
+ const currentness=report.current_upcoming_coverage?.currentness_evidence;
+ const sourceContext=cards.lineContext({status:"available",partnerCoverage:board.partner_coverage},checked);
+ if(currentness?.status==="VERIFIED_RETURNED_SCOPE"&&(!sourceContext||
+    Date.parse(currentness.observed_at)!==Date.parse(board.partner_coverage?.raw_scope_receipt?.checked_at)))return failed;
+ const current=new Map(games.map(g=>[String(g.id),new Set()]));
+ for(const q of board.quotes){
+  const game=games.find(g=>String(g.id)===q?.canonical_game_id),tip=Date.parse(game?.start);
+  if(!game||tip<=checked)continue;
+  const captured=Date.parse(q.captured_at);
+  if(Date.parse(q.event_start)!==tip||!(captured<=checked&&checked-captured<=6*3600000)||
+     Date.parse(q.captured_at)-Date.parse(q.observed_at)>30*60000||
+     typeof q.line!=="number"||q.line>=200)continue;
+  if(cards.lineObservation(q,sourceContext,checked)?.status==="saved_only")continue;
+  if(feeds.nbaStandardQuotes({...board,quotes:[q]},schedule,checked).length!==1)continue;
+  current.get(String(game.id)).add(JSON.stringify([q.event_id,q.player,q.market_key,q.line]));
+ }
  let total=0,models=0,waiting=0;
  for(const r of rows){
   const game=games.find(g=>String(g.id)===r?.game_id);
   if(!r||!game||game.game!==r.game||Date.parse(game.start)!==Date.parse(r.start)||!empty(r.issues))return failed;
-  const count=quotes.filter(q=>q.gameId===r.game_id&&Date.parse(q.start)===Date.parse(r.start)).length;
+  // Once play begins, the audit uses the original append-only pretip archive,
+  // not today's latest-price display. Its saved proof must still be intact.
+  const count=Date.parse(r.start)>checked?current.get(r.game_id)?.size:r.originally_saved_pretip_quotes;
   if(count!==r.source_quotes||!Number.isInteger(r.frozen_research_comparisons)||r.frozen_research_comparisons<0)return failed;
   if(r.status==="WAITING_FOR_CAPTURE"&&!count&&Date.parse(r.start)>now+30*60000)waiting++;
   else if(r.status!=="OBSERVED_SOURCE_CAPTURE"||!count||!Number.isInteger(r.originally_saved_pretip_quotes)||
@@ -295,7 +320,8 @@ async function refresh(){
  savedPicks:pickSettlement.status==="fulfilled"?pickSettlement.value:null};
  if(!state.health.savedPicks)errors.push("NBA saved-pick grading health unavailable");
  else if(state.health.savedPicks.status!=="READY")errors.push("NBA published picks awaiting verified settlement");
- const captureSummary=nbaCaptureSummary(state.health.capture,state.nbaScheduleData,sharedRows);
+ const captureSummary=nbaCaptureSummary(state.health.capture,state.nbaScheduleData,
+  nbaSharedQuotes.status==="fulfilled"?nbaSharedQuotes.value:null);
  state.health.captureText=captureSummary.text;
  if(captureSummary.error)errors.push(captureSummary.error);
  if(!state.health.gradeCoverage)errors.push("NBA historical grade audit unavailable");
