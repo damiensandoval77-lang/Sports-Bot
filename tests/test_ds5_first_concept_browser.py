@@ -371,8 +371,11 @@ def verify_public_prediction_lab(browser, viewport, url, name):
         page.add_init_script("window.DAMES_DISABLE_DIRECT_SCORES=true;window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;")
         page.goto(url,wait_until="domcontentloaded",timeout=60000)
         assert_simple_shell(page)
-        page.wait_for_function("""() => window.DS5DashboardSource?.().formPlayers
-            .some(p=>p.player==='Zion Williamson')""",timeout=45000)
+        page.wait_for_function("""() => {
+            const source=window.DS5DashboardSource?.(),market=window.DS5MarketCacheSnapshot?.()?.NBA;
+            return source?.status==='complete'&&source.formPlayers.some(p=>p.player==='Zion Williamson')&&
+                ['available','empty','unavailable'].includes(market?.status);
+        }""",timeout=45000)
         open_view(page,"players")
         lookup=page.locator("#app-players")
         lookup.locator("#mobile-player-search").fill("Zion Williamson")
@@ -380,16 +383,84 @@ def verify_public_prediction_lab(browser, viewport, url, name):
         lab=page.locator("#lab")
         expect(lab).to_be_visible()
         lab.locator("#stat").select_option("AST")
-        result={key:lab.locator(selector).inner_text() for key,selector in {
-            "line":"#detail-line","projection":"#model-proj","estimate":"#model-estimate",
-            "fixture":"#detail-fixture","status":"#detail-status"}.items()}
+        # Live availability can be proven. Bind its label to the exact original
+        # quote/model and current receipt at the same clock as the rendered values.
+        result=page.evaluate("""() => {
+            const source=window.DS5DashboardSource(),feed=window.DS5MarketCacheSnapshot().NBA,
+                cards=window.DS5ModelCards,now=Date.now(),context=cards.lineContext(feed,now),
+                text=selector=>document.querySelector(selector)?.textContent||'',
+                fixed=value=>Number.isFinite(value)?value.toFixed(1):'—',
+                saved=value=>new Date(value).toLocaleString('en-US',{timeZone:'America/New_York',
+                    month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET';
+            const result={line:text('#detail-line'),projection:text('#model-proj'),estimate:text('#model-estimate'),
+                fixture:text('#detail-fixture'),status:text('#detail-status'),note:text('#detail-evidence-note'),
+                signal:text('#detail-lean'),side:document.querySelector('#detail-lean')?.dataset.side,
+                context:text('#detail-estimate-context'),selected:source.selectedPlayer,lookup:source.playerLookup,
+                stat:document.querySelector('#stat')?.value,market_status:feed.status,clock:new Date(now).toISOString()};
+            const identities=[...new Set(source.formPlayers.filter(p=>p.player===result.selected)
+                .map(p=>JSON.stringify([String(p.player_id??p.playerId),p.team])))],matches=[];
+            if(identities.length!==1)return {...result,model:null,legacy:null};
+            const [playerId,team]=JSON.parse(identities[0]),
+                next=source.games.filter(g=>[g.away_code,g.home_code].includes(team)&&g.state==='scheduled'&&
+                    Date.parse(g.start)>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0];
+            for(const q of feed.quotes||[]){
+                const x=q.model_attachment,game=source.games.find(g=>String(g.id)===String(q.canonical_game_id)&&
+                    Date.parse(g.start)===Date.parse(x?.forecast_start));
+                if(!x||!game||x.stat!==result.stat||x.away_team!==game.away_code||x.home_team!==game.home_code)continue;
+                const model=cards.nba(q,now,context);
+                if(!model||String(model.playerId)!==playerId||model.team!==team)continue;
+                const prefix=(model.archived?'Archived':'Saved')+' line captured '+saved(q.captured_at)+'. '+
+                    model.estimateNote.replace(model.forecastCapturedAt,saved(model.forecastCapturedAt));
+                const proof=cards.lineObservation(q,context,now),age=now-Date.parse(proof?.observedAt),
+                    current=proof?.status==='current'&&age>=0&&age<30*60000&&now<Date.parse(game.start),
+                    availability=proof?.status==='saved_only'?'The latest complete source receipt did not return this saved line.':
+                    current?'Exact line rechecked '+saved(proof.observedAt)+'.':proof?.status==='current'?
+                    'Exact line last rechecked '+saved(proof.observedAt)+'. Current line availability is unverified.':
+                    'Current line availability is unverified.';
+                matches.push({line:fixed(q.line),projection:fixed(model.projection),
+                    estimate:Number.isFinite(model.estimate)?Math.round(model.estimate*100)+'%':'—',
+                    fixture:game.away_code+' @ '+game.home_code+' · '+saved(game.start),
+                    signal:model.signal.text,side:model.signal.side,research_only:model.researchOnly,
+                    note:prefix+' '+availability,proof,current,player_id:playerId,team,game:String(game.id),
+                    captured_at:q.captured_at,observed_at:q.observed_at,forecast_captured_at:model.forecastCapturedAt,
+                    lineClock:Date.parse(proof?.status==='current'?proof.observedAt:q.observed_at)});
+            }
+            const upcoming=next?matches.filter(m=>m.game===String(next.id)):[],pool=upcoming.length?upcoming:matches;
+            pool.sort((a,b)=>b.lineClock-a.lineClock||Date.parse(b.observed_at)-Date.parse(a.observed_at)||
+                Date.parse(b.captured_at)-Date.parse(a.captured_at));
+            const p=source.selectedPick,g=p?.detailEvent,hit=p&&window.DamesPicksModel?.hitEstimate?.(p),
+                action=p&&window.DamesPickPolicy?.decision?.(p,{hit}),
+                rate=!p?.quoteOnly&&action?.status!=='pass'&&hit?.opponentAwareVerified===true?hit.rate:null,
+                legacy=p&&g&&String(p.playerId)===playerId&&p.team===team&&p.stat===result.stat&&Date.parse(p.captured)<=now?{
+                    line:fixed(p.line),projection:p.quoteOnly?'—':fixed(p.projection),
+                    estimate:Number.isFinite(rate)&&rate>=0&&rate<=1?Math.round(rate*100)+'%':'—',
+                    fixture:g.away_code+' @ '+g.home_code+' · '+saved(g.start),
+                    prefix:(Date.parse(p.start)<=now?'Archived':'Saved')+' line captured '+saved(p.captured)+'.'}:null;
+            return {...result,model:pool[0]||null,legacy};
+        }""")
+        assert result["selected"]=="Zion Williamson" and result["stat"]=="AST",result
+        assert result["lookup"]=={"query":"Zion Williamson","league":"NBA","matched":True},result
+        assert result["market_status"] in ("available","empty","unavailable"),result
         if result["line"]!="—":
             proof=page.locator("#player-evidence")
             proof.locator(":scope > summary").click()
             expect(proof.locator("#detail-evidence-note")).to_be_visible()
-            expect(proof).to_contain_text("Current line availability is unverified")
+            model=result["model"]
+            if model:
+                assert all(result[field]==model[field] for field in ("line","projection","estimate","signal","fixture")),result
+                assert model["research_only"] is True and model["side"] is None and result["side"]=="",result
+                assert result["note"]==model["note"],result
+                if result["estimate"]!="—":
+                    assert "unvalidated estimate" in result["context"] and "Uncalibrated model estimate" in result["note"],result
+            else:
+                # Older saved records without this exact source proof retain
+                # the original missing-currentness assertion.
+                assert result["legacy"] and all(result[field]==result["legacy"][field]
+                    for field in ("line","projection","estimate","fixture")),result
+                assert result["note"].startswith(result["legacy"]["prefix"]),result
+                expect(proof).to_contain_text("Current line availability is unverified")
         else:
-            assert result["estimate"]=="—",result
+            assert result["estimate"]=="—" and result["model"] is None and result["legacy"] is None,result
         print(f"PASS public {name}: Players / Zion Williamson / Assists: {result}",flush=True)
     finally:
         page.close()
