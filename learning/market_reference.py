@@ -8,8 +8,15 @@ import math
 from collections import Counter
 from statistics import median
 from .feeds import stamp, dt
+from . import market_math
 
 SCHEMA = "DAMES_MARKET_QUOTES_V1"
+INTEGER_STATS = frozenset({
+    "PTS", "REB", "AST", "PRA", "REC", "REC_YDS", "TGT", "RUSH_ATT",
+    "RUSH_YDS", "RUSH_REC_YDS", "PASS_ATT", "PASS_CMP", "PASS_YDS",
+    "PASS_TD", "PASS_INT", "PASS_RUSH_YDS", "ANY_TD", "Longest Reception",
+    "Longest Rush", "Longest Completion", "Kicking Points", "FG Made",
+})
 
 
 def finite(value):
@@ -22,11 +29,47 @@ def implied(odds):
     return -odds / (100 - odds) if odds < 0 else 100 / (100 + odds)
 
 
-def devig(over_odds, under_odds):
-    """Proportional removal of the paired book margin; conditional on no push."""
-    a, b = implied(over_odds), implied(under_odds)
-    total = a + b
-    return dict(more=a / total, less=b / total, overround=total - 1)
+def devig(over_odds, under_odds, method="proportional"):
+    """Paired margin removal, conditional on no push; proportional stays primary.
+
+    The original three-key result and default behavior are preserved. Alternate
+    methods are explicit sensitivity calculations, never selected to maximize EV.
+    """
+    # Preserve the existing strict input contract (no bools or numeric strings).
+    implied(over_odds)
+    implied(under_odds)
+    result = market_math.devig_probabilities([
+        market_math.decimal_from_american(over_odds),
+        market_math.decimal_from_american(under_odds),
+    ], method)
+    if result["status"] != "estimated":
+        raise ValueError(result["reason"])
+    return dict(more=result["probabilities"][0], less=result["probabilities"][1],
+                overround=result["overround"])
+
+
+def _method_evidence(over_odds, under_odds, side, push):
+    odds = [market_math.decimal_from_american(over_odds),
+            market_math.decimal_from_american(under_odds)]
+    methods = {}
+    for method in market_math.DEVIG_METHODS:
+        result = market_math.devig_probabilities(odds, method)
+        available = result["status"] == "estimated"
+        conditional = result["probabilities"][0 if side == 1 else 1] if available else None
+        methods[method] = dict(status=result["status"], probability=conditional * (1 - push) if available else None,
+                               conditional_probability=conditional, parameter=result["parameter"],
+                               reason=result.get("reason"), input_is_underround=result["input_is_underround"])
+    return methods
+
+
+def _dispersion(values):
+    center = median(values)
+    mean = math.fsum(values) / len(values)
+    return dict(count=len(values), median=center, range=[min(values), max(values)],
+                span=max(values)-min(values),
+                population_stddev=math.sqrt(math.fsum((value-mean)**2 for value in values)/len(values)),
+                median_absolute_deviation=median(abs(value-center) for value in values),
+                is_confidence_interval=False)
 
 
 def _same_identity(card, quote):
@@ -47,14 +90,23 @@ def match(card, saved, now):
     out = dict(status="unavailable", probability=None, exact_line=False,
                books=[], method="median_proportional_devig",
                reason="No matching saved two-sided sportsbook prices")
+    now = stamp(now)
+    if not isinstance(card, dict) or not now:
+        return dict(out, reason="Candidate and timezone-aware decision time are required")
     if not isinstance(saved, dict) or saved.get("schema") != SCHEMA:
         return out
+    for field in ("generated", "generated_at"):
+        if field in saved and (not stamp(saved[field]) or stamp(saved[field]) > now):
+            return dict(out, reason="Sportsbook envelope has an invalid or future generation time")
     quotes = saved.get("quotes")
     if not isinstance(quotes, list):
         return dict(out, reason="Invalid sportsbook receipt collection")
     observed = stamp(card.get("observed", card.get("capture")))
+    candidate_capture = stamp(card.get("capture"))
     start = stamp(card.get("start"))
-    if (not observed or not start or not observed <= now < start
+    if (not isinstance(card.get("stat"), str) or not card["stat"]
+            or card.get("sport") not in ("NBA", "NFL")
+            or not observed or not start or not candidate_capture or not observed <= candidate_capture <= now < start
             or not finite(card.get("line")) or type(card.get("side")) is not int
             or card.get("side") not in (1, -1)
             or card.get("period") != "full_game"):
@@ -78,9 +130,10 @@ def match(card, saved, now):
         ):
             rejected["unmatched fantasy scoring"] += 1
             continue
-        book = str(q.get("bookmaker", "")).strip().lower()
-        if (q.get("identity_verified") is not True or not q.get("source")
-                or not q.get("quote_id") or not book or book == "prizepicks"
+        book = q.get("bookmaker", "")
+        book = book.strip().lower() if isinstance(book, str) else ""
+        if (q.get("identity_verified") is not True or not isinstance(q.get("source"), str) or not q["source"].strip()
+                or not isinstance(q.get("quote_id"), str) or not q["quote_id"].strip() or not book or book == "prizepicks"
                 or any(word in book for word in ("test", "demo", "example", "mock"))):
             rejected["missing verified provenance"] += 1
             continue
@@ -96,17 +149,28 @@ def match(card, saved, now):
             rejected["invalid paired prices"] += 1
             continue
         fantasy = card["stat"] in ("FPTS", "FANTASY", "Fantasy Score")
-        grid = (0.02 if card["sport"] == "NFL" else 0.1) if fantasy else 1.0
-        can_tie = math.isclose(card["line"] / grid, round(card["line"] / grid), abs_tol=1e-8)
+        grid = (0.02 if card["sport"] == "NFL" else 0.1) if fantasy else 1.0 if card["stat"] in INTEGER_STATS else None
+        scaled_line = card["line"] / grid if grid else None
+        if scaled_line is not None and not math.isfinite(scaled_line):
+            rejected["invalid threshold geometry"] += 1
+            continue
+        can_tie = grid is None or math.isclose(scaled_line, round(scaled_line), abs_tol=1e-8, rel_tol=0)
         push = q.get("push_probability") if can_tie else 0.0
         if not finite(push) or not 0 <= push <= 1:
             rejected["market push probability unavailable"] += 1
             continue
         conditional = probabilities["more" if card["side"] == 1 else "less"]
+        methods = _method_evidence(q["over_odds"], q["under_odds"], card["side"], push)
         evidence = dict(bookmaker=book, source=q["source"], quote_id=str(q["quote_id"]),
                         observed_at=q["observed_at"], captured_at=q["captured_at"],
                         probability=conditional * (1 - push), conditional_probability=conditional,
-                        push_probability=push, overround=probabilities["overround"])
+                        push_probability=push, overround=probabilities["overround"],
+                        over_odds=q["over_odds"], under_odds=q["under_odds"],
+                        decimal_odds=market_math.decimal_from_american(q["over_odds"] if card["side"] == 1 else q["under_odds"]),
+                        primary_method="proportional", methods=methods,
+                        method_range=[min(x["probability"] for x in methods.values() if x["probability"] is not None),
+                                      max(x["probability"] for x in methods.values() if x["probability"] is not None)],
+                        is_known_true_probability=False)
         old = selected.get(book)
         if old is not None and seen == stamp(old["observed_at"]):
             if any(evidence[k] != old[k] for k in ("probability", "push_probability", "overround")):
@@ -122,10 +186,30 @@ def match(card, saved, now):
         return dict(out, rejected=dict(rejected), reason=(
             "; ".join(sorted(rejected)) if rejected else out["reason"]))
     value = median(r["probability"] for r in rows)
+    method_consensus = {}
+    all_estimates = []
+    for method in market_math.DEVIG_METHODS:
+        values = [r["methods"][method]["probability"] for r in rows
+                  if r["methods"][method]["probability"] is not None]
+        all_estimates.extend(values)
+        method_consensus[method] = dict(status="estimated" if values else "unavailable",
+                                        probability=median(values) if values else None,
+                                        books=len(values))
+    consensus_values = [x["probability"] for x in method_consensus.values() if x["probability"] is not None]
+    method_sensitivity = dict(_dispersion(consensus_values), primary_method="proportional",
+                              by_method=method_consensus,
+                              interpretation="Differences between fixed pricing assumptions; not a confidence interval")
+    book_dispersion = dict(_dispersion([r["probability"] for r in rows]),
+                           interpretation="Across-book disagreement under the primary proportional method")
     return dict(status="matched", probability=value, exact_line=True,
                 method="median_proportional_devig", books=rows,
                 observed_at=min((r["observed_at"] for r in rows), key=stamp),
                 range=[min(r["probability"] for r in rows), max(r["probability"] for r in rows)],
+                method_sensitivity=method_sensitivity, book_dispersion=book_dispersion,
+                sensitivity_range=[min(all_estimates), max(all_estimates)],
+                sensitivity_is_confidence_interval=False, primary_method="proportional",
+                method_selection="fixed_primary_not_maximum_expected_value",
+                pricing_version=market_math.VERSION,
                 reason="Exact line, identity, scoring and contemporaneous paired prices",
                 is_known_true_probability=False, rejected=dict(rejected))
 

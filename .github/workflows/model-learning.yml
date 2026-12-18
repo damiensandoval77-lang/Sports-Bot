@@ -5,9 +5,9 @@ on:
     - cron: '17,47 * * * *'
   push:
     branches: [main]
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_slip*', 'docs/dames-picks/slip-value.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
   pull_request:
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_slip*', 'docs/dames-picks/slip-value.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py']
   workflow_run:
     workflows:
       - "Shared NBA standard prop collector"
@@ -34,7 +34,9 @@ jobs:
       - run: python -m pip install 'numpy==2.4.2' 'pyarrow==23.0.1'
       - run: python -m unittest discover -s tests -p 'test_model_learning*.py' -v
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: node --test tests/test_slip_value_ui.cjs
+      - run: node --test tests/test_market_intelligence_ui.cjs
   publish:
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
@@ -62,7 +64,9 @@ jobs:
       - run: python -m pip install 'numpy==2.4.2' 'pyarrow==23.0.1'
       - run: python -m unittest discover -s tests -p 'test_model_learning*.py' -v
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: node --test tests/test_slip_value_ui.cjs
+      - run: node --test tests/test_market_intelligence_ui.cjs
       - name: Refresh public statistics without any pricing requests
         run: |
           python -m learning.feeds
@@ -78,9 +82,9 @@ jobs:
             mkdir -p data/model_lab/frozen_v2
             cp "$RUNNER_TEMP/observations" data/model_lab/feeds.json
             python -m learning.pipeline
-            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json data/model_lab/slips.json docs/slip_value.json
+            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json
             git diff --cached --quiet && break
-            git commit -m 'Score forecasts and track prospective slip value'
+            git commit -m 'Score forecasts, market comparisons and prospective slip value'
             if python scripts/publish_sports_snapshot.py learning; then break; fi
             if [ "$attempt" -eq 6 ]; then exit 1; fi
             sleep "$((attempt + RANDOM % 4))"

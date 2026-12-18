@@ -47,7 +47,7 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
         old=games.get(gid,{})
         # Rescheduled fixture is a different decision history.
         if when(old.get("start"))!=start:old={}
-        same=[a for a in attempts if isinstance(a,dict) and a.get("canonical_id")==gid]
+        same=previous_claims(attempts,None,gid)
         saved=[q for q in quotes if isinstance(q,dict) and q.get("canonical_game_id")==gid
                and when(q.get("event_start")) and abs(when(q["event_start"])-start)<=15*MIN
                and valid_quote(q,when(q.get("captured_at")))]

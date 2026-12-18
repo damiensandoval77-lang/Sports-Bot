@@ -23,8 +23,11 @@ def when(value):
     except (AttributeError, ValueError):
         return None
 
-def request(path, params, key):
-    url = BASE + path + "?" + urlencode(dict(params, apiKey=key))
+def request(path, params, key, sport_key="basketball_nba"):
+    if sport_key not in ("basketball_nba","americanfootball_nfl"):
+        raise ValueError("unsupported shared-collector sport")
+    base=BASE if sport_key=="basketball_nba" else "https://api.the-odds-api.com/v4/sports/americanfootball_nfl"
+    url = base + path + "?" + urlencode(dict(params, apiKey=key))
     with build_opener(NoRedirect()).open(Request(url), timeout=15) as response:
         payload = response.read(2_000_001)
         if len(payload) > 2_000_000:

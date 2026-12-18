@@ -1,0 +1,45 @@
+/* Market evidence stays within Today and Results; no additional navigation. */
+.simple-app .market-panel{min-width:0;margin:0 0 18px;padding:16px 18px;border:1px solid #344d69;border-radius:14px;background:linear-gradient(140deg,#172433,#171c28);color:#edf4ff;overflow-wrap:anywhere}
+.market-panel,.market-panel *{box-sizing:border-box}
+.market-panel .market-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.market-panel h2{margin:0;font-size:18px;line-height:1.3;letter-spacing:-.2px;color:#f4f8ff}
+.market-panel h3{margin:14px 0 6px;font-size:14px;line-height:1.4;color:#e2efff}
+.market-panel .market-badge{font-size:10px;font-weight:750;letter-spacing:.6px;border:1px solid #426489;background:#1b3045;color:#a8cef6;border-radius:6px;padding:3px 7px}
+.market-panel .market-status{display:block;margin:0 0 5px;font-size:14px;line-height:1.45;color:#dbeafa}
+.market-panel .market-note{font-size:12px;line-height:1.55;color:#afc1d7;margin:6px 0;max-width:840px}
+.market-panel .market-counts{display:flex;flex-wrap:wrap;gap:5px 14px;color:#afc1d7;font-size:12px;margin:8px 0}
+.market-panel .market-counts strong{color:#e5f1ff;font-weight:750;font-variant-numeric:tabular-nums}
+.market-panel details{min-width:0;border-top:1px solid #31475f;margin-top:10px}
+.market-panel details>summary{cursor:pointer;min-height:44px;padding:12px 0 9px;color:#bbdcff;font-size:13px;font-weight:650;line-height:1.5}
+.market-panel .market-candidate-list,.market-panel .market-positions{padding:0;margin:5px 0 10px;list-style:none}
+.market-panel .market-candidate-list li,.market-panel .market-positions li{padding:11px 0;border-top:1px solid #2d435c;min-width:0}
+.market-panel .market-candidate-list li:first-child,.market-panel .market-positions li:first-child{border-top:0}
+.market-panel .market-candidate-name{display:block;font-size:13px;color:#edf5ff;line-height:1.45;font-weight:700}
+.market-panel .market-chances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.market-panel .market-chances>div{min-width:0;border:1px solid #344c66;border-radius:8px;background:#142131;padding:8px}
+.market-panel .market-chances dt{font-size:10px;line-height:1.4;color:#acbdd3;margin:0}
+.market-panel .market-chances dd{font-size:18px;line-height:1.3;color:#eaf3ff;font-weight:750;font-variant-numeric:tabular-nums;margin:3px 0 0}
+.market-panel .market-tone-positive{color:#9dd1ff}
+.market-panel .market-tone-negative{color:#ffb5c5}
+.market-panel .market-score-table{border-collapse:collapse;width:100%;table-layout:fixed;margin:10px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.market-panel .market-score-table caption{text-align:left;font-size:12px;color:#acbdd3;padding:0 0 8px;line-height:1.5}
+.market-panel .market-score-table th,.market-panel .market-score-table td{padding:9px 7px;text-align:right;border-bottom:1px solid #30465f;overflow-wrap:anywhere}
+.market-panel .market-score-table th{color:#c4d9ef;font-weight:650;font-size:11px}
+.market-panel .market-score-table th:first-child,.market-panel .market-score-table td:first-child{text-align:left;width:42%}
+.market-panel .market-score-table td{color:#e5effc}
+.market-panel .market-score-table tr:last-child td{border-bottom:0}
+.market-panel .market-method-list{margin:7px 0 9px;padding-left:18px;font-size:12px;color:#b6c8df;line-height:1.6}
+.market-panel .market-portfolio-total{font-size:13px;color:#d6e7fb;margin:8px 0;font-variant-numeric:tabular-nums}
+.market-panel .market-position-value{display:block;font-size:12px;color:#b6c8df;margin-top:4px}
+.simple-app .market-panel :focus-visible{outline:2px solid #acd5ff;outline-offset:3px}
+@media(max-width:600px){
+ .simple-app .market-panel{padding:14px;margin-bottom:16px}
+ .market-panel .market-chances{gap:6px}
+ .market-panel .market-chances>div{padding:7px}
+ .market-panel .market-chances dd{font-size:17px}
+}
+@media(max-width:360px){
+ .market-panel .market-chances{grid-template-columns:minmax(0,1fr)}
+ .market-panel .market-chances>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .market-panel .market-chances dd{margin:0}
+}

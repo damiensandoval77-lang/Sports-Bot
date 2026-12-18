@@ -18,6 +18,9 @@ from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect,
 from iphone_bot.nba_market_projection_join import attach_published_models, player_key
 from iphone_bot.nba_prospective_comparisons import freeze_board
 from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET, PARTNER, BOARD_SOURCE, valid_quote
+from iphone_bot.market_quote_producer import (
+    BOOKMAKERS, PRICE_FORMAT, COST_DOC, identity_pool, normalize_response,
+    read_frozen_identity_rows, read_nfl_context, match_nfl_events, save_collections, collection_status, STATUS_PATH)
 
 ROOT=Path(__file__).resolve().parents[1]
 BOARD=ROOT/"docs/nba_odds_github_board.json"
@@ -49,7 +52,11 @@ EMPTY_RETRY_COOLDOWN=15*MIN
 MAX_EMPTY_ATTEMPTS=3
 REFRESH_WINDOW=45*MIN
 REFRESH_MIN_AGE=90*MIN
-EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time"}
+REFERENCE_DAILY_CAP=2
+REFERENCE_CORE_RESERVE=8
+REFERENCE_CLOSE_WINDOW=15*MIN
+EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time",
+                "reference_budget_protected","reference_daily_limit"}
 
 def clock():
     return dt.datetime.now(UTC)
@@ -114,8 +121,10 @@ def observe_handoff(state,persist,worker=read_worker,now_fn=clock):
     return state["status"]
 
 def previous_claims(attempts,event_id,canonical_id):
-    return [a for a in attempts if (event_id is not None and a.get("event_id")==event_id)
-            or a.get("canonical_id")==canonical_id]
+    # Optional research receipts still count fully in the shared credit ledger,
+    # but cannot consume or block the independent core PrizePicks retry ladder.
+    return [a for a in attempts if a.get("purpose")!="market_reference" and (
+            (event_id is not None and a.get("event_id")==event_id) or a.get("canonical_id")==canonical_id)]
 
 def early_empty(previous):
     # Only a metered, zero-credit empty response can leave the normal
@@ -414,7 +423,7 @@ def allocate_markets(schedule,attempts,now,available,target_start=None,covered=N
     # for every still-unserved game on the selected Eastern slate, including
     # later tips, before using spare credits for additional categories.
     target_day=(target_start or now).astimezone(ET).date()
-    claimed={a.get("canonical_id") for a in attempts
+    claimed={a.get("canonical_id") for a in attempts if a.get("purpose")!="market_reference"
              if not retryable_claims(previous_claims(attempts,None,a.get("canonical_id")))}
     upcoming={str(g["id"]) for g in schedule["games"] if isinstance(g,dict)
         and re.fullmatch(r"(?:401\d{6}|002\d{7})",str(g.get("id","")))
@@ -427,7 +436,7 @@ def allocate_markets(schedule,attempts,now,available,target_start=None,covered=N
     gaps=tuple(m for m in STANDARD_MARKETS if m not in covered.get(gid,()))
     return gaps[:min(available,share)]
 
-def refresh_markets(schedule,state,now,available,gid,cutoff,covered=None):
+def core_first_pass_reserve(schedule,state,now,cutoff,covered=None):
     covered=covered or {}
     # Leave at least one credit per unserved game on this slate and for
     # fixtures due before the next UTC reset plus a 45-minute runner buffer.
@@ -441,6 +450,12 @@ def refresh_markets(schedule,state,now,available,gid,cutoff,covered=None):
         if (tip and tip-now>=MIN_REQUEST_LEAD and (not prior or retryable_claims(prior))
                 and (tip<=reset+REFRESH_WINDOW or tip.astimezone(ET).date()==cutoff.astimezone(ET).date())):
             if len(covered.get(other,()))<len(STANDARD_MARKETS):reserved.add(other)
+    return reserved
+
+
+def refresh_markets(schedule,state,now,available,gid,cutoff,covered=None):
+    covered=covered or {}
+    reserved=core_first_pass_reserve(schedule,state,now,cutoff,covered)
     counts=Counter(q["market_key"] for q in state["quotes"]
                    if q.get("canonical_game_id")==gid and when(q.get("event_start"))==cutoff)
     if not counts:return ()
@@ -476,7 +491,82 @@ def save_status(state,status,persist):
     persist(state)
     return status
 
-def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock):
+
+def reference_note(state,now,status,reason,sport="NBA",**fields):
+    if not isinstance(state.get("market_reference_collection"),dict):state["market_reference_collection"]={}
+    if not isinstance(state["market_reference_collection"].get(sport),dict):state["market_reference_collection"][sport]={}
+    info=state["market_reference_collection"][sport]
+    info.update(status=status,reason=reason,checked_at=now.isoformat(),**fields)
+
+
+def reference_core_fulfilled(state,schedule,now,covered):
+    """Optional spending waits until every current core game has real lines."""
+    saved=defaultdict(set)
+    for q in state["quotes"]:
+        if isinstance(q,dict) and valid_quote(q,now):
+            saved[str(q.get("canonical_game_id")),when(q.get("event_start"))].add(q.get("market_key"))
+    for g in schedule["games"]:
+        if not isinstance(g,dict) or g.get("game_state")!="pre":continue
+        tip=when(g.get("start"));gid=str(g.get("id",""))
+        if tip and MIN_REQUEST_LEAD<=tip-now<=COLLECTION_LOOKAHEAD+15*MIN:
+            # The existing NBA provider adapter records the conservative earlier
+            # tip. Never reuse another fixture's/rescheduled game's coverage.
+            known=set().union(*(markets for (saved_gid,saved_tip),markets in saved.items()
+                if saved_gid==gid and saved_tip and saved_tip<=tip<=saved_tip+15*MIN))
+            if len(set(covered.get(gid,())) | known)<len(STANDARD_MARKETS):
+                return False
+    return True
+
+
+def reference_candidates(state,schedule,now,identities,events=None,sport="NBA"):
+    """One bounded points pilot: an initial request and a distinct close attempt.
+
+    A closing receipt requires source timestamps inside the final 15 minutes;
+    calling near tip alone never labels stale prices a close.
+    """
+    market="player_points" if sport=="NBA" else "player_reception_yds"
+    eligible={key[0] for key in identity_pool(identities,schedule,now,sport) if key[1]==market}
+    attempts=state["attempts"]
+    today=[a for a in attempts if a.get("purpose")=="market_reference"
+           and when(a["claimed_at"]).date()==now.date()]
+    # Two reserved attempts is stronger than a credits-only cap: even free empty
+    # responses cannot cause an unbounded request loop.
+    if sum(a.get("maximum_reserved",1) for a in today)>=REFERENCE_DAILY_CAP:
+        return [],"reference_daily_limit"
+    games={str(g.get("id")):g for g in schedule["games"] if isinstance(g,dict)}
+    if events is None:
+        choices=[(None,gid,when(games[gid].get("start"))) for gid in eligible if gid in games]
+    else:
+        choices=match(events,schedule,now,[]) if sport=="NBA" else match_nfl_events(events,schedule,now)
+    result=[]
+    for event,gid,cutoff in choices:
+        if gid not in eligible or not cutoff or not MIN_REQUEST_LEAD<=cutoff-now<=COLLECTION_LOOKAHEAD:
+            continue
+        tip=when(games[gid].get("start"))
+        previous=[a for a in attempts if a.get("canonical_id")==gid and when(a.get("cutoff"))==cutoff]
+        if event and any(a.get("event_id")!=event["id"] for a in previous):
+            continue
+        close=MIN_REQUEST_LEAD<=tip-now<=REFERENCE_CLOSE_WINDOW
+        if close:
+            if any(a.get("reference_stage")=="close" or a.get("reference_closing_counts_by_market",{}).get(market,0)>0 for a in previous):
+                continue
+            stage="close"
+        else:
+            if (any(a.get("reference_counts_by_market",{}).get(market,0)>0 or a.get("purpose")=="market_reference" for a in previous)
+                    or any(a.get("reference_stage")=="initial" for a in today)):
+                continue
+            stage="initial"
+        result.append((event,gid,cutoff,stage))
+    result.sort(key=lambda x:(x[3]!="close",x[2],x[1]))
+    return result,"ready" if result else "reference_not_due"
+
+
+def nfl_request(path,params,key):
+    return request(path,params,key,sport_key="americanfootball_nfl")
+
+
+def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,identity_rows=None,
+         nfl_context=None,nfl_get=nfl_request):
     # Record source-grounded decisions at existing durable checkpoints.
     # No additional provider calls or invented observation timestamps.
     from iphone_bot.nba_collection_diagnostics import record_decisions
@@ -514,23 +604,58 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
         return save_status(state,"trusted_schedule_stale_or_invalid",persist)
     covered=partner_markets(state,schedule,now)
+    identities=list(identity_rows or [])+state["quotes"]
     whole=early_gaps(state,schedule,now)
     targeted=early_market_gaps(state,schedule,now,covered)
     early=whole | set(targeted)
     # A delayed runner has hours to cover the slate, rather than a 30m window.
     # Discovery is free. Allow for a provider start up to 15 minutes earlier.
-    if not early and not any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
+    core_due=bool(early) or any(g.get("game_state")=="pre" and (t:=when(g.get("start"))) and
         len(covered.get(str(g.get("id")),()))<len(STANDARD_MARKETS) and
         MIN_REQUEST_LEAD<=t-now<=COLLECTION_LOOKAHEAD+15*MIN
         and (not claim_blocks(prior:=previous_claims(state["attempts"],None,str(g.get("id",""))),now,t)
              or (prior and (cutoff:=when(prior[-1].get("cutoff"))) and cutoff<=t<=cutoff+15*MIN
                  and late_refresh(prior,now,cutoff)))
-        for g in schedule.get("games",[]) if isinstance(g,dict)):
+        for g in schedule.get("games",[]) if isinstance(g,dict))
+    reference_due,reference_reason=reference_candidates(state,schedule,now,identities)
+    nfl_due=[]
+    if isinstance(nfl_context,dict):
+        if not isinstance(state.get("reference_inputs"),dict):state["reference_inputs"]={}
+        state.setdefault("reference_inputs",{})["NFL"]={k:nfl_context.get(k) for k in ("status","reason")}
+        if nfl_context.get("status")=="ready":
+            nfl_due,_=reference_candidates(state,nfl_context["schedule"],now,nfl_context["identities"],sport="NFL")
+    core_fulfilled=reference_core_fulfilled(state,schedule,now,covered)
+    if core_due:
+        reference_note(state,now,"skipped","Core PrizePicks capture has priority; references can piggyback this request")
+        if nfl_context:reference_note(state,now,"skipped","Core NBA PrizePicks capture has priority",sport="NFL")
+    elif not core_fulfilled:
+        reference_due=[]
+        nfl_due=[]
+        reference_note(state,now,"skipped","Core line coverage remains incomplete; optional research credits are protected")
+        if nfl_context:reference_note(state,now,"skipped","Core NBA line coverage remains incomplete; research credits are protected",sport="NFL")
+    if not core_due and not reference_due and not nfl_due:
+        if core_fulfilled:
+            reference_note(state,now,"skipped",reference_reason)
+        if core_fulfilled and reference_reason=="reference_daily_limit":
+            return save_status(state,reference_reason,persist)
         return save_status(state,"no_eligible_pregame_event",persist)
     attempts=state["attempts"]
+    events=[]
+    nfl_events=[]
     try:
-        events,headers=get("/events",{},key)
-        events_observed=events
+        if core_due or reference_due:
+            events,headers=get("/events",{},key)
+            events_observed=events
+            if quota(headers) is None:
+                return save_status(state,"starter_quota_not_verified_or_capped",persist)
+        # Both discovery endpoints are free. They are only reached for verified
+        # identities in a current window, after all core work is fulfilled.
+        if not core_due and core_fulfilled and nfl_due:
+            nfl_events,nfl_headers=nfl_get("/events",{},key)
+            nfl_allowance=quota(nfl_headers)
+            if (nfl_allowance is None or ((reference_due or core_due) and nfl_allowance[0]<quota(headers)[0])):
+                return save_status(state,"starter_quota_not_verified_or_capped",persist)
+            headers=nfl_headers
     except HTTPError as exc:
         now_fn()
         return save_status(state,"event_discovery_http_"+str(exc.code),persist)
@@ -567,14 +692,44 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         restricted=True
         candidates=[c for c in candidates if c[1] not in early and c[1] in APPROVED_EXTRA_GAMES
                     and not late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2])]
+    optional=False
+    reference_stage=None
+    selected_sport="NBA"
+    reference_schedule=schedule
+    reference_identities=identities
+    selected_get=get
     if not candidates:
-        state["status"]="no_eligible_pregame_event"
-        persist(state)
-        return "no_eligible_pregame_event"
-    event,gid,cutoff=candidates[0]
+        if core_due or not core_fulfilled:
+            return save_status(state,"no_eligible_pregame_event",persist)
+        nba_options,reason=reference_candidates(state,schedule,now,identities,events)
+        options=[(*c,"NBA") for c in nba_options]
+        if nfl_due:
+            nfl_options,_=reference_candidates(state,nfl_context["schedule"],now,nfl_context["identities"],nfl_events,"NFL")
+            options.extend((*c,"NFL") for c in nfl_options)
+        options.sort(key=lambda c:(c[3]!="close",c[2],c[4],c[1]))
+        if not options:
+            reference_note(state,now,"skipped",reason)
+            return save_status(state,reason if reason in EXPECTED_STOPS else "no_eligible_pregame_event",persist)
+        first_pass_reserve=len(core_first_pass_reserve(schedule,state,now,options[0][2],covered))
+        if (extra_only or MAX_DAY-upper[1]-1<REFERENCE_CORE_RESERVE
+                or available-1<first_pass_reserve):
+            reason="Optional request would reduce the 8-credit daily core reserve or a larger scheduled first-pass reserve"
+            reference_note(state,now,"skipped",reason)
+            if nfl_due:reference_note(state,now,"skipped",reason,sport="NFL")
+            return save_status(state,"reference_budget_protected",persist)
+        event,gid,cutoff,reference_stage,selected_sport=options[0]
+        if selected_sport=="NFL":
+            reference_schedule=nfl_context["schedule"]
+            reference_identities=nfl_context["identities"]
+            selected_get=nfl_get
+        optional=True
+    else:
+        event,gid,cutoff=candidates[0]
     selected=gid
     refresh=late_refresh(previous_claims(attempts,event["id"],gid),now,cutoff)
-    if gid in early:
+    if optional:
+        markets=("player_points",) if selected_sport=="NBA" else ("player_reception_yds",)
+    elif gid in early:
         # Keep one full four-market request for closer to tip, and at least
         # one market for each other unserved game when possible.
         room=available-GAP_RESERVE
@@ -594,10 +749,15 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff,covered,gid)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
-    claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),
+    claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),"sport":selected_sport,
         "cutoff":cutoff.isoformat(),"outcome":"claimed","maximum_reserved":len(markets),
         "requested_markets":list(markets),
+        "requested_bookmakers":list(BOOKMAKERS),"odds_format":PRICE_FORMAT,
+        "maximum_region_groups":1,"cost_contract_source":COST_DOC,
         "provider_used_before":allowance[0]}
+    if optional:
+        claim.update(purpose="market_reference",reference_stage=reference_stage,
+            protected_daily_credits=REFERENCE_CORE_RESERVE,protected_scheduled_first_pass_credits=first_pass_reserve)
     if gid in early:
         claim["early_gap"]=True
         if gid in targeted:
@@ -623,7 +783,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
         persist(state)
         return claim["outcome"]
     try:
-        data,receipt=get("/events/"+event["id"]+"/odds",{"bookmakers":"prizepicks","markets":",".join(markets)},key)
+        data,receipt=selected_get("/events/"+event["id"]+"/odds",{
+            "bookmakers":",".join(BOOKMAKERS),"markets":",".join(markets),"oddsFormat":PRICE_FORMAT},key)
         captured=now_fn()
         charge=int(receipt.get("x-requests-last","-1"))
         remaining=int(receipt.get("x-requests-remaining","-1"))
@@ -642,20 +803,44 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock)
                 claim["outcome"]="unexpected_external_credit_usage"
                 state["budget_halt"]=claim["outcome"]
             else:
-                rows=[row for market in markets for row in eligible_rows(data,event,gid,cutoff,captured,market)]
-                rows=attach_published_models(rows,schedule,captured)
+                rows=[row for market in markets for row in eligible_rows(data,event,gid,cutoff,captured,market)] if selected_sport=="NBA" else []
+                rows=attach_published_models(rows,schedule,captured) if selected_sport=="NBA" else []
                 claim["model_comparisons"]=sum(bool(row.get("model_attachment")) for row in rows)
                 counts=Counter(row["market_key"] for row in rows)
                 claim["verified_rows_by_market"]={market:counts[market] for market in STANDARD_MARKETS}
-                claim["market_outcomes"]={market:evaluate(data,event,captured,market)["status"] for market in markets}
+                claim["market_outcomes"]={market:evaluate(data,event,captured,market)["status"] for market in markets} if selected_sport=="NBA" else {}
                 claim["source_pairs_by_market"]={market:evaluate(data,event,captured,market)["fresh_standard_pairs"]
-                                                 for market in markets}
+                                                 for market in markets} if selected_sport=="NBA" else {}
                 claim["unrequested_markets"]=[market for market in STANDARD_MARKETS if market not in markets]
                 claim["outcome"]="verified" if rows else "no_verified_rows"
                 claim["rows"]=len(rows)
                 # Preserve original earlier-game quotes on Today and Live. The
                 # UI labels aged observations saved/archived, never current.
                 state["quotes"]=merge_snapshot(state["quotes"],rows,captured)
+                # Reference parsing has its own failure boundary. A malformed
+                # sportsbook payload never discards valid purchased PP lines.
+                try:
+                    batch=normalize_response(data,event,gid,reference_schedule,reference_identities+rows,captured,markets,
+                        receipt,purpose="market_reference" if optional else "core",stage=reference_stage,sport=selected_sport)
+                    state.setdefault("_market_reference_batches",[]).append(batch)
+                    refs=batch["quotes"]
+                    claim["reference_quote_count"]=len(refs)
+                    claim["reference_counts_by_market"]=dict(Counter(q["provider_market"] for q in refs))
+                    claim["reference_capture_at"]=captured.isoformat()
+                    claim["reference_closing_quotes"]=sum(q["closing_window_observation"] for q in refs)
+                    claim["reference_closing_counts_by_market"]=dict(Counter(q["provider_market"] for q in refs if q["closing_window_observation"]))
+                    if optional and MAX_DAY-upper[1]<REFERENCE_CORE_RESERVE:
+                        claim["core_reserve_reduced_by_concurrent_provider_usage"]=True
+                    reference_note(state,captured,batch["status"],batch["reason"],
+                        sport=selected_sport,
+                        last_capture_at=captured.isoformat(),rejected=batch["rejected"],
+                        last_observation_at=max((q["observed_at"] for q in refs),default=None))
+                    if optional:
+                        claim["outcome"]="reference_collected" if refs else "no_reference_rows"
+                except (ValueError,TypeError,KeyError,AttributeError) as exc:
+                    claim["reference_error"]="normalization_"+type(exc).__name__
+                    reference_note(state,captured,"no_verified_pairs",claim["reference_error"],sport=selected_sport)
+                    if optional:claim["outcome"]="no_reference_rows"
     except HTTPError as e:
         claim["outcome"]="provider_http_"+str(e.code)
     except Exception as e:
@@ -677,9 +862,21 @@ def persist(state):
     if PARTNER in state["quote_sources"]:state["source"]=BOARD_SOURCE
     archive_path=freeze_board(state["quotes"],now,root=ROOT)
     quote_paths=archive_quotes(state["quotes"],now,root=ROOT)
+    try:
+        reference_paths=save_collections(ROOT,state,now)
+    except (OSError,ValueError,TypeError,KeyError) as exc:
+        reference_note(state,now,"storage_unavailable","Reference archive could not be saved: "+type(exc).__name__)
+        reference_note(state,now,"storage_unavailable","Reference archive could not be saved: "+type(exc).__name__,sport="NFL")
+        # Keep the core capture and debit receipt publishable. Do not serialize
+        # raw response bodies into the live PrizePicks board as a fallback.
+        state.pop("_market_reference_batches",None)
+        status=ROOT/STATUS_PATH
+        status.parent.mkdir(parents=True,exist_ok=True)
+        status.write_text(json.dumps(collection_status(state,now),indent=2)+"\n")
+        reference_paths=[status]
     BOARD.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
     git("add",str(BOARD.relative_to(ROOT)),str(archive_path.relative_to(ROOT)),
-        *(str(path.relative_to(ROOT)) for path in quote_paths))
+        *(str(path.relative_to(ROOT)) for path in quote_paths+reference_paths))
     git("commit","-m","Publish guarded NBA standard prop collector receipt")
     for _ in range(3):
         if git("push","origin","HEAD:main",check=False).returncode==0:
@@ -705,10 +902,12 @@ def main():
             print("missing_key")
             return 1
         schedule=json.loads(SCHEDULE.read_text())
+        identities=read_frozen_identity_rows(ROOT,clock())
+        nfl_context=read_nfl_context(ROOT,clock())
         for _ in range(4):
-            status=once(key,state,schedule,persist)
+            status=once(key,state,schedule,persist,identity_rows=identities,nfl_context=nfl_context)
             print("NBA GitHub collector:",status,flush=True)
-            if status not in ("verified","no_verified_rows"):
+            if status not in ("verified","no_verified_rows","reference_collected","no_reference_rows"):
                 return 0 if status in EXPECTED_STOPS else 1
         return 0
     except HTTPError as e:

@@ -5,12 +5,14 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'docs/dames-picks/market-intelligence.*'
       - 'scripts/verify_public_dames_release.py'
       - 'iphone_bot/tests/test_public_release_gate.py'
       - '.github/workflows/verify-public-dames-release.yml'
   push:
     branches: [main]
     paths:
+      - 'docs/dames-picks/market-intelligence.*'
       - 'docs/dames-picks/index.html'
       - 'docs/dames-picks/feeds.js'
       - 'docs/dames-picks/live_direct.js'

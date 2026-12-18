@@ -9,6 +9,7 @@ on:
       - '.github/workflows/pages-controlled.yml'
       - 'scripts/verify_legacy_pages_release.py'
       - 'scripts/wait_for_pages_artifact.py'
+      - 'scripts/verify_public_dames_release.py'
       - 'tests/test_verify_legacy_pages_release.py'
   workflow_run:
     # GitHub token pushes do not wake Pages. Publish on completion of trusted
@@ -51,9 +52,12 @@ on:
       - 'docs/dames-picks/live-odds-bridge.js'
       - 'docs/nba_odds_github_board.json'
       - 'docs/slip_value.json'
+      - 'docs/market_intelligence.json'
+      - 'docs/market_quote_collection.json'
       - '.github/workflows/pages-controlled.yml'
       - 'scripts/verify_legacy_pages_release.py'
       - 'scripts/wait_for_pages_artifact.py'
+      - 'scripts/verify_public_dames_release.py'
       - 'tests/test_verify_legacy_pages_release.py'
 permissions:
   contents: read
@@ -299,3 +303,7 @@ jobs:
             echo '::error::Neither Pages deployment attempt succeeded; publication remains unverified'
             exit 1
           fi
+      - name: Verify the published market UI and generated research reports
+        if: steps.mode.outputs.enabled == 'true' && (steps.publish.outcome == 'success' || steps.publish_retry.outcome == 'success')
+        timeout-minutes: 5
+        run: python scripts/verify_public_dames_release.py --timeout-seconds 180 --include-market-data
