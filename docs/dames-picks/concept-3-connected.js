@@ -14,7 +14,7 @@ const state={league:"NBA",stat:"PTS",form:null,schedule:null,scores:null,picks:[
 const stats=["PTS","REB","AST","PRA"];
 const statNames={PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"Points + rebounds + assists"};
 const statName=()=>statNames[state.stat]||state.stat;
-let renderNum=0,photoRequest=0,teamsCache=new Map();
+let renderNum=0,photoRequest=0,teamsCache=new Map(),playerSearch=null,playerOptionsKey=null;
 const status=document.createElement("div");
 status.className="connected-banner";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
 one(".topbar").after(status);
@@ -620,7 +620,11 @@ function render(){
  else text(one(".hero h1"),"No player selected"); 
  const available=(state.league==="NBA"?state.form?.players||[]:state.nflPicks);
  const names=[...new Set(available.slice(0,1000).map(p=>p.player))];
- list.replaceChildren(...names.map(name=>{const o=document.createElement("option");o.value=name;return o}));
+ const optionsKey=JSON.stringify(names);
+ if(optionsKey!==playerOptionsKey){
+  list.replaceChildren(...names.map(name=>{const o=document.createElement("option");o.value=name;return o}));
+  playerOptionsKey=optionsKey;
+ }
  document.dispatchEvent(new Event("ds5:data-updated"));
 }
 async function resolvePhoto(item,seq){
@@ -651,6 +655,33 @@ async function resolvePhoto(item,seq){
   img.referrerPolicy="no-referrer";img.src=u.href;
  }catch(_){/* Missing/unlicensed/blocked headshots must degrade gracefully. */}
 }
+function bindPlayerSearch(input,button,commit){
+ // The draft belongs to input/change events, not a later native focus/blur
+ // transition. Preserve the pointer's explicit query until its click commits.
+ let draft=String(input.value||""),pointerQuery=null,enterPending=false;
+ const setQuery=value=>{draft=String(value??"");pointerQuery=null;enterPending=false;input.value=draft;};
+ const submit=query=>{
+  setQuery(query);const result=commit(query);
+  input.dispatchEvent(new Event("dames:player-search-committed"));return result;
+ };
+ for(const event of ["input","change"])input.addEventListener(event,()=>{draft=input.value;});
+ input.addEventListener("focus",()=>{pointerQuery=null;enterPending=false;});
+ input.addEventListener("keydown",event=>{
+  if(event.key==="Enter")enterPending=!event.isComposing;
+ });
+ input.addEventListener("keyup",event=>{
+  if(event.key!=="Enter")return;
+  const ready=enterPending&&!event.isComposing;enterPending=false;
+  // Native datalist selection emits input/change between keydown and keyup.
+  if(ready)submit(draft);
+ });
+ button.addEventListener("pointerdown",()=>{pointerQuery=draft;});
+ document.addEventListener("pointercancel",()=>{pointerQuery=null;},true);
+ document.addEventListener("pointerup",event=>{if(!button.contains(event.target))pointerQuery=null;},true);
+ button.addEventListener("keydown",()=>{pointerQuery=null;});
+ button.addEventListener("click",()=>submit(pointerQuery===null?draft:pointerQuery));
+ return {setQuery};
+}
 function wire(){
  $("stat").replaceChildren(...Object.entries(supported).map(([key,[label]])=>{const o=document.createElement("option");o.value=key;o.textContent=label==="pra"?"PRA":label[0].toUpperCase()+label.slice(1);return o}));
  $("stat").value=state.stat;
@@ -673,7 +704,7 @@ function wire(){
    else if(state.form){wireNBAStat();if(state.nbaReadyNotice)changeNotice(state.nbaReadyNotice);render();}
   });leagueNav.append(b);
  }
- const toolsBar=document.createElement("div");toolsBar.className="connected-tools";toolsBar.append(leagueNav);const mobile=document.createElement("div");mobile.className="mobile-search";const search=document.createElement("input");search.id="mobile-player-search";search.setAttribute("list","concept3-players");search.placeholder="Find player…";search.setAttribute("aria-label","Find player");search.addEventListener("keydown",e=>{if(e.key==="Enter")choose(search.value)});const go=document.createElement("button");go.type="button";go.textContent="Search";go.addEventListener("click",()=>choose(search.value));mobile.append(search,go);toolsBar.append(mobile);const back=document.createElement("a");back.href="index.html";back.className="connected-back";back.textContent="Current live app ↗";toolsBar.append(back);status.after(toolsBar);
+ const toolsBar=document.createElement("div");toolsBar.className="connected-tools";toolsBar.append(leagueNav);const mobile=document.createElement("div");mobile.className="mobile-search";const search=document.createElement("input");search.id="mobile-player-search";search.setAttribute("list","concept3-players");search.placeholder="Find player…";search.setAttribute("aria-label","Find player");const go=document.createElement("button");go.type="button";go.textContent="Search";playerSearch=bindPlayerSearch(search,go,choose);mobile.append(search,go);toolsBar.append(mobile);const back=document.createElement("a");back.href="index.html";back.className="connected-back";back.textContent="Current live app ↗";toolsBar.append(back);status.after(toolsBar);
 }
 let nflGradeRequest=null,lastNFLGradeAttempt=0;
 function refreshNFLGradeHealth(){
@@ -801,6 +832,7 @@ window.DS5DashboardSource=()=>({
  nflGrading:state.nflGrading||null,nflGradingStatus:state.nflGradingStatus||"unavailable",
  picks:state.league==="NBA"?state.picks:state.nflPicks,
  games:gameRows(),selectedPick:chosenPick(),matchEvent:matchesEvent,selectPlayer:choose,
+ setPlayerSearchQuery:value=>playerSearch?.setQuery(value),
  playerLookup:state.playerLookup||null,
  formPlayers:state.league==="NBA"?state.form?.players||[]:[],
  selectedPlayer:(state.league==="NBA"?state.selected:state.nflSelected)?.player||null

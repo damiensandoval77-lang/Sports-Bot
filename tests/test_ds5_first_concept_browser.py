@@ -271,9 +271,15 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(lab.locator("#detail-fixture")).to_have_text("No verified comparison for this stat")
         page.evaluate("window.restoreMarket()")
         search.fill("Zion Williamson")
+        assert search.input_value()=="Zion Williamson", "Typing must retain the intended player query"
         submit.click()
         lab.locator("#stat").select_option("AST")
         try:
+            lookup=page.evaluate("""() => ({query:document.querySelector('#mobile-player-search').value,
+                selected:window.DS5DashboardSource().selectedPlayer,
+                lookup:window.DS5DashboardSource().playerLookup})""")
+            assert lookup=={"query":"Zion Williamson","selected":"Zion Williamson",
+                "lookup":{"query":"Zion Williamson","league":"NBA","matched":True}}, lookup
             expect(lab.locator("#model-proj")).to_have_text("4.0")
         except AssertionError:
             # Keep the assertion and timeout unchanged. Preserve the actual

@@ -84,6 +84,10 @@
   const search=$(".mobile-search");if(search){search.classList.add("simple-player-search");panels.players.append(search);}
   const searchInput=$("#mobile-player-search");
   if(searchInput){searchInput.type="search";searchInput.setAttribute("autocomplete","off");searchInput.placeholder="Search a player";}
+  function setPlayerQuery(value){
+   const setter=window.DS5DashboardSource?.()?.setPlayerSearchQuery;
+   if(typeof setter==="function")setter(value);else if(searchInput)searchInput.value=value;
+  }
   const searchStatus=make("p","simple-search-status");searchStatus.id="app-player-search-status";searchStatus.setAttribute("role","status");
   panels.players.append(searchStatus);
   const playerDetail=make("div","simple-player-detail");playerDetail.id="app-player-detail";
@@ -118,8 +122,7 @@
    updatePlayer();
    if(playerMissing)searchStatus.textContent=s?.status==="loading"?"Player data is loading. Try again in a moment.":"No matching "+sport()+" player. Choose a name from the suggestions.";
   }
-  search?.querySelector("button")?.addEventListener("click",searchFeedback);
-  searchInput?.addEventListener("keydown",e=>{if(e.key==="Enter")searchFeedback();});
+  searchInput?.addEventListener("dames:player-search-committed",searchFeedback);
   heading("live");
   const liveStatus=make("p","simple-live-status");liveStatus.setAttribute("role","status");
   const liveBoard=make("div","simple-live-board");liveBoard.id="app-live-board";
@@ -305,7 +308,7 @@
   }
   function selectPlayer(name,stat,playerId,team,gameId){
    playerMissing=window.DS5DashboardSource?.()?.selectPlayer?.(name,stat,playerId,team,gameId)!==true;
-   if(searchInput)searchInput.value=name;open("players");
+   setPlayerQuery(name);open("players");
    if(playerMissing)searchStatus.textContent="Player details are not available in the loaded "+sport()+" data. The quote remains on Today.";
   }
   window.DamesSimpleApp={open,current:()=>current,selectPlayer,version:"simple-20261218"};
@@ -316,7 +319,7 @@
    for(const button of leagueNav?.querySelectorAll("button")||[])button.setAttribute("aria-pressed",String(button.textContent.trim()===sport()));
    topDisclosure.hidden=!topCards?.querySelector(".ds5-top-card");
   }
-  leagueNav?.addEventListener("click",()=>{playerMissing=false;searchStatus.textContent="";if(searchInput)searchInput.value=window.DS5DashboardSource?.()?.selectedPlayer||"";sync();if(!restoringHistory)history.replaceState({...history.state},"",urlFor(current));});
+  leagueNav?.addEventListener("click",()=>{playerMissing=false;searchStatus.textContent="";setPlayerQuery(window.DS5DashboardSource?.()?.selectedPlayer||"");sync();if(!restoringHistory)history.replaceState({...history.state},"",urlFor(current));});
   document.addEventListener("ds5:data-updated",sync);
   window.addEventListener("popstate",()=>{
    const view=route(),restore=history.state?.appScroll??0;
