@@ -398,6 +398,10 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
                 "Pushes and voids are separate; repeated observations and display versions do not add evaluation predictions. "
                 "Brier scores include every played result, including pushes. "
                 "Games and player markets are correlated. No profitability claim without the exact lineup payout."})
+    from iphone_bot import hit_rate_selection
+    result["hit_rate_selection"] = hit_rate_selection.build(
+        board, schedule, reports, injuries, finals, game_ids, departures or {}, now,
+        index, candidates, ledger, exact_model, settle)
     return result, ledger
 
 

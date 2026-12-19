@@ -1,7 +1,7 @@
 /* Source-tagged alternate lines. The standard slate and its validation stay separate. */
 ((root)=>{
  "use strict";
- const SCHEMA="DAME_GOBLIN_CANDIDATES_V1",STORAGE_KEY="dames.line-preference.v1",ZONE="America/New_York";
+ const SCHEMA="DAME_GOBLIN_CANDIDATES_V1",STORAGE_KEY="dames.line-preference.v2",ZONE="America/New_York";
  const SPORTS=new Set(["NBA","NFL"]),SOURCES=new Set(["prizepicks_partner"]);
  const STATS={NBA:new Set(["PTS","REB","AST","PRA"]),NFL:new Set(["PASS_CMP","PASS_ATT","PASS_YDS","PASS_TD","PASS_INT","PASS_RUSH_YDS","RUSH_ATT","RUSH_YDS","RUSH_TD","REC","REC_YDS","REC_TD","RUSH_REC_YDS","ANY_TD","FPTS","TGT"])};
  const finite=x=>typeof x==="number"&&Number.isFinite(x),clean=x=>typeof x==="string"?x.trim():"";
@@ -75,10 +75,10 @@
    .sort((a,b)=>(b.estimate??-1)-(a.estimate??-1)||stamp(a.game.start)-stamp(b.game.start)||
     a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line||a.goblinSide-b.goblinSide);
  }
- function preferred(storage){try{return storage?.getItem(STORAGE_KEY)!=="standard";}catch{return true;}}
+ function preferred(storage){try{return storage?.getItem(STORAGE_KEY)==="goblin";}catch{return false;}}
  function savePreference(storage,enabled){try{storage?.setItem(STORAGE_KEY,enabled?"goblin":"standard");return true;}catch{return false;}}
  function statusText({enabled=true,ready=false,count=0,filtered=false,sport=""}={}){
-  if(!enabled)return "Standard lines remain available. Turn on Prefer Goblins to show current Goblin lines first.";
+  if(!enabled)return "Standard lines remain available. Turn on the Goblin browser to inspect alternate offers.";
   if(!ready)return "Current Goblin lines are unavailable. Standard lines remain available below.";
   if(!count)return filtered?"No current Goblins match these filters. Standard lines remain available below.":
    "No current "+(sport?sport+" ":"")+"Goblins available. Standard lines remain available below.";
@@ -162,6 +162,25 @@
   });
   el.append(button);return el;
  }
+ function paperReview(report,source,day,now){
+  const host=doc.getElementById("goblin-lines-today");
+  if(!host)return;
+  let section=doc.getElementById("hit-rate-paper-review");
+  if(!section){section=node("section","goblin-lines");section.id="hit-rate-paper-review";host.before(section);}
+  const p=report?.hit_rate_selection;
+  section.hidden=source?.league!=="NBA"||p?.schema!=="DAMES_HIT_RATE_PAPER_V1";
+  if(section.hidden)return;
+  const rows=reportValid(report,now)&&Array.isArray(p.current)?p.current.filter(r=>
+   r.selected&&etDay(stamp(r.start))===day&&stamp(r.start)>now&&stamp(r.observed_at)<=now&&now-stamp(r.observed_at)<30*60000&&
+   source.games?.some(g=>String(g.id)===String(r.game_id)&&g.state==="scheduled"&&stamp(g.start)===stamp(r.start))&&
+   root.DS5OfficialAvailability?.fresh?.(now)===true&&root.DS5OfficialAvailability?.permits?.(r.player_id,r.team,r.start,now)===true):[];
+  const fmt=r=>finite(r?.hit_rate)?(100*r.hit_rate).toFixed(1)+"% ("+r.wins+"/"+(r.wins+r.losses)+")":"No settled decisions";
+  const h=node("h2","","Hit-rate comparison · Paper test");
+  const status=node("p","goblin-lines-status","Standard and Goblin lines use the same frozen model. No tier is automatically preferred. Unvalidated research only; not betting recommendations.");
+  const performance=node("p","goblin-lines-status","Matched results: standard "+fmt(p.paired_baseline)+" · combined "+fmt(p.paired_selected)+". "+p.trials+" frozen trials · "+p.passes+" passes.");
+  const count=node("p","goblin-lines-status",rows.length+" current research selections meeting the experimental 65% estimate threshold.");
+  section.replaceChildren(h,status,performance,count);
+ }
  function render(){
   const today=doc.getElementById("app-today"),standard=doc.getElementById("app-props-list");
   if(today&&standard?.parentNode===today)mount("today",today,standard);
@@ -170,6 +189,7 @@
   const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport);
   const day=doc.getElementById("app-day")?.value||etDay(now),
    days=boardDays(source,{day,rows:all,previousScopes:boardSignatures.keys()});
+  paperReview(state.report,source,day,now);
   for(const key of days){
    const rows=all.filter(r=>etDay(stamp(r.game.start))===key),scope="goblin:"+sport+":"+key;
    const meta={scopeId:scope,day:key,marketTier:"goblin",generatedAt:state.report?.generated_at||null,authoritative:ready};
