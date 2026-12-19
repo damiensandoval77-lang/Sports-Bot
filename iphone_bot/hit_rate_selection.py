@@ -153,7 +153,7 @@ def build(board, schedule, reports, injuries, finals, game_ids, departures, now,
     goblins = defaultdict(list)
     for r in goblin_records(candidates, ledger, checked, board, now):
         goblins[key(r["candidate"])].append(r)
-    current, holds = [], Counter()
+    current, holds, daily_records = [], Counter(), []
     for k, group in sorted(standards.items()):
         # An ambiguous center line must not be chosen by its ease.
         if len({(r["candidate"]["line"], r["candidate"]["side"], signature(r)) for r in group}) != 1:
@@ -162,6 +162,7 @@ def build(board, schedule, reports, injuries, finals, game_ids, departures, now,
         b = min(group, key=lambda r: r["id"])
         alts = goblins.get(k, [])
         selected = select(b, alts)
+        daily_records.append((k, b, selected))
         c = b["candidate"]
         public = dict(id=k, player=c["player"], player_id=c["player_id"], team=c["team"],
                       game_id=c["game_id"], start=c["start"], fixture=c["fixture"], stat=c["stat"],
@@ -199,7 +200,11 @@ def build(board, schedule, reports, injuries, finals, game_ids, departures, now,
     by_tier = {tier:summarize([p["selected"] for p in pairs if p["tier"] == tier])
                for tier in ("standard","goblin")}
     current.sort(key=lambda r: (r["selected"] is None, -(r["selected"] or {}).get("estimate",0), r["id"]))
+    from iphone_bot import hit_rate_daily
+    daily_ranks = hit_rate_daily.build(ledger, daily_records, schedule, now,
+        lambda record: settle(record, finals, game_ids, now, departures), summarize)
     return dict(schema=SCHEMA, validated=False, research_only=True, sport="NBA",
+                daily_ranks=daily_ranks,
                 minimum_raw_estimate=MIN_CHANCE, freeze_window_minutes=120,
                 current=current, withheld=dict(holds), trials=len(trials),
                 passes=sum(r["selected"] is None for r in trials.values()),

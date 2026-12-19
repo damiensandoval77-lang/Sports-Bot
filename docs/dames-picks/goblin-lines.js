@@ -162,6 +162,25 @@
   });
   el.append(button);return el;
  }
+ function dailyRankReview(report,source){
+  const host=doc.getElementById("app-results-research");
+  if(!host)return;
+  let section=doc.getElementById("hit-rate-daily-review");
+  if(!section){section=node("section","goblin-lines");section.id="hit-rate-daily-review";host.append(section);}
+  const d=report?.hit_rate_selection?.daily_ranks;
+  section.hidden=source?.league!=="NBA"||d?.schema!=="DAMES_HIT_RATE_DAILY_V1"||d.research_only!==true||d.validated!==false;
+  if(section.hidden)return;
+  const fmt=r=>finite(r?.hit_rate)&&r.hit_rate>=0&&r.hit_rate<=1&&Number.isSafeInteger(r.wins)&&Number.isSafeInteger(r.losses)?
+   (100*r.hit_rate).toFixed(1)+"% ("+r.wins+"/"+(r.wins+r.losses)+")":"No settled decisions";
+  const title=node("h2","","Daily top 1 / 3 / 5 · Paper results");
+  const note=node("p","goblin-lines-status","Frozen before the first NBA tip. One selection per player. Incomplete provider scope; no real-money recommendations.");
+  const days=node("p","goblin-lines-status",(Number.isSafeInteger(d.frozen_days)?d.frozen_days:0)+" frozen slate days. Full-size cohorts only; short lists are not filled after games.");
+  const rows=[1,3,5].map(k=>{
+   const a=d.top?.[String(k)]?.standard,b=d.top?.[String(k)]?.combined;
+   return node("p","goblin-lines-status","Top "+k+" · standard "+fmt(a)+" · combined "+fmt(b)+" · full days "+(a?.full_size_days??0)+"/"+(b?.full_size_days??0)+" (standard/combined)");
+  });
+  section.replaceChildren(title,note,days,...rows);
+ }
  function paperReview(report,source,day,now){
   const host=doc.getElementById("goblin-lines-today");
   if(!host)return;
@@ -190,6 +209,7 @@
   const day=doc.getElementById("app-day")?.value||etDay(now),
    days=boardDays(source,{day,rows:all,previousScopes:boardSignatures.keys()});
   paperReview(state.report,source,day,now);
+  dailyRankReview(state.report,source);
   for(const key of days){
    const rows=all.filter(r=>etDay(stamp(r.game.start))===key),scope="goblin:"+sport+":"+key;
    const meta={scopeId:scope,day:key,marketTier:"goblin",generatedAt:state.report?.generated_at||null,authoritative:ready};
