@@ -148,6 +148,69 @@ class CurrentStandardSourceTests(unittest.TestCase):
         with patch("iphone_bot.production_readiness.check_shared_source",return_value=accepted):
             self.assertEqual(readiness(READY_NOW,files)["status"],"DEGRADED")
 
+
+    def test_verified_recent_trade_proves_new_team_history_shortage(self):
+        from iphone_bot.nba_model_eligibility import _new_team_history
+        from iphone_bot.nba_standard_quote_archive import freeze
+        board,schedule,receipt=source_fixture()
+        game=schedule["games"][0]
+        game.update(game_state="pre",away_abbreviation="BOS",home_abbreviation="BKN")
+        q=board["quotes"][0]
+        q.update(source="prizepicks_partner",event_id="pp:12345",provider_projection_id="123",
+                 provider_player_id="456",provider_team="BOS",provider_opponent="BKN",
+                 provider_updated_at=q["captured_at"],provider_start_time=q["event_start"],
+                 odds_type="standard",allowed_wager_types="under_or_over",is_promo=False,duration="Full")
+        player=dict(player=q["player"],player_id="111",team="LAC",latest_game="2026-12-11",
+                    games=6,log=[["2026-12-11","SAS",4,3,2,9,18]])
+        previous=dict(id="401910090",away_abbreviation="ATL",home_abbreviation="BOS",
+                      date_eastern="2026-12-13",start="2026-12-13T23:00:00Z")
+        target={**game,"date_eastern":"2026-12-14"}
+        move=dict(status="OFFICIAL_TRADE_VERIFIED",player_id="111",player=q["player"],
+                  departed_team="LAC",destination_team="BOS",effective_at="2026-12-12T15:00:00Z",
+                  observed_at="2026-12-12T16:00:00Z",sources=[
+                  "https://www.nba.com/celtics/news/fixture-trade",
+                  "https://www.nba.com/clippers/news/fixture-trade",
+                  "https://www.nba.com/player/111/source-player"])
+        final=dict(player=q["player"],team="BOS",opponent="ATL",date="2026-12-13",
+                   source="NBA_CDN_FINAL",source_game_id="0022600123",nba_person_id="111",
+                   final_confirmed=True,dnp_final_verified=True,dnp_reason="Inactive")
+        other=dict(player="Other",player_id="222",start=q["event_start"])
+        inputs={"current_form.json":dict(players=[player],season="2026-27",updated_at=NOW.isoformat(),
+                 source_version="2026-12-14",player_count=1,failed_game_count=0,
+                 log_fields=["date","opponent","PTS","REB","AST","PRA","MIN"]),
+                "verified_final_player_cache.json":dict(version=1,rows=[final]),
+                "nba/standard-quotes/2026-12-14.json":freeze([q],"2026-12-14",NOW),
+                "verified_nba_roster_departures.json":dict(status="OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED",roster_departures=[move]),
+                "ai_projection_fallback.json":dict(status="PREGAME_PROJECTIONS_NO_LINES",predictions=[other],generated_at=NOW.isoformat()),
+                "ai_no_line_pregame_archive.json":dict(status="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
+                                                       predictions=[other],prediction_versions=[]),
+                "nba_season_schedule_2026_27.json":dict(generated_at=NOW.isoformat(),games=[previous,target]),
+                "official_nba_game_ids.json":dict(version=1,games=[dict(date="2026-12-13",away="ATL",home="BOS",game_id="0022600123")])}
+        # Only the large season archive validation is mocked; date/pair/ID and
+        # player-level official final validation run unchanged.
+        with patch("iphone_bot.official_form_supplement.validate"):
+            result=check(board,schedule,receipt,NOW,inputs=inputs)
+            self.assertEqual(result["unresolved_quotes"],0)
+            self.assertEqual(result["frozen_research_comparisons"],0)
+            proof,=result["games"][0]["verified_abstentions"]
+            self.assertEqual(proof["reason"],"VERIFIED_NEW_TEAM_INSUFFICIENT_HISTORY")
+            self.assertEqual(proof["appearances"],0)
+            self.assertEqual(proof["verified_dnp_game_ids"],["0022600123"])
+            for mutate in (
+                lambda d:d["verified_final_player_cache.json"]["rows"].clear(),
+                lambda d:d["verified_final_player_cache.json"]["rows"][0].update(nba_person_id="999"),
+                lambda d:d["verified_final_player_cache.json"]["rows"][0].update(team="LAC"),
+                lambda d:d["verified_final_player_cache.json"]["rows"][0].update(final_confirmed=False),
+                lambda d:d["official_nba_game_ids.json"]["games"].clear(),
+                lambda d:d["verified_nba_roster_departures.json"]["roster_departures"][0].update(destination_team="MIA"),
+                lambda d:d["verified_nba_roster_departures.json"]["roster_departures"][0].update(observed_at=NOW.isoformat()),
+                lambda d:d["ai_no_line_pregame_archive.json"]["prediction_versions"].append(dict(other,player_id="111")),
+                lambda d:d["nba/standard-quotes/2026-12-14.json"]["records"].clear(),
+            ):
+                bad=copy.deepcopy(inputs)
+                mutate(bad)
+                self.assertEqual(check(board,schedule,receipt,NOW,inputs=bad)["unresolved_quotes"],1)
+
     def test_operational_research_coverage_never_certifies_primary_picks(self):
         files = readiness_fixtures()
         files["nba_odds_github_board.json"] = {}
