@@ -29,11 +29,41 @@ CLEAR = {"not_listed", "PROBABLE", "AVAILABLE"}
 
 
 def empty_ledger():
-    return dict(schema=LEDGER_SCHEMA, observations=[], predictions=[], settlements=[], outcome_history=[])
+    return dict(schema=LEDGER_SCHEMA, observations=[], predictions=[], display_versions=[], settlements=[], outcome_history=[])
 
 
 def record_digest(record):
     return digest({k: v for k, v in record.items() if k != "sha256"})
+
+
+def display_version_id(offer_id, evidence):
+    return digest([offer_id, evidence.get("model_reference"), evidence.get("forecast_captured_at")])
+
+
+def forecast_signature(evidence):
+    # Availability is checked anew on every display. All forecast evidence,
+    # including the original clock and probability reference, stays immutable.
+    return digest({k: v for k, v in evidence.items() if k != "availability"})
+
+
+def valid_forecast_receipt(row, observations):
+    if not isinstance(row, dict):
+        return False
+    c, x = row.get("candidate"), row.get("model_evidence")
+    saved = model.when(row.get("frozen_at"))
+    original = observations.get(row.get("observation_id"))
+    if not isinstance(c, dict) or not isinstance(x, dict) or not original or not saved:
+        return False
+    forecast = model.when(x.get("forecast_captured_at"))
+    chance = c.get("probability")
+    return (scope.valid_quote(original["quote"], saved) and row.get("sha256") == record_digest(row)
+        and c.get("id") == original["quote"]["id"] and c.get("status") == "eligible"
+        and probability_valid(x) and isinstance(x.get("probability"), dict) and isinstance(chance, dict)
+        and chance.get("value") == x["probability"].get(c.get("side", "").lower())
+        and c.get("line") == original["quote"]["line"] and c.get("side") == original["quote"]["side"]
+        and all(c.get(k) == x.get(k) for k in ("player_id", "projection", "model_reference"))
+        and c.get("forecast_captured_at") == x.get("forecast_captured_at")
+        and forecast is not None and forecast <= model.when(original["quote"]["captured_at"]))
 
 
 def validate_ledger(ledger):
@@ -51,21 +81,29 @@ def validate_ledger(ledger):
         observations[row["id"]] = row
     seen = set()
     for row in ledger["predictions"]:
-        c = row.get("candidate", {}) if isinstance(row, dict) else {}
-        saved = model.when(row.get("frozen_at")) if isinstance(row, dict) else None
-        original = observations.get(row.get("observation_id")) if isinstance(row, dict) else None
-        x = row.get("model_evidence", {}) if isinstance(row, dict) else {}
-        if (not original or not saved or not scope.valid_quote(original["quote"], saved)
-                or row.get("sha256") != record_digest(row) or row.get("id") != c.get("id")
-                or row.get("id") != original["quote"]["id"] or row.get("id") in seen
-                or c.get("status") != "eligible" or not probability_valid(x)
-                or not isinstance(x.get("probability"), dict)
-                or c.get("probability", {}).get("value") != x["probability"].get(c.get("side", "").lower())
-                or c.get("line") != original["quote"]["line"] or c.get("side") != original["quote"]["side"]
-                or model.when(x.get("forecast_captured_at")) is None
-                or not model.when(x["forecast_captured_at"]) <= model.when(original["quote"]["captured_at"])):
+        if (not valid_forecast_receipt(row, observations) or row.get("id") != row["candidate"].get("id")
+                or row.get("id") in seen):
             raise ValueError("Modified or invalid frozen Goblin forecast")
         seen.add(row["id"])
+    # Older V1 ledgers have only first evaluation samples. Do not reconstruct
+    # historical displays; append receipts only for actual current pretip use.
+    versions = ledger.get("display_versions", [])
+    if not isinstance(versions, list):
+        raise ValueError("Malformed Goblin display version ledger")
+    version_ids = set()
+    for row in versions:
+        if (not valid_forecast_receipt(row, observations) or row.get("evaluation_sample_id") not in seen
+                or row.get("evaluation_sample_id") != row["candidate"].get("id")
+                or row["candidate"].get("evaluation_sample_id") != row["evaluation_sample_id"]
+                or row["candidate"].get("forecast_observation_id") != row["observation_id"]
+                or row.get("id") != display_version_id(row["candidate"]["id"], row["model_evidence"])
+                or row["candidate"].get("display_version_id") != row["id"] or row["id"] in version_ids):
+            raise ValueError("Modified or invalid Goblin display version")
+        version_ids.add(row["id"])
+    for row in ledger["predictions"]:
+        linked = row["candidate"].get("display_version_id")
+        if linked is not None and linked not in version_ids:
+            raise ValueError("Missing original Goblin display version")
     if any(not isinstance(row, dict) or row.get("id") not in seen for row in ledger["settlements"]):
         raise ValueError("Orphaned Goblin settlement")
     return observations, {r["id"]: r for r in ledger["predictions"]}
@@ -133,7 +171,7 @@ def exact_model(quote, schedule, reports, injuries, now, index):
                 and str(p.get("player_id")) == alias["player_id"] and p.get("team") == alias["team"]
                 and model.name(p.get("player")) == model.name(alias["player"]))
             if (not identity or p.get("is_pregame_prediction") is not True or not stamp
-                    or not stamp <= captured < tip or captured-stamp > dt.timedelta(hours=12)
+                    or not stamp <= captured < tip or now-stamp > dt.timedelta(hours=12)
                     or any(p.get(k) is not None for k in ("line", "direction", "calibrated_probability"))
                     or p.get("team") != quote["team"] or model.when(p.get("start")) != tip
                     or model.pair(p.get("game")) != model.pair(quote["fixture"])
@@ -250,6 +288,7 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
     now = now or dt.datetime.now(dt.timezone.utc)
     ledger = copy.deepcopy(previous if previous is not None else empty_ledger())
     observations, predictions = validate_ledger(ledger)
+    display_versions = {r["id"]: r for r in ledger.get("display_versions", [])}
     coverage = board.get("partner_coverage", {})
     coverage = coverage if isinstance(coverage, dict) else {}
     receipt = coverage.get("goblin_scope_receipt", {})
@@ -279,28 +318,35 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
             reason = "DUPLICATE_OR_CONFLICTING_GOBLIN_OFFERS"
         evidence = None
         if not reason:
-            observation_id = digest(q)
-            if observation_id not in observations:
-                observation = dict(id=observation_id, archived_at=now.isoformat(), quote=copy.deepcopy(q))
-                observation["sha256"] = record_digest(observation)
-                observations[observation_id] = observation
             try:
                 evidence, reason = exact_model(q, schedule, reports, injuries, now, index)
             except (AttributeError, TypeError, KeyError, ValueError, IndexError, OverflowError):
                 evidence, reason = None, "MODEL_EVIDENCE_UNAVAILABLE"
-            frozen = predictions.get(q["id"])
-            if frozen and reason is None:
-                # Display the original forecast that its eventual result grades.
-                evidence = copy.deepcopy(frozen["model_evidence"])
-                evidence["availability"] = current_availability(injuries, evidence, model.when(q["start"]), now)
-                if now-model.when(evidence["forecast_captured_at"]) > dt.timedelta(hours=12):
-                    reason = "FROZEN_FORECAST_STALE"
-                elif evidence["availability"]["status"] not in CLEAR:
-                    reason = "PLAYER_AVAILABILITY_"+evidence["availability"]["status"].upper()
+            if reason is None:
+                version_id = display_version_id(q["id"], evidence)
+                existing = display_versions.get(version_id)
+                if existing and forecast_signature(existing["model_evidence"]) != forecast_signature(evidence):
+                    reason = "CONFLICTING_DISPLAY_FORECAST_VERSION"
         candidate = public_candidate(q, evidence, reason, standard_line(q, board.get("quotes", []), now))
         candidates.append(candidate)
+        if candidate["status"] == "eligible":
+            # Fresh source clocks stay on the public card. An unchanged model
+            # version reuses its saved proof instead of archiving every poll.
+            existing = display_versions.get(version_id)
+            observation_id = existing["observation_id"] if existing else digest(q)
+            candidate.update(display_version_id=version_id, evaluation_sample_id=q["id"],
+                             forecast_observation_id=observation_id)
+            if existing is None:
+                if observation_id not in observations:
+                    observation = dict(id=observation_id, archived_at=now.isoformat(), quote=copy.deepcopy(q))
+                    observation["sha256"] = record_digest(observation)
+                    observations[observation_id] = observation
+                version = dict(id=version_id, evaluation_sample_id=q["id"], frozen_at=now.isoformat(),
+                    observation_id=observation_id, candidate=copy.deepcopy(candidate), model_evidence=copy.deepcopy(evidence))
+                version["sha256"] = record_digest(version)
+                display_versions[version_id] = version
         if candidate["status"] == "eligible" and q["id"] not in predictions:
-            record = dict(id=q["id"], frozen_at=now.isoformat(), observation_id=digest(q),
+            record = dict(id=q["id"], frozen_at=now.isoformat(), observation_id=observation_id,
                 candidate=copy.deepcopy(candidate), model_evidence=copy.deepcopy(evidence))
             record["sha256"] = record_digest(record)
             predictions[record["id"]] = record
@@ -317,6 +363,7 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
         outcomes.append(outcome)
     ledger.update(observations=sorted(observations.values(), key=lambda r: r["id"]),
         predictions=sorted(predictions.values(), key=lambda r: r["id"]),
+        display_versions=sorted(display_versions.values(), key=lambda r: r["id"]),
         settlements=sorted(outcomes, key=lambda r: r["id"]))
     validate_ledger(ledger)
     if not source_ok:
@@ -343,9 +390,12 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
             freshness_minutes=30, additional_provider_requests=0),
         candidates=sorted(candidates, key=lambda c: (c["status"] != "eligible",
             -(c["probability"]["value"] if c["probability"] else 0), c["start"], c["id"])),
-        results={**summary(outcomes), "by_market": {k: summary(v) for k, v in sorted(grouped.items())},
+        results={**summary(outcomes), "evaluation_policy": "FIRST_ELIGIBLE_FORECAST_PER_OFFER",
+            "displayed_forecast_versions": len(display_versions),
+            "by_market": {k: summary(v) for k, v in sorted(grouped.items())},
             "outcomes": sorted(outcomes, key=lambda r: (r["start"], r["id"])),
-            "note": "Frozen Goblin forecasts only. Pushes and voids are separate; repeated observations do not add predictions. "
+            "note": "Results score the first eligible forecast per offer. Current cards may use newer, separately archived forecast versions. "
+                "Pushes and voids are separate; repeated observations and display versions do not add evaluation predictions. "
                 "Brier scores include every played result, including pushes. "
                 "Games and player markets are correlated. No profitability claim without the exact lineup payout."})
     return result, ledger

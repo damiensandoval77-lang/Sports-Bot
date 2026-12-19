@@ -119,11 +119,12 @@ class GoblinTests(unittest.TestCase):
         self.assertEqual(result["candidates"][0]["reason"], "MODEL_DOES_NOT_FAVOR_GOBLIN_SIDE")
         self.assertEqual(ledger["predictions"], [])
 
-    def test_missing_reference_keeps_original_quote_without_fabricated_probability(self):
+    def test_missing_reference_keeps_source_receipt_without_fabricated_probability(self):
         self.m.report["error_references"] = {}
         result, ledger = self.build()
         self.assertIsNone(result["candidates"][0]["probability"])
-        self.assertEqual(len(ledger["observations"]), 1)
+        self.assertEqual(ledger["observations"], [])
+        self.assertEqual(result["candidates"][0]["source_proof"]["odds_type"], "goblin")
         self.assertEqual(ledger["predictions"], [])
 
     def test_forecast_identity_and_clocks_must_match_before_quote(self):
@@ -155,7 +156,7 @@ class GoblinTests(unittest.TestCase):
                 result, ledger = self.build()
                 self.assertEqual(result["candidates"][0]["status"], "withheld")
                 self.assertEqual(ledger["predictions"], [])
-                self.assertEqual(len(ledger["observations"]), 1)
+                self.assertEqual(ledger["observations"], [])
 
     def test_explicit_team_day_and_90_minute_boundary_match_ui_gate(self):
         self.m.injuries["report_issued_at"] = (self.now-dt.timedelta(minutes=90)).isoformat()
@@ -181,19 +182,122 @@ class GoblinTests(unittest.TestCase):
         with patch.object(publish, "current_availability", wraps=publish.current_availability) as gate:
             result, _ = self.build(previous=original)
             self.assertEqual(result["candidates"][0]["status"], "eligible")
-            self.assertEqual(gate.call_count, 2)
+            self.assertEqual(gate.call_count, 1)
 
     def test_repeat_capture_preserves_original_forecast_and_single_prediction(self):
         result, original = self.build()
         frozen = copy.deepcopy(original["predictions"])
         self.now += dt.timedelta(minutes=1)
-        self.m.prediction["projection"] = 12
         result, ledger = self.build(previous=original)
         self.assertEqual(ledger["predictions"], frozen)
-        self.assertEqual(len(ledger["observations"]), 2)
+        self.assertEqual(ledger["observations"], original["observations"])
+        self.assertEqual(ledger["display_versions"], original["display_versions"])
+        self.assertNotEqual(result["candidates"][0]["observed_at"], frozen[0]["candidate"]["observed_at"])
         self.assertEqual(result["candidates"][0]["probability"]["value"], .75)
         self.assertEqual(result["candidates"][0]["projection"], 10)
         self.assertEqual(len(ledger["outcome_history"]), 1)
+
+    def test_new_fresh_model_can_display_after_first_evaluation_model_expires(self):
+        tip = self.now+dt.timedelta(hours=20)
+        self.m.game["start"] = tip.isoformat()
+        self.m.prediction["start"] = tip.isoformat()
+        self.fixture.body["included"][2]["attributes"]["start_time"] = tip.isoformat()
+        self.a["start_time"] = tip.isoformat()
+        self.fixture.games = partner.fixtures(self.m.schedule, self.now)
+        self.m.injuries["players"][0]["game_date"] = "2026-12-14"
+        first, original = self.build()
+        first_candidate, = first["candidates"]
+        self.assertEqual(first_candidate["status"], "eligible")
+        frozen = copy.deepcopy(original["predictions"])
+
+        self.now += dt.timedelta(hours=18)
+        self.m.schedule["generated_at"] = self.now.isoformat()
+        self.m.injuries["report_issued_at"] = (self.now-dt.timedelta(minutes=30)).isoformat()
+        self.a["updated_at"] = (self.now-dt.timedelta(minutes=1)).isoformat()
+        stale, unchanged = self.build(previous=original)
+        self.assertEqual(stale["candidates"][0]["status"], "withheld")
+        self.assertEqual(unchanged["observations"], original["observations"])
+        self.assertEqual(unchanged["display_versions"], original["display_versions"])
+
+        stamp = (self.now-dt.timedelta(minutes=5)).isoformat()
+        self.m.prediction.update(projection=12, captured_at=stamp, model_reference="e"*64)
+        self.m.reference.update(model_reference="e"*64, generated_at=stamp)
+        rid = scope.digest({k: v for k, v in self.m.reference.items() if k not in {"generated_at", "reference_id"}})
+        self.m.reference["reference_id"] = rid
+        self.m.prediction["error_reference_id"] = rid
+        self.m.report["error_references"] = {rid: self.m.reference}
+        fresh, ledger = self.build(previous=unchanged)
+        candidate, = fresh["candidates"]
+        self.assertEqual(candidate["id"], first_candidate["id"])
+        self.assertEqual(candidate["status"], "eligible")
+        self.assertEqual(candidate["projection"], 12)
+        self.assertEqual(candidate["probability"]["value"], 1)
+        self.assertNotEqual(candidate["display_version_id"], first_candidate["display_version_id"])
+        self.assertEqual(ledger["predictions"], frozen)
+        self.assertEqual((len(ledger["observations"]), len(ledger["display_versions"])), (2, 2))
+        self.assertEqual((fresh["results"]["records"], fresh["results"]["pending"]), (1, 1))
+        version = next(r for r in ledger["display_versions"] if r["id"] == candidate["display_version_id"])
+        self.assertEqual(version["evaluation_sample_id"], frozen[0]["id"])
+        self.assertEqual(version["observation_id"], candidate["forecast_observation_id"])
+        self.assertEqual(version["candidate"]["forecast_captured_at"], stamp)
+        self.assertEqual(version["model_evidence"]["projection"], 12)
+
+        self.now += dt.timedelta(minutes=12)
+        repeated, again = self.build(previous=ledger)
+        self.assertEqual(repeated["candidates"][0]["status"], "eligible")
+        self.assertEqual(repeated["candidates"][0]["observed_at"], self.now.isoformat())
+        for field in ("observations", "predictions", "display_versions", "settlements", "outcome_history"):
+            self.assertEqual(again[field], ledger[field], field)
+        last_board = self.board()
+        self.now = tip+dt.timedelta(minutes=1)
+        self.m.prediction["captured_at"] = self.now.isoformat()
+        finished, after_tip = self.build(previous=again, board=last_board)
+        self.assertEqual(finished["candidates"], [])
+        for field in ("observations", "predictions", "display_versions"):
+            self.assertEqual(after_tip[field], again[field], field)
+        final = self.final(10)
+        final.update(source="ESPN_FINAL", source_game_id=self.m.game["id"], date="2026-12-14")
+        settled, _ = self.build(previous=after_tip, board=last_board, finals=[final])
+        self.assertEqual((settled["results"]["records"], settled["results"]["wins"]), (1, 1))
+        self.assertEqual(settled["results"]["outcomes"][0]["probability"], .75)
+        self.assertEqual(settled["results"]["selected_brier"], .0625)
+
+    def test_same_forecast_clock_cannot_change_an_immutable_display_version(self):
+        _, original = self.build()
+        self.now += dt.timedelta(minutes=1)
+        self.m.prediction["projection"] = 12
+        report, ledger = self.build(previous=original)
+        self.assertEqual(report["candidates"][0]["reason"], "CONFLICTING_DISPLAY_FORECAST_VERSION")
+        for field in ("observations", "predictions", "display_versions"):
+            self.assertEqual(ledger[field], original[field])
+
+    def test_old_ledger_upgrades_without_rewriting_sample_or_backfilling_displays(self):
+        _, original = self.build()
+        legacy = copy.deepcopy(original)
+        del legacy["display_versions"]
+        for row in legacy["predictions"]:
+            for key in ("display_version_id", "evaluation_sample_id", "forecast_observation_id"):
+                row["candidate"].pop(key)
+            row["sha256"] = publish.record_digest(row)
+        self.now += dt.timedelta(minutes=1)
+        report, migrated = self.build(previous=legacy)
+        self.assertEqual(migrated["predictions"], legacy["predictions"])
+        self.assertEqual(len(migrated["display_versions"]), 1)
+        self.assertEqual(report["results"]["records"], 1)
+        _, after_tip = self.build(previous=legacy, now=self.now+dt.timedelta(hours=4))
+        self.assertEqual(after_tip["display_versions"], [])
+        self.assertEqual(after_tip["observations"], legacy["observations"])
+        self.assertEqual(after_tip["predictions"], legacy["predictions"])
+
+    def test_display_version_tampering_is_rejected(self):
+        _, original = self.build()
+        missing = copy.deepcopy(original)
+        del missing["display_versions"]
+        with self.assertRaisesRegex(ValueError, "Missing original"):
+            self.build(previous=missing)
+        original["display_versions"][0]["model_evidence"]["projection"] = 12
+        with self.assertRaisesRegex(ValueError, "display version"):
+            self.build(previous=original)
 
     def test_withdrawn_source_disappears_without_losing_frozen_results(self):
         _, original = self.build()

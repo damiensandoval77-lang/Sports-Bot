@@ -44,9 +44,9 @@ available, probable, or not listed. Out, doubtful, questionable, conflicting
 and unavailable statuses are withheld. The official report must be no older
 than 90 minutes and explicitly cover the player's team on the game's Eastern
 date; an empty report cannot establish that an absent player is available.
-This gate also applies when displaying a previously frozen forecast.
-The forecast may be at most 12 hours
-older than the quote. Current fixtures and reports must also remain valid.
+This gate applies on every display. The forecast must precede the quote and
+be no more than 12 hours old at publication. Current fixtures and reports must
+also remain valid.
 
 Probability is recomputed from the original model's empirical residuals at
 the actual Goblin threshold. It is always labelled `calibrated: false` and
@@ -58,14 +58,30 @@ lineup payout. No profitability or expected-return result is manufactured.
 
 ## Frozen evidence and results
 
-The separate ledger saves original verified observations and the first
-eligible forecast for each actual provider offer, threshold and side. Repeated
-observations of an unchanged offer do not increase prediction counts. A newer
-model cannot replace that offer's frozen forecast. Newly discovered offers
-cannot receive retrospective forecasts after the game begins.
+The separate ledger saves the first eligible forecast for each actual provider
+offer, threshold and side as its evaluation sample. Current cards use the
+latest eligible prequote model. A newer model cannot replace the original
+evaluation forecast or add an evaluation sample for the same offer.
 
-Settlement uses the existing official final identity verifier against the
-saved player ID, fixture, stat, line and side. Wins, losses, pushes, verified
+Each displayed forecast version has its own immutable receipt, keyed by the
+offer ID, model reference and original forecast capture clock. A current card
+links to that receipt with `display_version_id`, to its first evaluation sample
+with `evaluation_sample_id`, and to the receipt's original source observation
+with `forecast_observation_id`. Fresh source observation clocks remain on the
+current card. The receipt retains the exact original source observation,
+forecast, probability reference and first display time.
+
+Only observations referenced by an evaluation sample or a new display version
+are added to the immutable ledger. Repeated source captures with an unchanged
+offer/model version do not increase observation, version or sample counts.
+Unmatched offers remain in the current source receipt and withheld report.
+Older ledgers without display receipts remain readable; past displays are never
+reconstructed. No version or evaluation forecast is added after the game begins.
+
+Settlement scores only the first evaluation sample, using the existing
+official final identity verifier against the saved player ID, fixture, stat,
+line and side. Display version counts are reported separately and never enter
+performance denominators. Wins, losses, pushes, verified
 voids, pending, overdue and conflicting evidence have separate counts. A
 missing player is not treated as zero or a DNP. An official correction or a
 conflict updates the current result while preserving outcome history and the
