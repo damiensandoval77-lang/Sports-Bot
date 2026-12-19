@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://dames-picks-staging.damiensandoval77.workers.dev"
 ASSETS = ["index.html", "simple-app.js", "simple-app.css", "simple-today.js",
-          "slip-builder.js", "slip-builder.css", "results-watchlist.js",
+          "slip-builder.js", "slip-builder.css", "goblin-lines.js", "goblin-lines.css", "results-watchlist.js",
           "concept-3-connected.js", "model-card-evidence.js", "game-lines.js",
           "game-predictions.js", "game-predictions.css",
           "live-odds-bridge.js"]
@@ -47,8 +47,9 @@ def main():
     paths = ["dames-picks/" + name for name in ASSETS]
     # Source deployment may precede the first automatic report. Once present,
     # the actual served report must match the data included in this build.
-    if (built / "game_predictions.json").is_file():
-        paths.append("game_predictions.json")
+    for report in ("game_predictions.json", "goblin_candidates.json"):
+        if (built / report).is_file():
+            paths.append(report)
     for name in paths:
         expected = sha256((built / name).read_bytes()).hexdigest()
         failure = "deployment propagation"

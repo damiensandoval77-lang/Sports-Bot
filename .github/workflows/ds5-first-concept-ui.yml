@@ -10,6 +10,8 @@ on:
       - 'docs/dames-picks/simple-app.css'
       - 'docs/dames-picks/simple-today.js'
       - 'docs/dames-picks/slip-builder.*'
+      - 'docs/dames-picks/goblin-lines.*'
+      - 'tests/test_goblin*'
       - 'tests/test_slip_builder.cjs'
       - 'tests/test_compact_slip_browser.py'
       - 'docs/dames-picks/model-learning.js'
@@ -55,6 +57,8 @@ on:
       - 'docs/dames-picks/simple-app.css'
       - 'docs/dames-picks/simple-today.js'
       - 'docs/dames-picks/slip-builder.*'
+      - 'docs/dames-picks/goblin-lines.*'
+      - 'tests/test_goblin*'
       - 'tests/test_slip_builder.cjs'
       - 'tests/test_compact_slip_browser.py'
       - 'docs/dames-picks/model-learning.js'
@@ -117,6 +121,8 @@ jobs:
           node --check docs/dames-picks/simple-app.js
           node --check docs/dames-picks/simple-today.js
           node --check docs/dames-picks/slip-builder.js
+          node --check docs/dames-picks/goblin-lines.js
+          node --test tests/test_goblin*.cjs
           node --test tests/test_slip_builder.cjs
           node --test tests/test_player_lookup.cjs
           node tests/test_simple_today_data.js
@@ -138,6 +144,9 @@ jobs:
       - name: Verify interactive Slip on desktop and phones
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/test_compact_slip_browser.py
+      - name: Verify Goblin preference and exact-side drafts on desktop and phones
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/test_goblin_browser.py
       - name: Verify compact results and exact hit-rate accounting
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/test_ds5_results_watchlist_browser.py
