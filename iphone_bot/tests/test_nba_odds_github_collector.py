@@ -149,6 +149,23 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.state["attempts"][-1]["requested_markets"],["player_rebounds"])
         self.assertEqual(self.state["credit_upper_bounds"]["daily"],12)
 
+    def test_claim_checkpoint_publishes_full_reserved_upper_bounds_before_transport(self):
+        def interrupted_after_claim(state):
+            self.persist(state)
+            if state["attempts"]:
+                raise RuntimeError("fixture canceled after durable claim")
+        with self.assertRaisesRegex(RuntimeError,"fixture canceled"):
+            once("fixture",self.state,self.schedule,interrupted_after_claim,self.get,self.worker,lambda:self.now)
+        saved=self.commits[-1]
+        claim=saved["attempts"][-1]
+        self.assertNotIn("credits",claim)
+        self.assertEqual(claim["outcome"],"claimed")
+        expected=collector.credit_upper_bounds(saved,self.used,self.now)
+        self.assertEqual((saved["credit_upper_bounds"]["monthly"],saved["credit_upper_bounds"]["daily"]),expected)
+        self.assertEqual(expected,(self.legacy["used_credits"]+self.used+claim["maximum_reserved"],
+                                   self.used+claim["maximum_reserved"]))
+        self.assertEqual(self.calls,["/events"])
+
     def test_same_transport_persists_claim_before_request_and_never_rebuys(self):
         self.assertEqual(self.run_once(),"verified")
         self.assertEqual(len(self.state["quotes"]),1)
@@ -545,6 +562,7 @@ class SharedCollectorTests(unittest.TestCase):
                 self.assertEqual(claim["pre_request_health_error"],type(failure).__name__)
                 self.assertEqual(self.commits[-1]["handoff_observation"],{})
                 self.assertEqual(collector.credit_upper_bounds(self.state,self.used,self.now),(98,1))
+                self.assertEqual((self.state["credit_upper_bounds"]["monthly"],self.state["credit_upper_bounds"]["daily"]),(98,1))
                 self.assertTrue(collector.retryable_no_request_claims([claim]))
 
     def test_delayed_handoff_read_cannot_spend_after_tipoff(self):
@@ -563,6 +581,7 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertNotIn("private credential",str(self.state))
         self.assertEqual(self.run_once(),"no_eligible_pregame_event")
         self.assertEqual(credit_upper_bounds(self.state,1,self.now),(102,5))
+        self.assertEqual((self.state["credit_upper_bounds"]["monthly"],self.state["credit_upper_bounds"]["daily"]),(102,5))
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),1)
     def test_unexpected_provider_charge_halts_all_later_collection(self):
         def get(path,params,key):

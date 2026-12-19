@@ -878,6 +878,17 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     if extra_only:
         claim["budget_authorization"]="owner-approved-2026-12-14-two-game-extension"
     attempts.append(claim)
+    # Publish the liability and the corresponding bounds atomically. A runner
+    # canceled immediately after this checkpoint must not leave a pre-claim
+    # allowance visible beside an unresolved paid reservation.
+    reserved_upper=credit_upper_bounds(state,allowance[0],now)
+    state["credit_upper_bounds"].update(monthly=reserved_upper[0],daily=reserved_upper[1])
+    if reserved_upper[0]>MAX_MONTH or reserved_upper[1]>daily_cap:
+        # No upstream call has occurred; close only this unspent reservation.
+        claim["credits"]=0
+        claim["outcome"]="internal_budget_blocked_before_request"
+        state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
+        return save_status(state,"internal_budget_blocked",persist)
     state["status"]="claimed"
     persist(state)
     try:
@@ -887,6 +898,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         # known pre-request cancellation, not an uncertain provider charge.
         claim["outcome"]="cutoff_or_handoff_changed_before_request"
         claim["credits"]=0
+        state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
         claim["pre_request_health_error"]=type(exc).__name__
         state["handoff_observation"]={}
         state["status"]=claim["outcome"]
@@ -899,6 +911,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         or not disabled_health(latest_health) or deadline_blocked):
         claim["outcome"]="cutoff_or_handoff_changed_before_request"
         claim["credits"]=0
+        state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
         if deadline_blocked:
             claim["pre_request_deadline_exceeded"]=True
         # A witnessed re-enabled Worker breaks continuous disabled evidence.
