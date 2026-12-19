@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.13,
-      "observed_at": "2026-12-19T23:32:15.016587+00:00",
+      "age_minutes": 8.06,
+      "observed_at": "2026-12-19T23:46:53.546559+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "5b4052c10af7979ab2f4e45ac5d35dbaa05b3c789bd3b9063009f55bdb1cb438",
+      "sha256": "302ff8b5859a90467e137be54f4b80a17971ea95549747bdccdd9d91a03ab2d3",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 8.23,
-      "observed_at": "2026-12-19T23:26:09.037983+00:00",
+      "age_minutes": 0.89,
+      "observed_at": "2026-12-19T23:54:03.676703+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "9a71d956d06da9ec5ed1f38136a83c9b81e61970f61047c9815bda482dad7b38",
+      "sha256": "5ac939c8873f7c6bbabcfed4320241801c0013616f1d2da605c35b8412bbfa68",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.03,
-      "observed_at": "2026-12-19T23:34:21.285216+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-19T23:54:55.992576+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "dd45d6545c3a5cc452c971f6a870f786c645a8b30fbb5c7abccebe7a19476b56",
+      "sha256": "1e2b7bd03969dee46b8f363e7671d9938a39494665b04de4d730048e36a79592",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 7.14,
-      "observed_at": "2026-12-19T23:27:14.714963+00:00",
+      "age_minutes": 2.41,
+      "observed_at": "2026-12-19T23:52:32.422819+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "819f43ec5715d11548801f1c4574072e273a3af344a997f7f35c22a3d69f9f27",
+      "sha256": "33c0ef0502f26f570958840e3980d3eee66b6f60afdf7130891a2a4e03af72bf",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 7.14,
-      "observed_at": "2026-12-19T23:27:14.714963+00:00",
+      "age_minutes": 2.41,
+      "observed_at": "2026-12-19T23:52:32.422819+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "f5d8082b421ae9b4e7d8a0048ddc6e3c823705a50ee3b1be235eeb68659bbe94",
+      "sha256": "27b30dee8f246f4e5bde321313eacb6b6f938152f2152268bf92b86f3f1a0736",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-19T23:34:23.047288+00:00",
+  "generated_at": "2026-12-19T23:54:57.082339+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -76,23 +76,23 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 790,
-        "availability_hold": 423,
-        "invalid_line_or_direction": 1040,
-        "line_absent_from_latest_verified_response": 38,
-        "missing_identity_or_provenance": 1038,
-        "missing_original_probability": 1440,
-        "model_direction_mismatch": 1040,
-        "not_exact_standard_full_game_line": 1038,
-        "not_fresh_pregame_evidence": 1038,
-        "probability_identity_mismatch": 1038,
-        "unknown_or_inconsistent_push_probability": 1041
+        "No matching saved two-sided sportsbook prices": 839,
+        "availability_hold": 303,
+        "invalid_line_or_direction": 980,
+        "line_absent_from_latest_verified_response": 33,
+        "missing_identity_or_provenance": 978,
+        "missing_original_probability": 1380,
+        "model_direction_mismatch": 980,
+        "not_exact_standard_full_game_line": 978,
+        "not_fresh_pregame_evidence": 978,
+        "probability_identity_mismatch": 978,
+        "unknown_or_inconsistent_push_probability": 981
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 790
+        "pass": 839
       },
       "validated_cohorts": 0
     },
@@ -105,7 +105,7 @@
     "prop_validation": {
       "active_cohorts": 25,
       "active_next_action_counts": {
-        "collect_future_decisions": 3,
+        "await_selected_finals": 3,
         "collect_training": 22
       },
       "active_without_history": 5,
@@ -113,8 +113,8 @@
       "historical_only": 14,
       "overdue_selected_finals": 0,
       "status_counts": {
+        "awaiting_selected_finals": 3,
         "awaiting_training_evidence": 22,
-        "collecting_future_decisions": 3,
         "historical_only": 14
       },
       "trials": 3,
@@ -302,7 +302,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-19T23:32:14.798429+00:00",
+        "collection_checked_at": "2026-12-19T23:46:53.279869+00:00",
         "collection_reason": "Core NBA PrizePicks capture has priority",
         "collection_status": "skipped",
         "coverage": {
@@ -885,19 +885,76 @@
       "title": "Calibration: v1|NBA AST|A"
     },
     {
-      "action": "Collect at least 1 more distinct future games.",
+      "action": "Await 88 selected verified finals and the fixed final grace.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
-        "blocking_games": [],
-        "next_action": "collect_future_decisions",
+        "blocking_games": [
+          {
+            "fixture": "Chicago Bulls @ Dallas Mavericks",
+            "pending": 12,
+            "sport": "NBA",
+            "start": "2026-12-20T01:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "Los Angeles Lakers @ Denver Nuggets",
+            "pending": 10,
+            "sport": "NBA",
+            "start": "2026-12-20T02:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "Orlando Magic @ Atlanta Hawks",
+            "pending": 12,
+            "sport": "NBA",
+            "start": "2026-12-20T00:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "Portland Trail Blazers @ Charlotte Hornets",
+            "pending": 10,
+            "sport": "NBA",
+            "start": "2026-12-19T23:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "Sacramento Kings @ Miami Heat",
+            "pending": 11,
+            "sport": "NBA",
+            "start": "2026-12-20T23:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "San Antonio Spurs @ New Orleans Pelicans",
+            "pending": 8,
+            "sport": "NBA",
+            "start": "2026-12-21T00:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "Utah Jazz @ Cleveland Cavaliers",
+            "pending": 14,
+            "sport": "NBA",
+            "start": "2026-12-20T23:00:00+00:00",
+            "stat": "PRA"
+          },
+          {
+            "fixture": "Washington Wizards @ Brooklyn Nets",
+            "pending": 11,
+            "sport": "NBA",
+            "start": "2026-12-20T20:00:00+00:00",
+            "stat": "PRA"
+          }
+        ],
+        "next_action": "await_selected_finals",
         "requirements": {
           "holdout_examples_needed": 0,
-          "holdout_games_needed": 1,
+          "holdout_games_needed": 0,
           "train_examples_needed": 0,
           "train_games_needed": 0
         },
-        "status": "collecting_future_decisions"
+        "status": "awaiting_selected_finals"
       },
       "eligible_role_ids": [
         "validation-nba-pra",
@@ -921,19 +978,76 @@
       "title": "Calibration: v1|NBA PRA|A"
     },
     {
-      "action": "Collect at least 1 more distinct future games.",
+      "action": "Await 90 selected verified finals and the fixed final grace.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
-        "blocking_games": [],
-        "next_action": "collect_future_decisions",
+        "blocking_games": [
+          {
+            "fixture": "Chicago Bulls @ Dallas Mavericks",
+            "pending": 12,
+            "sport": "NBA",
+            "start": "2026-12-20T01:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "Los Angeles Lakers @ Denver Nuggets",
+            "pending": 10,
+            "sport": "NBA",
+            "start": "2026-12-20T02:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "Orlando Magic @ Atlanta Hawks",
+            "pending": 13,
+            "sport": "NBA",
+            "start": "2026-12-20T00:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "Portland Trail Blazers @ Charlotte Hornets",
+            "pending": 11,
+            "sport": "NBA",
+            "start": "2026-12-19T23:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "Sacramento Kings @ Miami Heat",
+            "pending": 11,
+            "sport": "NBA",
+            "start": "2026-12-20T23:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "San Antonio Spurs @ New Orleans Pelicans",
+            "pending": 9,
+            "sport": "NBA",
+            "start": "2026-12-21T00:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "Utah Jazz @ Cleveland Cavaliers",
+            "pending": 14,
+            "sport": "NBA",
+            "start": "2026-12-20T23:00:00+00:00",
+            "stat": "PTS"
+          },
+          {
+            "fixture": "Washington Wizards @ Brooklyn Nets",
+            "pending": 10,
+            "sport": "NBA",
+            "start": "2026-12-20T20:00:00+00:00",
+            "stat": "PTS"
+          }
+        ],
+        "next_action": "await_selected_finals",
         "requirements": {
           "holdout_examples_needed": 0,
-          "holdout_games_needed": 1,
+          "holdout_games_needed": 0,
           "train_examples_needed": 0,
           "train_games_needed": 0
         },
-        "status": "collecting_future_decisions"
+        "status": "awaiting_selected_finals"
       },
       "eligible_role_ids": [
         "validation-nba-pts",
@@ -957,19 +1071,76 @@
       "title": "Calibration: v1|NBA PTS|A"
     },
     {
-      "action": "Collect at least 1 more distinct future games.",
+      "action": "Await 80 selected verified finals and the fixed final grace.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
-        "blocking_games": [],
-        "next_action": "collect_future_decisions",
+        "blocking_games": [
+          {
+            "fixture": "Chicago Bulls @ Dallas Mavericks",
+            "pending": 11,
+            "sport": "NBA",
+            "start": "2026-12-20T01:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "Los Angeles Lakers @ Denver Nuggets",
+            "pending": 8,
+            "sport": "NBA",
+            "start": "2026-12-20T02:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "Orlando Magic @ Atlanta Hawks",
+            "pending": 14,
+            "sport": "NBA",
+            "start": "2026-12-20T00:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "Portland Trail Blazers @ Charlotte Hornets",
+            "pending": 10,
+            "sport": "NBA",
+            "start": "2026-12-19T23:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "Sacramento Kings @ Miami Heat",
+            "pending": 8,
+            "sport": "NBA",
+            "start": "2026-12-20T23:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "San Antonio Spurs @ New Orleans Pelicans",
+            "pending": 9,
+            "sport": "NBA",
+            "start": "2026-12-21T00:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "Utah Jazz @ Cleveland Cavaliers",
+            "pending": 11,
+            "sport": "NBA",
+            "start": "2026-12-20T23:00:00+00:00",
+            "stat": "REB"
+          },
+          {
+            "fixture": "Washington Wizards @ Brooklyn Nets",
+            "pending": 9,
+            "sport": "NBA",
+            "start": "2026-12-20T20:00:00+00:00",
+            "stat": "REB"
+          }
+        ],
+        "next_action": "await_selected_finals",
         "requirements": {
           "holdout_examples_needed": 0,
-          "holdout_games_needed": 1,
+          "holdout_games_needed": 0,
           "train_examples_needed": 0,
           "train_games_needed": 0
         },
-        "status": "collecting_future_decisions"
+        "status": "awaiting_selected_finals"
       },
       "eligible_role_ids": [
         "validation-nba-reb",
