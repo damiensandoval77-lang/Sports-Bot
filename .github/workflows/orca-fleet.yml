@@ -1,0 +1,69 @@
+name: Orca prediction fleet acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'company/orca/**'
+      - 'scripts/orca_fleet.py'
+      - 'research/orca_fleet_status.py'
+      - 'tests/test_orca_fleet*.py'
+      - '.github/workflows/orca-fleet.yml'
+  pull_request:
+    paths:
+      - 'company/orca/**'
+      - 'scripts/orca_fleet.py'
+      - 'research/orca_fleet_status.py'
+      - 'tests/test_orca_fleet*.py'
+      - '.github/workflows/orca-fleet.yml'
+permissions:
+  contents: read
+concurrency:
+  group: orca-fleet-acceptance-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Verify role catalog, admission controls and evidence reporting
+        run: python -m unittest discover -s tests -p 'test_orca_fleet*.py' -v
+      - name: Validate and render every role without launching a worker
+        run: |
+          python scripts/orca_fleet.py validate
+          python scripts/orca_fleet.py render
+          python -m research.orca_fleet_status --output "$RUNNER_TEMP/orca_fleet.json"
+      - name: Report configuration separately from runtime
+        env:
+          FLEET_REPORT: ${{ runner.temp }}/orca_fleet.json
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads(Path(os.environ['FLEET_REPORT']).read_text())
+          assert report['configured_roles'] == 200
+          assert report['runtime']['workers_running'] is None
+          assert report['provider_requests'] == 0
+          text = '\n'.join([
+              '## Orca fleet acceptance',
+              '',
+              f"Configured roles: {report['configured_roles']}",
+              f"Runtime: {report['runtime']['status']} (no live runtime receipt in this job)",
+              f"Evidence queue: {report['queue_summary']}",
+              '',
+              'This job verifies code and saved evidence. It does not start LLM workers or certify improved predictions.',
+              ''
+          ])
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as target:
+              target.write(text)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: orca-fleet-acceptance
+          path: ${{ runner.temp }}/orca_fleet.json
