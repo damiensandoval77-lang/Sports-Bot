@@ -218,8 +218,22 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
     gaps.every(x=>typeof x==="string"&&x.endsWith(": STANDARD_MARKETS_WITHOUT_FROZEN_MODEL"))))return failed;
   return {text:(report.summary?.total_standard_markets_without_frozen_model??"—")+" provider standard markets withheld from AI picks"};
  }
- const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+ const easternDay=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
+ const day=easternDay.format(now),recentDay=easternDay.format(now-15*60000);
  const checked=Date.parse(report.checked_at),s=report.summary,rows=report.games;
+ // The daily report and schedule publish separately across the Eastern date boundary.
+ // Show a brief, non-certified waiting state only when no verified fixture is near tip.
+ if(day!==recentDay&&report.game_date_eastern===recentDay&&report.status==="OBSERVED_SOURCE_CAPTURE"&&
+    report.scope==="CURRENT_EASTERN_NBA_SLATE"&&report.historical_capture_status==="VERIFIED"&&
+    Array.isArray(report.issues)&&!report.issues.length&&
+    Array.isArray(report.historical_capture_gaps)&&!report.historical_capture_gaps.length&&
+    checked<=now&&now-checked<=45*60000&&easternDay.format(checked)===recentDay&&
+    schedule?.coverage_complete===true&&schedule.dates_eastern?.includes(day)&&Array.isArray(schedule.games)){
+  const today=schedule.games.filter(g=>g?.date_eastern===day&&!["cancelled","postponed"].includes(g.game_state));
+  if(today.length&&today.every(g=>Date.parse(g.start)>now+30*60000)){
+   return {text:"Today’s NBA capture report is refreshing"};
+  }
+ }
  const empty=x=>Array.isArray(x)&&!x.length;
  const aware=x=>typeof x==="string"&&/(?:Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(Date.parse(x));
  if(!(checked<=now&&now-checked<=90*60000)||report.game_date_eastern!==day||
@@ -242,6 +256,20 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  const replaysCurrentBoard=games.some(g=>Date.parse(g.start)>checked);
  const currentness=report.current_upcoming_coverage?.currentness_evidence;
  const sourceAt=report.current_upcoming_coverage?.observed_at;
+ const boardObserved=board.handoff_observation?.last_observed_at;
+ // A newer board can arrive moments ahead of its audit. Before every verified
+ // capture window opens, report that handoff without asserting source coverage.
+ if(report.status==="WAITING_FOR_CAPTURE"&&report.current_operational_status==="WAITING_FOR_CAPTURE"&&
+    rows.length&&s.waiting_games===rows.length&&s.total_standard_source_quotes===0&&
+    aware(sourceAt)&&aware(boardObserved)&&Date.parse(sourceAt)<=checked&&
+    checked<Date.parse(boardObserved)&&Date.parse(boardObserved)<=now&&now-Date.parse(boardObserved)<=5*60000&&
+    rows.every(r=>{
+     const g=games.find(x=>String(x.id)===r?.game_id);
+     return g&&g.game===r.game&&Date.parse(g.start)===Date.parse(r.start)&&empty(r.issues)&&
+      r.status==="WAITING_FOR_CAPTURE"&&r.capture_due===false&&r.capture_window_open===false&&
+      r.source_quotes===0&&aware(r.capture_window_opens_at)&&now<Date.parse(r.capture_window_opens_at)&&
+      Date.parse(r.capture_window_opens_at)<Date.parse(g.start);
+    }))return {text:"NBA capture isn’t due yet · latest report refreshing"};
  if(replaysCurrentBoard&&sourceAt!=null&&(!aware(sourceAt)||!aware(board.handoff_observation?.last_observed_at)||
     Date.parse(sourceAt)!==Date.parse(board.handoff_observation.last_observed_at)||
     !(Date.parse(sourceAt)<=checked&&checked-Date.parse(sourceAt)<=45*60000)))return failed;
