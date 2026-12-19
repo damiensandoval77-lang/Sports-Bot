@@ -85,7 +85,8 @@ class FleetStatusTests(unittest.TestCase):
         self.assertNotIn("games:finals_or_inputs", queue)
         self.assertNotIn("calibration:v1|NBA PTS|old", queue)
         self.assertNotIn("game_validation:NFL|moneyline|OLD", queue)
-        self.assertEqual(queue["market_capture:NFL"]["state"], "ready")
+        self.assertEqual(queue["market_capture:NFL"]["state"], "waiting_for_evidence")
+        self.assertEqual(queue["market_capture:NFL"]["priority"], "P2")
         self.assertEqual(queue["market_capture:NFL"]["market"], "REC_YDS")
 
     def test_selected_overdue_finals_are_actionable_without_replacing_sample(self):
@@ -189,6 +190,43 @@ class FleetStatusTests(unittest.TestCase):
         second = self.build(intelligence_path=path)
         self.assertEqual(first["queue"], second["queue"])
         self.assertEqual(sum(t["key"] == "incident:capture:game1" for t in first["queue"]), 1)
+
+    def test_due_nfl_reference_skip_remains_actionable_without_extra_requests(self):
+        pilot = self.sources["collection"]["NFL"]
+        pilot.update(status="skipped", reason="Core NBA PrizePicks capture has priority")
+        self.write_sources()
+        first = self.build()
+        first_task = next(t for t in first["queue"] if t["key"] == "market_capture:NFL")
+        # A distinct later receipt with another due priority skip stays a
+        # single actionable review, not a second worker or a paid request.
+        self.now += timedelta(minutes=15)
+        self.sources["collection"]["generated_at"] = self.now.isoformat()
+        pilot["checked_at"] = self.now.isoformat()
+        self.write_sources()
+        later = self.build()
+        later_task = next(t for t in later["queue"] if t["key"] == "market_capture:NFL")
+        self.assertEqual((later_task["priority"], later_task["state"]), ("P1", "ready"))
+        self.assertEqual(first_task["id"], later_task["id"])
+        self.assertEqual(later["provider_requests"], 0)
+        self.assertFalse(later["automatic_dispatch"])
+
+    def test_unverified_incidents_require_closure_evidence_not_repair(self):
+        path = self.root / "latest.json"
+        open_task = {"task_id": "browser", "state": "OPEN", "priority": "P1"}
+        unknown_task = {"task_id": "comparison:game1", "state": "UNVERIFIED", "priority": "P0",
+                        "next_action": "Repair the projection feed."}
+        closed_task = {"task_id": "closed", "state": "CLOSED", "priority": "P0"}
+        path.write_text(json.dumps({"checked_at": self.time,
+            "management": {"assignments": [open_task, unknown_task, closed_task]}}))
+        tasks = {t["key"]: t for t in self.build(intelligence_path=path)["queue"]}
+        self.assertEqual(tasks["incident:browser"]["state"], "ready")
+        self.assertEqual(tasks["incident:browser"]["details"]["incident_state"], "OPEN")
+        held = tasks["incident:comparison:game1"]
+        self.assertEqual((held["priority"], held["state"]), ("P2", "waiting_for_evidence"))
+        self.assertEqual(held["details"]["incident_state"], "UNVERIFIED")
+        self.assertIn("closure evidence", held["action"])
+        self.assertNotIn("Repair the projection feed", held["action"])
+        self.assertNotIn("incident:closed", tasks)
 
     def test_manifest_and_workspace_identity_fail_closed(self):
         self.manifest["orca"] = {"workspace_id": "expected"}
