@@ -107,8 +107,52 @@
   for(const scope of previousScopes)if(typeof scope==="string"&&scope.startsWith(prefix))days.add(scope.slice(prefix.length));
   return [...days].filter(value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value));
  }
+ function combinedRows(report,source,{day=null,now=Date.now(),availability=null}={}){
+  const p=report?.hit_rate_selection?.model_council?.prediction_view,scope=report?.coverage?.NBA;
+  if(!reportValid(report,now)||source?.league!=="NBA"||source.status!=="complete"||
+   p?.schema!=="DAMES_COMBINED_NBA_PREDICTIONS_V1"||p.mode!=="default_nba_predictions"||
+   p.validated!==false||p.automatic_wagers!==false||!Array.isArray(p.predictions)||
+   stamp(p.generated_at)!==stamp(report.generated_at)||scope?.status!=="observed"||
+   !(stamp(scope.checked_at)<=now&&now-stamp(scope.checked_at)<ageLimit("NBA")))return [];
+  const alternates=new Map(records(report,source,{now}).map(r=>[r.goblinCandidateId,r]));
+  const baselines=report.hit_rate_selection?.current||[];
+  if(!Array.isArray(baselines))return [];
+  const accepted=new Map(),conflicts=new Set();
+  for(const r of p.predictions){
+   if(!r||!id(r.id)||!id(r.player_id)||!id(r.game_id)||!clean(r.player)||!clean(r.team)||
+    !STATS.NBA.has(r.stat)||!["standard","goblin"].includes(r.tier)||!["More","Less"].includes(r.side)||
+    r.source!=="prizepicks_partner"||!id(r.provider_projection_id)||r.validated!==false||
+    !finite(r.line)||r.line<0||!finite(r.projection)||!finite(r.raw_estimate)||r.raw_estimate<.65||r.raw_estimate>1||
+    !finite(r.rank_score)||r.rank_score<0||r.rank_score>r.raw_estimate+1e-10||
+    !Number.isInteger(r.models_agree)||r.models_agree<4||r.models_agree>5)continue;
+   const start=stamp(r.start),seen=stamp(r.observed_at),captured=stamp(r.captured_at);
+   if(!(seen<=captured&&captured===stamp(scope.checked_at)&&captured<=stamp(report.generated_at)&&
+      now<start&&now-seen<ageLimit("NBA"))||day&&etDay(start)!==day)continue;
+   if(!(stamp(r.original_forecast_at)<=captured&&stamp(r.vector_forecast_at)<=captured))continue;
+   const games=source.games?.filter(g=>id(g.id)===id(r.game_id))||[];
+   if(games.length!==1||games[0].state!=="scheduled"||stamp(games[0].start)!==start||
+      !fixtureMatches(r.fixture,games[0])||![games[0].away_code,games[0].home_code].includes(r.team))continue;
+   if(availabilityHold({playerId:r.player_id,team:r.team,game:games[0]},"NBA",availability,now))continue;
+   if(r.tier==="goblin"){
+    const a=alternates.get(id(r.id));
+    if(!a||a.playerId!==r.player_id||a.team!==r.team||a.stat!==r.stat||
+     id(a.game.id)!==id(r.game_id)||a.line!==r.line||a.goblinSide!==(r.side==="More"?1:-1)||
+     a.providerProjectionId!==id(r.provider_projection_id)||a.estimate!==r.raw_estimate||
+     stamp(a.capturedAt)!==captured)continue;
+   }else{
+    const matching=baselines.filter(b=>b&&id(b.game_id)===id(r.game_id)&&id(b.player_id)===id(r.player_id)&&
+      b.team===r.team&&b.stat===r.stat&&stamp(b.start)===start&&b.baseline_line===r.line&&
+      b.baseline_side===r.side&&b.baseline_probability===r.raw_estimate&&stamp(b.observed_at)===seen);
+    if(matching.length!==1)continue;
+   }
+   if(accepted.has(r.id)&&JSON.stringify(accepted.get(r.id))!==JSON.stringify(r))conflicts.add(r.id);
+   else accepted.set(r.id,r);
+  }
+  return [...accepted.values()].filter(r=>!conflicts.has(r.id)).sort((a,b)=>
+   b.rank_score-a.rank_score||Number(a.tier!=="standard")-Number(b.tier!=="standard")||a.id.localeCompare(b.id));
+ }
  const api={SCHEMA,STORAGE_KEY,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
-  preferred,savePreference,statusText,availabilityHold,sameOffer,boardDays};
+  preferred,savePreference,statusText,availabilityHold,sameOffer,boardDays,combinedRows};
  if(typeof module==="object"&&module.exports)module.exports=api;
  const doc=root.document;if(!doc)return;
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
@@ -181,11 +225,42 @@
   });
   section.replaceChildren(title,note,days,...rows);
  }
- function paperReview(report,source,day,now){
+ function primaryPredictions(report,source,day,now){
   const host=doc.getElementById("goblin-lines-today");
   if(!host)return;
+  let section=doc.getElementById("combined-model-predictions");
+  if(!section){section=node("section","goblin-lines");section.id="combined-model-predictions";host.before(section);}
+  section.hidden=source?.league!=="NBA";
+  if(section.hidden)return;
+  const rows=combinedRows(report,source,{day,now,availability:root.DS5OfficialAvailability});
+  const distinct=new Set(),top=[];
+  for(const r of rows){if(distinct.has(r.player_id))continue;distinct.add(r.player_id);top.push(r);if(top.length===5)break;}
+  const title=node("h2","","Combined model predictions");
+  const status=node("p","goblin-lines-status",rows.length?
+    rows.length+" current predictions · Standard + Goblin · "+top.length+" top players":
+    "No current combined predictions meet the evidence checks. Pass; no forced picks.");
+  const note=node("p","goblin-lines-status","Five-model agreement and historical learning when supported. Ranking score is not a hit probability. Estimates are not yet validated.");
+  const list=node("div","goblin-lines-grid");
+  for(const r of top){
+   const el=node("article","goblin-line-card combined-model-card"),header=node("div","goblin-line-heading"),
+    name=node("h3"),open=node("button","goblin-player-open",r.player);
+   open.type="button";open.setAttribute("aria-label","View "+r.player+" player details");
+   open.addEventListener("click",()=>root.DamesSimpleApp?.selectPlayer?.(r.player,r.stat,r.player_id,r.team,String(r.game_id)));
+   name.append(open);header.append(name,node("span","goblin-line-badge",r.tier==="goblin"?"Goblin":"Standard"));
+   el.append(header,node("p","goblin-line-contract",r.side+" "+r.line+" "+display(r.stat)),
+    node("p","goblin-line-context",r.models_agree+"/5 models agree · Rank "+r.rank_score.toFixed(2)),
+    node("p","goblin-line-estimate",(100*r.raw_estimate).toFixed(0)+"% raw estimate · Not yet validated"),
+    node("p","goblin-line-context","Combined projection "+r.projection.toFixed(1)+
+      (finite(r.learned_win_mass)?" · Historical correction available":" · Historical correction pending")));
+   list.append(el);
+  }
+  section.replaceChildren(title,status,note,list);
+ }
+ function paperReview(report,source,day,now){
+  const host=doc.getElementById("app-results-research");
+  if(!host)return;
   let section=doc.getElementById("hit-rate-paper-review");
-  if(!section){section=node("section","goblin-lines");section.id="hit-rate-paper-review";host.before(section);}
+  if(!section){section=node("section","goblin-lines");section.id="hit-rate-paper-review";host.append(section);}
   const p=report?.hit_rate_selection;
   section.hidden=source?.league!=="NBA"||p?.schema!=="DAMES_HIT_RATE_PAPER_V1";
   if(section.hidden)return;
@@ -208,6 +283,7 @@
   const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport);
   const day=doc.getElementById("app-day")?.value||etDay(now),
    days=boardDays(source,{day,rows:all,previousScopes:boardSignatures.keys()});
+  primaryPredictions(state.report,source,day,now);
   paperReview(state.report,source,day,now);
   dailyRankReview(state.report,source);
   for(const key of days){

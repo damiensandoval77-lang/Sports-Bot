@@ -168,3 +168,32 @@ test("draft additions pause when the latest NBA availability no longer permits t
   {fresh:()=>true},{fresh:()=>{throw Error("loading");}}])
   assert.match(goblins.availabilityHold(row,"NBA",availability,NOW),/review/);
 });
+
+
+test("default combined predictions use only fresh exact offers and current availability",()=>{
+ const c=candidate({observed_at:iso(NOW-540000)}),at=iso(NOW-540000);
+ const row={id:c.id,player:c.player,player_id:c.player_id,game_id:c.game_id,team:c.team,fixture:c.fixture,
+  start:c.start,stat:c.stat,tier:"goblin",line:c.line,side:c.side,source:c.source,
+  provider_projection_id:c.provider_projection_id,captured_at:at,observed_at:at,projection:24,
+  original_forecast_at:c.forecast_captured_at,vector_forecast_at:iso(NOW-1800000),
+  raw_estimate:.72,rank_score:.72,models_agree:5,validated:false};
+ const combined=(rows=[row],extra={})=>report([c],{coverage:{NBA:{status:"observed",checked_at:at}},
+  hit_rate_selection:{current:[],model_council:{prediction_view:{
+   schema:"DAMES_COMBINED_NBA_PREDICTIONS_V1",mode:"default_nba_predictions",generated_at:iso(NOW-60000),
+   validated:false,automatic_wagers:false,predictions:rows}}},...extra});
+ const availability={fresh:()=>true,permits:()=>true},read=(r)=>goblins.combinedRows(r,source,{now:NOW,availability});
+ assert.deepEqual(read(combined()),[row]);
+ for(const change of [{line:20.5},{side:"Less"},{rank_score:.9},{models_agree:3},{validated:true},
+  {vector_forecast_at:iso(NOW-1000)},{provider_projection_id:"wrong"},{team:"LAL"},{raw_estimate:.75}])
+  assert.deepEqual(read(combined([{...row,...change}])),[],JSON.stringify(change));
+ assert.deepEqual(goblins.combinedRows(combined(),source,{now:NOW,availability:{fresh:()=>true,permits:()=>false}}),[]);
+ assert.deepEqual(read(combined([row],{coverage:{NBA:{status:"stale",checked_at:at}}})),[]);
+ const standard={...row,id:"standard-1",tier:"standard",line:25.5,side:"Less",raw_estimate:.71,rank_score:.7};
+ const both=combined([standard,row]);
+ both.hit_rate_selection.current=[{game_id:standard.game_id,player_id:standard.player_id,team:standard.team,
+  stat:standard.stat,start:standard.start,baseline_line:standard.line,baseline_side:standard.side,
+  baseline_probability:standard.raw_estimate,observed_at:at}];
+ assert.deepEqual(read(both).map(r=>r.tier),["goblin","standard"]);
+ both.hit_rate_selection.current=[];
+ assert.deepEqual(read(both).map(r=>r.tier),["goblin"]);
+});

@@ -118,11 +118,15 @@ def describe(record, vector, profiles, now):
                 or not dt.timedelta()<=now-moment(vector["saved"])<=FRESH
                 or not moment(vector["saved"])<moment(c["start"])
                 or vector["source_forecast_reference"]!=e["model_reference"]
-                or moment(vector["source_forecast_captured_at"])!=moment(e["forecast_captured_at"])
+                # A newer publication can repeat the identical source model
+                # and numeric A input. B-E are a separately current calculation;
+                # neither source clock may be later than the actual quote.
+                or not moment(vector["source_forecast_captured_at"])
                 or not moment(vector["source_forecast_captured_at"])<=moment(c["captured_at"])
+                or not moment(e["forecast_captured_at"])<=moment(c["captured_at"])
                 or set(vector["models"])!=set(MODELS)
                 or not all(learn.number(v) and 0<=v<200 for v in vector["models"].values())
-                or abs(vector["models"]["A"]-e["projection"])>0.000011):
+                or vector["models"]["A"]!=round(e["projection"],5)):
             return None
         flags=vector["flags"]
         if not isinstance(flags,list) or not all(isinstance(x,str) for x in flags):
@@ -227,6 +231,43 @@ def verify(trial,now):
     return trial
 
 
+def primary_predictions(current,records,report,now):
+    """Publish current model predictions by default; never certify a rank score.
+
+    Original offer and grading receipts are untouched. An equivalent A input
+    from a different prequote timestamp is explicit in the public evidence.
+    """
+    offers={r["id"]:r for r in records}
+    index=vectors(report,now)
+    rows=[]
+    for row in current:
+        if row["council_status"]!="eligible" or row["council_score"] is None:
+            continue
+        record=offers[row["id"]]
+        c,e=record["candidate"],record["model_evidence"]
+        if (not isinstance(c.get("player"),str) or not c["player"].strip()
+                or not isinstance(c.get("fixture"),str)
+                or c.get("source")!="prizepicks_partner"
+                or not c.get("provider_projection_id")):
+            continue
+        vector=index[identity(c)]
+        rows.append(dict(id=row["id"],player=c["player"],player_id=row["player_id"],
+            game_id=row["game"],team=row["team"],fixture=c["fixture"],start=row["start"],
+            stat=row["stat"],tier=row["tier"],line=row["line"],side=row["side"].capitalize(),
+            source=c["source"],provider_projection_id=str(c["provider_projection_id"]),
+            captured_at=c["captured_at"],observed_at=c["observed_at"],
+            projection=row["models"]["E"],source_projection=row["projection"],
+            original_forecast_at=e["forecast_captured_at"],
+            vector_forecast_at=vector["source_forecast_captured_at"],
+            raw_estimate=row["raw"],rank_score=row["council_score"],models_agree=row["votes"],
+            learned_win_mass=row["learned_win_mass"],exact_sportsbook=row["sportsbook"] is not None,
+            validated=False))
+    return dict(schema="DAMES_COMBINED_NBA_PREDICTIONS_V1",mode="default_nba_predictions",
+        generated_at=now.isoformat(),validated=False,automatic_wagers=False,
+        evaluated=len(current),passes=sum(r["council_status"]=="pass" for r in current),
+        predictions=rows,note="Combined model predictions; rank score is not a hit probability.")
+
+
 def build(ledger,records,schedule,now,profiles,report,settle):
     current,rejections,fresh=snapshot(records,schedule,now,profiles,report)
     history=ledger.get("council_daily_trials",[])
@@ -270,5 +311,6 @@ def build(ledger,records,schedule,now,profiles,report,settle):
         comparable=len(current),withheld=rejections,profiles_supported=sorted(usable_profiles(profiles,now)),
         learned_score_available=sum(r["learned_win_mass"] is not None for r in current),
         exact_sportsbook_available=sum(r["sportsbook"] is not None for r in current),
-        current=current,frozen_days=len(days),days=daily,top=totals,additional_provider_requests=0,
+        current=current,prediction_view=primary_predictions(current,records,report,now),
+        frozen_days=len(days),days=daily,top=totals,additional_provider_requests=0,
         note="A-E forecasts are correlated. Raw chance, tier-specific learned win mass and matched sportsbook evidence remain separate; council score is an unvalidated conservative ranking signal. The historical easier-threshold replay is not an offered Goblin hit rate. No promotion, real-money picks or payout inference.")
