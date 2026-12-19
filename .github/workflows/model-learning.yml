@@ -5,9 +5,9 @@ on:
     - cron: '17,47 * * * *'
   push:
     branches: [main]
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs', 'research/nba_probability_rank_audit.mjs']
   pull_request:
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs', 'research/nba_probability_rank_audit.mjs']
   workflow_run:
     workflows:
       - "Shared NBA standard prop collector"
@@ -37,6 +37,8 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: python -m unittest discover -s iphone_bot/tests -p '*goblin*.py' -v
+      - name: Test historical NBA confidence audit without provider calls
+        run: node research/nba_probability_rank_audit.mjs --self-test
       - run: node --test tests/test_goblin*.cjs
       - run: node --test tests/test_model_learning_ui.cjs tests/test_model_learning_validation_ui.cjs
       - run: node --test tests/test_slip_value_ui.cjs tests/test_learning_quote_currentness_ui.cjs
@@ -71,6 +73,8 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: python -m unittest discover -s iphone_bot/tests -p '*goblin*.py' -v
+      - name: Test historical NBA confidence audit without provider calls
+        run: node research/nba_probability_rank_audit.mjs --self-test
       - run: node --test tests/test_goblin*.cjs
       - run: node --test tests/test_model_learning_ui.cjs tests/test_model_learning_validation_ui.cjs
       - run: node --test tests/test_slip_value_ui.cjs tests/test_learning_quote_currentness_ui.cjs
@@ -98,6 +102,8 @@ jobs:
             if [ "$attempt" -eq 6 ]; then exit 1; fi
             sleep "$((attempt + RANDOM % 4))"
           done
+      - name: Report historical confidence gaps from the just-published model evidence
+        run: node research/nba_probability_rank_audit.mjs docs/model_learning.json
       - name: Verify both observation sources and prospective grading
         run: |
           python - <<'PY'
