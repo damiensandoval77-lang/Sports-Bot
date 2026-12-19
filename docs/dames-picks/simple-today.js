@@ -471,7 +471,10 @@
      tile.dataset.marketTier=alternate?"goblin":"standard";
      if(alternate)tile.dataset.offerId=r.goblinCandidateId;
      const tierLabel=node("span","unified-tier-label"+(alternate?" unified-goblin-label":""),alternate?"Goblin":"Standard");
-     tile.querySelector(".ds5-nfl-market-heading h5")?.append(tierLabel);
+     const marketHeading=tile.querySelector(".ds5-nfl-market-heading");
+     // Keep the market title's text/accessible name intact for filters and
+     // existing integrations. Tier is its own compact adjacent label.
+     marketHeading?.insertBefore(tierLabel,marketHeading.querySelector(".ds5-nfl-lean"));
      const prediction=r.combinedPrediction;
      if(prediction){
       tile.dataset.combinedPrediction="true";
