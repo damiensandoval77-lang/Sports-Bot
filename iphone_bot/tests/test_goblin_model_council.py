@@ -57,6 +57,35 @@ class ModelCouncilTests(unittest.TestCase):
         bad={**v,"models":dict(zip(council.MODELS,[12,13,12,12,12]))}
         self.assertFalse(council.vectors(report(v,bad),NOW))
 
+    def test_equivalent_prequote_source_publications_join_without_rewriting_original(self):
+        a=offer(1,.85,"goblin",8.5)
+        a["candidate"].update(player="Example Player",fixture="Away @ Home",
+            source="prizepicks_partner",provider_projection_id="123",observed_at=NOW.isoformat())
+        v=vector(a,[12]*5)
+        old=(learn.moment(v["source_forecast_captured_at"])-dt.timedelta(hours=1)).isoformat()
+        v["source_forecast_captured_at"]=old
+        out=council.build({},[a],schedule(),NOW,{},report(v),lambda r:dict(status="pending"))
+        self.assertEqual(out["comparable"],1)
+        primary=out["prediction_view"]
+        self.assertEqual(primary["mode"],"default_nba_predictions")
+        self.assertFalse(primary["validated"])
+        pred,=primary["predictions"]
+        self.assertEqual(pred["vector_forecast_at"],old)
+        self.assertEqual(pred["original_forecast_at"],a["model_evidence"]["forecast_captured_at"])
+        self.assertEqual(pred["raw_estimate"],.85)
+        self.assertEqual(pred["models_agree"],5)
+        changed=copy.deepcopy(v)
+        changed["models"]["A"]=12.01
+        self.assertEqual(council.build({},[a],schedule(),NOW,{},report(changed),
+            lambda r:dict(status="pending"))["comparable"],0)
+        # Future-to-quote vector origins are never accepted even for equal A.
+        stale=copy.deepcopy(a)
+        stale["candidate"]["captured_at"]=(NOW-dt.timedelta(minutes=3)).isoformat()
+        changed=copy.deepcopy(v)
+        changed["source_forecast_captured_at"]=(NOW-dt.timedelta(minutes=1)).isoformat()
+        self.assertEqual(council.build({},[stale],schedule(),NOW,{},report(changed),
+            lambda r:dict(status="pending"))["comparable"],0)
+
     def test_memory_and_prices_only_when_exact_supported(self):
         a=offer(1,.85)
         v=vector(a,[12]*5)
