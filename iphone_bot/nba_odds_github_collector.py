@@ -396,6 +396,47 @@ def credit_upper_bounds(state,used,now):
     return (legacy[0]+max(used+pending,claimed_month+prior_pending_month),
             legacy[1]+max(used-baseline+pending,claimed_day+prior_pending_day))
 
+def refresh_rolled_quota(state,key,get,now_fn,persist,job_deadline):
+    """Refresh an old daily receipt on a no-collection run after UTC rollover.
+
+    Use only the existing zero-credit event-discovery transport. Keep every
+    unresolved reservation in the original ledger and upper-bound formula.
+    Never manufacture a new baseline or change the owner's caps.
+    """
+    now=now_fn()
+    caps=state.get("credit_upper_bounds")
+    if not isinstance(caps,dict) or not caps.get("day_utc"):
+        return None
+    prior=dt.date.fromisoformat(caps["day_utc"])
+    if prior>now.date():
+        return save_status(state,"starter_quota_not_verified_or_capped",persist)
+    if prior==now.date():
+        return None
+    if not deadline_allows(now,job_deadline):
+        return save_status(state,"workflow_deadline_reserve",persist)
+    try:
+        _,headers=get("/events",{},key)
+    except HTTPError as exc:
+        return save_status(state,"event_discovery_http_"+str(exc.code),persist)
+    except (OSError,ValueError,TypeError) as exc:
+        return save_status(state,"event_discovery_failed_"+type(exc).__name__,persist)
+    allowance=quota(headers)
+    observed=now_fn()
+    if allowance is None or observed.date()!=now.date():
+        return save_status(state,"starter_quota_not_verified_or_capped",persist)
+    status=observe_quota(state,*allowance,observed)
+    if status!="quota_observed":
+        return save_status(state,status,persist)
+    upper=credit_upper_bounds(state,allowance[0],observed)
+    if upper is None:
+        return save_status(state,"legacy_budget_not_verified",persist)
+    state["credit_upper_bounds"]={"month_utc":observed.strftime("%Y-%m"),"day_utc":observed.date().isoformat(),
+        "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":effective_daily_cap(observed)}
+    if upper[0]>=MAX_MONTH or upper[1]>=effective_daily_cap(observed):
+        return save_status(state,"internal_budget_blocked",persist)
+    return None
+
+
 def partner_markets(state,schedule,now):
     """Only a recent complete page sequence with saved evidence can reduce fallback spend."""
     receipt=state.get("partner_coverage",{})
@@ -670,6 +711,9 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         if nfl_due:reference_note(state,now,"skipped","Core NBA line coverage remains incomplete; research credits are protected",sport="NFL")
         nfl_due=[]
     if not core_due and not reference_due and not nfl_due:
+        rollover=refresh_rolled_quota(state,key,get,now_fn,persist,job_deadline)
+        if rollover is not None:
+            return rollover
         if core_fulfilled:
             reference_note(state,now,"skipped",reference_reason)
         if core_fulfilled and reference_reason=="reference_daily_limit":
