@@ -436,6 +436,7 @@ def probe():
                       player_missing:active.filter(g=>!Array.isArray(g.players)||g.players.length===0).length
                     };
                   })(),
+                  nfl_export_missing:state.league==="NFL"?(state.nflExportMissing||[]).slice(0,20):[],
                   errors:typeof classicStatusIssues==='function'?classicStatusIssues(state).slice(0,12):state.errors.slice(0,12),
                   status:document.querySelector('#status')?.textContent?.slice(0,250)
                 })""",sport)
