@@ -1,0 +1,4546 @@
+{
+  "boundaries": {
+    "candidate_changes_only": true,
+    "heatradar": "manual_only_no_ui_or_api_scraping",
+    "preserve_frozen_trials": true,
+    "real_money_execution": false,
+    "source_images_and_private_library_ids": "excluded_from_public_repository"
+  },
+  "configured_roles": 200,
+  "data_budget": {
+    "daily_cap": 12,
+    "monthly_cap": 450,
+    "owner": "existing central collector ledger",
+    "provider_plan_credits": 500,
+    "worker_credit_spending_allowed": false
+  },
+  "department_counts": {
+    "Coordination": 10,
+    "Data Quality": 25,
+    "Independent Validation": 25,
+    "Infrastructure Security": 10,
+    "NBA Prediction Models": 40,
+    "NFL Prediction Models": 35,
+    "Production Automation": 20,
+    "Statistical Research": 25,
+    "Website Experience": 10
+  },
+  "execution": {
+    "allow_paid_api_keys": false,
+    "auto_merge": false,
+    "auto_promote_models": false,
+    "independent_review_required": true,
+    "max_active_challengers_per_market": 1,
+    "max_active_workers": 4,
+    "max_dispatches_per_run": 200,
+    "max_tasks_per_session": 200,
+    "review_batch_size": 12,
+    "unknown_worker_state": "halt_dispatch"
+  },
+  "initial_role_ids": [
+    "data-no-vig",
+    "data-capture",
+    "data-dnp",
+    "data-late-finals",
+    "nba-ast-errors",
+    "ops-nba-pilot",
+    "ops-nfl-pilot",
+    "research-fallback",
+    "research-multiplicity",
+    "validation-temporal",
+    "validation-statistics",
+    "ops-cohorts"
+  ],
+  "repository": "damiensandoval77-lang/Sports-Bot",
+  "roles": [
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NBA points shadow hypothesis about minutes, field-goal attempts, three-point attempts and free throws. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-pts-forecast",
+      "market": "PTS",
+      "mode": "research",
+      "name": "NBA Points forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pts-forecast/",
+        "tests/orca_candidates/nba-pts-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NBA points probabilities for minutes, field-goal attempts, three-point attempts and free throws. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-pts-calibration",
+      "market": "PTS",
+      "mode": "review",
+      "name": "NBA Points calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pts-calibration/",
+        "tests/orca_candidates/nba-pts-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NBA points forecasts with exact current sportsbook contracts while checking minutes, field-goal attempts, three-point attempts and free throws. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-pts-market",
+      "market": "PTS",
+      "mode": "review",
+      "name": "NBA Points market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pts-market/",
+        "tests/orca_candidates/nba-pts-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Trace NBA points forecast misses and unavailable results to minutes, field-goal attempts, three-point attempts and free throws. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-pts-errors",
+      "market": "PTS",
+      "mode": "review",
+      "name": "NBA Points errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pts-errors/",
+        "tests/orca_candidates/nba-pts-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NBA rebounds shadow hypothesis about rebound opportunities, team pace and offensive/defensive rebound rates. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-reb-forecast",
+      "market": "REB",
+      "mode": "research",
+      "name": "NBA Rebounds forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-reb-forecast/",
+        "tests/orca_candidates/nba-reb-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NBA rebounds probabilities for rebound opportunities, team pace and offensive/defensive rebound rates. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-reb-calibration",
+      "market": "REB",
+      "mode": "review",
+      "name": "NBA Rebounds calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-reb-calibration/",
+        "tests/orca_candidates/nba-reb-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NBA rebounds forecasts with exact current sportsbook contracts while checking rebound opportunities, team pace and offensive/defensive rebound rates. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-reb-market",
+      "market": "REB",
+      "mode": "review",
+      "name": "NBA Rebounds market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-reb-market/",
+        "tests/orca_candidates/nba-reb-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Trace NBA rebounds forecast misses and unavailable results to rebound opportunities, team pace and offensive/defensive rebound rates. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-reb-errors",
+      "market": "REB",
+      "mode": "review",
+      "name": "NBA Rebounds errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-reb-errors/",
+        "tests/orca_candidates/nba-reb-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NBA assists shadow hypothesis about passing opportunity, role, teammate conversion and verified assist outcomes. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-ast-forecast",
+      "market": "AST",
+      "mode": "research",
+      "name": "NBA Assists forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ast-forecast/",
+        "tests/orca_candidates/nba-ast-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NBA assists probabilities for passing opportunity, role, teammate conversion and verified assist outcomes. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-ast-calibration",
+      "market": "AST",
+      "mode": "review",
+      "name": "NBA Assists calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ast-calibration/",
+        "tests/orca_candidates/nba-ast-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NBA assists forecasts with exact current sportsbook contracts while checking passing opportunity, role, teammate conversion and verified assist outcomes. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-ast-market",
+      "market": "AST",
+      "mode": "review",
+      "name": "NBA Assists market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ast-market/",
+        "tests/orca_candidates/nba-ast-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Trace NBA assists forecast misses and unavailable results to passing opportunity, role, teammate conversion and verified assist outcomes. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-ast-errors",
+      "market": "AST",
+      "mode": "review",
+      "name": "NBA Assists errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ast-errors/",
+        "tests/orca_candidates/nba-ast-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NBA points rebounds assists shadow hypothesis about the joint distribution and covariance of points, rebounds and assists. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-pra-forecast",
+      "market": "PRA",
+      "mode": "research",
+      "name": "NBA Points rebounds assists forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pra-forecast/",
+        "tests/orca_candidates/nba-pra-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NBA points rebounds assists probabilities for the joint distribution and covariance of points, rebounds and assists. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-pra-calibration",
+      "market": "PRA",
+      "mode": "review",
+      "name": "NBA Points rebounds assists calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pra-calibration/",
+        "tests/orca_candidates/nba-pra-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NBA points rebounds assists forecasts with exact current sportsbook contracts while checking the joint distribution and covariance of points, rebounds and assists. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-pra-market",
+      "market": "PRA",
+      "mode": "review",
+      "name": "NBA Points rebounds assists market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pra-market/",
+        "tests/orca_candidates/nba-pra-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Trace NBA points rebounds assists forecast misses and unavailable results to the joint distribution and covariance of points, rebounds and assists. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-pra-errors",
+      "market": "PRA",
+      "mode": "review",
+      "name": "NBA Points rebounds assists errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-pra-errors/",
+        "tests/orca_candidates/nba-pra-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NBA fantasy score shadow hypothesis about the exact fantasy scoring definition, stocks, turnovers and component covariance. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-fantasy-forecast",
+      "market": "FANTASY",
+      "mode": "research",
+      "name": "NBA Fantasy score forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-fantasy-forecast/",
+        "tests/orca_candidates/nba-fantasy-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NBA fantasy score probabilities for the exact fantasy scoring definition, stocks, turnovers and component covariance. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-fantasy-calibration",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "NBA Fantasy score calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-fantasy-calibration/",
+        "tests/orca_candidates/nba-fantasy-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NBA fantasy score forecasts with exact current sportsbook contracts while checking the exact fantasy scoring definition, stocks, turnovers and component covariance. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-fantasy-market",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "NBA Fantasy score market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-fantasy-market/",
+        "tests/orca_candidates/nba-fantasy-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Trace NBA fantasy score forecast misses and unavailable results to the exact fantasy scoring definition, stocks, turnovers and component covariance. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-fantasy-errors",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "NBA Fantasy score errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-fantasy-errors/",
+        "tests/orca_candidates/nba-fantasy-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NBA three-pointers shadow hypothesis about three-point attempt volume, shooting uncertainty and discrete made-shot tails. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-3pm-forecast",
+      "market": "3PM",
+      "mode": "research",
+      "name": "NBA Three-pointers forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-3pm-forecast/",
+        "tests/orca_candidates/nba-3pm-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NBA three-pointers probabilities for three-point attempt volume, shooting uncertainty and discrete made-shot tails. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-3pm-calibration",
+      "market": "3PM",
+      "mode": "review",
+      "name": "NBA Three-pointers calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-3pm-calibration/",
+        "tests/orca_candidates/nba-3pm-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NBA three-pointers forecasts with exact current sportsbook contracts while checking three-point attempt volume, shooting uncertainty and discrete made-shot tails. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-3pm-market",
+      "market": "3PM",
+      "mode": "review",
+      "name": "NBA Three-pointers market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-3pm-market/",
+        "tests/orca_candidates/nba-3pm-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Trace NBA three-pointers forecast misses and unavailable results to three-point attempt volume, shooting uncertainty and discrete made-shot tails. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-3pm-errors",
+      "market": "3PM",
+      "mode": "review",
+      "name": "NBA Three-pointers errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-3pm-errors/",
+        "tests/orca_candidates/nba-3pm-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Preregister one NBA moneyline shadow hypothesis about team win probability, expected margin, lineup availability and overtime semantics. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-ml-forecast",
+      "market": "ML",
+      "mode": "research",
+      "name": "NBA Moneyline forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ml-forecast/",
+        "tests/orca_candidates/nba-ml-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "game_predictions/evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Audit NBA moneyline probabilities for team win probability, expected margin, lineup availability and overtime semantics. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-ml-calibration",
+      "market": "ML",
+      "mode": "review",
+      "name": "NBA Moneyline calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ml-calibration/",
+        "tests/orca_candidates/nba-ml-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "game_predictions/markets.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14",
+        "PRED-12"
+      ],
+      "focus": "Compare saved NBA moneyline forecasts with exact current sportsbook contracts while checking team win probability, expected margin, lineup availability and overtime semantics. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-ml-market",
+      "market": "ML",
+      "mode": "review",
+      "name": "NBA Moneyline market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ml-market/",
+        "tests/orca_candidates/nba-ml-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Trace NBA moneyline forecast misses and unavailable results to team win probability, expected margin, lineup availability and overtime semantics. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-ml-errors",
+      "market": "ML",
+      "mode": "review",
+      "name": "NBA Moneyline errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-ml-errors/",
+        "tests/orca_candidates/nba-ml-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Preregister one NBA spread shadow hypothesis about the team margin distribution, home/away orientation and exact spread threshold. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-spread-forecast",
+      "market": "SPREAD",
+      "mode": "research",
+      "name": "NBA Spread forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-spread-forecast/",
+        "tests/orca_candidates/nba-spread-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "game_predictions/evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Audit NBA spread probabilities for the team margin distribution, home/away orientation and exact spread threshold. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-spread-calibration",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "NBA Spread calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-spread-calibration/",
+        "tests/orca_candidates/nba-spread-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "game_predictions/markets.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14",
+        "PRED-12"
+      ],
+      "focus": "Compare saved NBA spread forecasts with exact current sportsbook contracts while checking the team margin distribution, home/away orientation and exact spread threshold. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-spread-market",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "NBA Spread market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-spread-market/",
+        "tests/orca_candidates/nba-spread-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Trace NBA spread forecast misses and unavailable results to the team margin distribution, home/away orientation and exact spread threshold. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-spread-errors",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "NBA Spread errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-spread-errors/",
+        "tests/orca_candidates/nba-spread-errors/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Preregister one NBA game total shadow hypothesis about possessions, offensive/defensive efficiency, shared pace and overtime totals. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nba-total-forecast",
+      "market": "TOTAL",
+      "mode": "research",
+      "name": "NBA Game total forecast",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-total-forecast/",
+        "tests/orca_candidates/nba-total-forecast/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "game_predictions/evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Audit NBA game total probabilities for possessions, offensive/defensive efficiency, shared pace and overtime totals. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nba-total-calibration",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "NBA Game total calibration",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-total-calibration/",
+        "tests/orca_candidates/nba-total-calibration/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "game_predictions/markets.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14",
+        "PRED-12"
+      ],
+      "focus": "Compare saved NBA game total forecasts with exact current sportsbook contracts while checking possessions, offensive/defensive efficiency, shared pace and overtime totals. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nba-total-market",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "NBA Game total market",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-total-market/",
+        "tests/orca_candidates/nba-total-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Trace NBA game total forecast misses and unavailable results to possessions, offensive/defensive efficiency, shared pace and overtime totals. Separate model error, wrong identity, missing original forecasts, verified exclusions and pending finals. Retain the full candidate pool and propose the smallest reproducible repair.",
+      "id": "nba-total-errors",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "NBA Game total errors",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/nba-total-errors/",
+        "tests/orca_candidates/nba-total-errors/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL passing yards shadow hypothesis about team dropbacks, pass attempts, completions and yards per completion. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-pass-yds-forecast",
+      "market": "PASS_YDS",
+      "mode": "research",
+      "name": "NFL Passing yards forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-pass-yds-forecast/",
+        "tests/orca_candidates/nfl-pass-yds-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL passing yards probabilities for team dropbacks, pass attempts, completions and yards per completion. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-pass-yds-calibration",
+      "market": "PASS_YDS",
+      "mode": "review",
+      "name": "NFL Passing yards calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-pass-yds-calibration/",
+        "tests/orca_candidates/nfl-pass-yds-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL passing yards forecasts with exact current sportsbook contracts while checking team dropbacks, pass attempts, completions and yards per completion. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-pass-yds-market",
+      "market": "PASS_YDS",
+      "mode": "review",
+      "name": "NFL Passing yards market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-pass-yds-market/",
+        "tests/orca_candidates/nfl-pass-yds-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL rushing yards shadow hypothesis about carry volume, player share, game script and yards per carry. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-rush-yds-forecast",
+      "market": "RUSH_YDS",
+      "mode": "research",
+      "name": "NFL Rushing yards forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-rush-yds-forecast/",
+        "tests/orca_candidates/nfl-rush-yds-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL rushing yards probabilities for carry volume, player share, game script and yards per carry. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-rush-yds-calibration",
+      "market": "RUSH_YDS",
+      "mode": "review",
+      "name": "NFL Rushing yards calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-rush-yds-calibration/",
+        "tests/orca_candidates/nfl-rush-yds-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL rushing yards forecasts with exact current sportsbook contracts while checking carry volume, player share, game script and yards per carry. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-rush-yds-market",
+      "market": "RUSH_YDS",
+      "mode": "review",
+      "name": "NFL Rushing yards market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-rush-yds-market/",
+        "tests/orca_candidates/nfl-rush-yds-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL receiving yards shadow hypothesis about target volume, catch rate and yards per catch with same-team history. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-rec-yds-forecast",
+      "market": "REC_YDS",
+      "mode": "research",
+      "name": "NFL Receiving yards forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-rec-yds-forecast/",
+        "tests/orca_candidates/nfl-rec-yds-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL receiving yards probabilities for target volume, catch rate and yards per catch with same-team history. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-rec-yds-calibration",
+      "market": "REC_YDS",
+      "mode": "review",
+      "name": "NFL Receiving yards calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-rec-yds-calibration/",
+        "tests/orca_candidates/nfl-rec-yds-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL receiving yards forecasts with exact current sportsbook contracts while checking target volume, catch rate and yards per catch with same-team history. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-rec-yds-market",
+      "market": "REC_YDS",
+      "mode": "review",
+      "name": "NFL Receiving yards market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-rec-yds-market/",
+        "tests/orca_candidates/nfl-rec-yds-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL receptions shadow hypothesis about route participation when authorized, target share and catch conversion. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-receptions-forecast",
+      "market": "RECEPTIONS",
+      "mode": "research",
+      "name": "NFL Receptions forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-receptions-forecast/",
+        "tests/orca_candidates/nfl-receptions-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL receptions probabilities for route participation when authorized, target share and catch conversion. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-receptions-calibration",
+      "market": "RECEPTIONS",
+      "mode": "review",
+      "name": "NFL Receptions calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-receptions-calibration/",
+        "tests/orca_candidates/nfl-receptions-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL receptions forecasts with exact current sportsbook contracts while checking route participation when authorized, target share and catch conversion. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-receptions-market",
+      "market": "RECEPTIONS",
+      "mode": "review",
+      "name": "NFL Receptions market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-receptions-market/",
+        "tests/orca_candidates/nfl-receptions-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL longest reception shadow hypothesis about opportunity-conditioned extreme-play tails and explicit longest-catch finals. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-longest-rec-forecast",
+      "market": "LONGEST_REC",
+      "mode": "research",
+      "name": "NFL Longest reception forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-longest-rec-forecast/",
+        "tests/orca_candidates/nfl-longest-rec-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL longest reception probabilities for opportunity-conditioned extreme-play tails and explicit longest-catch finals. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-longest-rec-calibration",
+      "market": "LONGEST_REC",
+      "mode": "review",
+      "name": "NFL Longest reception calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-longest-rec-calibration/",
+        "tests/orca_candidates/nfl-longest-rec-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL longest reception forecasts with exact current sportsbook contracts while checking opportunity-conditioned extreme-play tails and explicit longest-catch finals. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-longest-rec-market",
+      "market": "LONGEST_REC",
+      "mode": "review",
+      "name": "NFL Longest reception market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-longest-rec-market/",
+        "tests/orca_candidates/nfl-longest-rec-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL kicking points shadow hypothesis about field-goal opportunities, extra points, scoring rules and weather. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-kicking-points-forecast",
+      "market": "KICKING_POINTS",
+      "mode": "research",
+      "name": "NFL Kicking points forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-kicking-points-forecast/",
+        "tests/orca_candidates/nfl-kicking-points-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL kicking points probabilities for field-goal opportunities, extra points, scoring rules and weather. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-kicking-points-calibration",
+      "market": "KICKING_POINTS",
+      "mode": "review",
+      "name": "NFL Kicking points calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-kicking-points-calibration/",
+        "tests/orca_candidates/nfl-kicking-points-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL kicking points forecasts with exact current sportsbook contracts while checking field-goal opportunities, extra points, scoring rules and weather. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-kicking-points-market",
+      "market": "KICKING_POINTS",
+      "mode": "review",
+      "name": "NFL Kicking points market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-kicking-points-market/",
+        "tests/orca_candidates/nfl-kicking-points-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister one NFL fantasy score shadow hypothesis about the exact scoring definition and covariance of passing, rushing and receiving. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-fantasy-forecast",
+      "market": "FANTASY",
+      "mode": "research",
+      "name": "NFL Fantasy score forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-fantasy-forecast/",
+        "tests/orca_candidates/nfl-fantasy-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit NFL fantasy score probabilities for the exact scoring definition and covariance of passing, rushing and receiving. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-fantasy-calibration",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "NFL Fantasy score calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-fantasy-calibration/",
+        "tests/orca_candidates/nfl-fantasy-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Compare saved NFL fantasy score forecasts with exact current sportsbook contracts while checking the exact scoring definition and covariance of passing, rushing and receiving. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-fantasy-market",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "NFL Fantasy score market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-fantasy-market/",
+        "tests/orca_candidates/nfl-fantasy-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Preregister one NFL moneyline shadow hypothesis about team win probability, scoring margin, overtime and tie settlement. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-ml-forecast",
+      "market": "ML",
+      "mode": "research",
+      "name": "NFL Moneyline forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-ml-forecast/",
+        "tests/orca_candidates/nfl-ml-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "game_predictions/evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Audit NFL moneyline probabilities for team win probability, scoring margin, overtime and tie settlement. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-ml-calibration",
+      "market": "ML",
+      "mode": "review",
+      "name": "NFL Moneyline calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-ml-calibration/",
+        "tests/orca_candidates/nfl-ml-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "game_predictions/markets.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14",
+        "PRED-12"
+      ],
+      "focus": "Compare saved NFL moneyline forecasts with exact current sportsbook contracts while checking team win probability, scoring margin, overtime and tie settlement. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-ml-market",
+      "market": "ML",
+      "mode": "review",
+      "name": "NFL Moneyline market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-ml-market/",
+        "tests/orca_candidates/nfl-ml-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Preregister one NFL spread shadow hypothesis about integer scoring margins, push probability and home/away spread orientation. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-spread-forecast",
+      "market": "SPREAD",
+      "mode": "research",
+      "name": "NFL Spread forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-spread-forecast/",
+        "tests/orca_candidates/nfl-spread-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "game_predictions/evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Audit NFL spread probabilities for integer scoring margins, push probability and home/away spread orientation. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-spread-calibration",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "NFL Spread calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-spread-calibration/",
+        "tests/orca_candidates/nfl-spread-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "game_predictions/markets.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14",
+        "PRED-12"
+      ],
+      "focus": "Compare saved NFL spread forecasts with exact current sportsbook contracts while checking integer scoring margins, push probability and home/away spread orientation. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-spread-market",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "NFL Spread market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-spread-market/",
+        "tests/orca_candidates/nfl-spread-market/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Preregister one NFL game total shadow hypothesis about pace, possessions, team scoring dependence, weather and total push mass. Use only features available before each saved decision; compare on identical future cases, keep current forecasts immutable and return a candidate plus reproduction evidence.",
+      "id": "nfl-total-forecast",
+      "market": "TOTAL",
+      "mode": "research",
+      "name": "NFL Game total forecast",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-total-forecast/",
+        "tests/orca_candidates/nfl-total-forecast/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "game_predictions/evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Audit NFL game total probabilities for pace, possessions, team scoring dependence, weather and total push mass. Reproduce proper scores, probability-bin support, push/conditional semantics and independent-game counts. Retain failed frozen trials and withhold unsupported calibrated labels.",
+      "id": "nfl-total-calibration",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "NFL Game total calibration",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-total-calibration/",
+        "tests/orca_candidates/nfl-total-calibration/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "game_predictions/markets.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-04",
+        "PRED-14",
+        "PRED-12"
+      ],
+      "focus": "Compare saved NFL game total forecasts with exact current sportsbook contracts while checking pace, possessions, team scoring dependence, weather and total push mass. Use matching player/event, period, threshold, source clocks and push mass; report no-vig, blend and close coverage without collecting new paid quotes or treating market prices as truth.",
+      "id": "nfl-total-market",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "NFL Game total market",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/nfl-total-market/",
+        "tests/orca_candidates/nfl-total-market/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Research a registered minutes challenger using prior starts, recent workload and complete team allocation; audit 240-minute constraints and blowout scenarios without labeling inferred starters confirmed.",
+      "id": "nba-minutes",
+      "mode": "research",
+      "name": "NBA minutes allocation",
+      "write_scope": [
+        "research/orca_candidates/nba-minutes/",
+        "tests/orca_candidates/nba-minutes/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Audit exact-game injury freshness, teammate-absence context and role changes; preserve unknown status and distinguish historical associations from confirmed lineup effects.",
+      "id": "nba-injury",
+      "mode": "review",
+      "name": "NBA injury availability",
+      "write_scope": [
+        "research/orca_candidates/nba-injury/",
+        "tests/orca_candidates/nba-injury/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "tests/test_model_learning_distribution.py"
+      ],
+      "evidence_requirements": [
+        "PRED-05",
+        "PRED-11"
+      ],
+      "focus": "Check that points, rebounds, assists, PRA and fantasy forecasts share compatible component definitions and distributions; identify impossible sums or independence assumptions without rewriting frozen predictions.",
+      "id": "nba-coherence",
+      "mode": "review",
+      "name": "NBA cross-market coherence",
+      "write_scope": [
+        "research/orca_candidates/nba-coherence/",
+        "tests/orca_candidates/nba-coherence/"
+      ]
+    },
+    {
+      "department": "NBA Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/policy.py",
+        "learning/slip_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-13"
+      ],
+      "focus": "Compare all eligible NBA candidates with selected and PASS populations by frozen market cohort; quantify selection bias, missingness and model-disagreement exclusions before proposing ranking changes.",
+      "id": "nba-selection",
+      "mode": "research",
+      "name": "NBA candidate selection",
+      "write_scope": [
+        "research/orca_candidates/nba-selection/",
+        "tests/orca_candidates/nba-selection/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "tests/test_model_learning_receiver.py"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Reproduce the scoped recent-catch-rate receiving-yards arm from three qualifying same-team appearances with eight long-rate target pseudo-observations; preserve longer-window pass volume, target share and yards per catch.",
+      "id": "nfl-receiving-chain",
+      "mode": "review",
+      "name": "NFL receiving opportunity chain",
+      "write_scope": [
+        "research/orca_candidates/nfl-receiving-chain/",
+        "tests/orca_candidates/nfl-receiving-chain/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "tests/test_nfl_verified_participation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Reconcile verified active/inactive status with offensive participation and frozen player contracts; distinguish absent box-score rows from explicit DNP and preserve unresolved evidence.",
+      "id": "nfl-availability",
+      "mode": "review",
+      "name": "NFL participation and availability",
+      "write_scope": [
+        "research/orca_candidates/nfl-availability/",
+        "tests/orca_candidates/nfl-availability/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-11"
+      ],
+      "focus": "Research timestamped venue, roof and weather effects using authorized observations available before kickoff; declare uncertainty and an unchanged baseline when exact venue or weather evidence is absent.",
+      "id": "nfl-weather",
+      "mode": "research",
+      "name": "NFL weather uncertainty",
+      "write_scope": [
+        "research/orca_candidates/nfl-weather/",
+        "tests/orca_candidates/nfl-weather/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/receiver.py"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Audit team pass/rush volume, individual shares and game-script scenarios for mass balance; retain unassigned opportunity on incomplete rosters instead of forcing every player forecast upward.",
+      "id": "nfl-volume",
+      "mode": "review",
+      "name": "NFL team volume consistency",
+      "write_scope": [
+        "research/orca_candidates/nfl-volume/",
+        "tests/orca_candidates/nfl-volume/"
+      ]
+    },
+    {
+      "department": "NFL Prediction Models",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-14"
+      ],
+      "focus": "Review authorized route exports for complete same-team windows and available-at timestamps. HeatRadar is manual-only: never scrape or automate its UI/API; missing route evidence stays unavailable.",
+      "id": "nfl-routes",
+      "mode": "research",
+      "name": "NFL authorized route research",
+      "write_scope": [
+        "research/orca_candidates/nfl-routes/",
+        "tests/orca_candidates/nfl-routes/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/method_selection.py",
+        "tests/test_market_method_selection.py"
+      ],
+      "evidence_requirements": [
+        "PRED-09"
+      ],
+      "focus": "Reproduce controlled model/market/blend fallback when quotes expire, mappings change or current authoritative finals disappear; preserve eligible incumbent or PASS and propose only candidate repairs.",
+      "id": "research-fallback",
+      "mode": "review",
+      "name": "Method fallback research",
+      "write_scope": [
+        "research/orca_candidates/research-fallback/",
+        "tests/orca_candidates/research-fallback/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/METHOD_SELECTION.md",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Inventory every fleet experiment and related hypothesis family, including failed variants; require a predeclared outer holdout and multiplicity plan before interpreting a selected winner as confirmatory evidence.",
+      "id": "research-multiplicity",
+      "mode": "review",
+      "name": "Multiple-hypothesis control",
+      "write_scope": [
+        "research/orca_candidates/research-multiplicity/",
+        "tests/orca_candidates/research-multiplicity/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/feeds.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Design nested chronological training and evaluation splits with availability cutoffs and an untouched outer future sample; show that feature construction cannot read later games or revised future facts.",
+      "id": "research-chronology",
+      "mode": "research",
+      "name": "Chronological model design",
+      "write_scope": [
+        "research/orca_candidates/research-chronology/",
+        "tests/orca_candidates/research-chronology/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/shadow.py",
+        "learning/nba_sparse_shadow.py"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister a bounded ablation of one opportunity or matchup feature on the same eligible cases; keep the target metric and future sample fixed and report all attempted arms.",
+      "id": "research-ablation",
+      "mode": "research",
+      "name": "Feature ablation design",
+      "write_scope": [
+        "research/orca_candidates/research-ablation/",
+        "tests/orca_candidates/research-ablation/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/shadow.py",
+        "tests/test_model_learning_shadow.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-08"
+      ],
+      "focus": "Audit the fixed regularized probability-shrinkage challenger against raw and incumbent calibration on identical later games; measure proper-score gain without fitting the holdout.",
+      "id": "research-shrinkage",
+      "mode": "research",
+      "name": "Probability shrinkage research",
+      "write_scope": [
+        "research/orca_candidates/research-shrinkage/",
+        "tests/orca_candidates/research-shrinkage/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/policy.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-13"
+      ],
+      "focus": "Evaluate training-only regularized blend weights and their stability across eligible cohorts; freeze the selected weight and preserve no-blend status when training support is insufficient.",
+      "id": "research-ensemble",
+      "mode": "research",
+      "name": "Ensemble weight research",
+      "write_scope": [
+        "research/orca_candidates/research-ensemble/",
+        "tests/orca_candidates/research-ensemble/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/nfl.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-11"
+      ],
+      "focus": "Compare registered discrete-tail models for rare assists, three-pointers and longest plays using appropriate opportunity conditioning; test tail calibration separately from point-error improvement.",
+      "id": "research-tails",
+      "mode": "research",
+      "name": "Distribution tail research",
+      "write_scope": [
+        "research/orca_candidates/research-tails/",
+        "tests/orca_candidates/research-tails/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/nfl.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Measure count variance versus mean in training windows and preregister one overdispersion challenger; validate on future full distributions rather than adding an arbitrary confidence multiplier.",
+      "id": "research-overdispersion",
+      "mode": "research",
+      "name": "Count overdispersion research",
+      "write_scope": [
+        "research/orca_candidates/research-overdispersion/",
+        "tests/orca_candidates/research-overdispersion/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/method_selection.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Review game/date-block bootstrap units and fixed seeds so repeated player lines do not masquerade as independent samples; reproduce interval coverage diagnostics with clearly labeled synthetic checks.",
+      "id": "research-bootstrap",
+      "mode": "review",
+      "name": "Dependent-sample interval research",
+      "write_scope": [
+        "research/orca_candidates/research-bootstrap/",
+        "tests/orca_candidates/research-bootstrap/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/policy.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08"
+      ],
+      "focus": "Audit calibration bins, support thresholds and empty mappings across active families; retain withholding where a bin lacks independent examples and prevent retired families from inflating active progress.",
+      "id": "research-bins",
+      "mode": "review",
+      "name": "Probability-bin support",
+      "write_scope": [
+        "research/orca_candidates/research-bins/",
+        "tests/orca_candidates/research-bins/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/method_selection.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-08"
+      ],
+      "focus": "Recompute bounded probability log loss on identical model, market and blend records, including impossible or malformed probabilities; identify whether large confident errors drive any apparent improvement.",
+      "id": "research-log-loss",
+      "mode": "review",
+      "name": "Log-loss diagnostics",
+      "write_scope": [
+        "research/orca_candidates/research-log-loss/",
+        "tests/orca_candidates/research-log-loss/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Decompose prospective probability error into interpretable calibration and discrimination diagnostics using frozen cohorts; keep proper scores separate from win percentage and optional subset selection.",
+      "id": "research-brier",
+      "mode": "research",
+      "name": "Brier decomposition",
+      "write_scope": [
+        "research/orca_candidates/research-brier/",
+        "tests/orca_candidates/research-brier/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/memory.py",
+        "learning/policy.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Preregister monitoring for shifts in role, minutes and outcome distributions using earlier observations; define evidence-based rollback triggers without refitting terminal future tests.",
+      "id": "research-drift",
+      "mode": "research",
+      "name": "Season and role drift",
+      "write_scope": [
+        "research/orca_candidates/research-drift/",
+        "tests/orca_candidates/research-drift/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba_sparse_shadow.py",
+        "tests/test_model_learning_nba_sparse_shadow.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-11"
+      ],
+      "focus": "Evaluate explicit sparse-history baselines and uncertainty for rookies, transfers and new roles; keep insufficient-history exclusions visible and label synthetic-line diagnostics separately from real offered-line evidence.",
+      "id": "research-cold-start",
+      "mode": "research",
+      "name": "Sparse-history research",
+      "write_scope": [
+        "research/orca_candidates/research-cold-start/",
+        "tests/orca_candidates/research-cold-start/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/slip_math.py",
+        "learning/nba.py"
+      ],
+      "evidence_requirements": [
+        "PRED-05",
+        "PRED-06",
+        "PRED-13"
+      ],
+      "focus": "Study correlated components and shared-game exposure using only training data; quantify when independence assumptions distort PRA, fantasy or slip return and require a separate future test for changes.",
+      "id": "research-covariance",
+      "mode": "research",
+      "name": "Joint-outcome covariance",
+      "write_scope": [
+        "research/orca_candidates/research-covariance/",
+        "tests/orca_candidates/research-covariance/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/market_reference.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-03"
+      ],
+      "focus": "Investigate large model-market gaps through minutes, role, availability, identity and quote timing; compare subsequent errors for the entire flagged population instead of treating every gap as an edge.",
+      "id": "research-discrepancy",
+      "mode": "review",
+      "name": "Model-market disagreement",
+      "write_scope": [
+        "research/orca_candidates/research-discrepancy/",
+        "tests/orca_candidates/research-discrepancy/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/evidence_audit.py",
+        "learning/nba_sparse_shadow.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit whether experiments use actual offered thresholds or constructed grids; prevent synthetic-threshold scores, reconstructed forecasts and diagnostic seasons from inheriting prospective betting evidence labels.",
+      "id": "research-synthetic-lines",
+      "mode": "review",
+      "name": "Synthetic threshold boundaries",
+      "write_scope": [
+        "research/orca_candidates/research-synthetic-lines/",
+        "tests/orca_candidates/research-synthetic-lines/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_math.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-05"
+      ],
+      "focus": "Reproduce conservative scenario floors against model error, quote sensitivity, fees and payout terms; preserve unavailable status when support is missing and avoid individual-confidence claims from mean-bias intervals.",
+      "id": "research-error-cost",
+      "mode": "research",
+      "name": "Uncertainty versus execution cost",
+      "write_scope": [
+        "research/orca_candidates/research-error-cost/",
+        "tests/orca_candidates/research-error-cost/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_math.py",
+        "tests/test_market_math.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Verify significance, power and dependence inputs in sample planning, including the 1.644854 one-sided five-percent critical value; distinguish a planning target from attained prospective validation.",
+      "id": "research-sample-power",
+      "mode": "review",
+      "name": "Sample-size planning",
+      "write_scope": [
+        "research/orca_candidates/research-sample-power/",
+        "tests/orca_candidates/research-sample-power/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/slip_math.py",
+        "learning/slip_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-05"
+      ],
+      "focus": "Reproduce exact heterogeneous-leg payout distributions and sensitivity to probability error; compare only supported payout receipts and do not infer real return from guide examples or independent-leg simulations.",
+      "id": "research-slip-distribution",
+      "mode": "research",
+      "name": "Slip distribution research",
+      "write_scope": [
+        "research/orca_candidates/research-slip-distribution/",
+        "tests/orca_candidates/research-slip-distribution/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/market_math.py"
+      ],
+      "evidence_requirements": [
+        "PRED-06"
+      ],
+      "focus": "Compare equal allocation and bounded quarter-Kelly on the same selected historical paper entries and shared exposure; preserve daily budgets, overlaps, corrections and missing settlement evidence.",
+      "id": "research-paper-risk",
+      "mode": "research",
+      "name": "Paper allocation comparison",
+      "write_scope": [
+        "research/orca_candidates/research-paper-risk/",
+        "tests/orca_candidates/research-paper-risk/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "tests/test_market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-04",
+        "PRED-13"
+      ],
+      "focus": "Measure comparable pregame close coverage and relation to future forecast error on frozen original thresholds; keep missing closes visible and never use in-play or retrospectively fetched prices as original closes.",
+      "id": "research-closing",
+      "mode": "research",
+      "name": "Closing-price diagnostics",
+      "write_scope": [
+        "research/orca_candidates/research-closing/",
+        "tests/orca_candidates/research-closing/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/feeds.py",
+        "learning/receiver.py"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-13"
+      ],
+      "focus": "Trace each candidate feature to its observed and available-at clocks; identify leakage from revised injuries, postgame statistics or after-start roster changes before any model experiment is scored.",
+      "id": "research-feature-timing",
+      "mode": "review",
+      "name": "Feature availability audit",
+      "write_scope": [
+        "research/orca_candidates/research-feature-timing/",
+        "tests/orca_candidates/research-feature-timing/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_structures.py",
+        "tests/test_market_structures.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-07"
+      ],
+      "focus": "Review saved cross-venue price gaps, exact middle intervals and complete-outcome arbitrage arithmetic; require observed range probability, compatible settlement and explicit execution limits, with no claim that mathematical opportunities were filled.",
+      "id": "research-structures",
+      "mode": "research",
+      "name": "Price-structure diagnostics",
+      "write_scope": [
+        "research/orca_candidates/research-structures/",
+        "tests/orca_candidates/research-structures/"
+      ]
+    },
+    {
+      "department": "Statistical Research",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Replay declared experiments from code, input and plan digests with fixed seeds; record environment differences and unexplained score changes without regenerating original forecasts after outcomes.",
+      "id": "research-reproducibility",
+      "mode": "review",
+      "name": "Experiment reproducibility",
+      "write_scope": [
+        "research/orca_candidates/research-reproducibility/",
+        "tests/orca_candidates/research-reproducibility/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NBA points candidate claims about minutes, field-goal attempts, three-point attempts and free throws. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-pts",
+      "market": "PTS",
+      "mode": "review",
+      "name": "Independent NBA Points reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-pts/",
+        "tests/orca_candidates/validation-nba-pts/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NBA rebounds candidate claims about rebound opportunities, team pace and offensive/defensive rebound rates. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-reb",
+      "market": "REB",
+      "mode": "review",
+      "name": "Independent NBA Rebounds reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-reb/",
+        "tests/orca_candidates/validation-nba-reb/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NBA assists candidate claims about passing opportunity, role, teammate conversion and verified assist outcomes. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-ast",
+      "market": "AST",
+      "mode": "review",
+      "name": "Independent NBA Assists reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-ast/",
+        "tests/orca_candidates/validation-nba-ast/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NBA points rebounds assists candidate claims about the joint distribution and covariance of points, rebounds and assists. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-pra",
+      "market": "PRA",
+      "mode": "review",
+      "name": "Independent NBA Points rebounds assists reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-pra/",
+        "tests/orca_candidates/validation-nba-pra/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NBA fantasy score candidate claims about the exact fantasy scoring definition, stocks, turnovers and component covariance. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-fantasy",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "Independent NBA Fantasy score reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-fantasy/",
+        "tests/orca_candidates/validation-nba-fantasy/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NBA three-pointers candidate claims about three-point attempt volume, shooting uncertainty and discrete made-shot tails. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-3pm",
+      "market": "3PM",
+      "mode": "review",
+      "name": "Independent NBA Three-pointers reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-3pm/",
+        "tests/orca_candidates/validation-nba-3pm/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Independently challenge NBA moneyline candidate claims about team win probability, expected margin, lineup availability and overtime semantics. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-ml",
+      "market": "ML",
+      "mode": "review",
+      "name": "Independent NBA Moneyline reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-ml/",
+        "tests/orca_candidates/validation-nba-ml/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Independently challenge NBA spread candidate claims about the team margin distribution, home/away orientation and exact spread threshold. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-spread",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "Independent NBA Spread reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-spread/",
+        "tests/orca_candidates/validation-nba-spread/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nba.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Independently challenge NBA game total candidate claims about possessions, offensive/defensive efficiency, shared pace and overtime totals. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nba-total",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "Independent NBA Game total reviewer",
+      "sport": "NBA",
+      "write_scope": [
+        "research/orca_candidates/validation-nba-total/",
+        "tests/orca_candidates/validation-nba-total/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL passing yards candidate claims about team dropbacks, pass attempts, completions and yards per completion. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-pass-yds",
+      "market": "PASS_YDS",
+      "mode": "review",
+      "name": "Independent NFL Passing yards reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-pass-yds/",
+        "tests/orca_candidates/validation-nfl-pass-yds/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL rushing yards candidate claims about carry volume, player share, game script and yards per carry. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-rush-yds",
+      "market": "RUSH_YDS",
+      "mode": "review",
+      "name": "Independent NFL Rushing yards reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-rush-yds/",
+        "tests/orca_candidates/validation-nfl-rush-yds/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL receiving yards candidate claims about target volume, catch rate and yards per catch with same-team history. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-rec-yds",
+      "market": "REC_YDS",
+      "mode": "review",
+      "name": "Independent NFL Receiving yards reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-rec-yds/",
+        "tests/orca_candidates/validation-nfl-rec-yds/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL receptions candidate claims about route participation when authorized, target share and catch conversion. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-receptions",
+      "market": "RECEPTIONS",
+      "mode": "review",
+      "name": "Independent NFL Receptions reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-receptions/",
+        "tests/orca_candidates/validation-nfl-receptions/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL longest reception candidate claims about opportunity-conditioned extreme-play tails and explicit longest-catch finals. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-longest-rec",
+      "market": "LONGEST_REC",
+      "mode": "review",
+      "name": "Independent NFL Longest reception reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-longest-rec/",
+        "tests/orca_candidates/validation-nfl-longest-rec/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL kicking points candidate claims about field-goal opportunities, extra points, scoring rules and weather. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-kicking-points",
+      "market": "KICKING_POINTS",
+      "mode": "review",
+      "name": "Independent NFL Kicking points reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-kicking-points/",
+        "tests/orca_candidates/validation-nfl-kicking-points/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Independently challenge NFL fantasy score candidate claims about the exact scoring definition and covariance of passing, rushing and receiving. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-fantasy",
+      "market": "FANTASY",
+      "mode": "review",
+      "name": "Independent NFL Fantasy score reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-fantasy/",
+        "tests/orca_candidates/validation-nfl-fantasy/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Independently challenge NFL moneyline candidate claims about team win probability, scoring margin, overtime and tie settlement. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-ml",
+      "market": "ML",
+      "mode": "review",
+      "name": "Independent NFL Moneyline reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-ml/",
+        "tests/orca_candidates/validation-nfl-ml/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Independently challenge NFL spread candidate claims about integer scoring margins, push probability and home/away spread orientation. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-spread",
+      "market": "SPREAD",
+      "mode": "review",
+      "name": "Independent NFL Spread reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-spread/",
+        "tests/orca_candidates/validation-nfl-spread/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/nfl.py",
+        "learning/validation.py",
+        "learning/METHOD_SELECTION.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13",
+        "PRED-12"
+      ],
+      "focus": "Independently challenge NFL game total candidate claims about pace, possessions, team scoring dependence, weather and total push mass. Reproduce the declared baseline and future sample, audit excluded cases and source clocks, and return a pass/fail review with unresolved evidence; do not approve the author's own result.",
+      "id": "validation-nfl-total",
+      "market": "TOTAL",
+      "mode": "review",
+      "name": "Independent NFL Game total reviewer",
+      "sport": "NFL",
+      "write_scope": [
+        "research/orca_candidates/validation-nfl-total/",
+        "tests/orca_candidates/validation-nfl-total/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/quote_currentness.py",
+        "learning/method_selection.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09",
+        "PRED-13"
+      ],
+      "focus": "Audit all first-observation, capture, saved, available-at and kickoff orderings; reject after-result reconstruction, late-selected holdouts and refreshed quotes used to renew old forecast clocks.",
+      "id": "validation-temporal",
+      "mode": "review",
+      "name": "Independent temporal evidence reviewer",
+      "write_scope": [
+        "research/orca_candidates/validation-temporal/",
+        "tests/orca_candidates/validation-temporal/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/policy.py",
+        "learning/slip_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-13"
+      ],
+      "focus": "Reconcile the unfiltered candidate population with selected, held, excluded and PASS rows; require outcome-independent sampling and retained loser variants before accepting an accuracy claim.",
+      "id": "validation-selection",
+      "mode": "review",
+      "name": "Independent selection-bias reviewer",
+      "write_scope": [
+        "research/orca_candidates/validation-selection/",
+        "tests/orca_candidates/validation-selection/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/method_selection.py",
+        "learning/validation.py",
+        "learning/market_math.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09",
+        "PRED-13"
+      ],
+      "focus": "Recompute score differences, independent-game support, block intervals, multiplicity allocation and terminal decisions; challenge optimistic uncertainty and confirm that significance is not substituted for practical improvement.",
+      "id": "validation-statistics",
+      "mode": "review",
+      "name": "Independent statistical reviewer",
+      "write_scope": [
+        "research/orca_candidates/validation-statistics/",
+        "tests/orca_candidates/validation-statistics/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/evidence_audit.py",
+        "tests/test_model_learning_evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Run the author's declared reproduction commands on pinned inputs and compare complete artifacts; verify hashes and failure cases while keeping original ledgers immutable.",
+      "id": "validation-reproduction",
+      "mode": "review",
+      "name": "Independent reproduction reviewer",
+      "write_scope": [
+        "research/orca_candidates/validation-reproduction/",
+        "tests/orca_candidates/validation-reproduction/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_dames_production_release.py",
+        "tests/test_cloudflare_deployment_verification.py"
+      ],
+      "evidence_requirements": [
+        "PRED-09",
+        "PRED-13"
+      ],
+      "focus": "Review candidate changes and actual CI/deployed-artifact receipts separately; require existing gates and observed live verification, and return a review only without merging or deploying.",
+      "id": "validation-release",
+      "mode": "review",
+      "name": "Independent release-evidence reviewer",
+      "write_scope": [
+        "research/orca_candidates/validation-release/",
+        "tests/orca_candidates/validation-release/"
+      ]
+    },
+    {
+      "department": "Independent Validation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-04",
+        "PRED-08"
+      ],
+      "focus": "Verify claimed improvements against fixed same-case prospective baselines and full uncertainty/coverage reporting; separate hit rate, Brier, log loss, CLV and paper returns from proof of profitability.",
+      "id": "validation-performance",
+      "mode": "review",
+      "name": "Independent performance-claims reviewer",
+      "write_scope": [
+        "research/orca_candidates/validation-performance/",
+        "tests/orca_candidates/validation-performance/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_math.py",
+        "learning/market_reference.py",
+        "tests/test_market_math.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01"
+      ],
+      "focus": "Independently recompute saved American/decimal conversions and proportional/power/Shin probabilities on exact paired quotes; catch incomplete outcomes, contradictory books and conditional push errors without making provider requests.",
+      "id": "data-no-vig",
+      "mode": "review",
+      "name": "No-vig source arithmetic",
+      "write_scope": [
+        "research/orca_candidates/data-no-vig/",
+        "tests/orca_candidates/data-no-vig/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/quote_currentness.py",
+        "tests/test_capture_snapshot_publication.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Reconcile each source receipt's exact returned scope with frozen comparisons and justified exclusions; distinguish saved-only display rows from currently returned offers and never recreate missing pregame evidence.",
+      "id": "data-capture",
+      "mode": "review",
+      "name": "Original capture completeness",
+      "write_scope": [
+        "research/orca_candidates/data-capture/",
+        "tests/orca_candidates/data-capture/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/evidence_audit.py",
+        "tests/test_nfl_verified_participation.py",
+        "tests/test_nfl_reviewed_dnp.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Trace every DNP or no-offense exclusion to an exact official fixture and explicit participation evidence; preserve missing outcomes as pending and never turn an absent box-score row into a zero or inactive fact.",
+      "id": "data-dnp",
+      "mode": "review",
+      "name": "Verified nonparticipant evidence",
+      "write_scope": [
+        "research/orca_candidates/data-dnp/",
+        "tests/orca_candidates/data-dnp/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/evidence_audit.py",
+        "tests/test_model_learning_validation_lifecycle.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-10"
+      ],
+      "focus": "Audit overdue selected finals, their source retries and lifecycle reasons; recover only authorized final evidence through existing paths and keep the original fixed sample and grace deadline intact.",
+      "id": "data-late-finals",
+      "mode": "review",
+      "name": "Late final-result processing",
+      "write_scope": [
+        "research/orca_candidates/data-late-finals/",
+        "tests/orca_candidates/data-late-finals/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_reference.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-10"
+      ],
+      "focus": "Audit canonical IDs, aliases, suffixes and team changes across model, quote and final feeds; identify ambiguous joins and retain unresolved identity instead of attaching a similarly named player's result.",
+      "id": "data-identity",
+      "mode": "review",
+      "name": "Player identity reconciliation",
+      "write_scope": [
+        "research/orca_candidates/data-identity/",
+        "tests/orca_candidates/data-identity/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/common.py",
+        "learning/feeds.py",
+        "tests/test_nfl_provider_event.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-12"
+      ],
+      "focus": "Verify ordered home/away teams, official event IDs, start times and season/week identities across receipts; reject same-day team heuristics that can attach a different game.",
+      "id": "data-fixture",
+      "mode": "review",
+      "name": "Exact fixture reconciliation",
+      "write_scope": [
+        "research/orca_candidates/data-fixture/",
+        "tests/orca_candidates/data-fixture/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/feeds.py",
+        "game_predictions/common.py",
+        "tests/test_nfl_live_schedule.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Audit Eastern display dates, UTC provider budgets and overnight slate boundaries; reproduce midnight, daylight-saving and postponed-start cases without advancing source observation times.",
+      "id": "data-timezones",
+      "mode": "review",
+      "name": "Timezone boundary evidence",
+      "write_scope": [
+        "research/orca_candidates/data-timezones/",
+        "tests/orca_candidates/data-timezones/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/quote_currentness.py",
+        "learning/market_reference.py",
+        "tests/test_quote_freshness.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-09"
+      ],
+      "focus": "Trace observed, captured and verified-current clocks separately for each exact contract; reject removed, future-dated or expired quotes and retain original probability age.",
+      "id": "data-quotes",
+      "mode": "review",
+      "name": "Quote freshness and provenance",
+      "write_scope": [
+        "research/orca_candidates/data-quotes/",
+        "tests/orca_candidates/data-quotes/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/policy.py",
+        "tests/test_nfl_standard_thresholds.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Check standard PrizePicks eligibility and distinguish alternate, promotional and nonstandard line variants; preserve per-market not-requested, budget-blocked, provider-none and saved accounting.",
+      "id": "data-line-types",
+      "mode": "review",
+      "name": "Standard market scope",
+      "write_scope": [
+        "research/orca_candidates/data-line-types/",
+        "tests/orca_candidates/data-line-types/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_reference.py",
+        "game_predictions/markets.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-12"
+      ],
+      "focus": "Verify full-game versus period-specific quote and outcome definitions, overtime inclusion and settlement semantics; prevent full-game probabilities from being copied into another period.",
+      "id": "data-periods",
+      "mode": "review",
+      "name": "Market period consistency",
+      "write_scope": [
+        "research/orca_candidates/data-periods/",
+        "tests/orca_candidates/data-periods/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_math.py",
+        "learning/slip_math.py"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-05"
+      ],
+      "focus": "Audit integer and tie-capable thresholds for explicit win/loss/push mass and conditional-versus-unconditional interpretation; reject distributions that silently assign missing push mass to a win.",
+      "id": "data-pushes",
+      "mode": "review",
+      "name": "Push probability provenance",
+      "write_scope": [
+        "research/orca_candidates/data-pushes/",
+        "tests/orca_candidates/data-pushes/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/nfl.py",
+        "tests/test_nfl_fantasy_scoring.py"
+      ],
+      "evidence_requirements": [
+        "PRED-05",
+        "PRED-10"
+      ],
+      "focus": "Match fantasy quote and final scoring definitions component by component for each sport; keep fantasy separate from PRA and prevent incompatible scoring systems from sharing calibration.",
+      "id": "data-score-definitions",
+      "mode": "review",
+      "name": "Fantasy scoring definitions",
+      "write_scope": [
+        "research/orca_candidates/data-score-definitions/",
+        "tests/orca_candidates/data-score-definitions/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/market_learning.py",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-08"
+      ],
+      "focus": "Detect duplicate book receipts, repeated line refreshes and replayed contract versions that inflate evidence; preserve one first decision per declared unit and separate later movement observations.",
+      "id": "data-duplicate-receipts",
+      "mode": "review",
+      "name": "Receipt deduplication",
+      "write_scope": [
+        "research/orca_candidates/data-duplicate-receipts/",
+        "tests/orca_candidates/data-duplicate-receipts/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/nba.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Reconcile roster and team histories at the original decision time, including transfers and trades; use only qualifying same-team appearances and retain exact source provenance for exclusions.",
+      "id": "data-rosters",
+      "mode": "review",
+      "name": "Roster history integrity",
+      "write_scope": [
+        "research/orca_candidates/data-rosters/",
+        "tests/orca_candidates/data-rosters/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/nfl.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Audit timestamped injury and lineup inputs for exact-game relevance, freshness and source authority; preserve unknown status rather than fabricating healthy players or confirmed starters.",
+      "id": "data-injuries",
+      "mode": "review",
+      "name": "Injury observation quality",
+      "write_scope": [
+        "research/orca_candidates/data-injuries/",
+        "tests/orca_candidates/data-injuries/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Check minute units, missing values, overtime totals and availability cutoffs in player histories; distinguish played-zero, absent and invalid rows before they feed volume estimates.",
+      "id": "data-minutes",
+      "mode": "review",
+      "name": "Minutes history evidence",
+      "write_scope": [
+        "research/orca_candidates/data-minutes/",
+        "tests/orca_candidates/data-minutes/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Reconcile assist counts and exact player-game identities between training history and authoritative finals; investigate excluded and pending AST rows without converting missing assists to zero.",
+      "id": "data-assists",
+      "mode": "review",
+      "name": "Assists final-source quality",
+      "write_scope": [
+        "research/orca_candidates/data-assists/",
+        "tests/orca_candidates/data-assists/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Validate total, offensive and defensive rebound definitions and their reconciliation; locate duplicate team rebounds or missing player components before assessing REB/PRA errors.",
+      "id": "data-rebounds",
+      "mode": "review",
+      "name": "Rebound component quality",
+      "write_scope": [
+        "research/orca_candidates/data-rebounds/",
+        "tests/orca_candidates/data-rebounds/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_passing_finals.py",
+        "tests/test_nfl_passing_finals.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Reconcile completions, attempts, passing yards and longest completion against exact final play and box-score evidence; do not substitute a receiver's longest catch for the passer's longest completion.",
+      "id": "data-passing",
+      "mode": "review",
+      "name": "Passing outcome reconciliation",
+      "write_scope": [
+        "research/orca_candidates/data-passing/",
+        "tests/orca_candidates/data-passing/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "tests/test_nfl_zero_targets_gamebook.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-11"
+      ],
+      "focus": "Check target/catch pooling, same-team windows and yards-per-catch inputs at the forecast cutoff; distinguish zero targets with verified participation from unknown offensive activity.",
+      "id": "data-receiving",
+      "mode": "review",
+      "name": "Receiving opportunity inputs",
+      "write_scope": [
+        "research/orca_candidates/data-receiving/",
+        "tests/orca_candidates/data-receiving/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "tests/test_model_learning_nfl_finals.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Validate kicking points against field-goal and extra-point outcomes and exact scoring definitions; retain missing long-distance or play evidence instead of inventing final values.",
+      "id": "data-kicking",
+      "mode": "review",
+      "name": "Kicking final consistency",
+      "write_scope": [
+        "research/orca_candidates/data-kicking/",
+        "tests/orca_candidates/data-kicking/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl_final_markets.py",
+        "learning/nfl_passing_finals.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Trace longest reception, rush and completion outcomes to explicit authoritative evidence with compatible definitions; verify player, fixture and lateral semantics independently of generic box-score totals.",
+      "id": "data-longest",
+      "mode": "review",
+      "name": "Longest-play evidence",
+      "write_scope": [
+        "research/orca_candidates/data-longest/",
+        "tests/orca_candidates/data-longest/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nfl.py",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-14"
+      ],
+      "focus": "Check venue coordinates, roof state, forecast issue time and kickoff matching in saved weather inputs; exclude late or mismatched observations and keep uncertainty when venue metadata is incomplete.",
+      "id": "data-weather",
+      "mode": "review",
+      "name": "Venue and weather data quality",
+      "write_scope": [
+        "research/orca_candidates/data-weather/",
+        "tests/orca_candidates/data-weather/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-14"
+      ],
+      "focus": "Validate owner-authorized route exports for complete windows, dropback denominators and available-at timestamps. HeatRadar remains manual-only; never scrape or automate its UI/API or infer missing routes.",
+      "id": "data-routes",
+      "mode": "review",
+      "name": "Authorized route input quality",
+      "write_scope": [
+        "research/orca_candidates/data-routes/",
+        "tests/orca_candidates/data-routes/"
+      ]
+    },
+    {
+      "department": "Data Quality",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/MARKET_INTELLIGENCE.md",
+        "docs/market_quote_collection.json"
+      ],
+      "evidence_requirements": [
+        "PRED-14"
+      ],
+      "focus": "Reconcile the existing central collector ledger with 450 monthly and 12 daily caps, optional NBA/NFL sharing and protected core reserve; report unknown debits conservatively and never spend credits from a worker.",
+      "id": "data-budget",
+      "mode": "review",
+      "name": "Central provider budget audit",
+      "write_scope": [
+        "research/orca_candidates/data-budget/",
+        "tests/orca_candidates/data-budget/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/market_quote_collection.json",
+        "learning/market_reference.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-04",
+        "PRED-14"
+      ],
+      "focus": "Trace saved NBA PTS pilot eligibility, initial/closing attempts, exact matches and settlement counts; propose the smallest fix for missing usable pairs while preserving the shared free budget and original source clocks.",
+      "id": "ops-nba-pilot",
+      "mode": "review",
+      "name": "NBA sportsbook pilot reliability",
+      "write_scope": [
+        "research/orca_candidates/ops-nba-pilot/",
+        "tests/orca_candidates/ops-nba-pilot/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/market_quote_collection.json",
+        "learning/receiver.py",
+        "learning/market_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Trace NFL REC_YDS pilot schedule/full-name eligibility, reserved first attempt, exact pairs and verified finals; repair candidate logic without stealing NBA credits, bypassing input checks or collecting retrospectively.",
+      "id": "ops-nfl-pilot",
+      "mode": "review",
+      "name": "NFL sportsbook pilot reliability",
+      "write_scope": [
+        "research/orca_candidates/ops-nfl-pilot/",
+        "tests/orca_candidates/ops-nfl-pilot/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "tests/test_model_learning_validation_lifecycle.py",
+        "docs/model_learning.json"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-10"
+      ],
+      "focus": "Audit active versus retired cohorts and each next action: training, future collection, grace, overdue finals, terminal failure or invalidation. Reproduce stalled progress from saved receipts without resetting trials.",
+      "id": "ops-cohorts",
+      "mode": "review",
+      "name": "Calibration cohort lifecycle",
+      "write_scope": [
+        "research/orca_candidates/ops-cohorts/",
+        "tests/orca_candidates/ops-cohorts/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        ".github/workflows/pregame_coverage_watchdog.yml",
+        "tests/test_dames_scheduler_evidence.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Inspect existing scheduled and source-completion workflow triggers for evidence of actual runs, skips and missed windows; preserve independent clocks and propose candidate fixes rather than duplicate schedulers.",
+      "id": "ops-scheduler",
+      "mode": "review",
+      "name": "Scheduled trigger reliability",
+      "write_scope": [
+        "research/orca_candidates/ops-scheduler/",
+        "tests/orca_candidates/ops-scheduler/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/pipeline.py",
+        "tests/test_model_learning_publication.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09"
+      ],
+      "focus": "Review source, model, market and validation report publication for matching snapshots and timestamps under concurrent publishers; identify torn releases and preserve guarded retries.",
+      "id": "ops-publication",
+      "mode": "review",
+      "name": "Atomic publication consistency",
+      "write_scope": [
+        "research/orca_candidates/ops-publication/",
+        "tests/orca_candidates/ops-publication/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/feeds.py",
+        "tests/test_stalled_feed_probe.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Audit source retry limits, exponential delays and terminal reason codes against observed failures; propose bounded retries that do not renew stale evidence or multiply paid requests.",
+      "id": "ops-retry",
+      "mode": "review",
+      "name": "Bounded failure recovery",
+      "write_scope": [
+        "research/orca_candidates/ops-retry/",
+        "tests/orca_candidates/ops-retry/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/pipeline.py",
+        "learning/market_learning.py",
+        "learning/slip_learning.py"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-06",
+        "PRED-08"
+      ],
+      "focus": "Replay unchanged inputs and verify no extra trial cases, duplicated quote spend, paper allocation or settlement event appears; preserve one first decision and append-only correction history.",
+      "id": "ops-idempotence",
+      "mode": "review",
+      "name": "Repeated-run idempotence",
+      "write_scope": [
+        "research/orca_candidates/ops-idempotence/",
+        "tests/orca_candidates/ops-idempotence/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/method_selection.py",
+        "learning/policy.py"
+      ],
+      "evidence_requirements": [
+        "PRED-09"
+      ],
+      "focus": "Exercise baseline-only and unavailable-evidence paths in isolated tests; preserve assessment history and ensure a rollback cannot reauthorize old market/blend decisions or alter frozen source predictions.",
+      "id": "ops-rollbacks",
+      "mode": "review",
+      "name": "Model fallback recovery",
+      "write_scope": [
+        "research/orca_candidates/ops-rollbacks/",
+        "tests/orca_candidates/ops-rollbacks/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/evidence_audit.py",
+        "docs/model_learning.json"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Audit whether published problems identify a concrete owner, failed contract, observation time and next repair action; distinguish missing evidence, waiting windows and actual crashed automation.",
+      "id": "ops-alerts",
+      "mode": "review",
+      "name": "Actionable failure reasons",
+      "write_scope": [
+        "research/orca_candidates/ops-alerts/",
+        "tests/orca_candidates/ops-alerts/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "game_predictions/recovery.py",
+        "learning/evidence_audit.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-10",
+        "PRED-12"
+      ],
+      "focus": "Review recovery queues for overdue official finals and explicit exclusion facts; preserve source chronology, final corrections and fixed test membership while proposing reproducible recovery repairs.",
+      "id": "ops-final-recovery",
+      "mode": "review",
+      "name": "Verified final recovery",
+      "write_scope": [
+        "research/orca_candidates/ops-final-recovery/",
+        "tests/orca_candidates/ops-final-recovery/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_capture_snapshot_publication.py",
+        "docs/production_readiness.json"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Audit upcoming and due capture windows against actual fixtures and collector receipts; keep not-yet-due separate from missed and never fill an irrecoverable original pregame gap with replayed forecasts.",
+      "id": "ops-capture-window",
+      "mode": "review",
+      "name": "Pregame window completeness",
+      "write_scope": [
+        "research/orca_candidates/ops-capture-window/",
+        "tests/orca_candidates/ops-capture-window/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_critical_production_repair_contracts.py",
+        "tests/test_intelligence_supervisor.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Map recurring production health failures to one bounded candidate repair task and an independent verifier; prevent endless duplicate repair loops and report genuine unresolved causes instead of clearing alerts cosmetically.",
+      "id": "ops-health-repair",
+      "mode": "review",
+      "name": "Health-to-repair routing",
+      "write_scope": [
+        "research/orca_candidates/ops-health-repair/",
+        "tests/orca_candidates/ops-health-repair/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/method_selection.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09"
+      ],
+      "focus": "Trace revision and calibration digest changes across ledgers and public cards; verify that a new model or mapping starts distinct evidence and cannot inherit an older family's pass.",
+      "id": "ops-model-version",
+      "mode": "review",
+      "name": "Model revision isolation",
+      "write_scope": [
+        "research/orca_candidates/ops-model-version/",
+        "tests/orca_candidates/ops-model-version/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/market_learning.py",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Audit retention of frozen predictions, original source receipts, terminal trials and settlement revisions; propose storage housekeeping that never removes evidence needed to reproduce authority.",
+      "id": "ops-retention",
+      "mode": "review",
+      "name": "Research evidence retention",
+      "write_scope": [
+        "research/orca_candidates/ops-retention/",
+        "tests/orca_candidates/ops-retention/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/model_learning.json",
+        "docs/market_quote_collection.json",
+        "docs/market_intelligence.json"
+      ],
+      "evidence_requirements": [
+        "PRED-02",
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Compare counts and exact identities across model, quote collection, market intelligence and readiness outputs at matching snapshots; expose stale combinations instead of forcing totals to agree.",
+      "id": "ops-report-consistency",
+      "mode": "review",
+      "name": "Cross-report consistency",
+      "write_scope": [
+        "research/orca_candidates/ops-report-consistency/",
+        "tests/orca_candidates/ops-report-consistency/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py",
+        "learning/method_selection.py",
+        "tests/test_model_learning_publication.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09"
+      ],
+      "focus": "Verify that saved plans, mapping receipts and public artifact digests reproduce their content and lineage; treat digests as mutation checks, not signatures or proof of source authority.",
+      "id": "ops-artifact-integrity",
+      "mode": "review",
+      "name": "Artifact digest integrity",
+      "write_scope": [
+        "research/orca_candidates/ops-artifact-integrity/",
+        "tests/orca_candidates/ops-artifact-integrity/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_live_night_integration.cjs",
+        "tests/test_live_pace_sort.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Audit the existing live score refresh and on-pace joins against the exact fixture and active player state; distinguish live measurements from frozen pregame forecasts and reject silent frozen-feed success.",
+      "id": "ops-live-pacing",
+      "mode": "review",
+      "name": "Live score and pace reliability",
+      "write_scope": [
+        "research/orca_candidates/ops-live-pacing/",
+        "tests/orca_candidates/ops-live-pacing/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_nfl_schedule_freshness.py",
+        "tests/test_nfl_private_sync.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Review week, season and kickoff rollover behavior in public/private NFL synchronization; preserve original frozen contracts and ensure schedule shifts do not erase pending historical outcomes.",
+      "id": "ops-week-rollover",
+      "mode": "review",
+      "name": "NFL week and season rollover",
+      "write_scope": [
+        "research/orca_candidates/ops-week-rollover/",
+        "tests/orca_candidates/ops-week-rollover/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/pipeline.py",
+        "game_predictions/pipeline.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-10"
+      ],
+      "focus": "Map producer/consumer dependencies for feeds, forecasts, validation, market reports and publication; propose ordering fixes for real races without assuming a green skipped job produced fresh data.",
+      "id": "ops-dependency-order",
+      "mode": "review",
+      "name": "Producer dependency ordering",
+      "write_scope": [
+        "research/orca_candidates/ops-dependency-order/",
+        "tests/orca_candidates/ops-dependency-order/"
+      ]
+    },
+    {
+      "department": "Production Automation",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_model_learning_evidence_audit.py",
+        "tests/test_critical_production_repair_contracts.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Reproduce candidate repairs against pinned saved inputs in isolated paths; record changed outputs, preserved immutable fields and rollback behavior before the existing review and release process considers deployment.",
+      "id": "ops-dry-run",
+      "mode": "review",
+      "name": "Repair dry-run evidence",
+      "write_scope": [
+        "research/orca_candidates/ops-dry-run/",
+        "tests/orca_candidates/ops-dry-run/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/dames-picks/model-card-evidence.js",
+        "tests/test_model_card_evidence.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09"
+      ],
+      "focus": "Review player cards for clear raw, calibrated, conditional and unavailable probability labels; ensure a nicer display never upgrades research evidence or rounds unsupported estimates into certainty.",
+      "id": "web-probability",
+      "mode": "review",
+      "name": "Probability label clarity",
+      "write_scope": [
+        "research/orca_candidates/web-probability/",
+        "tests/orca_candidates/web-probability/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/dames-picks/simple-today.js",
+        "tests/test_market_method_selection_consumers.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-09"
+      ],
+      "focus": "Check that Today and Slip explain the actual source, uncertainty, disagreement or evidence reason for PASS in compact language; retain reason distinctions instead of showing arbitrary picks.",
+      "id": "web-pass",
+      "mode": "review",
+      "name": "PASS explanation clarity",
+      "write_scope": [
+        "research/orca_candidates/web-pass/",
+        "tests/orca_candidates/web-pass/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_market_intelligence_ui.cjs",
+        "learning/MARKET_INTELLIGENCE.md"
+      ],
+      "evidence_requirements": [
+        "PRED-01",
+        "PRED-02",
+        "PRED-14"
+      ],
+      "focus": "Audit the visible model, no-vig market and frozen blend comparison for identical contract identity and observation time; retain unavailable values and limited pilot coverage labels.",
+      "id": "web-comparison",
+      "mode": "review",
+      "name": "Model-market comparison display",
+      "write_scope": [
+        "research/orca_candidates/web-comparison/",
+        "tests/orca_candidates/web-comparison/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_model_learning_validation_ui.cjs",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Verify that progress shows active cohort training/future counts, distinct games, deadlines and terminal failures; no configured worker count or passing code suite may appear as validated prediction progress.",
+      "id": "web-validation",
+      "mode": "review",
+      "name": "Validation progress display",
+      "write_scope": [
+        "research/orca_candidates/web-validation/",
+        "tests/orca_candidates/web-validation/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/dames-picks/results-watchlist.js",
+        "tests/test_results_watchlist.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Inspect Results for truthful distinctions among pending finals, genuine DNP, supported exclusions, losses and pushes; make missing evidence understandable without hiding unresolved records.",
+      "id": "web-pending",
+      "mode": "review",
+      "name": "Pending and exclusion display",
+      "write_scope": [
+        "research/orca_candidates/web-pending/",
+        "tests/orca_candidates/web-pending/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/dames-picks/game-lines.js",
+        "tests/test_game_predictions_ui.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-12"
+      ],
+      "focus": "Review moneyline, spread and total cards for exact home/away orientation, quoted line, pushes and separate research status; prevent model outputs from appearing as currently offered prices.",
+      "id": "web-game-lines",
+      "mode": "review",
+      "name": "Game-line display integrity",
+      "write_scope": [
+        "research/orca_candidates/web-game-lines/",
+        "tests/orca_candidates/web-game-lines/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/dames-picks/slip-builder.js",
+        "tests/test_slip_builder.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-05",
+        "PRED-09"
+      ],
+      "focus": "Trace a selected player card through Slip and reload, preserving its line, side, probability, forecast time and offered payout evidence; reject stale or incompatible selections without mutating the original record.",
+      "id": "web-slip",
+      "mode": "review",
+      "name": "Slip evidence continuity",
+      "write_scope": [
+        "research/orca_candidates/web-slip/",
+        "tests/orca_candidates/web-slip/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_live_night_integration.cjs",
+        "tests/test_nba_final_display.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-10"
+      ],
+      "focus": "Review loading, active, final, empty and failed live states on phone layouts; show scores and pacing only for verified current fixtures and avoid labeling a failed feed as successful empty coverage.",
+      "id": "web-live",
+      "mode": "review",
+      "name": "Live-state clarity",
+      "write_scope": [
+        "research/orca_candidates/web-live/",
+        "tests/orca_candidates/web-live/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_ds5_first_concept_browser.py",
+        "tests/test_mobile_card_scope.py"
+      ],
+      "evidence_requirements": [
+        "PRED-03",
+        "PRED-10"
+      ],
+      "focus": "Audit compact Today/Players/Slip/Live/Results navigation, accessible labels and information hierarchy on narrow screens; preserve evidence disclosures without adding operational implementation details to primary user flows.",
+      "id": "web-mobile",
+      "mode": "review",
+      "name": "Mobile evidence readability",
+      "write_scope": [
+        "research/orca_candidates/web-mobile/",
+        "tests/orca_candidates/web-mobile/"
+      ]
+    },
+    {
+      "department": "Website Experience",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/dames-picks/model-card-evidence.js",
+        "tests/test_learning_quote_currentness_ui.cjs"
+      ],
+      "evidence_requirements": [
+        "PRED-04",
+        "PRED-09"
+      ],
+      "focus": "Check quote confirmation, original forecast age and report age as separate clocks; ensure stale current advice disappears while historical diagnostics remain correctly labeled.",
+      "id": "web-stale",
+      "mode": "review",
+      "name": "Stale evidence display",
+      "write_scope": [
+        "research/orca_candidates/web-stale/",
+        "tests/orca_candidates/web-stale/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        ".github/workflows/research-safety-ci.yml",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-14"
+      ],
+      "focus": "Inspect configuration references and logs for inadvertent credential exposure without reading secret values; ensure worker prompts contain no keys and account or provider authentication remains on the owner's approved path.",
+      "id": "infra-credentials",
+      "mode": "review",
+      "name": "Credential boundary review",
+      "write_scope": [
+        "research/orca_candidates/infra-credentials/",
+        "tests/orca_candidates/infra-credentials/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "company/orca/manifest.json",
+        "scripts/orca_fleet.py"
+      ],
+      "evidence_requirements": [
+        "PRED-09",
+        "PRED-13"
+      ],
+      "focus": "Verify each worker's writable scope is its own candidate directories and that candidate review does not grant merge, deployment, ledger mutation or model-promotion authority; record that prompts are not an OS sandbox.",
+      "id": "infra-permissions",
+      "mode": "review",
+      "name": "Least-scope task review",
+      "write_scope": [
+        "research/orca_candidates/infra-permissions/",
+        "tests/orca_candidates/infra-permissions/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "scripts/orca_fleet.py",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-13"
+      ],
+      "focus": "Audit unique branch/worktree assignment and candidate output paths for concurrently dispatched roles; detect shared-file collisions and preserve unrelated work instead of resetting or force-updating branches.",
+      "id": "infra-worktree",
+      "mode": "review",
+      "name": "Worktree isolation review",
+      "write_scope": [
+        "research/orca_candidates/infra-worktree/",
+        "tests/orca_candidates/infra-worktree/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "scripts/orca_fleet.py",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-13"
+      ],
+      "focus": "Verify global active-worker accounting, complete inventory pagination and four-worker cap; unknown worker state must halt dispatch, and roles must not create nested workers to evade the cap.",
+      "id": "infra-concurrency",
+      "mode": "review",
+      "name": "Concurrency cap review",
+      "write_scope": [
+        "research/orca_candidates/infra-concurrency/",
+        "tests/orca_candidates/infra-concurrency/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "scripts/orca_fleet.py",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-13"
+      ],
+      "focus": "Review confirmed Orca version/runtime receipts, durable journal, lock ownership and uncertain mutations; avoid blind retries or falsely marking missing processes as completed workers.",
+      "id": "infra-process",
+      "mode": "review",
+      "name": "Runtime process recovery",
+      "write_scope": [
+        "research/orca_candidates/infra-process/",
+        "tests/orca_candidates/infra-process/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_action_pins.py",
+        ".github/workflows/research-safety-ci.yml"
+      ],
+      "evidence_requirements": [
+        "PRED-13"
+      ],
+      "focus": "Review pinned action/dependency evidence and actual runtime compatibility for candidate tests; propose scoped upgrades only with reproduction evidence and never bypass an existing security or approval failure.",
+      "id": "infra-dependencies",
+      "mode": "review",
+      "name": "Dependency and action integrity",
+      "write_scope": [
+        "research/orca_candidates/infra-dependencies/",
+        "tests/orca_candidates/infra-dependencies/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/README.md"
+      ],
+      "evidence_requirements": [
+        "PRED-13",
+        "PRED-14"
+      ],
+      "focus": "Inspect candidate reports for private screenshots, Library IDs, confidential feeds or secret material before public integration; keep only authorized paraphrases and reproducible public evidence.",
+      "id": "infra-artifacts",
+      "mode": "review",
+      "name": "Artifact privacy boundary",
+      "write_scope": [
+        "research/orca_candidates/infra-artifacts/",
+        "tests/orca_candidates/infra-artifacts/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/README.md",
+        "learning/MARKET_INTELLIGENCE.md"
+      ],
+      "evidence_requirements": [
+        "PRED-11",
+        "PRED-14"
+      ],
+      "focus": "Audit worker tasks for unauthorized source scraping or independent paid requests. HeatRadar is manual-only; use existing authorized collectors and never bypass provider restrictions or unavailable permissions.",
+      "id": "infra-network",
+      "mode": "review",
+      "name": "Authorized source access",
+      "write_scope": [
+        "research/orca_candidates/infra-network/",
+        "tests/orca_candidates/infra-network/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "scripts/orca_fleet.py",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-13"
+      ],
+      "focus": "Review task IDs, dispatch receipts, completion protocol and evidence links for durable attribution; retain failed and uncertain operations and avoid reporting configured roles as active agents.",
+      "id": "infra-audit",
+      "mode": "review",
+      "name": "Fleet audit journal integrity",
+      "write_scope": [
+        "research/orca_candidates/infra-audit/",
+        "tests/orca_candidates/infra-audit/"
+      ]
+    },
+    {
+      "department": "Infrastructure Security",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "company/orca/manifest.json",
+        "learning/MARKET_INTELLIGENCE.md"
+      ],
+      "evidence_requirements": [
+        "PRED-14"
+      ],
+      "focus": "Verify subscription-based Codex use, no paid API keys, the finite 200-role run budget, twelve-task review batches and shared 450/12 sports caps; report unavailable usage rather than switching accounts or buying capacity.",
+      "id": "infra-cost",
+      "mode": "review",
+      "name": "Compute and provider cost limits",
+      "write_scope": [
+        "research/orca_candidates/infra-cost/",
+        "tests/orca_candidates/infra-cost/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-13"
+      ],
+      "focus": "Translate owner requests and reviewed screenshot themes into a concrete task tied to PRED requirement IDs, existing evidence and acceptance criteria; do not invent missing screenshots or promise unmeasured accuracy.",
+      "id": "coord-intake",
+      "mode": "review",
+      "name": "Evidence-backed work intake",
+      "write_scope": [
+        "research/orca_candidates/coord-intake/",
+        "tests/orca_candidates/coord-intake/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/evidence_audit.py",
+        "docs/model_learning.json"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-13"
+      ],
+      "focus": "Rank actual prediction and data failures by impact and reproducible evidence; deduplicate tasks, assign the responsible owner and reserve separate independent review rather than dispatching repeated broad audits.",
+      "id": "coord-triage",
+      "mode": "review",
+      "name": "Prediction defect triage",
+      "write_scope": [
+        "research/orca_candidates/coord-triage/",
+        "tests/orca_candidates/coord-triage/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/nba.py",
+        "game_predictions/nba.py",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-11",
+        "PRED-12"
+      ],
+      "focus": "Prepare a bounded NBA queue across props and game lines with no more than one active challenger per market; prioritize assists, missing evidence and opportunity quality while preserving fixed future tests.",
+      "id": "coord-nba",
+      "mode": "review",
+      "name": "NBA research queue coordination",
+      "write_scope": [
+        "research/orca_candidates/coord-nba/",
+        "tests/orca_candidates/coord-nba/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/receiver.py",
+        "learning/nfl.py",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-11",
+        "PRED-14"
+      ],
+      "focus": "Prepare a bounded NFL queue that respects same-team receiving research, final evidence, weather and authorized routes; avoid cross-market calibration inheritance or duplicate sportsbook collection.",
+      "id": "coord-nfl",
+      "mode": "review",
+      "name": "NFL research queue coordination",
+      "write_scope": [
+        "research/orca_candidates/coord-nfl/",
+        "tests/orca_candidates/coord-nfl/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/validation.py"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Maintain the union of registered hypotheses, related families and attempted variants; schedule training-only exploration separately from frozen future evaluation and require explicit multiplicity treatment.",
+      "id": "coord-research",
+      "mode": "review",
+      "name": "Experiment portfolio coordination",
+      "write_scope": [
+        "research/orca_candidates/coord-research/",
+        "tests/orca_candidates/coord-research/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "learning/METHOD_SELECTION.md",
+        "company/orca/manifest.json"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-09",
+        "PRED-13"
+      ],
+      "focus": "Assign a reviewer distinct from each candidate author, with pinned code and evidence receipts; unresolved findings block recommendation to the existing promotion process and no coordinator overrides failed gates.",
+      "id": "coord-validation",
+      "mode": "review",
+      "name": "Independent review assignment",
+      "write_scope": [
+        "research/orca_candidates/coord-validation/",
+        "tests/orca_candidates/coord-validation/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "docs/market_quote_collection.json",
+        "learning/feeds.py"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Coordinate identity, capture, quote, exclusion and final-quality tasks against one central evidence snapshot and budget owner; prioritize missing usable comparisons without allowing workers to request extra paid data.",
+      "id": "coord-data",
+      "mode": "review",
+      "name": "Shared data queue coordination",
+      "write_scope": [
+        "research/orca_candidates/coord-data/",
+        "tests/orca_candidates/coord-data/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_critical_production_repair_contracts.py",
+        "docs/production_readiness.json"
+      ],
+      "evidence_requirements": [
+        "PRED-10",
+        "PRED-14"
+      ],
+      "focus": "Route observed scheduled-workflow failures into one bounded candidate repair and verification path; preserve waiting-window and missing-source distinctions and escalate genuine access blockers honestly.",
+      "id": "coord-operations",
+      "mode": "review",
+      "name": "Operational repair coordination",
+      "write_scope": [
+        "research/orca_candidates/coord-operations/",
+        "tests/orca_candidates/coord-operations/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "tests/test_dames_production_release.py"
+      ],
+      "evidence_requirements": [
+        "PRED-09",
+        "PRED-13"
+      ],
+      "focus": "Review nonconflicting candidate patches, required evidence and independent findings for a reviewable integration bundle; do not merge, deploy or promote from this role and preserve all concurrent project work.",
+      "id": "coord-integration",
+      "mode": "review",
+      "name": "Candidate integration review",
+      "write_scope": [
+        "research/orca_candidates/coord-integration/",
+        "tests/orca_candidates/coord-integration/"
+      ]
+    },
+    {
+      "department": "Coordination",
+      "depends_on": [],
+      "evidence": [
+        "company/orca/PREDICTION_EVIDENCE.md",
+        "company/orca/manifest.json",
+        "docs/model_learning.json",
+        "docs/market_intelligence.json"
+      ],
+      "evidence_requirements": [
+        "PRED-08",
+        "PRED-13"
+      ],
+      "focus": "Summarize configured, queued, running, tested, merged, deployed, live-verified and future-evidence-pending states separately; include observation times and blockers without turning role counts into an accuracy claim.",
+      "id": "coord-status",
+      "mode": "review",
+      "name": "Honest fleet and model status",
+      "write_scope": [
+        "research/orca_candidates/coord-status/",
+        "tests/orca_candidates/coord-status/"
+      ]
+    }
+  ],
+  "runtime": {
+    "agent": "codex",
+    "coordinator_spec": "company/orca/COORDINATOR.md",
+    "provider": "stablyai/orca",
+    "tested_cli_version": "1.4.314"
+  },
+  "schema": "DAMES_ORCA_FLEET_V1",
+  "source_spec": "company/orca/PREDICTION_EVIDENCE.md"
+}

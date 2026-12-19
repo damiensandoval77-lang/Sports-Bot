@@ -12,6 +12,9 @@ on:
       - 'tests/test_intelligence_accountability.py'
       - 'research/intelligence_executive.py'
       - 'tests/test_intelligence_executive.py'
+      - 'company/orca/**'
+      - 'research/orca_fleet_status.py'
+      - 'tests/test_orca_fleet_status.py'
       - '.github/workflows/intelligence-supervisor.yml'
   pull_request:
     paths:
@@ -24,6 +27,9 @@ on:
       - 'tests/test_intelligence_accountability.py'
       - 'research/intelligence_executive.py'
       - 'tests/test_intelligence_executive.py'
+      - 'company/orca/**'
+      - 'research/orca_fleet_status.py'
+      - 'tests/test_orca_fleet_status.py'
       - '.github/workflows/intelligence-supervisor.yml'
   workflow_run:
     workflows: ["NBA production readiness and stability gate"]
@@ -49,6 +55,7 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p "test_intelligence*.py" -v
       - run: python -m research.intelligence_supervisor --output "$RUNNER_TEMP/intelligence-test"
+      - run: python -m research.orca_fleet_status --intelligence "$RUNNER_TEMP/intelligence-test/latest.json" --output "$RUNNER_TEMP/intelligence-test/orca_fleet.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: supervisor-validation
@@ -96,7 +103,8 @@ jobs:
             fi
           fi
           python -m research.intelligence_supervisor --output "$mem" --recover
-          git -C "$mem" add -- memory.json latest.json
+          python -m research.orca_fleet_status --intelligence "$mem/latest.json" --output "$mem/orca_fleet.json"
+          git -C "$mem" add -- memory.json latest.json orca_fleet.json
           git -C "$mem" commit -m "Persist intelligence evidence and incident history"
           git -C "$mem" push origin HEAD:refs/heads/intelligence-memory
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -105,3 +113,4 @@ jobs:
           path: |
             ${{ runner.temp }}/intelligence-memory/memory.json
             ${{ runner.temp }}/intelligence-memory/latest.json
+            ${{ runner.temp }}/intelligence-memory/orca_fleet.json
