@@ -1,0 +1,307 @@
+{
+  "schema": "DAMES_ALL_HISTORY_AUDIT_SNAPSHOT_V1",
+  "source_commit": "101d6d47375b15dc9c3fcd54482f8d5bf96487db",
+  "as_of": "2026-12-19",
+  "fields": [
+    "start_utc",
+    "player",
+    "player_id",
+    "team",
+    "game",
+    "stat",
+    "tier",
+    "side",
+    "line",
+    "projection",
+    "actual",
+    "result",
+    "alternate_line",
+    "alternate_result",
+    "replay_status",
+    "captured_at",
+    "original_row"
+  ],
+  "datasets": [
+    {
+      "id": "nba-primary",
+      "title": "NBA primary frozen picks",
+      "rows": 2338,
+      "chunks": [
+        "history-audit/nba-primary-1.json",
+        "history-audit/nba-primary-2.json"
+      ],
+      "counts": {
+        "loss": 1044,
+        "no_earlier_easier_quote": 2180,
+        "win": 1128,
+        "push": 33,
+        "void": 133,
+        "no_settled_result": 133,
+        "historical_tier_side_unverified": 25,
+        "rescued": 1
+      },
+      "sources": [
+        "docs/lagged_matchup_all_market_ledger.json",
+        "docs/prizepicks_pregame_line_archive.json"
+      ],
+      "note": "Primary published record. Older NBA quotes lack verified offered sides."
+    },
+    {
+      "id": "nba-baseline",
+      "title": "NBA baseline research",
+      "rows": 1696,
+      "chunks": [
+        "history-audit/nba-baseline-1.json"
+      ],
+      "counts": {
+        "loss": 778,
+        "no_earlier_easier_quote": 1516,
+        "historical_tier_side_unverified": 51,
+        "win": 770,
+        "push": 19,
+        "void": 92,
+        "no_settled_result": 129,
+        "rescued": 2,
+        "pass": 37
+      },
+      "sources": [
+        "docs/frozen_baseline_pregame_line_grades.json",
+        "docs/prizepicks_pregame_line_archive.json"
+      ],
+      "note": "Original baseline research, overlapping other model archives."
+    },
+    {
+      "id": "nba-early",
+      "title": "NBA early standard research",
+      "rows": 2624,
+      "chunks": [
+        "history-audit/nba-early-1.json",
+        "history-audit/nba-early-2.json"
+      ],
+      "counts": {
+        "win": 1186,
+        "no_earlier_easier_quote": 1949,
+        "loss": 1195,
+        "historical_tier_side_unverified": 59,
+        "pass": 60,
+        "no_settled_result": 210,
+        "push": 33,
+        "void": 150,
+        "rescued": 3,
+        "original_evidence_insufficient": 406
+      },
+      "sources": [
+        "docs/standard_quote_ai_research_archive.json",
+        "docs/prizepicks_pregame_line_archive.json"
+      ],
+      "note": "Older exact standard research; duplicates retained for inspection."
+    },
+    {
+      "id": "nba-legacy",
+      "title": "NBA older mixed-tier research",
+      "rows": 9414,
+      "chunks": [
+        "history-audit/nba-legacy-1.json",
+        "history-audit/nba-legacy-2.json",
+        "history-audit/nba-legacy-3.json",
+        "history-audit/nba-legacy-4.json",
+        "history-audit/nba-legacy-5.json"
+      ],
+      "counts": {
+        "pass": 154,
+        "not_standard": 7524,
+        "loss": 2921,
+        "win": 5740,
+        "void": 537,
+        "push": 62,
+        "no_earlier_easier_quote": 1251,
+        "no_settled_result": 140,
+        "original_evidence_insufficient": 487,
+        "historical_tier_side_unverified": 12,
+        "rescued": 1
+      },
+      "sources": [
+        "docs/prizepicks_research_ledger.json",
+        "docs/prizepicks_pregame_line_archive.json"
+      ],
+      "note": "Original result may have older final evidence; unverified tiers not treated as standard."
+    },
+    {
+      "id": "nba-points",
+      "title": "NBA points-only challenger",
+      "rows": 542,
+      "chunks": [
+        "history-audit/nba-points-1.json"
+      ],
+      "counts": {
+        "win": 256,
+        "original_tier_unverified": 542,
+        "loss": 251,
+        "pending": 34,
+        "push": 1
+      },
+      "sources": [
+        "docs/lagged_matchup_points_ledger.json"
+      ],
+      "note": "Points-only experimental model; original tier not independently certified."
+    },
+    {
+      "id": "nba-exact",
+      "title": "NBA recent exact-line research",
+      "rows": 2830,
+      "chunks": [
+        "history-audit/nba-exact-1.json",
+        "history-audit/nba-exact-2.json"
+      ],
+      "counts": {
+        "loss": 1021,
+        "no_matching_historical_goblin_source": 2830,
+        "win": 1113,
+        "pass": 383,
+        "void": 147,
+        "push": 20,
+        "excluded": 2,
+        "pending": 144
+      },
+      "sources": [
+        "data/nba/research/exact_line_model_comparisons.json",
+        "docs/nba_prospective_comparison_audit.json"
+      ],
+      "note": "Recent exact-line comparisons include pending results and passes; not a new independent sample."
+    },
+    {
+      "id": "nba-goblin",
+      "title": "NBA new frozen Goblin forecasts",
+      "rows": 102,
+      "chunks": [
+        "history-audit/nba-goblin-1.json"
+      ],
+      "counts": {
+        "pending": 102,
+        "already_goblin": 102
+      },
+      "sources": [
+        "docs/goblin_candidates.json",
+        "data/goblin/frozen_evidence.json"
+      ],
+      "note": "New verified-side Goblin evidence; no original standard forecast is rewritten."
+    },
+    {
+      "id": "nfl-demon",
+      "title": "NFL demon archive",
+      "rows": 17364,
+      "chunks": [
+        "history-audit/nfl-demon-1.json",
+        "history-audit/nfl-demon-2.json",
+        "history-audit/nfl-demon-3.json",
+        "history-audit/nfl-demon-4.json",
+        "history-audit/nfl-demon-5.json",
+        "history-audit/nfl-demon-6.json",
+        "history-audit/nfl-demon-7.json",
+        "history-audit/nfl-demon-8.json",
+        "history-audit/nfl-demon-9.json"
+      ],
+      "counts": {
+        "loss": 12472,
+        "not_standard": 17364,
+        "win": 3831,
+        "void": 455,
+        "pending": 606
+      },
+      "sources": [
+        "docs/nfl/data/pp_graded_2026.csv",
+        "docs/nfl/data/pp_grading_pending_2026.csv",
+        "docs/nfl/data/schedule_2026.json"
+      ]
+    },
+    {
+      "id": "nfl-goblin",
+      "title": "NFL goblin archive",
+      "rows": 9376,
+      "chunks": [
+        "history-audit/nfl-goblin-1.json",
+        "history-audit/nfl-goblin-2.json",
+        "history-audit/nfl-goblin-3.json",
+        "history-audit/nfl-goblin-4.json",
+        "history-audit/nfl-goblin-5.json"
+      ],
+      "counts": {
+        "loss": 2980,
+        "not_standard": 9376,
+        "win": 5964,
+        "void": 213,
+        "push": 1,
+        "pending": 218
+      },
+      "sources": [
+        "docs/nfl/data/pp_graded_2026.csv",
+        "docs/nfl/data/pp_grading_pending_2026.csv",
+        "docs/nfl/data/schedule_2026.json"
+      ]
+    },
+    {
+      "id": "nfl-standard",
+      "title": "NFL standard archive",
+      "rows": 3894,
+      "chunks": [
+        "history-audit/nfl-standard-1.json",
+        "history-audit/nfl-standard-2.json"
+      ],
+      "counts": {
+        "loss": 1805,
+        "historical_tier_side_unverified": 1130,
+        "rescued": 255,
+        "win": 1847,
+        "no_earlier_easier_quote": 2604,
+        "push": 82,
+        "void": 136,
+        "no_settled_result": 160,
+        "pending": 24
+      },
+      "sources": [
+        "docs/nfl/data/pp_graded_2026.csv",
+        "docs/nfl/data/pp_grading_pending_2026.csv",
+        "docs/nfl/data/schedule_2026.json"
+      ]
+    }
+  ],
+  "notes": [
+    "Static audit snapshot, not a live feed.",
+    "Archive groups overlap; their row counts are not unique picks.",
+    "An easier alternative is selected by threshold and pregame chronology, never by actual outcome. Older tier labels do not establish the offered side or payout.",
+    "A missing alternate is unknown, not a failed Goblin and not a fabricated line.",
+    "The snapshot contains original stored research outcomes, including historical records with incomplete evidence. It is not a verified wagering record."
+  ],
+  "additional": [
+    {
+      "label": "Projection-only outcomes (not directional picks)",
+      "path": "docs/ai_forecast_actual_ledger.json",
+      "rows": 26876
+    },
+    {
+      "label": "Recent model first forecasts and quote refresh history",
+      "path": "data/model_lab/frozen_v2",
+      "rows": 5324
+    },
+    {
+      "label": "Earlier model first forecasts and quote refresh history",
+      "path": "data/model_lab/frozen",
+      "rows": null
+    },
+    {
+      "label": "Paper sportsbook picks",
+      "path": "docs/paper_pick_ledger.json",
+      "rows": 2980
+    },
+    {
+      "label": "Full-game forecast records",
+      "path": "docs/game_predictions.json",
+      "rows": 42
+    },
+    {
+      "label": "Additional challenger research",
+      "path": "docs/projection_upgrade_ledger.json",
+      "rows": 448
+    }
+  ]
+}
