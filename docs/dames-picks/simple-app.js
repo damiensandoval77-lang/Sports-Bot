@@ -285,12 +285,13 @@
   refresh.addEventListener("click",()=>{$("#ds5-odds-market button")?.click();releaseStatus();});data.append(refresh);
   const topCards=$("#ds5-top-cards"),topDisclosure=disclosure("Qualified picks",null);topDisclosure.id="app-qualified-picks";topDisclosure.hidden=true;
   if(topCards){topDisclosure.append(topCards);const mode=$(".ds5-top-mode");if(mode)topDisclosure.append(mode);}
-  let current="today",restoringHistory=false;
+  let current="today",restoringHistory=false,viewRevision=0;
   const route=()=>{const q=new URLSearchParams(location.search);return normalize(q.get("view")||q.get("workspace"));};
   function urlFor(view){const u=new URL(location.href);u.searchParams.delete("workspace");u.searchParams.set("view",view);u.searchParams.set("league",sport());u.hash="";return u;}
   function rememberScroll(){history.replaceState({...history.state,appView:current,appScroll:window.scrollY},"",location.href);}
   function open(value,{history:push=true,focus=true,restore=null}={}){
    const view=normalize(value),changed=view!==current;
+   const revision=++viewRevision,priorFocus=document.activeElement;
    if(push&&changed){rememberScroll();history.pushState({appView:view,appScroll:0},"",urlFor(view));}
    current=view;
    document.body.classList.remove("unified-tool-mode");document.body.dataset.appView=view;
@@ -302,7 +303,15 @@
    if(view==="today")window.DamesToday?.refresh?.();
    if(view==="players")updatePlayer();
    if(view==="slip"){window.DamesSlipBuilder?.refresh?.();updateSlipCount();}
-   requestAnimationFrame(()=>{if(focus)$("#app-"+view+"-title")?.focus({preventScroll:true});if(restore!==null)window.scrollTo(0,restore);else if(changed)window.scrollTo(0,0);});
+   requestAnimationFrame(()=>{
+    // A same-view player selection must never steal focus from a search.
+    // A delayed navigation must also respect focus moved by subsequent input.
+    if(revision!==viewRevision||current!==view)return;
+    const active=document.activeElement;
+    if(focus&&changed&&(active===priorFocus||active===document.body||!active))
+     $("#app-"+view+"-title")?.focus({preventScroll:true});
+    if(restore!==null)window.scrollTo(0,restore);else if(changed)window.scrollTo(0,0);
+   });
    document.title=names[view]+" · Dame’s Picks";
    document.dispatchEvent(new CustomEvent("ds5:view-changed",{detail:{view,league:sport()}}));
   }
