@@ -471,7 +471,7 @@
     tile.dataset.sourcePlayer=r.player;
     tile.dataset.sourcePlayerId=String(r.playerId||"");
     tile.dataset.sourceTeam=r.team||"";
-    if(league==="NBA"&&r.kind==="quote"){
+    if(r.kind==="quote"&&(league==="NBA"||group.records.some(x=>x.marketTier==="goblin"))){
      const alternate=r.marketTier==="goblin";
      tile.dataset.marketTier=alternate?"goblin":"standard";
      if(alternate)tile.dataset.offerId=r.goblinCandidateId;
@@ -574,9 +574,9 @@
    root.DamesSlipBuilder?.updateBoard?.(standardSlate.records.map(r=>({...r,learning:root.DS5Learning?.resolve(r,source.league)||null})),
     source.league,boardScope(source,day,{market,now}));
    const alternates=root.DamesGoblinLines,report=alternates?.snapshot?.();
-   const alternateRows=source.league==="NBA"?alternates?.records(report,source,{day,now})||[]:[];
+   const alternateRows=alternates?.records(report,source,{day,now})||[];
    const ranked=source.league==="NBA"?alternates?.combinedRows(report,source,{day,now,availability:root.DS5OfficialAvailability})||[]:[];
-   const slate=source.league==="NBA"?unifySlate(standardSlate,alternateRows,ranked):standardSlate;
+   const slate=source.league==="NBA"||alternateRows.length?unifySlate(standardSlate,alternateRows,ranked):standardSlate;
    options(game,[["","All games"],...slate.games.map(g=>[String(g.id),matchup(g)])]);
    options(stat,[["","All stats"],...[...new Set(slate.records.map(r=>r.stat))].sort((a,b)=>statRank(a)-statRank(b)||a.localeCompare(b)).map(s=>[s,displayMarket(s)])]);
    const counts=new Map();
@@ -681,7 +681,7 @@
     let playerLines=doc.getElementById("unified-player-lines");
     if(!playerLines){playerLines=node("div","simple-prop-grid");playerLines.id="unified-player-lines";detail.prepend(playerLines);}
     const selected=norm(source.selectedPlayer);
-    const matches=source.league==="NBA"&&selected?slate.groups.filter(g=>norm(g.player)===selected&&g.playerId):[];
+    const matches=selected&&(source.league==="NBA"||alternateRows.length)?slate.groups.filter(g=>norm(g.player)===selected&&g.playerId):[];
     const ids=new Set(matches.map(g=>String(g.playerId)));
     const playerGroups=ids.size===1?matches.filter(g=>g.records.some(r=>r.kind==="quote")):[];
     const playerSignature=JSON.stringify([source.league,playerGroups,root.DS5Learning?.version(),typeof root.DS5PlayerMarketCard]);
