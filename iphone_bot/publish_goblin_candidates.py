@@ -209,6 +209,43 @@ def exact_model(quote, schedule, reports, injuries, now, index):
     return evidence, None
 
 
+def carried_display(quote, versions, observations, reports, injuries, now):
+    """Reuse original evidence only while the exact unchanged offer is live."""
+    tip = model.when(quote["start"])
+    captured = model.when(quote["captured_at"])
+    # A model-only refresh can displace the as-of row while the offer is
+    # still current. Never borrow from a later forecast or different offer.
+    refreshed = any(isinstance(r, dict) and r.get("status") == "PREGAME_PROJECTIONS_NO_LINES"
+                    and (t := model.when(r.get("generated_at"))) and captured < t <= now
+                    for r in reports)
+    if not refreshed:
+        return None, None
+    def contract(row):
+        return {k: v for k, v in row.items() if k not in {"observed_at", "captured_at", "provider_updated_at"}}
+    current = contract(quote)
+    usable = []
+    for row in versions:
+        original = observations[row["observation_id"]]["quote"]
+        evidence = row["model_evidence"]
+        stamp = model.when(evidence["forecast_captured_at"])
+        if (contract(original) == current
+                and model.when(original["provider_updated_at"]) <= model.when(quote["provider_updated_at"])
+                and model.when(original["captured_at"]) <= captured
+                and model.when(row["frozen_at"]) <= now and stamp <= captured < tip
+                and now-stamp <= dt.timedelta(hours=12)
+                and not departed_before(evidence["player_id"], quote["team"], quote["start"], reports, now)):
+            usable.append((stamp, row))
+    if not usable:
+        return None, None
+    latest = max(stamp for stamp, _ in usable)
+    rows = [row for stamp, row in usable if stamp == latest]
+    if len(rows) != 1:
+        return None, None
+    evidence = rows[0]["model_evidence"]
+    injury = current_availability(injuries, evidence, tip, now)
+    return {**evidence, "availability": injury}, (
+        None if injury["status"] in CLEAR else "PLAYER_AVAILABILITY_"+injury["status"].upper())
+
 def public_candidate(quote, evidence, reason, standard_line=None):
     candidate = copy.deepcopy(quote)
     candidate.update(player_id=None, status="withheld" if reason else "eligible", reason=reason,
@@ -290,6 +327,9 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
     ledger = copy.deepcopy(previous if previous is not None else empty_ledger())
     observations, predictions = validate_ledger(ledger)
     display_versions = {r["id"]: r for r in ledger.get("display_versions", [])}
+    versions_by_offer = defaultdict(list)
+    for version in display_versions.values():
+        versions_by_offer[version["evaluation_sample_id"]].append(version)
     coverage = board.get("partner_coverage", {})
     coverage = coverage if isinstance(coverage, dict) else {}
     receipt = coverage.get("goblin_scope_receipt", {})
@@ -328,6 +368,16 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
                 existing = display_versions.get(version_id)
                 if existing and forecast_signature(existing["model_evidence"]) != forecast_signature(evidence):
                     reason = "CONFLICTING_DISPLAY_FORECAST_VERSION"
+            # A changed projection under an existing clock is a genuine
+            # conflict. A rederived distribution cannot replace frozen bytes.
+            if (reason == "NO_EXACT_PREQUOTE_FORECAST" or
+                    (reason == "CONFLICTING_DISPLAY_FORECAST_VERSION"
+                     and evidence["projection"] == existing["model_evidence"]["projection"])):
+                carried, carry_reason = carried_display(q, versions_by_offer.get(q["id"], ()),
+                    observations, reports, injuries, now)
+                if carried:
+                    evidence, reason = carried, carry_reason
+                    version_id = display_version_id(q["id"], evidence)
         candidate = public_candidate(q, evidence, reason, standard_line(q, board.get("quotes", []), now))
         candidates.append(candidate)
         if candidate["status"] == "eligible":
