@@ -198,7 +198,122 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+function savedPickReplay(standard,baseline,archive,goblins){
+ const time=Date.parse, num=Number.isFinite, stats=new Set(["PTS","REB","AST","PRA"]), sides=new Set(["More","Less"]);
+ const finals=new Set(["NBA_CDN_FINAL","ESPN_FINAL"]), inactive=new Set([...finals,"NBA_OFFICIAL_INACTIVE_CROSSCHECKED","VERIFIED_FINAL_BOXSCORE_DNP_CROSSCHECKED","ESPN_FINAL_BOX_ABSENT_INJURY_LISTED"]);
+ const score=(actual,line,side)=>actual===line?"push":(side==="More"?actual>line:actual<line)?"win":"loss";
+ const easier=(line,r)=>r.side==="More"?line<r.line:line>r.line;
+ const quoteKey=(r,t)=>JSON.stringify([r.player,r.team,r.game,time(t),r.stat]);
+ const identity=r=>JSON.stringify([String(r.player_id),r.team,r.game,time(r.start),r.stat]);
+ const valid=r=>r.player&&r.player_id&&stats.has(r.stat)&&sides.has(r.side)&&num(r.line)&&r.line>=0&&time(r.captured_at)<time(r.start);
+ function unique(rows,key){
+  const map=new Map();for(const row of rows){const k=key(row);if(!map.has(k))map.set(k,row);else if(JSON.stringify(map.get(k))!==JSON.stringify(row))map.set(k,null);}return [...map.values()].filter(Boolean);
+ }
+ const available={standard:standard?.status==="FROZEN_NEW_AI_ALL_MARKET"&&Array.isArray(standard.records),baseline:baseline?.not_betting_roi===true&&Array.isArray(baseline.records),archive:archive?.status==="VERIFIED_PRETIP_PRIZEPICKS_QUOTES_ARCHIVE"&&Array.isArray(archive.quotes),goblin:goblins?.schema==="DAME_GOBLIN_CANDIDATES_V1"&&Array.isArray(goblins.results?.outcomes)};
+ function normal(r,old){
+  const row={player:r.player,player_id:String(r.player_id||""),team:r.team,game:r.game,start:r.start,stat:r.stat,line:r.line,side:old?r.modeled_direction:r.estimated_hit_chance?.modeled_direction,projection:num(old?r.model_projection:r.projection)?(old?r.model_projection:r.projection):null,captured_at:old?r.locked_at:r.captured_at,actual:null,result:"pending",final_game_id:null};
+  if(!valid(row)||!row.team||!row.game)return [];
+  if(old?!(r.not_a_wager===true&&r.quote_tier==="standard"&&time(r.model_captured_at)<=time(r.quote_observed_at)&&time(r.quote_observed_at)<=time(r.locked_at)&&time(r.provider_snapshot_at)<=time(r.locked_at)):!(r.pickem_tier==="standard"&&r.standard_line_two_sided_verified===true&&r.research_only===true&&time(r.market_updated)<=time(r.captured_at)))return [];
+  const grade=old?r.grade_status:r.grade, actual=old?r.verified_actual:r.actual, source=old?r.verified_final_source:r.final_source, gameId=old?r.verified_source_game_id:r.source_game_id, hit=old?r.model_direction_hit:r.direction_hit;
+  if((old?["GRADED_BASELINE_RESEARCH_ONLY","VERIFIED_PUSH"].includes(grade):grade==="GRADED")&&gameId&&finals.has(source)&&num(actual)){
+   row.actual=actual;row.final_game_id=String(gameId);row.result=score(actual,row.line,row.side);
+   if(old&&((grade==="VERIFIED_PUSH")!==(row.result==="push")))return [];
+   if(row.result==="push"?hit!==null:hit!==(row.result==="win"))return [];
+  }else if(grade==="EXCLUDED_VERIFIED_DNP"&&actual===null&&gameId&&inactive.has(source)&&(old||r.verified_dnp_reason))row.result="void";
+  else if(!(old?["PENDING","FROZEN_PRETIP_RESEARCH_UNGRADED",undefined].includes(grade):grade==="PENDING"))return [];
+  return [row];
+ }
+ const sr=available.standard?unique(standard.records.flatMap(r=>normal(r,false)),r=>JSON.stringify([identity(r),r.line])):[];
+ const br=available.baseline?unique(baseline.records.flatMap(r=>normal(r,true)),r=>JSON.stringify([identity(r),r.line])):[];
+ const gr=available.goblin?unique(goblins.results.outcomes.flatMap(r=>{
+  const row={id:r.id,player:r.player,player_id:String(r.player_id||""),game_id:r.game_id,game:r.fixture||null,start:r.start,stat:r.stat,line:r.line,side:r.side,projection:num(r.projection)?r.projection:null,captured_at:r.frozen_at,actual:num(r.actual)?r.actual:null,result:r.status};
+  if(!valid(row)||r.sport!=="NBA"||!r.game_id||!r.id||!["win","loss","push","void","pending","overdue","conflicting"].includes(r.status))return [];
+  if(["win","loss","push"].includes(row.result)){
+   row.final_game_ids=[...new Set((Array.isArray(r.final_evidence)?r.final_evidence:[]).filter(e=>finals.has(e.source)&&e.source_game_id).map(e=>String(e.source_game_id)))];
+   if(!row.final_game_ids.length||!num(row.actual)||score(row.actual,row.line,row.side)!==row.result)return [];
+  }
+  return [row];
+ }),r=>r.id):[];
+ const lookup=new Map();
+ if(available.archive)for(const q of archive.quotes){
+  if(q.tier!=="goblin"||q.source!=="independent_prizepicksapi_com"||q.is_demo!==false||!q.player||!q.team||!q.game||!stats.has(q.stat)||!num(q.line)||q.line<0||!(time(q.observed_at)<=time(q.source_generated_at)&&time(q.source_generated_at)<time(q.starts_at)))continue;
+  const k=quoteKey(q,q.starts_at);if(!lookup.has(k))lookup.set(k,[]);lookup.get(k).push(q);
+ }
+ for(const r of [...sr,...br]){
+  r.alternate=null;r.alternate_status="No archived easier threshold matched.";
+  if(!["win","loss","push"].includes(r.result))continue;
+  const verified=gr.filter(g=>g.player_id===r.player_id&&g.stat===r.stat&&time(g.start)===time(r.start)&&g.side===r.side&&g.actual===r.actual&&g.final_game_ids?.includes(r.final_game_id)&&time(g.captured_at)<=time(r.captured_at)&&easier(g.line,r));
+  verified.sort((a,b)=>Math.abs(a.line-r.line)-Math.abs(b.line-r.line)||time(a.captured_at)-time(b.captured_at)||String(a.id).localeCompare(String(b.id)));
+  if(verified.length){const g=verified[0];r.alternate={kind:"verified_side",line:g.line,result:score(r.actual,g.line,r.side),id:g.id};continue;}
+  const qs=(lookup.get(quoteKey(r,r.start))||[]).filter(q=>time(q.observed_at)<=time(r.captured_at)&&time(q.source_generated_at)<=time(r.captured_at));
+  if(!qs.length)continue;
+  if(new Set(qs.map(q=>q.line)).size!==1){r.alternate_status="Conflicting archived thresholds; not replayed.";continue;}
+  const q=qs.slice().sort((a,b)=>time(b.observed_at)-time(a.observed_at)||String(a.id).localeCompare(String(b.id)))[0];
+  if(!easier(q.line,r)){r.alternate_status="Archived threshold was not easier in the original direction.";continue;}
+  r.alternate={kind:"legacy_tier_only",line:q.line,result:score(r.actual,q.line,r.side),id:q.id};
+ }
+ const sort=(a,b)=>time(b.start)-time(a.start)||a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line;
+ return {available,standard:sr.sort(sort),baseline:br.sort(sort),goblin:gr.sort(sort)};
+}
+function savedReplaySummary(rows,kind){
+ const s={count:0,standardWins:0,standardLosses:0,standardPushes:0,alternateWins:0,alternateLosses:0,alternatePushes:0,rescued:0,stillLost:0},seen=new Set(),labels={win:"Wins",loss:"Losses",push:"Pushes"};
+ for(const r of rows.slice().sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at)||a.line-b.line)){
+  if(r.alternate?.kind!==kind)continue;
+  const k=JSON.stringify([r.player_id,r.team,r.game,Date.parse(r.start),r.stat]);if(seen.has(k))continue;seen.add(k);
+  s.count++;s["standard"+labels[r.result]]++;s["alternate"+labels[r.alternate.result]]++;
+  if(r.result==="loss"&&r.alternate.result==="win")s.rescued++;
+  if(r.result==="loss"&&r.alternate.result==="loss")s.stillLost++;
+ }
+ return s;
+}
+function installSavedPickReplay(parent,league){
+ const panel=h("details");panel.id="saved-pick-replay";panel.className="simple-result-details";
+ panel.append(h("summary","Saved picks & Goblin replay"),h("p","Saved NBA system forecasts, not personal entries. Older Goblin labels do not prove that the original side was available. No historical offers are invented."));
+ const mode=select([["standard","Saved standard picks"],["goblin","Saved Goblin forecasts"],["baseline","Older baseline research (separate)"]]);
+ const stat=select([["","All stats"],["PTS","Points"],["REB","Rebounds"],["AST","Assists"],["PRA","PRA"]]);
+ const outcome=select([["","All outcomes"],["loss","Original losses"],["win","Original wins"],["rescued","Loss → alternate hit"],["still_lost","Loss → alternate miss"],["unmatched","No easier match"],["pending","Pending"],["push","Push"],["void","Void"],["overdue","Overdue"],["conflicting","Conflict"]]);
+ const search=h("input");search.type="search";search.placeholder="Player name";const from=h("input"),to=h("input");from.type=to.type="date";
+ const filters=h("div");filters.className="ds5-extra-filters";filters.append(field("History",mode),field("Stat",stat),field("Outcome",outcome),field("Player",search),field("From (ET)",from),field("Through (ET)",to));
+ const status=h("div");status.setAttribute("aria-live","polite");const list=h("div");list.className="saved-replay-list";
+ let data=null,loading=false,limit=25;
+ const more=btn("Show more saved picks",()=>{limit+=25;draw();});more.hidden=true;
+ const refresh=btn("Refresh saved picks",()=>load());panel.append(filters,refresh,status,list,more);parent.append(panel);
+ const pct=(w,l)=>w+l?(100*w/(w+l)).toFixed(1)+"%":"—",label=v=>({win:"HIT",loss:"MISS",push:"PUSH",void:"VOID",pending:"PENDING",overdue:"OVERDUE",conflicting:"CONFLICT"})[v]||v;
+ function draw(){
+  if(!data)return;const group=mode.value;list.replaceChildren();status.replaceChildren();
+  if(!data.available[group]){status.append(h("p","History source unavailable. No zero result is assumed."));more.hidden=true;return;}
+  const scope=data[group].filter(r=>(!stat.value||r.stat===stat.value)&&(!search.value||r.player.toLowerCase().includes(search.value.toLowerCase()))&&(!from.value||dateET(r.start)>=from.value)&&(!to.value||dateET(r.start)<=to.value));
+  const rows=scope.filter(r=>!outcome.value||(outcome.value==="rescued"?r.result==="loss"&&r.alternate?.result==="win":outcome.value==="still_lost"?r.result==="loss"&&r.alternate?.result==="loss":outcome.value==="unmatched"?!r.alternate:r.result===outcome.value));
+  const w=scope.filter(r=>r.result==="win").length,l=scope.filter(r=>r.result==="loss").length;
+  status.append(h("p",scope.length.toLocaleString()+" saved records · "+w+" hits · "+l+" misses · "+pct(w,l)+" decided hit rate"));
+  if(group!=="goblin"){
+   if(!data.available.archive)status.append(h("p","Older alternate archive unavailable."));
+   for(const [kind,title] of [["verified_side","Verified Goblin side replay"],["legacy_tier_only","Archived easier threshold replay (side unverified)"]]){
+    const s=savedReplaySummary(scope,kind);
+    status.append(h("p",title+": "+(s.count?`${s.count} paired cases · standard ${s.standardWins}/${s.standardWins+s.standardLosses} (${pct(s.standardWins,s.standardLosses)}) → alternate ${s.alternateWins}/${s.alternateWins+s.alternateLosses} (${pct(s.alternateWins,s.alternateLosses)}) · ${s.rescued} losses become hits · ${s.stillLost} still miss · pushes ${s.standardPushes}/${s.alternatePushes}`:"No qualifying paired evidence.")));
+   }
+  }else status.append(h("p","Actual saved Goblin forecasts. Multiple thresholds can share a player and game; these are not independent picks."));
+  status.append(h("p",rows.length+" records match outcome filter."));
+  for(const r of rows.slice(0,limit)){
+   const card=h("article");card.className="saved-replay-card";const top=h("div");top.className="saved-replay-top";top.append(h("strong",r.player+" · "+r.stat),h("span",label(r.result)));card.append(top);
+   card.append(h("p",dateET(r.start)+" ET · "+(r.game||("Game "+r.game_id))),h("p",r.side+" "+r.line+" · "+(r.projection===null?"Original projection not published":"Projected "+r.projection.toFixed(1))+" · Actual "+(r.actual===null?"—":r.actual)));
+   if(r.alternate)card.append(h("p",(r.alternate.kind==="verified_side"?"Verified Goblin":"Archived alternate (side unverified)")+" · "+r.side+" "+r.alternate.line+" → "+label(r.alternate.result)));
+   else if(group!=="goblin"&&["win","loss","push"].includes(r.result))card.append(h("p",r.alternate_status));
+   list.append(card);
+  }
+  if(!rows.length)list.append(h("p","No saved picks match these filters."));more.hidden=rows.length<=limit;
+ }
+ async function load(){
+  if(loading)return;loading=true;refresh.disabled=true;status.textContent="Loading saved evidence…";
+  try{data=savedPickReplay(...await Promise.all(["lagged_matchup_all_market_ledger.json","frozen_baseline_pregame_line_grades.json","prizepicks_pregame_line_archive.json","goblin_candidates.json"].map(p=>get(p).catch(()=>null))));draw();}
+  catch{status.textContent="Saved pick replay unavailable. Refresh to retry.";}finally{loading=false;refresh.disabled=false;}
+ }
+ for(const el of [mode,stat,outcome,from,to])el.addEventListener("change",()=>{limit=25;draw();});search.addEventListener("input",()=>{limit=25;draw();});
+ panel.addEventListener("toggle",()=>{if(panel.open)load();});
+ const sync=()=>{panel.hidden=(document.body.dataset.appShell==="simple"?(window.DS5DashboardSource?.().league||league.value):league.value)!=="NBA";};
+ league.addEventListener("change",sync);document.addEventListener("ds5:data-updated",sync);document.addEventListener("ds5:view-changed",sync);sync();
+}
+if(typeof module==="object"&&module.exports){module.exports={savedPickReplay,savedReplaySummary,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -311,6 +426,7 @@ function install(){
  resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
  if(simple)resultsDisclosure.append(diagnostics);else resultsDisclosure.insertBefore(definition,scope);
  results.append(resultsDisclosure);
+ installSavedPickReplay(results,league);
  let generation=0,paintedSport="",paintedDetails=false;
  const active=()=>!document.hidden&&(!simple||document.body.dataset.appView==="results");
  async function drawResults(resetMarket=false,force=false){
