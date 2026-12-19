@@ -242,10 +242,16 @@ def build_status(root, manifest, now=None, runtime_receipt=None, intelligence_pa
             market = "PTS" if sport == "NBA" else "REC_YDS"
         frozen, settled = _count(coverage.get("paired_frozen")), _count(coverage.get("paired_settled"))
         if frozen == 0:
-            add("market_capture:" + sport, "P1", "ready", sport + " sportsbook pilot capture review",
-                "Check schedule/player identity, next pregame window and quota-aware collector. Reuse saved receipts; do not independently request paid prices.",
-                "Data Quality", SOURCES["markets"][0], sport=sport, market=market,
-                details={"coverage": coverage, "collection_status": pilot.get("status"), "collection_reason": pilot.get("reason")})
+            # A zero-pair history is useful evidence, not proof that the
+            # latest collection should already have run.
+            not_due = pilot.get("status") == "skipped" and pilot.get("reason") == "reference_not_due"
+            add("market_capture:" + sport, "P2" if not_due else "P1",
+                "waiting_for_evidence" if not_due else "ready", sport + " sportsbook pilot capture review",
+                "Wait for the next eligible pregame collection; do not request paid prices." if not_due else
+                "Check the recorded collector outcome, schedule and exact identities. Reuse saved receipts; do not independently request paid prices.",
+                "Data Quality", SOURCES["collection"][0], sport=sport, market=market,
+                details={"coverage": coverage, "collection_status": pilot.get("status"),
+                         "collection_reason": pilot.get("reason"), "collection_checked_at": pilot.get("checked_at")})
         elif frozen is not None and settled is not None and settled < frozen:
             add("market_finals:" + sport, "P2", "waiting_for_evidence", sport + " paired sportsbook finals",
                 "Let verified finals settle original paired decisions; investigate only overdue or conflicting finals.",
@@ -290,10 +296,16 @@ def build_status(root, manifest, now=None, runtime_receipt=None, intelligence_pa
             for task in assignments if isinstance(assignments, list) else []:
                 if not isinstance(task, dict) or task.get("state") not in ("OPEN", "UNVERIFIED") or not task.get("task_id"):
                     continue
-                add("incident:" + str(task["task_id"]), task.get("priority") if task.get("priority") in ("P0", "P1", "P2") else "P1",
-                    "ready", "Existing incident: " + str(task["task_id"]),
-                    task.get("next_action") or "Inspect the existing incident and require fresh independent closure evidence.",
-                    "Production Automation", str(intelligence_path), details={"owner": task.get("owner"), "episodes": task.get("episodes")})
+                state = task["state"]
+                priority = task.get("priority") if task.get("priority") in ("P0", "P1", "P2") else "P1"
+                unverified = state == "UNVERIFIED"
+                add("incident:" + str(task["task_id"]), "P2" if unverified else priority,
+                    "waiting_for_evidence" if unverified else "ready",
+                    ("Verify incident evidence: " if unverified else "Existing incident: ") + str(task["task_id"]),
+                    "Await fresh independent closure evidence; do not infer closure or start a repair for an unverified incident."
+                    if unverified else task.get("next_action") or "Inspect the existing incident and require fresh independent closure evidence.",
+                    "Independent Validation" if unverified else "Production Automation", str(intelligence_path),
+                    details={"incident_state": state, "owner": task.get("owner"), "episodes": task.get("episodes")})
 
     if runtime["concurrency_exceeded"] is True:
         add("runtime:concurrency", "P0", "ready", "Reconcile worker concurrency",
