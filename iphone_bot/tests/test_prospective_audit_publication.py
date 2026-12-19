@@ -55,7 +55,7 @@ class AuditPublicationRaceTests(unittest.TestCase):
             result=subprocess.run(["bash",str(PUBLISHER)],cwd=audit,env=env,
                                   text=True,capture_output=True,timeout=30)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-            self.assertEqual(result.stderr.count("[rejected]"),3)
+            self.assertEqual(result.stderr.count("failed to push some refs"),3)
             self.assertEqual(git(remote,"show","main:"+REPORT),"verified cached final 3")
             self.assertEqual(git(remote,"show","main:receipt.txt"),"verified cached final 3")
             before=git(remote,"rev-parse","main")
