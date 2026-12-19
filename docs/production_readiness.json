@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-19T05:03:53.501322+00:00",
+  "checked_at": "2026-12-19T05:06:00.099405+00:00",
   "game_date_eastern": "2026-12-19",
-  "status": "BLOCKED",
+  "status": "WAITING_FOR_CAPTURE",
   "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
@@ -15,44 +15,42 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 88.0
+      "age_minutes": 1.6
     },
     "season_calendar": {
-      "state": "BLOCKED",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
-      ],
-      "age_minutes": 90.8
+      "reasons": [],
+      "age_minutes": 1.6
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 87.9,
+      "age_minutes": 90.0,
       "artifact_generated_at": "2026-12-19T03:35:58.199371+00:00",
-      "artifact_age_minutes": 87.9,
+      "artifact_age_minutes": 90.0,
       "oldest_upcoming_capture": "2026-12-19T03:35:58.199371+00:00",
-      "oldest_row_age_minutes": 87.9,
+      "oldest_row_age_minutes": 90.0,
       "verified_upcoming_rows": 364
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.7
+      "age_minutes": 2.1
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 4.3
+      "age_minutes": 0.7
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.3
+      "age_minutes": 1.5
     },
     "live_player_stats": {
       "state": "READY",
@@ -61,12 +59,26 @@
       "age_minutes": null
     },
     "nightly_grades": {
-      "state": "DEGRADED",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
-      ],
-      "age_minutes": 0.5
+      "reasons": [],
+      "age_minutes": 2.6,
+      "shared_evidence": {
+        "date_eastern": "2026-12-18",
+        "games": 12,
+        "original_quotes": 1030,
+        "source_observations": 6783,
+        "quotes_without_forecast": 33,
+        "comparisons": 997,
+        "graded": 927,
+        "verified_dnp": 70,
+        "verified_transfer_exclusions": 0,
+        "ai_graded": 940,
+        "ai_excluded": 284,
+        "research_only": true,
+        "provider_board_complete": false,
+        "legacy_capture_missing": true
+      }
     },
     "prizepicks_lines": {
       "state": "WAITING",
@@ -74,7 +86,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 2.2,
+      "age_minutes": 4.3,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -95,7 +107,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 0.6
+      "age_minutes": 1.1
     },
     "current_standard_model_comparisons": {
       "state": "WAITING",
@@ -118,12 +130,8 @@
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [
-    "season_calendar"
-  ],
-  "degraded_components": [
-    "nightly_grades"
-  ],
+  "blocking_components": [],
+  "degraded_components": [],
   "waiting_components": [
     "prizepicks_lines",
     "pregame_capture",
@@ -258,7 +266,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 47948.5
+      "age_minutes": 47950.6
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -271,7 +279,7 @@
         "NO_ARCHIVED_STANDARD_QUOTES",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 0.6
+      "age_minutes": 1.1
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -279,13 +287,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 0.6
+      "age_minutes": 1.1
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.6
+      "age_minutes": 1.1
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -296,7 +304,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 59351.7
+      "age_minutes": 59353.8
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -310,11 +318,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 7071.3
+      "age_minutes": 7073.4
     }
   },
   "required_checks": 10,
-  "passing_required_checks": 5,
+  "passing_required_checks": 7,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
