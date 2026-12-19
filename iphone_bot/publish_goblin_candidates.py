@@ -284,7 +284,8 @@ def summary(rows):
         multiclass_scored_predictions=len(multiclass), validated=False, roi=None)
 
 
-def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *, now=None, departures=None):
+def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *, now=None, departures=None,
+          standard_learning_profile=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     ledger = copy.deepcopy(previous if previous is not None else empty_ledger())
     observations, predictions = validate_ledger(ledger)
@@ -399,9 +400,21 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
                 "Brier scores include every played result, including pushes. "
                 "Games and player markets are correlated. No profitability claim without the exact lineup payout."})
     from iphone_bot import hit_rate_selection
+    from learning import hit_rate_learning
+    outcome_by_id={r["id"]:r for r in outcomes}
+    samples=[]
+    for record in predictions.values():
+        c=record["candidate"]
+        samples.append(hit_rate_learning.sample("goblin", record["id"], c["game_id"], c["start"],
+            c["side"], c["line"], record["model_evidence"], record["frozen_at"],
+            outcome_by_id[record["id"]], now))
+    result["hit_rate_learning"]=hit_rate_learning.analyze(samples, "goblin", now)
+    profiles={"goblin":result["hit_rate_learning"]["profile"]}
+    if standard_learning_profile is not None:
+        profiles["standard"]=standard_learning_profile
     result["hit_rate_selection"] = hit_rate_selection.build(
         board, schedule, reports, injuries, finals, game_ids, departures or {}, now,
-        index, candidates, ledger, exact_model, settle)
+        index, candidates, ledger, exact_model, settle, profiles=profiles)
     return result, ledger
 
 
@@ -421,12 +434,15 @@ def write(path, value):
 def publish(root=ROOT, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     documents = root/"docs"
+    from learning.hit_rate_learning import standard_profile
+    profile=standard_profile(read(documents/"model_learning.json"), now)
     report, ledger = build(read(documents/"nba_odds_github_board.json"), read(documents/"nba_schedule.json"),
         [read(documents/name) for name in ("ai_projection_fallback.json", "ai_no_line_pregame_archive.json",
                                         "verified_nba_roster_departures.json")],
         read(documents/"injury_context.json"), read(documents/"verified_final_player_cache.json").get("rows", []),
         read(documents/"official_nba_game_ids.json").get("games", []), read(root/LEDGER, empty_ledger()),
-        now=now, departures=read(documents/"verified_nba_roster_departures.json"))
+        now=now, departures=read(documents/"verified_nba_roster_departures.json"),
+        standard_learning_profile=profile)
     # Persist immutable inputs before the public view that cites them.
     write(root/LEDGER, ledger)
     write(root/REPORT, report)

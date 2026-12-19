@@ -129,6 +129,8 @@ def review_frozen_probabilities(archive, finals, ids, now, departure_evidence=No
             first[k]=(t,None)
     counts=Counter()
     groups=defaultdict(list)
+    from . import hit_rate_learning
+    hit_rate_rows=[]
     for _,r in first.values():
         if r is None:
             counts["ambiguous"]+=1
@@ -149,13 +151,17 @@ def review_frozen_probabilities(archive, finals, ids, now, departure_evidence=No
         group=groups[k]
         result=comparison.resolve_final(r,finals,ids,now,departure_evidence)
         counts[result["status"]]+=1
+        hit_rate_rows.append(hit_rate_learning.sample(
+            "standard", r["comparison_id"], q["canonical_game_id"], x["forecast_start"],
+            r["side"], q["line"], x, r["frozen_at"], result, now))
         if result["status"]!="GRADED_RESEARCH":
             continue
         group.append(dict(game=q["canonical_game_id"],start=x["forecast_start"],
                           p=result["selected_probability"],win=result["selected_won"]))
     return dict(research_only=True, applied_to_picks=False, archive_sha256=comparison.digest(archive),
                 records=len(records), repeated_observations=len(records)-len(first),
-                counts=dict(counts), groups={k:policy.calibration(v)[0] for k,v in sorted(groups.items())})
+                counts=dict(counts), groups={k:policy.calibration(v)[0] for k,v in sorted(groups.items())},
+                hit_rate_learning=hit_rate_learning.analyze(hit_rate_rows, "standard", now))
 
 
 
