@@ -251,4 +251,46 @@ assert.deepEqual(classicStatusIssues({league:"NFL",mode:"tracker",errors:[],heal
         subprocess.run(["node","--input-type=commonjs"],input="function classicStatusIssues("+source+fixture,
                        text=True,check=True,capture_output=True)
 
+
+class ClassicNBACaptureSnapshotTests(unittest.TestCase):
+    def test_started_games_use_frozen_counts_while_upcoming_games_require_matching_board(self):
+        html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source=html.split("function nbaCaptureSummary(",1)[1].split("\nfunction refreshFailed",1)[0]
+        fixture=r'''
+const assert=require("node:assert/strict");
+const now=Date.parse("2026-12-19T03:48:58Z");
+const day="2026-12-18", prior="2026-12-19T03:31:47Z", newer="2026-12-19T03:46:55Z";
+const game={id:"401910139",game:"Golden State Warriors @ Toronto Raptors",start:"2026-12-19T00:00:00Z",date_eastern:day};
+const row={game_id:game.id,game:game.game,start:game.start,status:"OBSERVED_SOURCE_CAPTURE",issues:[],source_quotes:45,originally_saved_pretip_quotes:45,frozen_research_comparisons:41,frozen_ai_only:43};
+const report={schema:"SHARED_NBA_CAPTURE_GRADEABILITY_V1",game_date_eastern:day,
+  checked_at:"2026-12-19T03:35:05Z",scope:"CURRENT_EASTERN_NBA_SLATE",is_a_simulated_outcome:false,
+  ready_for_trustworthy_picks:false,primary_pick_certification:"NOT_CERTIFIED_SHARED_RESEARCH",
+  status:"OBSERVED_SOURCE_CAPTURE",current_operational_status:"OBSERVED_SOURCE_CAPTURE",
+  historical_capture_status:"VERIFIED",historical_capture_gaps:[],issues:[],games:[row],
+  summary:{schedule_games:1,waiting_games:0,total_standard_source_quotes:45,total_frozen_research_comparisons:41},
+  current_upcoming_coverage:{observed_at:prior,currentness_evidence:{status:"VERIFIED_RETURNED_SCOPE",observed_at:prior}}};
+const schedule={coverage_complete:true,dates_eastern:[day],games:[game]};
+const board={schema:1,source:"nba_standard_board",quotes:[],handoff_observation:{last_observed_at:newer},
+  partner_coverage:{raw_scope_receipt:{checked_at:newer}}};
+globalThis.DS5ModelCards={lineContext:()=>({}),lineObservation:()=>null};
+globalThis.DamesPicksModel={nbaStandardQuotes:()=>[]};
+const matched={...board,handoff_observation:{last_observed_at:prior},partner_coverage:{raw_scope_receipt:{checked_at:prior}}};
+const expected="45 saved NBA lines · 41 frozen research comparisons";
+assert.equal(nbaCaptureSummary(report,schedule,matched,now).text,expected);
+assert.equal(nbaCaptureSummary(report,schedule,board,now).text,expected);
+assert.ok(nbaCaptureSummary({...report,games:[{...row,originally_saved_pretip_quotes:44}]},schedule,board,now).error);
+assert.ok(nbaCaptureSummary({...report,checked_at:"2026-12-19T01:00:00Z"},schedule,board,now).error);
+const upcoming={...game,id:"401910136",game:"Utah Jazz @ Boston Celtics",start:"2026-12-19T05:30:00Z"};
+const waiting={game_id:upcoming.id,game:upcoming.game,start:upcoming.start,status:"WAITING_FOR_CAPTURE",issues:[],
+  source_quotes:0,originally_saved_pretip_quotes:0,frozen_research_comparisons:0};
+const mixed={...report,games:[row,waiting],summary:{...report.summary,schedule_games:2,waiting_games:1},
+  status:"WAITING_FOR_CAPTURE",current_operational_status:"WAITING_FOR_CAPTURE"};
+const mixedSchedule={...schedule,games:[game,upcoming]};
+assert.match(nbaCaptureSummary(mixed,mixedSchedule,matched,now).text,/1 game awaiting capture/);
+assert.ok(nbaCaptureSummary(mixed,mixedSchedule,board,now).error);
+assert.ok(nbaCaptureSummary(mixed,mixedSchedule,{...matched,partner_coverage:board.partner_coverage},now).error);
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
+                       text=True,check=True,capture_output=True)
+
 if __name__=="__main__":unittest.main()

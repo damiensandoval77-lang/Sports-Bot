@@ -225,13 +225,16 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  const cards=globalThis.DS5ModelCards,feeds=globalThis.DamesPicksModel;
  if(typeof cards?.lineContext!=="function"||typeof cards?.lineObservation!=="function"||
     typeof feeds?.nbaStandardQuotes!=="function")return failed;
+ // Only games that were upcoming at audit time use the live board's scope.
+ // Started games are checked against their immutable saved pretip counts below.
+ const replaysCurrentBoard=games.some(g=>Date.parse(g.start)>checked);
  const currentness=report.current_upcoming_coverage?.currentness_evidence;
  const sourceAt=report.current_upcoming_coverage?.observed_at;
- if(sourceAt!=null&&(!aware(sourceAt)||!aware(board.handoff_observation?.last_observed_at)||
+ if(replaysCurrentBoard&&sourceAt!=null&&(!aware(sourceAt)||!aware(board.handoff_observation?.last_observed_at)||
     Date.parse(sourceAt)!==Date.parse(board.handoff_observation.last_observed_at)||
     !(Date.parse(sourceAt)<=checked&&checked-Date.parse(sourceAt)<=45*60000)))return failed;
  const sourceContext=cards.lineContext({status:"available",partnerCoverage:board.partner_coverage},checked);
- if(currentness?.status==="VERIFIED_RETURNED_SCOPE"&&(!sourceContext||
+ if(replaysCurrentBoard&&currentness?.status==="VERIFIED_RETURNED_SCOPE"&&(!sourceContext||
     Date.parse(currentness.observed_at)!==Date.parse(board.partner_coverage?.raw_scope_receipt?.checked_at)))return failed;
  const current=new Map(games.map(g=>[String(g.id),new Set()]));
  for(const q of board.quotes){
