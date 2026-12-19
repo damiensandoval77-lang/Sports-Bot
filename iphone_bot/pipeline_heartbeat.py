@@ -18,7 +18,11 @@ from iphone_bot.nfl_grading_heartbeat import FILES as NFL_FILES, evaluate as nfl
 FILES.extend(NFL_FILES)
 FILES.extend(["current_form.json","verified_final_player_cache.json","ai_projection_fallback.json",
               "ai_projection_form_evidence.json","ai_no_line_pregame_archive.json",
-              "verified_nba_roster_departures.json"])
+              "verified_nba_roster_departures.json",
+              # Match the exact quote eligibility checks used by readiness.
+              # Without fixture history, valid new-team exclusions look like gaps.
+              "nba_season_schedule_2026_27.json","official_nba_game_ids.json",
+              "nba/verified_historical_start_revisions.json"])
 REPAIR={"lines_publish":"nba-prizepicks-site-publish.yml",
         "picks_frozen":"nba-new-ai-all-markets.yml",
         "live_scores":"independent_scoreboard_refresh.yml",

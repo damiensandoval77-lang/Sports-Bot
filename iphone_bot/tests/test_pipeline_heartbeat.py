@@ -1,6 +1,10 @@
 """Tests for deployed-site pipeline heartbeat, failed-run discovery and data gaps."""
 import datetime as dt
 import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+from iphone_bot import pipeline_heartbeat as heartbeat
 from iphone_bot.pipeline_heartbeat import evaluate
 NOW=dt.datetime(2026,11,11,23,30,tzinfo=dt.timezone.utc)
 def time(**kw):return (NOW+dt.timedelta(**kw)).isoformat()
@@ -15,6 +19,31 @@ def site(start=None,snapshot=None,ledger=None,model=None):
             "nba_scoreboard_independent.json":{},"nba_player_tracking_independent.json":{}}
 def stage(r,name):return next(x for x in r["stages"] if x["stage"]==name)
 class Heartbeat(unittest.TestCase):
+    def test_live_fetch_passes_complete_nba_history_evidence_to_heartbeat(self):
+        # The exact comparison evaluator cannot clear a new-team history hold
+        # without the season, official fixture IDs and legitimate revisions.
+        needed = {
+            "nba_season_schedule_2026_27.json",
+            "official_nba_game_ids.json",
+            "nba/verified_historical_start_revisions.json",
+        }
+        fetched = []
+        def fetch(url):
+            fetched.append(url)
+            return {"fixture_input": url}
+
+        with tempfile.TemporaryDirectory() as directory:
+            report = str(Path(directory) / "heartbeat.json")
+            with patch.object(heartbeat, "fetch", side_effect=fetch), \
+                 patch.object(heartbeat, "evaluate", return_value={"overall": "OK", "stages": []}) as check, \
+                 patch.object(heartbeat.sys, "argv", ["pipeline_heartbeat", report]):
+                self.assertEqual(heartbeat.main(), 0)
+            inputs = check.call_args.args[1]
+            for name in needed:
+                url = f"{heartbeat.SITE}/{name}"
+                self.assertEqual(inputs.get(name), {"fixture_input": url}, name)
+                self.assertEqual(fetched.count(url), 1, name)
+
     def test_quote_freshness_matches_sixty_minute_contract(self):
         for seconds,expected in ((0,"OK"),(3599,"OK"),(3600,"OK"),(3601,"WARN"),(4800,"WARN")):
             s=site();s["prizepicks.json"]["generated_at"]=time(seconds=-seconds)
