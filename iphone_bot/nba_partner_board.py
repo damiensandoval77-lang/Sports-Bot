@@ -291,7 +291,27 @@ def refresh_interval(games, previous, now):
                 return 12
         else:
             empty_days.add(day)
-    return 12 if active_days & empty_days else 55
+    if active_days & empty_days:
+        return 12
+    # Explicit, still-upcoming Goblin sides have a 30-minute freshness gate.
+    # Reuse the existing quarter-hour wake and the same free page sequence;
+    # do not leave them stale for the second half of each hourly interval.
+    # No independent alternate-line request or failed-source cooldown bypass.
+    from iphone_bot import prizepicks_goblin_scope as goblin
+    receipt = previous.get("goblin_scope_receipt", {})
+    checked = moment(previous.get("checked_at"))
+    if (isinstance(receipt, dict) and receipt.get("schema") == goblin.SCHEMA
+            and receipt.get("status") == "observed" and receipt.get("source") == PARTNER
+            and receipt.get("sport") == "NBA" and checked and checked <= now
+            and checked == moment(receipt.get("checked_at"))
+            and isinstance(receipt.get("candidates"), list)):
+        active = {(str(g["id"]), tip, away, home) for (away, home, tip), g in games.items()
+                  if 2*MIN <= tip-now <= collector.GAP_LOOKAHEAD}
+        for q in receipt["candidates"]:
+            if (goblin.valid_quote(q, now) and moment(q["captured_at"]) == checked
+                    and (q["game_id"], moment(q["start"]), q.get("away_team"), q.get("home_team")) in active):
+                return 25
+    return 55
 
 
 def partial_rechecks(rows, attempts, now):

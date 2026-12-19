@@ -283,6 +283,34 @@ class Partner(TestCase):
         self.assertEqual(board.refresh_interval(games,receipt,r.now),55)
         self.assertEqual(board.refresh_interval(games,receipt,r.tip-30*c.MIN),12)
 
+    def test_verified_active_goblins_use_bounded_existing_wake_interval(self):
+        self.row["attributes"].update(odds_type="goblin", allowed_wager_types="over")
+        _, receipt = board.collect(self.games, lambda page:self.body, lambda:self.now)
+        tip = next(iter(self.games))[2]
+        # Move the verified schedule and offer together to the distant-slate
+        # case, using the real provider parser and its original clocks.
+        tip = self.now + 12*60*c.MIN
+        self.model.game["start"] = tip.isoformat()
+        self.body["included"][2]["attributes"]["start_time"] = tip.isoformat()
+        self.row["attributes"]["start_time"] = tip.isoformat()
+        games = board.fixtures(self.model.schedule,self.now)
+        _, receipt = board.collect(games, lambda page:self.body, lambda:self.now)
+        gid = str(self.model.game["id"])
+        receipt["games"] = {gid:dict(start=tip.isoformat(),markets=dict.fromkeys(c.STANDARD_MARKETS,1))}
+        self.assertTrue(receipt["goblin_scope_receipt"]["candidates"])
+        self.assertEqual(board.refresh_interval(games,receipt,self.now),25)
+        for patch in (dict(status="unavailable",http_status=429), dict(status="unavailable",http_status=403),
+                      dict(status="unavailable",http_status=401)):
+            self.assertEqual(board.refresh_interval(games,dict(receipt,**patch),self.now),55)
+        for patch in (dict(status="unavailable"),dict(source="other"),dict(checked_at=(self.now-c.MIN).isoformat()),
+                      dict(candidates=[])):
+            other=deepcopy(receipt)
+            other["goblin_scope_receipt"].update(patch)
+            self.assertEqual(board.refresh_interval(games,other,self.now),55)
+        other=deepcopy(receipt)
+        other["goblin_scope_receipt"]["candidates"][0]["game_id"]="401999999"
+        self.assertEqual(board.refresh_interval(games,other,self.now),55)
+
     def test_actual_timeout_receipt_keeps_bounded_short_recovery(self):
         now = archive.moment("2026-12-18T07:30:00Z")
         tip = archive.moment("2026-12-19T01:00:00Z")
