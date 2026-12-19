@@ -247,6 +247,41 @@ class SharedCollectorTests(unittest.TestCase):
         tomorrow=self.now+dt.timedelta(days=1)
         observe_quota(self.state,15,485,tomorrow)
         self.assertEqual(credit_upper_bounds(self.state,15,tomorrow),(15,3))
+
+    def test_no_due_rollover_verifies_free_counter_without_releasing_pending_claim(self):
+        self.legacy["used_credits"]=97
+        yesterday=self.now-dt.timedelta(days=1)
+        self.state["attempts"].append({"event_id":"d"*32,"canonical_id":"401910101",
+            "claimed_at":yesterday.isoformat(),"outcome":"claimed","maximum_reserved":4})
+        self.state["credit_upper_bounds"]={"day_utc":yesterday.date().isoformat(),"month_utc":"2026-12",
+            "daily":16,"monthly":170,"daily_cap":12,"monthly_cap":450}
+        self.state["provider_ledger"]={"2026-12":{"last_used":69,"last_remaining":431,
+            "last_observed_at":yesterday.isoformat(),"daily_baselines":{yesterday.date().isoformat():57}}}
+        self.schedule["games"]=[]
+        self.used=69
+        original=deepcopy(self.state["attempts"])
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(self.calls,["/events"])
+        self.assertEqual(self.state["attempts"],original)
+        self.assertEqual(self.state["credit_upper_bounds"],{"day_utc":self.now.date().isoformat(),
+            "month_utc":"2026-12","daily":4,"monthly":170,"daily_cap":12,"monthly_cap":450})
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(self.calls,["/events"],"Do not repeat a successful no-due observation on the same date")
+
+    def test_rollover_unverified_counter_does_not_relabel_prior_receipt(self):
+        self.schedule["games"]=[]
+        yesterday=self.now-dt.timedelta(days=1)
+        caps={"day_utc":yesterday.date().isoformat(),"month_utc":"2026-12","daily":16,
+              "monthly":170,"daily_cap":12,"monthly_cap":450}
+        self.state["credit_upper_bounds"]=deepcopy(caps)
+        def invalid(path,params,key):
+            self.assertEqual(path,"/events")
+            return [],{"x-requests-last":"1","x-requests-used":"69","x-requests-remaining":"431"}
+        result=once("fixture",self.state,self.schedule,self.persist,invalid,self.worker,lambda:self.now)
+        self.assertEqual(result,"starter_quota_not_verified_or_capped")
+        self.assertEqual(self.state["credit_upper_bounds"],caps)
+        self.assertFalse(self.state["attempts"])
+
     def test_daily_12_cap_still_allows_only_one_request_when_11_credits_are_used(self):
         self.legacy["used_credits"]=0
         self.used=11
