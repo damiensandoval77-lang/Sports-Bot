@@ -256,6 +256,20 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  const replaysCurrentBoard=games.some(g=>Date.parse(g.start)>checked);
  const currentness=report.current_upcoming_coverage?.currentness_evidence;
  const sourceAt=report.current_upcoming_coverage?.observed_at;
+ const boardObserved=board.handoff_observation?.last_observed_at;
+ // A newer board can arrive moments ahead of its audit. Before every verified
+ // capture window opens, report that handoff without asserting source coverage.
+ if(report.status==="WAITING_FOR_CAPTURE"&&report.current_operational_status==="WAITING_FOR_CAPTURE"&&
+    rows.length&&s.waiting_games===rows.length&&s.total_standard_source_quotes===0&&
+    aware(sourceAt)&&aware(boardObserved)&&Date.parse(sourceAt)<=checked&&
+    checked<Date.parse(boardObserved)&&Date.parse(boardObserved)<=now&&now-Date.parse(boardObserved)<=5*60000&&
+    rows.every(r=>{
+     const g=games.find(x=>String(x.id)===r?.game_id);
+     return g&&g.game===r.game&&Date.parse(g.start)===Date.parse(r.start)&&empty(r.issues)&&
+      r.status==="WAITING_FOR_CAPTURE"&&r.capture_due===false&&r.capture_window_open===false&&
+      r.source_quotes===0&&aware(r.capture_window_opens_at)&&now<Date.parse(r.capture_window_opens_at)&&
+      Date.parse(r.capture_window_opens_at)<Date.parse(g.start);
+    }))return {text:"NBA capture isn’t due yet · latest report refreshing"};
  if(replaysCurrentBoard&&sourceAt!=null&&(!aware(sourceAt)||!aware(board.handoff_observation?.last_observed_at)||
     Date.parse(sourceAt)!==Date.parse(board.handoff_observation.last_observed_at)||
     !(Date.parse(sourceAt)<=checked&&checked-Date.parse(sourceAt)<=45*60000)))return failed;

@@ -344,4 +344,40 @@ assert.ok(nbaCaptureSummary({...previous,checked_at:"2026-12-19T03:49:24Z"},sche
         subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
                        text=True,check=True,capture_output=True)
 
+
+class ClassicNBAWaitingSnapshotTests(unittest.TestCase):
+    def test_reports_recent_board_handoff_only_before_every_capture_window(self):
+        html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source=html.split("function nbaCaptureSummary(",1)[1].split("\nfunction refreshFailed",1)[0]
+        fixture=r'''
+const assert=require("node:assert/strict");
+const now=Date.parse("2026-12-19T05:18:55Z"),day="2026-12-19";
+const game={id:"401910145",game:"Portland Trail Blazers @ Charlotte Hornets",date_eastern:day,start:"2026-12-19T23:00:00Z"};
+const row={game_id:game.id,game:game.game,start:game.start,issues:[],status:"WAITING_FOR_CAPTURE",
+ capture_due:false,capture_window_open:false,capture_window_opens_at:"2026-12-19T17:00:00Z",
+ source_quotes:0,originally_saved_pretip_quotes:0,frozen_research_comparisons:0};
+const report={schema:"SHARED_NBA_CAPTURE_GRADEABILITY_V1",game_date_eastern:day,
+ checked_at:"2026-12-19T05:04:54Z",scope:"CURRENT_EASTERN_NBA_SLATE",is_a_simulated_outcome:false,
+ ready_for_trustworthy_picks:false,primary_pick_certification:"NOT_CERTIFIED_SHARED_RESEARCH",
+ status:"WAITING_FOR_CAPTURE",current_operational_status:"WAITING_FOR_CAPTURE",historical_capture_status:"VERIFIED",
+ historical_capture_gaps:[],issues:[],games:[row],summary:{schedule_games:1,waiting_games:1,
+  total_standard_source_quotes:0,total_frozen_research_comparisons:0},
+ current_upcoming_coverage:{observed_at:"2026-12-19T05:01:44Z"}};
+const schedule={coverage_complete:true,dates_eastern:[day],games:[game]};
+const board={schema:1,source:"nba_standard_board",quotes:[],handoff_observation:{last_observed_at:"2026-12-19T05:17:05Z"}};
+globalThis.DS5ModelCards={lineContext:()=>null,lineObservation:()=>null};
+globalThis.DamesPicksModel={nbaStandardQuotes:()=>[]};
+assert.deepEqual(nbaCaptureSummary(report,schedule,board,now),{text:"NBA capture isn’t due yet · latest report refreshing"});
+assert.ok(nbaCaptureSummary(report,schedule,board,Date.parse("2026-12-19T05:23:00Z")).error);
+for(const change of [{capture_due:true},{capture_window_open:true},{source_quotes:1},{game:"Wrong fixture"},
+ {capture_window_opens_at:"2026-12-19T05:17:00Z"},{issues:["missing"]}]){
+ assert.ok(nbaCaptureSummary({...report,games:[{...row,...change}]},schedule,board,now).error);
+}
+assert.equal(nbaCaptureSummary({...report,checked_at:"2026-12-19T05:18:30Z",
+ current_upcoming_coverage:{observed_at:board.handoff_observation.last_observed_at}},schedule,board,now).text,
+ "0 saved NBA lines · 0 frozen research comparisons · 1 game awaiting capture");
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
+                       text=True,check=True,capture_output=True)
+
 if __name__=="__main__":unittest.main()
