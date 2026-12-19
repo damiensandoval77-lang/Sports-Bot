@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 4.77,
-      "observed_at": "2026-12-19T23:02:07.233749+00:00",
+      "age_minutes": 2.13,
+      "observed_at": "2026-12-19T23:32:15.016587+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "a44fe9dcdace9255fbb26c834b46132120b2b6faeb2f7a13cedbafa745187caa",
+      "sha256": "5b4052c10af7979ab2f4e45ac5d35dbaa05b3c789bd3b9063009f55bdb1cb438",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 0.32,
-      "observed_at": "2026-12-19T23:06:34.262943+00:00",
+      "age_minutes": 8.23,
+      "observed_at": "2026-12-19T23:26:09.037983+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "267591aee8d779f76f3bf088ea70d74f1da42b1336952e3a43e57ad8521ab887",
+      "sha256": "9a71d956d06da9ec5ed1f38136a83c9b81e61970f61047c9815bda482dad7b38",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.02,
-      "observed_at": "2026-12-19T23:06:52.450267+00:00",
+      "age_minutes": 0.03,
+      "observed_at": "2026-12-19T23:34:21.285216+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "032c89952727e826e098db6e9839fa0018eccecc61a1f6bc83f47b9d7e94f9e4",
+      "sha256": "dd45d6545c3a5cc452c971f6a870f786c645a8b30fbb5c7abccebe7a19476b56",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 1.88,
-      "observed_at": "2026-12-19T23:05:00.501096+00:00",
+      "age_minutes": 7.14,
+      "observed_at": "2026-12-19T23:27:14.714963+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "6159b139d3e3abc202946becf4b5b677b1381fee616d7fe7f6d19c9eebb3e710",
+      "sha256": "819f43ec5715d11548801f1c4574072e273a3af344a997f7f35c22a3d69f9f27",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 1.88,
-      "observed_at": "2026-12-19T23:05:00.501096+00:00",
+      "age_minutes": 7.14,
+      "observed_at": "2026-12-19T23:27:14.714963+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "dce9e4711263f3056bbc6e2f45dbfbd883b9951e951844d3ff15fdf60896ca86",
+      "sha256": "f5d8082b421ae9b4e7d8a0048ddc6e3c823705a50ee3b1be235eeb68659bbe94",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-19T23:06:53.366614+00:00",
+  "generated_at": "2026-12-19T23:34:23.047288+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -76,23 +76,23 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 713,
+        "No matching saved two-sided sportsbook prices": 790,
         "availability_hold": 423,
-        "invalid_line_or_direction": 1072,
-        "missing_identity_or_provenance": 1070,
-        "missing_original_probability": 1472,
-        "model_direction_mismatch": 1072,
-        "not_exact_standard_full_game_line": 1070,
-        "not_fresh_pregame_evidence": 1070,
-        "probability_identity_mismatch": 1070,
-        "stale_quote": 103,
-        "unknown_or_inconsistent_push_probability": 1073
+        "invalid_line_or_direction": 1040,
+        "line_absent_from_latest_verified_response": 38,
+        "missing_identity_or_provenance": 1038,
+        "missing_original_probability": 1440,
+        "model_direction_mismatch": 1040,
+        "not_exact_standard_full_game_line": 1038,
+        "not_fresh_pregame_evidence": 1038,
+        "probability_identity_mismatch": 1038,
+        "unknown_or_inconsistent_push_probability": 1041
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 713
+        "pass": 790
       },
       "validated_cohorts": 0
     },
@@ -302,7 +302,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-19T23:02:07.085405+00:00",
+        "collection_checked_at": "2026-12-19T23:32:14.798429+00:00",
         "collection_reason": "Core NBA PrizePicks capture has priority",
         "collection_status": "skipped",
         "coverage": {
@@ -885,7 +885,7 @@
       "title": "Calibration: v1|NBA AST|A"
     },
     {
-      "action": "Collect at least 2 more distinct future games.",
+      "action": "Collect at least 1 more distinct future games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -893,7 +893,7 @@
         "next_action": "collect_future_decisions",
         "requirements": {
           "holdout_examples_needed": 0,
-          "holdout_games_needed": 2,
+          "holdout_games_needed": 1,
           "train_examples_needed": 0,
           "train_games_needed": 0
         },
@@ -921,7 +921,7 @@
       "title": "Calibration: v1|NBA PRA|A"
     },
     {
-      "action": "Collect at least 2 more distinct future games.",
+      "action": "Collect at least 1 more distinct future games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -929,7 +929,7 @@
         "next_action": "collect_future_decisions",
         "requirements": {
           "holdout_examples_needed": 0,
-          "holdout_games_needed": 2,
+          "holdout_games_needed": 1,
           "train_examples_needed": 0,
           "train_games_needed": 0
         },
@@ -957,7 +957,7 @@
       "title": "Calibration: v1|NBA PTS|A"
     },
     {
-      "action": "Collect at least 2 more distinct future games.",
+      "action": "Collect at least 1 more distinct future games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -965,7 +965,7 @@
         "next_action": "collect_future_decisions",
         "requirements": {
           "holdout_examples_needed": 0,
-          "holdout_games_needed": 2,
+          "holdout_games_needed": 1,
           "train_examples_needed": 0,
           "train_games_needed": 0
         },
