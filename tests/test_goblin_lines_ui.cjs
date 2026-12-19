@@ -186,3 +186,43 @@ test("default combined predictions use only fresh exact offers and current avail
  both.hit_rate_selection.current=[];
  assert.deepEqual(read(both).map(r=>r.tier),["goblin"]);
 });
+
+
+test("verified NFL model results enter the same player card only on the exact current offered side",()=>{
+ const game={id:"2026_15_SEA_PHI",start:iso(NOW+3600000),state:"scheduled",away_code:"SEA",home_code:"PHI"};
+ const src={league:"NFL",status:"complete",games:[game]};
+ const hash="a".repeat(64),receipt="b".repeat(64),uid="c".repeat(64),captured=iso(NOW-600000),observed=iso(NOW-660000);
+ const offer={game_id:game.id,player_id:"00-123",team:"SEA",stat:"REC",line:3.5,sides:["More"],
+  provider_projection_id:"123",observed_at:observed,receipt_sha256:receipt};
+ const p={id:uid,game_id:game.id,player_id:"00-123",player:"Example Player",team:"SEA",stat:"REC",
+  line:3.5,side:"More",start:game.start,captured_at:captured,observed_at:observed,projection:5,
+  raw_estimate:.8,push_probability:0,artifact:hash,method:"NFL_MATCHUP_RESIDUAL_V2",
+  provider_projection_id:"123",receipt_sha256:receipt,validated:false};
+ const make=(rows=[p],offers=[offer])=>report([],{
+  coverage:{NFL:{status:"observed",source:"existing_nfl_private_relay",checked_at:captured,
+   eligible:rows.length,verified_offers:offers}},
+  nfl_evaluation:{schema:"NFL_GOBLIN_PROSPECTIVE_EVALUATION_V1",generated_at:iso(NOW-60000),
+   validated:false,automatic_wagers:false,predictions:rows}});
+ const read=r=>goblins.records(r,src,{now:NOW});
+ const rows=read(make());assert.equal(rows.length,1);
+ const row=rows[0];assert.equal(row.stat,"Receptions");assert.equal(row.target,"REC");assert.equal(row.estimate,.8);
+ assert.equal(row.rawQuote.receipt_sha256,receipt);assert.equal(row.rawQuote.sport,"NFL");
+ assert.ok(require("../docs/dames-picks/slip-builder.js").identity(row,"NFL"));
+ const standard={...row,marketTier:"standard",goblinSide:undefined,goblinCandidateId:undefined,
+  rawQuote:{sport:"NFL",marketTier:"standard"},slipSelection:undefined,line:5.5};
+ const board=require("../docs/dames-picks/simple-today.js").unifySlate({games:[game],records:[standard],groups:[]},rows,[]);
+ assert.equal(board.groups.length,1);assert.equal(board.groups[0].records.length,2);
+ assert.equal(board.groups[0].records.filter(r=>r.marketTier==="goblin").length,1);
+ for(const change of [{side:"Less"},{line:4.5},{team:"PHI"},{receipt_sha256:"d".repeat(64)},{raw_estimate:.64},
+   {captured_at:iso(NOW-300000)},{start:iso(NOW+7200000)},{validated:true}])
+  assert.deepEqual(read(make([{...p,...change}])),[],JSON.stringify(change));
+ assert.deepEqual(read(make([p],[offer,{...offer,sides:["Less"]}])),[]);
+ assert.deepEqual(goblins.records(make(),src,{now:NOW+20*60000}),[]);
+ const stale=make();stale.coverage.NFL.status="stale";
+ assert.equal(goblins.nflScopeReady(stale,NOW),false);assert.deepEqual(read(stale),[]);
+ const sum={records:6,wins:2,losses:1,pushes:1,voids:0,pending:2,overdue:0,conflicting:0,games:2,validated:false};
+ const result=make();result.nfl_evaluation.deduplicated_results=sum;
+ assert.equal(goblins.nflResultSummary(result).hit_rate,2/3);
+ result.nfl_evaluation.deduplicated_results={...sum,records:7};
+ assert.equal(goblins.nflResultSummary(result),null);
+});
