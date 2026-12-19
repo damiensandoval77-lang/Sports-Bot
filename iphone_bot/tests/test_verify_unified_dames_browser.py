@@ -321,4 +321,27 @@ const assert=require("node:assert/strict");
         subprocess.run(["node","--input-type=commonjs"],input="async function loadNFLExport("+source+fixture,
                        text=True,check=True,capture_output=True)
 
+
+class ClassicNBAMidnightStatusTests(unittest.TestCase):
+    def test_brief_rollover_wait_never_verifies_capture_or_suppresses_due_warnings(self):
+        html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source=html.split("function nbaCaptureSummary(",1)[1].split("\nfunction refreshFailed",1)[0]
+        fixture=r'''
+const assert=require("node:assert/strict");
+const now=Date.parse("2026-12-19T05:03:34Z"),day="2026-12-19";
+const previous={schema:"SHARED_NBA_CAPTURE_GRADEABILITY_V1",game_date_eastern:"2026-12-18",
+ checked_at:"2026-12-19T04:49:24Z",status:"OBSERVED_SOURCE_CAPTURE",scope:"CURRENT_EASTERN_NBA_SLATE",
+ historical_capture_status:"VERIFIED",issues:[],historical_capture_gaps:[]};
+const game={id:"401910145",game:"Portland Trail Blazers @ Charlotte Hornets",date_eastern:day,start:"2026-12-19T23:00:00Z"};
+const schedule={coverage_complete:true,dates_eastern:["2026-12-18",day],games:[game]};
+assert.deepEqual(nbaCaptureSummary(previous,schedule,null,now),{text:"Today’s NBA capture report is refreshing"});
+assert.ok(nbaCaptureSummary(previous,schedule,null,Date.parse("2026-12-19T05:16:00Z")).error);
+assert.ok(nbaCaptureSummary(previous,{...schedule,coverage_complete:false},null,now).error);
+assert.ok(nbaCaptureSummary(previous,{...schedule,games:[{...game,start:"2026-12-19T05:29:00Z"}]},null,now).error);
+assert.ok(nbaCaptureSummary({...previous,historical_capture_gaps:["missing"]},schedule,null,now).error);
+assert.ok(nbaCaptureSummary({...previous,checked_at:"2026-12-19T03:49:24Z"},schedule,null,now).error);
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
+                       text=True,check=True,capture_output=True)
+
 if __name__=="__main__":unittest.main()
