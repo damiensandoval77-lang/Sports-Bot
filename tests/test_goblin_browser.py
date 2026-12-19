@@ -25,7 +25,6 @@ from scripts.simple_app_contract import assert_destination, assert_simple_shell,
 from test_ds5_first_concept_browser import fixture_availability, launch_browser, save_screenshot
 
 NOW = "2026-12-14T01:42:00Z"
-PREFERENCE_KEY = "dames.line-preference.v2"
 
 
 def synthetic_report(original):
@@ -156,36 +155,36 @@ def verify(browser, viewport, base, *, late_script=False):
     try:
         page.goto(base + "dames-picks/", wait_until="domcontentloaded", timeout=60000)
         assert_simple_shell(page)
-        section = page.locator("#goblin-lines-today")
+        section = page.locator("#app-props-list")
         expect(section).to_be_visible(timeout=45000)
-        switch = section.get_by_role("switch", name="Prefer Goblin lines", exact=True)
-        expect(switch).to_have_attribute("aria-checked", "false")
-        assert page.evaluate("DamesGoblinLines.STORAGE_KEY") == PREFERENCE_KEY
-        expect(section.locator(".goblin-line-card")).to_have_count(0)
-        switch.click()
-        expect(switch).to_have_attribute("aria-checked", "true")
-        expect(section.locator(".goblin-line-card")).to_have_count(2, timeout=45000)
-        less = section.locator(".goblin-line-card").filter(has_text="Less 29.5 Points")
-        more = section.locator(".goblin-line-card").filter(has_text="More 4.5 Rebounds")
-        expect(less).to_contain_text("80% · Unvalidated Less estimate")
-        expect(less).to_contain_text("Standard line: 25.5")
-        expect(less.locator(".goblin-line-add")).to_be_enabled(timeout=45000)
-        assert_green(less.locator(".goblin-line-contract"))
-        assert_green(less.locator(".goblin-line-badge"))
-        assert section.evaluate("el => !!(el.compareDocumentPosition(document.querySelector('#app-props-list')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+        expect(page.get_by_role("switch", name="Prefer Goblin lines")).to_have_count(0)
+        expect(page.locator("#combined-model-predictions,#goblin-lines-today")).to_have_count(0)
+        mixed = section.locator('article[data-player="Zion Williamson"]')
+        expect(mixed).to_have_count(1, timeout=45000)
+        less = mixed.locator('.ds5-nfl-market-tile[data-market-tier="goblin"][data-stat="PTS"]')
+        more = mixed.locator('.ds5-nfl-market-tile[data-market-tier="goblin"][data-stat="REB"]')
+        expect(mixed.locator('[data-market-tier="goblin"]')).to_have_count(2, timeout=45000)
+        expect(mixed.locator('[data-market-tier="standard"]')).not_to_have_count(0)
+        expect(less).to_contain_text("Less")
+        expect(less).to_contain_text("29.5")
+        expect(less).to_contain_text("80%")
+        expect(less).to_contain_text("Unvalidated raw")
+        expect(less.locator(".simple-slip-add")).to_be_enabled(timeout=45000)
+        assert_green(less.locator(".unified-goblin-label"))
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         save_screenshot(page, "goblin-test-only-today")
 
         # Exercise the actual player link, Players route, and its Add control.
-        less.get_by_role("button", name="View Zion Williamson player details", exact=True).click()
+        mixed.get_by_role("button", name="View Zion Williamson player details", exact=True).click()
         assert_destination(page, "players")
-        player_section = page.locator("#goblin-lines-player")
+        player_section = page.locator("#unified-player-lines")
         expect(player_section).to_be_visible()
-        expect(player_section.locator(".goblin-line-card")).to_have_count(2)
-        player_less = player_section.locator(".goblin-line-card").filter(has_text="Less 29.5 Points")
-        expect(player_less.locator(".goblin-line-add")).to_be_enabled()
-        player_less.locator(".goblin-line-add").click()
-        expect(player_less.locator(".goblin-line-add")).to_have_text("Added")
+        expect(player_section.locator('[data-market-tier="goblin"]')).to_have_count(2)
+        expect(player_section.locator('[data-market-tier="standard"]')).not_to_have_count(0)
+        player_less = player_section.locator('[data-market-tier="goblin"][data-stat="PTS"]')
+        expect(player_less.locator(".simple-slip-add")).to_be_enabled()
+        player_less.locator(".simple-slip-add").click()
+        expect(player_less.locator(".simple-slip-add")).to_have_text("Added")
         save_screenshot(page, "goblin-test-only-player")
         open_view(page, "slip")
         goblin_leg = page.locator(".slip-builder-leg").filter(has_text="PTS 29.5")
@@ -216,7 +215,7 @@ def verify(browser, viewport, base, *, late_script=False):
 
         # Two Goblins also suppress the normal two-pick base multiplier.
         open_view(page, "today")
-        more.locator(".goblin-line-add").click()
+        more.locator(".simple-slip-add").click()
         open_view(page, "slip")
         standard_leg = page.locator(".slip-builder-leg").filter(has_text="Assists 3.5")
         expect(standard_leg).to_have_count(1)
@@ -232,38 +231,26 @@ def verify(browser, viewport, base, *, late_script=False):
         expect(goblin_leg.locator('[data-slip-action="side"][data-side="1"]')).to_be_disabled()
         assert_no_payout(page, 2)
 
-        # Preference changes presentation only; both settings survive reload.
+        # One mixed board remains after reload; legacy local preferences do
+        # not hide or reorder either source tier.
         open_view(page, "today")
-        switch.click()
-        expect(switch).to_have_attribute("aria-checked", "false")
-        expect(section.locator(".goblin-line-card")).to_have_count(0)
-        expect(standard_add).to_be_visible()
-        assert page.evaluate("key => localStorage.getItem(key)", PREFERENCE_KEY) == "standard"
+        page.evaluate('localStorage.setItem("dames.line-preference.v2","standard")')
         page.reload(wait_until="domcontentloaded")
         assert_destination(page, "today")
-        expect(switch).to_have_attribute("aria-checked", "false")
-        expect(section.locator(".goblin-line-card")).to_have_count(0)
+        expect(page.get_by_role("switch", name="Prefer Goblin lines")).to_have_count(0)
+        expect(mixed.locator('[data-market-tier="goblin"]')).to_have_count(2, timeout=45000)
         expect(standard_add).to_be_visible(timeout=45000)
-        switch.click()
-        expect(switch).to_have_attribute("aria-checked", "true")
-        expect(section.locator(".goblin-line-card")).to_have_count(2, timeout=45000)
-        assert page.evaluate("key => localStorage.getItem(key)", PREFERENCE_KEY) == "goblin"
-        page.reload(wait_until="domcontentloaded")
-        expect(switch).to_have_attribute("aria-checked", "true")
-        expect(section.locator(".goblin-line-card")).to_have_count(2, timeout=45000)
         assert page.evaluate("DamesSlipBuilder.count()") == 2
 
         # An empty response and an unavailable response remain distinguishable.
         served["report"] = {**report, "candidates": []}
         page.evaluate("DamesGoblinLines.refresh()")
-        expect(section.locator(".goblin-lines-status")).to_have_text("No current NBA Goblins available. Standard lines remain available below.")
-        expect(section.locator(".goblin-line-card")).to_have_count(0)
+        expect(section.locator('[data-market-tier="goblin"]')).to_have_count(0)
         expect(standard_add).to_be_visible()
         save_screenshot(page, "goblin-test-only-empty")
         served["http_status"] = 503
         page.reload(wait_until="domcontentloaded")
-        expect(section.locator(".goblin-lines-status")).to_have_text("Current Goblin lines are unavailable. Standard lines remain available below.")
-        expect(section.locator(".goblin-line-card")).to_have_count(0)
+        expect(section.locator('[data-market-tier="goblin"]')).to_have_count(0)
         expect(standard_add).to_be_visible(timeout=45000)
         assert page.evaluate("DamesGoblinLines.snapshot()") is None
         open_view(page, "slip")
