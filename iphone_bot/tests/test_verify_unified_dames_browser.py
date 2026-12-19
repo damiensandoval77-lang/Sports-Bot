@@ -293,4 +293,32 @@ assert.ok(nbaCaptureSummary(mixed,mixedSchedule,{...matched,partner_coverage:boa
         subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
                        text=True,check=True,capture_output=True)
 
+
+class ClassicNFLExportTests(unittest.TestCase):
+    def test_retries_only_small_failed_batches_and_keeps_unavailable_chunks_visible(self):
+        html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source=html.split("async function loadNFLExport(",1)[1].split("\nasync function getMatchupResearch",1)[0]
+        fixture=r'''
+const assert=require("node:assert/strict");
+(async()=>{
+ const attempts=new Map();
+ const files=["saved","transient","persistent"];
+ const read=f=>{
+  attempts.set(f,(attempts.get(f)||0)+1);
+  if(f==="persistent")throw Error("Feed HTTP 503");
+  if(f==="transient"&&attempts.get(f)===1)return Promise.reject(Error("Feed request timed out"));
+  return Promise.resolve([{id:f}]);
+ };
+ const recovered=await loadNFLExport(files,read);
+ assert.deepEqual(recovered,{chunks:[[{id:"saved"}],[{id:"transient"}]],missing:["persistent"]});
+ assert.deepEqual([...attempts],[["saved",1],["transient",2],["persistent",2]]);
+ let calls=0;
+ const burst=await loadNFLExport(["a","b","c","d"],()=>{calls++;throw Error("offline")});
+ assert.equal(calls,4);
+ assert.equal(burst.missing.length,4);
+})().catch(e=>{console.error(e);process.exitCode=1});
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="async function loadNFLExport("+source+fixture,
+                       text=True,check=True,capture_output=True)
+
 if __name__=="__main__":unittest.main()

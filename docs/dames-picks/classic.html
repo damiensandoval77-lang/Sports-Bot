@@ -178,6 +178,18 @@ async function getJSON(p){
  return fetchData("../"+p+"?v="+Date.now());
 }
 async function getCSV(p){return m.csv(await fetchData("../nfl/data/"+p+"?v="+Date.now(),"text"))}
+// Retry only a small number of failed public export chunks, not the whole board.
+// Finish the first batch so a retry does not compete with the original requests.
+async function loadNFLExport(files, read=getCSV){
+ const results=await Promise.allSettled(files.map(file=>Promise.resolve().then(()=>read(file))));
+ const failed=results.flatMap((r,i)=>r.status==="rejected"?[i]:[]);
+ if(failed.length&&failed.length<=3){
+  const retried=await Promise.allSettled(failed.map(i=>Promise.resolve().then(()=>read(files[i]))));
+  retried.forEach((r,i)=>{results[failed[i]]=r});
+ }
+ return {chunks:results.filter(r=>r.status==="fulfilled").map(r=>r.value),
+         missing:results.flatMap((r,i)=>r.status==="rejected"?[files[i]]:[])};
+}
 async function getMatchupResearch(){
  // Compact exact-quote pretip evidence first; never download the full archive.
  // Both sources retain the existing per-row attachMatchupPreview guardrails.
@@ -299,14 +311,18 @@ async function refresh(){
  if(ledger.status==="fulfilled")state.nba=m.nba(ledger.value,form.status==="fulfilled"?form.value:null);
  else errors.push("NBA frozen ledger unavailable");
  if(manifest.status==="fulfilled"&&schedule.status==="fulfilled"&&Array.isArray(manifest.value.files)){
-  const results=await Promise.allSettled(manifest.value.files.map(getCSV));
+  const exportLoad=await loadNFLExport(manifest.value.files);
   const archived=activeNFL.status==="fulfilled"&&activeNFL.value?.scope==="EXACT_ARCHIVED_PREGAME_ROWS"&&activeNFL.value?.season===2026&&Array.isArray(activeNFL.value.records)?activeNFL.value.records:[];
-  const nflChunks=[archived,...results.filter(x=>x.status==="fulfilled").map(x=>x.value)];
+  const nflChunks=[archived,...exportLoad.chunks];
   const nflGames=new Map((schedule.value.games||[]).map(g=>[g.game_id,g]));
   state.nflWithheld=nflChunks.flat().filter(p=>p.odds_type==="standard"&&timestamp(nflGames.get(p.game_id)?.kickoff_utc)>Date.now()&&!m.nflFutureEvidenceVerified(p,nflGames.get(p.game_id)?.kickoff_utc)).length;
   state.nfl=m.nfl(nflChunks,schedule.value);
-  if(results.some(x=>x.status==="rejected"))errors.push("NFL feed partially loaded");
- }else errors.push("NFL export unavailable");
+  state.nflExportMissing=exportLoad.missing;
+  if(exportLoad.missing.length)errors.push("NFL feed partially loaded");
+ }else{
+  state.nflExportMissing=[];
+  errors.push("NFL export unavailable");
+ }
  state.nflHealth=health.status==="fulfilled"?health.value:null;
  if(gradedNFL.status==="fulfilled"&&pendingNFL.status==="fulfilled"&&schedule.status==="fulfilled")
   state.nfl=m.reconcileNFLSettlementCards(state.nfl,gradedNFL.value,pendingNFL.value,schedule.value);
