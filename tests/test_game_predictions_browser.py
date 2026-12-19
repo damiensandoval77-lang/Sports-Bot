@@ -66,9 +66,12 @@ def verify(browser, viewport, base, report, output):
         if not current_nba.count():
             page.locator("#app-day").select_option(page.locator("#app-day option").nth(1).get_attribute("value"))
         expect(current_nba.first).to_be_visible(timeout=30000)
-        nba = current_nba.first
-        nba_id = nba.get_attribute("data-ds5-game-id")
-        nba.scroll_into_view_if_needed()
+        nba_id = current_nba.first.get_attribute("data-ds5-game-id")
+        nba = page.locator('#app-today .simple-game[data-ds5-league="NBA"][data-ds5-game-id=' + json.dumps(nba_id) + ']')
+        # Trial clicks retain Playwright's locator reattachment/actionability
+        # retries while scrolling, without opening the drawer in this snapshot.
+        # A direct scroll holds an element handle that async feed paints replace.
+        nba.click(trial=True, timeout=15000)
         expect(nba.locator(".game-prediction-compact")).to_contain_text("Model")
         expect(nba.locator(".game-prediction-compact")).to_contain_text("Research")
         no_overflow(page)
@@ -112,9 +115,9 @@ def verify(browser, viewport, base, report, output):
             tomorrow = page.locator("#app-day option").nth(1).get_attribute("value")
             page.locator("#app-day").select_option(tomorrow)
         expect(matching.first).to_be_visible(timeout=30000)
-        nfl = matching.first
-        nfl_id = nfl.get_attribute("data-ds5-game-id")
-        nfl.scroll_into_view_if_needed()
+        nfl_id = matching.first.get_attribute("data-ds5-game-id")
+        nfl = page.locator('#app-today .simple-game[data-ds5-league="NFL"][data-ds5-game-id=' + json.dumps(nfl_id) + ']')
+        nfl.click(trial=True, timeout=15000)
         expect(nfl.locator(".game-prediction-compact")).to_contain_text("Model")
         result["nfl_card"] = nfl.inner_text()
         no_overflow(page)
