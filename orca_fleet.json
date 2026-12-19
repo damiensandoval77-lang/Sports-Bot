@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 8.22,
-      "observed_at": "2026-12-19T18:57:12.749347+00:00",
+      "age_minutes": 5.62,
+      "observed_at": "2026-12-19T19:32:01.780411+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "c494de8fb3895c04183abe169b1363a224f651e2d33cc7510c6e560fb81e9865",
+      "sha256": "a53a696adc92c6976a01d1fa3a466ee610a76b8c7aa727db76bef23ae77f5a53",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 1.36,
-      "observed_at": "2026-12-19T19:04:04.031375+00:00",
+      "age_minutes": 9.33,
+      "observed_at": "2026-12-19T19:28:19.432863+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "b5a52902bde52b5d22b090ec203ca01da9cabb071a91e1c1ce0d4df727fbdc4a",
+      "sha256": "6447efa9cf46d48354815a9ced2222f8adf40756ebc916af7b03a2e8aa1481ba",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.05,
-      "observed_at": "2026-12-19T19:05:22.653813+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-19T19:37:38.038686+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "b690620c4e9e5218094867da9172b3b551565e8a29e798d6c5ac3a87fa7a865d",
+      "sha256": "1ec1b6d8c72050b318b48326a7d363019ac7de205e810d8866921e1c9361c6f8",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 2.75,
-      "observed_at": "2026-12-19T19:02:40.520633+00:00",
+      "age_minutes": 10.75,
+      "observed_at": "2026-12-19T19:26:54.048722+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "92631fe53ca56c32401c54d6b447ac31c1cbc53cce7119dde340911dd74f2224",
+      "sha256": "72ecbd89034825091786d1208e398123e5a5940336dfeb45c1dfe922583ea576",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 2.75,
-      "observed_at": "2026-12-19T19:02:40.520633+00:00",
+      "age_minutes": 10.75,
+      "observed_at": "2026-12-19T19:26:54.048722+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "a09c107a664444f8e2499898bec72dcec29d535b68cedb380dba18a525580289",
+      "sha256": "2d6e2e5ec561cc2b9b67b50a31c9a7e6ce5af29ca47e8745eaff6cbc54854038",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-19T19:05:25.810458+00:00",
+  "generated_at": "2026-12-19T19:37:39.208929+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,31 +75,30 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 114,
-        "availability_hold": 1100,
-        "invalid_line_or_direction": 1172,
-        "line_absent_from_latest_verified_response": 19,
+        "No matching saved two-sided sportsbook prices": 770,
+        "availability_hold": 1074,
+        "invalid_line_or_direction": 1173,
+        "line_absent_from_latest_verified_response": 29,
         "missing_identity_or_provenance": 1171,
-        "missing_original_probability": 1468,
-        "model_direction_mismatch": 1172,
+        "missing_original_probability": 1595,
+        "model_direction_mismatch": 1173,
         "not_exact_standard_full_game_line": 1171,
         "not_fresh_pregame_evidence": 1171,
         "probability_identity_mismatch": 1171,
-        "stale_quote": 1043,
-        "unknown_or_inconsistent_push_probability": 1172
+        "unknown_or_inconsistent_push_probability": 1174
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 114
+        "pass": 770
       },
       "validated_cohorts": 0
     },
     "prop_counts": {
       "excluded": 581,
       "settled": 2514,
-      "upcoming": 2533
+      "upcoming": 2588
     },
     "prop_validation": {
       "active_cohorts": 25,
@@ -258,18 +257,18 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-19T18:57:12.665284+00:00",
+        "collection_checked_at": "2026-12-19T19:32:01.711681+00:00",
         "collection_reason": "Optional request would reduce the remaining 8-credit daily core allocation or a larger scheduled first-pass reserve",
         "collection_status": "skipped",
         "coverage": {
-          "candidate_count": 1043,
+          "candidate_count": 1089,
           "closing_available": 0,
-          "eligible": 0,
+          "eligible": 649,
           "games": 0,
           "paired_frozen": 0,
           "paired_settled": 0,
           "reference_matched": 0,
-          "reference_unavailable": 1043
+          "reference_unavailable": 1089
         }
       },
       "eligible_role_ids": [
