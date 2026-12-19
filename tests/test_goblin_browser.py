@@ -25,7 +25,7 @@ from scripts.simple_app_contract import assert_destination, assert_simple_shell,
 from test_ds5_first_concept_browser import fixture_availability, launch_browser, save_screenshot
 
 NOW = "2026-12-14T01:42:00Z"
-PREFERENCE_KEY = "dames.line-preference.v1"
+PREFERENCE_KEY = "dames.line-preference.v2"
 
 
 def synthetic_report(original):
@@ -160,6 +160,7 @@ def verify(browser, viewport, base, *, late_script=False):
         expect(section).to_be_visible(timeout=45000)
         switch = section.get_by_role("switch", name="Prefer Goblin lines", exact=True)
         expect(switch).to_have_attribute("aria-checked", "false")
+        assert page.evaluate("DamesGoblinLines.STORAGE_KEY") == PREFERENCE_KEY
         expect(section.locator(".goblin-line-card")).to_have_count(0)
         switch.click()
         expect(switch).to_have_attribute("aria-checked", "true")
@@ -246,6 +247,7 @@ def verify(browser, viewport, base, *, late_script=False):
         switch.click()
         expect(switch).to_have_attribute("aria-checked", "true")
         expect(section.locator(".goblin-line-card")).to_have_count(2, timeout=45000)
+        assert page.evaluate("key => localStorage.getItem(key)", PREFERENCE_KEY) == "goblin"
         page.reload(wait_until="domcontentloaded")
         expect(switch).to_have_attribute("aria-checked", "true")
         expect(section.locator(".goblin-line-card")).to_have_count(2, timeout=45000)
