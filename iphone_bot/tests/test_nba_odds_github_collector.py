@@ -438,6 +438,48 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
         self.assertEqual(self.calls,["/events"])
         self.assertEqual(self.state["attempts"][0]["credits"],0)
+
+    def test_runner_deadline_stops_before_paid_claim(self):
+        result=once("fixture",self.state,self.schedule,self.persist,self.get,self.worker,
+                    lambda:self.now,job_deadline=self.now+dt.timedelta(seconds=119))
+        self.assertEqual(result,"workflow_deadline_reserve")
+        self.assertEqual(self.calls,[])
+        self.assertFalse(self.state["attempts"])
+        self.assertEqual(self.state["capture_diagnostics"]["games"][self.fixture["id"]]["history"][-1]["reason"],
+                         "RUNNER_DEADLINE_PUBLICATION_GUARD")
+
+    def test_deadline_after_durable_claim_closes_only_unspent_reservation(self):
+        deadline=self.now+dt.timedelta(minutes=3)
+        def persist(state):
+            self.persist(state)
+            if state["attempts"] and state["attempts"][-1]["outcome"]=="claimed":
+                self.now+=dt.timedelta(minutes=2)
+        result=once("fixture",self.state,self.schedule,persist,self.get,self.worker,
+                    lambda:self.now,job_deadline=deadline)
+        self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
+        self.assertEqual(self.calls,["/events"])
+        self.assertEqual(self.state["attempts"][-1]["credits"],0)
+        self.assertTrue(self.state["attempts"][-1]["pre_request_deadline_exceeded"])
+        self.assertTrue(collector.retryable_no_request_claims(self.state["attempts"]))
+
+    def test_verified_debit_receipt_is_logged_before_publication_failure(self):
+        output=io.StringIO()
+        def persist(state):
+            self.persist(state)
+            if state["attempts"] and "credits" in state["attempts"][-1]:
+                raise RuntimeError("fixture publication failure")
+        with redirect_stdout(output),self.assertRaises(RuntimeError):
+            once("fixture",self.state,self.schedule,persist,self.get,self.worker,lambda:self.now)
+        logs=[json.loads(line.split(" ",1)[1]) for line in output.getvalue().splitlines()
+              if line.startswith("NBA_DEBIT_RECEIPT ")]
+        self.assertEqual(len(logs),1)
+        self.assertEqual(logs[0]["credits"],1)
+        self.assertEqual(logs[0]["provider_used_before"],1)
+        self.assertEqual(logs[0]["provider_used_after"],2)
+        self.assertEqual(logs[0]["claimed_at"],self.state["attempts"][0]["claimed_at"])
+        self.assertEqual(logs[0]["event_id"],self.event["id"])
+        self.assertNotIn("ODDS_API_KEY",output.getvalue())
+
     def test_source_push_runs_checks_without_starting_or_displacing_collection(self):
         root=Path(__file__).resolve().parents[2]
         workflow=(root/".github/workflows/nba-odds-github-collector.yml").read_text(encoding="utf-8")

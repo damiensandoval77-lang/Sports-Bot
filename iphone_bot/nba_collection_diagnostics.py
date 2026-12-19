@@ -82,6 +82,8 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
             reason="EXISTING_CLAIM_OR_RETRY_COOLDOWN"
         elif status in ("internal_budget_blocked","legacy_budget_not_verified") or state.get("budget_halt"):
             reason="BUDGET_OR_ACCOUNTING_GUARD"
+        elif status=="workflow_deadline_reserve":
+            reason="RUNNER_DEADLINE_PUBLICATION_GUARD"
         elif status.startswith("worker_"):
             reason="HANDOFF_OR_HEALTH_GUARD"
         elif status.startswith("event_discovery_"):
@@ -126,6 +128,8 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
                     state_code=claim.get("market_outcomes",{}).get(market,claim.get("outcome","unconfirmed"))
                 elif not lines and (status in ("internal_budget_blocked","legacy_budget_not_verified") or state.get("budget_halt")):
                     state_code="budget_blocked"
+                elif not lines and status=="workflow_deadline_reserve":
+                    state_code="runner_deadline_blocked"
                 elif market in targets.get(gid,()):
                     state_code=("event_missing" if isinstance(events,list) and not matching else "targeted_retry_due")
                 entry["market_coverage"][market]={"saved":lines,"backup":state_code}
