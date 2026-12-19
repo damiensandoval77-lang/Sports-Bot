@@ -228,6 +228,18 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(page.locator("#app-player-detail")).to_be_hidden()
         expect(page.locator("#app-player-search-status")).to_contain_text("Player details are not available")
         assert page.evaluate("window.DS5DashboardSource().selectedPlayer") is None
+        # Reopening the already-visible view must not blur an immediately
+        # focused editor in a deferred animation frame (notably WebKit).
+        focus_state=page.evaluate("""async () => {
+            window.DamesSimpleApp.selectPlayer('Zion Williamson','AST','999999','NOP','401910103');
+            const input=document.querySelector('#mobile-player-search');
+            input.focus();
+            input.value='No Such NBA';
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            return {focused:document.activeElement===input,value:input.value};
+        }""")
+        assert focus_state=={"focused":True,"value":"No Such NBA"}, focus_state
         search.fill("No Such NBA Player")
         expect(search).to_have_value("No Such NBA Player")
         submit.click()
