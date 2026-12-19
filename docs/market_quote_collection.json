@@ -1,6 +1,6 @@
 {
   "schema": "DAMES_MARKET_QUOTE_COLLECTION_V1",
-  "generated_at": "2026-12-19T00:02:17.073612+00:00",
+  "generated_at": "2026-12-19T00:02:20.536472+00:00",
   "research_only": true,
   "budget": {
     "monthly_cap": 450,
@@ -8,21 +8,21 @@
     "provider_plan_credits": 500,
     "optional_daily_cap": 2,
     "protected_daily_credits": 8,
-    "verified_daily_core_credits": 0,
-    "protected_remaining_core_credits": 8,
+    "verified_daily_core_credits": 4,
+    "protected_remaining_core_credits": 4,
     "optional_daily_reserved": 0,
     "optional_daily_used": 0,
     "core_priority": true,
     "cost_contract_source": "https://the-odds-api.com/liveapi/guides/v4/"
   },
   "NBA": {
-    "status": "skipped",
-    "reason": "Core PrizePicks capture has priority; references can piggyback this request",
-    "checked_at": "2026-12-19T00:02:16.867293+00:00",
-    "last_capture_at": "2026-12-18T18:02:20.252406+00:00",
-    "last_observation_at": "2026-12-18T18:01:58+00:00",
-    "normalized_quotes": 54,
-    "matched_players": 20,
+    "status": "collected",
+    "reason": "Verified prospective paired prices",
+    "checked_at": "2026-12-19T00:02:20.095290+00:00",
+    "last_capture_at": "2026-12-19T00:02:20.095290+00:00",
+    "last_observation_at": "2026-12-19T00:02:03+00:00",
+    "normalized_quotes": 188,
+    "matched_players": 35,
     "books": [
       "betmgm",
       "draftkings",
@@ -32,7 +32,9 @@
     "coverage": "limited_points_pilot_with_core_request_piggyback",
     "closing_window_minutes": 15,
     "closing_quotes": 0,
-    "rejected": {}
+    "rejected": {
+      "player_identity_unverified_or_ambiguous": 5
+    }
   },
   "NFL": {
     "status": "skipped",
