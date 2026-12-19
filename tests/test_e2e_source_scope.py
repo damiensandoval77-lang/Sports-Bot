@@ -76,6 +76,16 @@ class CompactCountTests(unittest.TestCase):
                        dict(notice="494 saved lines")):
             with self.subTest(change=change):self.assertFalse(today_counts_match(dict(self.display,**change)))
 
+    def test_unified_counts_verify_both_tiers_without_inflating_standard_evidence(self):
+        mixed=dict(self.display,goblinQuotes="84",visibleStandardQuotes=494,
+                   visibleGoblinQuotes=84,visible=578,visibleQuotes=578,
+                   notice="Showing 169 of 169 players · 578 props")
+        self.assertTrue(today_counts_match(mixed))
+        for change in (dict(visibleStandardQuotes=493),dict(visibleGoblinQuotes=85),
+                       dict(goblinQuotes="83"),dict(visible=577),dict(visibleQuotes=577),
+                       dict(comparisons="495"),dict(visibleGoblinQuotes=None)):
+            with self.subTest(change=change):self.assertFalse(today_counts_match(dict(mixed,**change)))
+
     def test_unpriced_forecast_and_empty_slate_are_explicit(self):
         forecast=dict(quotes="0",comparisons="0",estimates="0",forecasts="1",visible=1,
             visibleQuotes=0,visiblePlayers=1,notice="Showing 1 of 1 players · 1 prop")
