@@ -360,6 +360,84 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertFalse(any(x.endswith("/odds") for x in self.calls))
 
+
+    def setup_recovery_extension(self):
+        self.now=self.now.replace(day=19,hour=18)
+        self.tip=self.now+dt.timedelta(minutes=30)
+        self.event["commence_time"]=self.tip.isoformat()
+        self.fixture.update(id="401910145",start=self.tip.isoformat())
+        self.schedule["generated_at"]=self.now.isoformat()
+        self.data["commence_time"]=self.tip.isoformat()
+        self.data["bookmakers"][0]["markets"][0]["last_update"]=self.now.isoformat()
+        self.state["handoff_observation"].update(
+            first_observed_at=(self.now-dt.timedelta(minutes=21)).isoformat(),
+            last_observed_at=(self.now-dt.timedelta(minutes=1)).isoformat())
+        self.used=69
+        self.state["provider_ledger"]={"2026-12":{"last_used":69,"last_remaining":431,
+            "last_observed_at":(self.now-dt.timedelta(minutes=1)).isoformat(),
+            "daily_baselines":{"2026-12-19":57}}}
+        self.state["attempts"].append({"event_id":collector.RECOVERY_INCIDENT_EVENT,
+            "canonical_id":"401910141","claimed_at":collector.RECOVERY_INCIDENT_CLAIM,
+            "outcome":"claimed","maximum_reserved":4,"provider_used_before":65,
+            "requested_markets":list(collector.STANDARD_MARKETS)})
+        self.state["partner_coverage"]={"status":"observed","checked_at":self.now.isoformat(),
+            "pages":1,"games":{self.fixture["id"]:{"start":self.tip.isoformat(),
+                "markets":dict.fromkeys(collector.STANDARD_MARKETS,0)}}}
+
+    def test_recovery_uses_at_most_four_single_missing_market_attempts_and_expires(self):
+        self.setup_recovery_extension()
+        self.assertEqual(collector.effective_daily_cap(self.now,self.state),20)
+        self.assertEqual(collector.effective_daily_cap(self.now+dt.timedelta(days=1),self.state),12)
+        incident=deepcopy(self.state["attempts"][0])
+        for index,gid in enumerate(sorted(collector.RECOVERY_GAMES),1):
+            self.fixture["id"]=gid
+            self.event["id"]=self.data["id"]=format(index,"032x")
+            self.state["partner_coverage"]["games"][gid]={"start":self.tip.isoformat(),
+                "markets":dict.fromkeys(collector.STANDARD_MARKETS,0)}
+            self.assertEqual(self.run_once(),"verified")
+            claim=self.state["attempts"][-1]
+            self.assertEqual(claim["budget_authorization"],collector.RECOVERY_AUTH)
+            self.assertEqual(claim["maximum_reserved"],1)
+        self.assertEqual(self.state["attempts"][0],incident)
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],20)
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly"],174)
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),4)
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),4)
+
+    def test_recovery_rejects_unapproved_game_full_board_or_stale_partner(self):
+        for kind in ("unapproved","full","stale"):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.setup_recovery_extension()
+                if kind=="unapproved":
+                    self.fixture["id"]="401910149"
+                    self.state["partner_coverage"]["games"][self.fixture["id"]]={"start":self.tip.isoformat(),
+                        "markets":dict.fromkeys(collector.STANDARD_MARKETS,0)}
+                elif kind=="full":
+                    self.state["partner_coverage"]["games"][self.fixture["id"]]["markets"]=dict.fromkeys(collector.STANDARD_MARKETS,5)
+                else:
+                    self.state["partner_coverage"]["checked_at"]=(self.now-dt.timedelta(hours=1)).isoformat()
+                self.run_once()
+                self.assertFalse(any(x.endswith("/odds") for x in self.calls))
+        self.setUp()
+        self.setup_recovery_extension()
+        self.state["attempts"][0]["maximum_reserved"]=3
+        self.assertEqual(collector.effective_daily_cap(self.now,self.state),12)
+        self.run_once()
+        self.assertFalse(any(x.endswith("/odds") for x in self.calls))
+
+    def test_recovery_refreshes_same_day_cap_without_paid_request(self):
+        self.setup_recovery_extension()
+        self.schedule["games"]=[]
+        self.state["credit_upper_bounds"]={"day_utc":"2026-12-19","month_utc":"2026-12",
+            "monthly":170,"daily":16,"monthly_cap":450,"daily_cap":12}
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(self.calls,["/events"])
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],16)
+        self.assertEqual(self.state["credit_upper_bounds"]["daily_cap"],20)
+        self.assertNotIn("credits",self.state["attempts"][0])
+
     def test_provider_counter_drop_within_month_halts_without_spending_or_forgetting_history(self):
         observe_quota(self.state,2,498,self.now-dt.timedelta(minutes=1))
         self.assertEqual(self.run_once(),"provider_counter_regressed")
