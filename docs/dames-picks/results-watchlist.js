@@ -273,7 +273,7 @@ function installSavedPickReplay(parent,league){
  const stat=select([["","All stats"],["PTS","Points"],["REB","Rebounds"],["AST","Assists"],["PRA","PRA"]]);
  const outcome=select([["","All outcomes"],["loss","Original losses"],["win","Original wins"],["rescued","Loss → alternate hit"],["still_lost","Loss → alternate miss"],["unmatched","No easier match"],["pending","Pending"],["push","Push"],["void","Void"],["overdue","Overdue"],["conflicting","Conflict"]]);
  const search=h("input");search.type="search";search.placeholder="Player name";const from=h("input"),to=h("input");from.type=to.type="date";
- const filters=h("div");filters.className="ds5-extra-filters";filters.append(field("History",mode),field("Stat",stat),field("Outcome",outcome),field("Player",search),field("From (ET)",from),field("Through (ET)",to));
+ const filters=h("div");filters.className="ds5-extra-filters";filters.append(field("Replay history",mode),field("Replay stat",stat),field("Replay outcome",outcome),field("Replay player",search),field("Replay from (ET)",from),field("Replay through (ET)",to));
  const status=h("div");status.setAttribute("aria-live","polite");const list=h("div");list.className="saved-replay-list";
  let data=null,loading=false,limit=25;
  const more=btn("Show more saved picks",()=>{limit+=25;draw();});more.hidden=true;
@@ -310,7 +310,7 @@ function installSavedPickReplay(parent,league){
  }
  for(const el of [mode,stat,outcome,from,to])el.addEventListener("change",()=>{limit=25;draw();});search.addEventListener("input",()=>{limit=25;draw();});
  panel.addEventListener("toggle",()=>{if(panel.open)load();});
- const sync=()=>{panel.hidden=(document.body.dataset.appShell==="simple"?(window.DS5DashboardSource?.().league||league.value):league.value)!=="NBA";};
+ const sync=()=>{panel.hidden=(document.body.dataset.appShell==="simple"?(window.DS5DashboardSource?.()?.league||league.value):league.value)!=="NBA";};
  league.addEventListener("change",sync);document.addEventListener("ds5:data-updated",sync);document.addEventListener("ds5:view-changed",sync);sync();
 }
 if(typeof module==="object"&&module.exports){module.exports={savedPickReplay,savedReplaySummary,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
@@ -426,7 +426,7 @@ function install(){
  resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
  if(simple)resultsDisclosure.append(diagnostics);else resultsDisclosure.insertBefore(definition,scope);
  results.append(resultsDisclosure);
- installSavedPickReplay(results,league);
+ installSavedPickReplay(resultsDisclosure,league);
  let generation=0,paintedSport="",paintedDetails=false;
  const active=()=>!document.hidden&&(!simple||document.body.dataset.appView==="results");
  async function drawResults(resetMarket=false,force=false){
