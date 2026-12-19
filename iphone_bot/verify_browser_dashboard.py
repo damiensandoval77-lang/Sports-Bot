@@ -248,11 +248,16 @@ def probe():
                 for(const part of card.querySelectorAll('.ds5-nfl-market-values > div'))values[part.querySelector('dt')?.textContent?.trim()]=part.querySelector('dd')?.textContent?.trim();
                 const line=values.Line==='—'||values.Line===undefined?null:Number(values.Line);
                 const projection=values.Projection==='—'||values.Projection===undefined?null:Number(values.Projection);
-                const matches=expected.map((p,i)=>({p,i})).filter(({p})=>String(p.game.id)===group.dataset.gameId&&p.player===group.dataset.player&&
-                  String(p.playerId||'')===String(group.dataset.playerId||'')&&p.stat===card.dataset.stat&&p.line===line&&
+                const matches=expected.map((p,i)=>({p,i})).filter(({p})=>String(p.game.id)===group.dataset.gameId&&
+                  p.player===card.dataset.sourcePlayer&&String(p.playerId||'')===card.dataset.sourcePlayerId&&
+                  (p.team||'')===card.dataset.sourceTeam&&String(p.playerId||'')===String(group.dataset.playerId||'')&&
+                  (p.playerId||p.player===group.dataset.player)&&p.stat===card.dataset.stat&&p.line===line&&
                   p.kind===card.dataset.recordKind&&sourceTier(p)===(card.dataset.marketTier||'')&&
                   (sourceTier(p)!=='goblin'||p.goblinCandidateId===card.dataset.offerId));
-                if(matches.length!==1){problems.push('source identity or line mismatch');continue;}
+                if(matches.length!==1){problems.push('source identity or line mismatch: '+JSON.stringify({
+                  game:group.dataset.gameId,player:group.dataset.player,sourcePlayer:card.dataset.sourcePlayer,
+                  playerId:card.dataset.sourcePlayerId,stat:card.dataset.stat,line,tier:card.dataset.marketTier,
+                  offer:card.dataset.offerId,matches:matches.length}));continue;}
                 const {p,i}=matches[0];
                 if(used.has(i))problems.push('duplicate source market');used.add(i);
                 if(p.projection===null?projection!==null:!finite(projection)||Math.abs(projection-p.projection)>.051)problems.push('projection differs from source');
