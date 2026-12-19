@@ -88,8 +88,9 @@ local. Each provider must be enabled in Orca. A selector is not evidence of
 installation, authentication, remaining allowance or zero cost.
 
 1. Open Orca and a clean checkout containing this package.
-2. Confirm the chosen agent is available and authenticated. Preserve normal
-   approval and trust settings.
+2. Confirm the chosen agent is available and authenticated. Use **Manual** in
+   Orca's **Settings > Agents > Agent Permissions** and retain the host's
+   approval and trust controls; Orca's upstream launch defaults can bypass prompts.
 3. Run bootstrap from the checkout. Linux uses `orca-ide`; other platforms use
    `orca`. Pass `--orca` for an exact executable path if needed.
 
