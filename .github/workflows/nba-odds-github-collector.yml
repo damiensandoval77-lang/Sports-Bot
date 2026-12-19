@@ -59,7 +59,8 @@ concurrency:
     ${{ github.event_name == 'workflow_run' &&
     (github.event.workflow_run.event != 'workflow_dispatch' || github.event.workflow_run.conclusion != 'success' ||
     github.event.workflow_run.head_repository.full_name != github.repository) && format('skip-{0}', github.run_id) ||
-    github.event_name == 'pull_request' && format('shared-nba-collector-pr-{0}', github.ref) || 'shared-nba-github-collector' }}
+    github.event_name == 'pull_request' && format('shared-nba-collector-pr-{0}', github.ref) ||
+    github.event_name == 'push' && format('shared-nba-verification-{0}', github.run_id) || 'shared-nba-github-collector' }}
   cancel-in-progress: false
 jobs:
   test:
@@ -76,7 +77,7 @@ jobs:
       - run: python -m unittest iphone_bot.tests.test_goblin_candidates iphone_bot.tests.test_nba_partner_board iphone_bot.tests.test_nba_partner_currentness iphone_bot.tests.test_nba_odds_github_collector iphone_bot.tests.test_collector_publication_retry iphone_bot.tests.test_market_quote_producer iphone_bot.tests.test_collector_injury_preflight iphone_bot.tests.test_nba_odds_standard_source_probe iphone_bot.tests.test_nba_standard_quote_archive iphone_bot.tests.test_recover_nba_standard_quotes iphone_bot.tests.test_nba_prospective_comparisons -v
   collect:
     needs: test
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'workflow_run')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
