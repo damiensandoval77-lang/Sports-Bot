@@ -47,3 +47,40 @@ class HitRateSelectionTests(unittest.TestCase):
         rows=[{"status":x} for x in ["win","loss","win","push","void","pending"]]
         self.assertAlmostEqual(policy.summarize(rows)["hit_rate"],2/3)
         self.assertIsNone(policy.summarize([{"status":"pending"}])["hit_rate"])
+
+
+    def test_actual_same_capture_and_frozen_grading(self):
+        import datetime as dt
+        from iphone_bot.tests import test_goblin_candidates as fixtures
+        f = fixtures.GoblinTests()
+        f.setUp()
+        f.a["line_score"] = .5
+        standard = copy.deepcopy(f.fixture.row)
+        standard["id"] = "1003"
+        standard["attributes"].update(odds_type="standard", allowed_wager_types="under_or_over", line_score=10.5)
+        f.fixture.body["data"].append(standard)
+        board = f.board()
+        result, ledger = f.build(board=board)
+        paper = result["hit_rate_selection"]
+        self.assertEqual(paper["trials"], 1)
+        self.assertEqual(paper["current"][0]["selected"]["tier"], "goblin")
+        self.assertEqual(paper["current"][0]["baseline_side"], "Less")
+        self.assertEqual(paper["baseline_all"]["pending"], 1)
+        self.assertEqual(paper["selected_all"]["pending"], 1)
+        frozen = copy.deepcopy(ledger["hit_rate_trials"])
+        again, next_ledger = f.build(ledger, board=board)
+        self.assertEqual(next_ledger["hit_rate_trials"], frozen)
+        self.assertEqual(again["hit_rate_selection"]["trials"], 1)
+        finished, next_ledger = f.build(ledger, board=board,
+            now=f.now+dt.timedelta(hours=4), finals=[f.final(11)])
+        self.assertEqual(next_ledger["hit_rate_trials"], frozen)
+        self.assertEqual(finished["hit_rate_selection"]["paired_baseline"]["losses"],1)
+        self.assertEqual(finished["hit_rate_selection"]["paired_selected"]["wins"],1)
+
+    def test_future_or_missing_source_never_freezes(self):
+        from iphone_bot.tests import test_goblin_candidates as fixtures
+        f = fixtures.GoblinTests()
+        f.setUp()
+        report, ledger = f.build()
+        self.assertEqual(report["hit_rate_selection"]["trials"], 0)
+        self.assertNotIn("hit_rate_trials", ledger)

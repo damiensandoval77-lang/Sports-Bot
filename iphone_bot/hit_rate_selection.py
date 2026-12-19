@@ -9,6 +9,7 @@ import datetime as dt
 from collections import Counter, defaultdict
 
 from iphone_bot import nba_market_projection_join as model
+from iphone_bot import prizepicks_goblin_scope as goblin_scope
 from iphone_bot.nba_standard_quote_archive import digest, valid_quote
 from iphone_bot.nba_prospective_comparisons import probability_valid
 
@@ -101,9 +102,13 @@ def standard_records(board, schedule, reports, injuries, now, index, exact_model
     return rows
 
 
-def goblin_records(candidates, ledger, checked):
+def goblin_records(candidates, ledger, checked, board, now):
     versions = {r["id"]: r for r in ledger.get("display_versions", [])}
-    observations = {r["id"]: r["quote"] for r in ledger.get("observations", [])}
+    receipt = board.get("partner_coverage", {}).get("goblin_scope_receipt", {})
+    raw = defaultdict(list)
+    for q in receipt.get("candidates", []):
+        if goblin_scope.valid_quote(q, now) and model.when(q["captured_at"]) == checked:
+            raw[q["id"]].append(q)
     rows = []
     for c in candidates:
         if c.get("status") != "eligible" or model.when(c.get("captured_at")) != checked:
@@ -111,15 +116,16 @@ def goblin_records(candidates, ledger, checked):
         v = versions.get(c.get("display_version_id"))
         if not v or not v.get("model_evidence", {}).get("probability"):
             continue
-        q = observations.get(v["observation_id"])
-        if not q or not probability_valid(v["model_evidence"]):
+        offers = raw.get(c["id"], [])
+        if len(offers) != 1 or not probability_valid(v["model_evidence"]):
             continue
-        if model.when(q.get("captured_at")) > checked:
+        q = offers[0]
+        if any(q.get(k) != c.get(k) for k in ("id", "line", "side", "start", "game_id",
+               "provider_player_id", "provider_projection_id", "captured_at", "observed_at")):
             continue
         rows.append(dict(id=c["id"], candidate=copy.deepcopy(c), model_evidence=copy.deepcopy(v["model_evidence"]),
                          source_receipt=copy.deepcopy(q), display_version_id=v["id"]))
     return rows
-
 
 def summarize(outcomes):
     counts = Counter(x["status"] for x in outcomes)
@@ -145,7 +151,7 @@ def build(board, schedule, reports, injuries, finals, game_ids, departures, now,
         standards[key(r["candidate"])].append(r)
     checked = model.when(board.get("partner_coverage", {}).get("checked_at"))
     goblins = defaultdict(list)
-    for r in goblin_records(candidates, ledger, checked):
+    for r in goblin_records(candidates, ledger, checked, board, now):
         goblins[key(r["candidate"])].append(r)
     current, holds = [], Counter()
     for k, group in sorted(standards.items()):
