@@ -6,6 +6,7 @@ individual browser cache has refreshed or live betting data is correct.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import sys
 import time
@@ -134,7 +135,9 @@ def run(local,base,timeout_seconds=600,interval_seconds=30,include_market_data=F
             problems=evaluate(expected,remote)
             report["public_files"]={k:digest(v) for k,v in remote.items()}
             report["local_files"]={k:digest(v) for k,v in expected.items()}
-        except (IOError,ValueError,urllib.error.URLError,TimeoutError) as exc:
+        # An HTTP response can be cut short while reading a public asset.
+        # Retry within the existing deadline; never compare or accept partial bytes.
+        except (IOError,ValueError,urllib.error.URLError,TimeoutError,http.client.IncompleteRead) as exc:
             problems=["PUBLIC_FETCH_FAILED:"+str(exc)[:200]]
         report["attempts"]=attempts
         report["reasons"]=problems
