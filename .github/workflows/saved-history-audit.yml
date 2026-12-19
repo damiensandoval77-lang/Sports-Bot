@@ -8,11 +8,13 @@ on:
     paths:
       - 'scripts/publish_saved_history_audit.py'
       - 'tests/test_saved_history_audit.py'
+      - 'tests/test_saved_history_browser.py'
       - '.github/workflows/saved-history-audit.yml'
   pull_request:
     paths:
       - 'scripts/publish_saved_history_audit.py'
       - 'tests/test_saved_history_audit.py'
+      - 'tests/test_saved_history_browser.py'
       - 'docs/dames-picks/saved-history-audit.*'
       - '.github/workflows/saved-history-audit.yml'
 permissions:
@@ -30,6 +32,13 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest tests.test_saved_history_audit -v
       - run: node --check docs/dames-picks/saved-history-audit.js
+      - name: Generate and browse the actual source archive before approval
+        if: github.event_name == 'pull_request'
+        run: |
+          python -m scripts.publish_saved_history_audit --source-commit "$(git rev-parse HEAD)"
+          python -m pip install --disable-pip-version-check 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium
+          python tests/test_saved_history_browser.py
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
