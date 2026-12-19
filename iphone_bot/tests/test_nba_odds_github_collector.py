@@ -438,6 +438,28 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
         self.assertEqual(self.calls,["/events"])
         self.assertEqual(self.state["attempts"][0]["credits"],0)
+    def test_failed_health_recheck_closes_claim_before_any_odds_request(self):
+        for failure in (TimeoutError("fixture timeout"),ValueError("fixture malformed health")):
+            with self.subTest(kind=type(failure).__name__):
+                self.setUp()
+                checks=0
+                def worker(path):
+                    nonlocal checks
+                    checks+=1
+                    if checks==2:
+                        raise failure
+                    return self.worker(path)
+                result=once("fixture",self.state,self.schedule,self.persist,self.get,worker,lambda:self.now)
+                self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
+                self.assertEqual(self.calls,["/events"])
+                self.assertEqual(self.used,1)
+                claim=self.commits[-1]["attempts"][-1]
+                self.assertEqual(claim["credits"],0)
+                self.assertEqual(claim["pre_request_health_error"],type(failure).__name__)
+                self.assertEqual(self.commits[-1]["handoff_observation"],{})
+                self.assertEqual(collector.credit_upper_bounds(self.state,self.used,self.now),(98,1))
+                self.assertTrue(collector.retryable_no_request_claims([claim]))
+
     def test_delayed_handoff_read_cannot_spend_after_tipoff(self):
         times=iter([self.now,self.now,self.now,self.tip])
         result=once("fixture",self.state,self.schedule,self.persist,self.get,self.worker,lambda:next(times))

@@ -825,7 +825,18 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     attempts.append(claim)
     state["status"]="claimed"
     persist(state)
-    latest_health=worker("/healthz")
+    try:
+        latest_health=worker("/healthz")
+    except (OSError,ValueError,TypeError) as exc:
+        # No odds request has been attempted. Close this claim durably as a
+        # known pre-request cancellation, not an uncertain provider charge.
+        claim["outcome"]="cutoff_or_handoff_changed_before_request"
+        claim["credits"]=0
+        claim["pre_request_health_error"]=type(exc).__name__
+        state["handoff_observation"]={}
+        state["status"]=claim["outcome"]
+        persist(state)
+        return claim["outcome"]
     before_request=now_fn()
     midnight=dt.datetime.combine(before_request.date()+dt.timedelta(days=1),dt.time(),UTC)
     if (before_request>=cutoff or before_request.date()!=now.date() or midnight-before_request<=MIN
