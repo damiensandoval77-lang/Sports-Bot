@@ -21,6 +21,11 @@ class Publication(unittest.TestCase):
                 ("learning","docs/market_intelligence.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","data/model_lab/market_learning.json","docs/market_quote_collection.json",75),
                 ("learning","data/model_lab/market_learning.json","data/model_lab/market_quotes.json",75),
+                ("learning","docs/goblin_candidates.json","docs/nba_scoreboard_independent.json",0),
+                ("learning","data/goblin/frozen_evidence.json","docs/nba_scoreboard_independent.json",0),
+                ("learning","docs/goblin_candidates.json","data/goblin/frozen_evidence.json",75),
+                ("learning","docs/goblin_candidates.json","docs/ai_no_line_pregame_archive.json",75),
+                ("learning","docs/goblin_candidates.json","docs/nba_odds_github_board.json",75),
                 ("comparisons","docs/nba_current_comparison_status.json","docs/nba_player_tracking_independent.json",0),
                 ("comparisons","docs/nba_current_comparison_status.json","docs/nba_odds_github_board.json",75),
                 ("learning","docs/unreviewed.json","docs/news.json",75)):
@@ -81,6 +86,17 @@ class ValidationStateWorkflow(unittest.TestCase):
         self.frozen = {"original": {"saved": "2026-12-18T10:00:00+00:00", "p": 0.57}}
         self.freeze_path = "data/model_lab/frozen_v2/2026-12-19.json"
         self.write(self.writer, self.freeze_path, self.frozen)
+        self.goblin_frozen = {"original": {"side": "Less", "line": 29.5, "frozen_at": "2026-12-18T10:00:00Z"}}
+        self.write(self.writer, "data/goblin/frozen_evidence.json", self.goblin_frozen)
+        (self.writer / "iphone_bot").mkdir()
+        (self.writer / "iphone_bot/__init__.py").write_text("")
+        (self.writer / "iphone_bot/publish_goblin_candidates.py").write_text(textwrap.dedent('''\
+            import json, sys
+            from pathlib import Path
+            assert sys.argv[1:] == ["--publish"]
+            state = json.loads(Path("data/goblin/frozen_evidence.json").read_text())
+            Path("docs/goblin_candidates.json").write_text(json.dumps({"evidence": state}))
+            '''))
         (self.writer / "scripts").mkdir()
         (self.writer / "scripts/publish_sports_snapshot.py").write_bytes(
             (source / "scripts/publish_sports_snapshot.py").read_bytes())
@@ -143,6 +159,10 @@ class ValidationStateWorkflow(unittest.TestCase):
         report = json.loads(self.git(self.root / "origin", "show", "main:" + self.REPORT))
         self.assertEqual(report["prediction_validation"], state)
         self.assertEqual(json.loads(self.git(self.root / "origin", "show", "main:" + self.freeze_path)), self.frozen)
+        goblin_state = json.loads(self.git(self.root / "origin", "show", "main:data/goblin/frozen_evidence.json"))
+        goblin_report = json.loads(self.git(self.root / "origin", "show", "main:docs/goblin_candidates.json"))
+        self.assertEqual(goblin_state, self.goblin_frozen)
+        self.assertEqual(goblin_report["evidence"], goblin_state)
         observations = [json.loads(line) for line in (temp / "observed-states.jsonl").read_text().splitlines()]
         return state, observations, result.stdout
 

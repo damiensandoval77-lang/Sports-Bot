@@ -1,0 +1,210 @@
+/* Source-tagged alternate lines. The standard slate and its validation stay separate. */
+((root)=>{
+ "use strict";
+ const SCHEMA="DAME_GOBLIN_CANDIDATES_V1",STORAGE_KEY="dames.line-preference.v1",ZONE="America/New_York";
+ const SPORTS=new Set(["NBA","NFL"]),SOURCES=new Set(["prizepicks_partner"]);
+ const STATS={NBA:new Set(["PTS","REB","AST","PRA"]),NFL:new Set(["PASS_CMP","PASS_ATT","PASS_YDS","PASS_TD","PASS_INT","PASS_RUSH_YDS","RUSH_ATT","RUSH_YDS","RUSH_TD","REC","REC_YDS","REC_TD","RUSH_REC_YDS","ANY_TD","FPTS","TGT"])};
+ const finite=x=>typeof x==="number"&&Number.isFinite(x),clean=x=>typeof x==="string"?x.trim():"";
+ const id=x=>(typeof x==="string"||Number.isSafeInteger(x)&&x>0)&&String(x).trim()&&!/[\x00-\x1f]/.test(String(x))?String(x).trim():"";
+ const norm=x=>clean(x).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const stamp=x=>typeof x==="string"&&/(?:Z|[+-]\d\d:\d\d)$/i.test(x)?Date.parse(x):NaN;
+ const ageLimit=sport=>sport==="NBA"?30*60000:12*3600000;
+ const etDay=t=>{
+  if(!finite(t))return "";
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(t);
+  return ["year","month","day"].map(key=>parts.find(p=>p.type===key)?.value).join("-");
+ };
+ function reportValid(report,now=Date.now()){
+  const generated=stamp(report?.generated_at);
+  return report?.schema===SCHEMA&&Array.isArray(report.candidates)&&generated<=now&&now-generated<90*60000;
+ }
+ function probability(candidate){
+  const p=candidate?.probability;
+  return p&&finite(p.value)&&p.value>=0&&p.value<=1&&p.calibrated===false&&
+   p.line===candidate.line&&p.side===candidate.side&&clean(p.method)&&clean(candidate.model_reference)&&
+   p.model_reference===candidate.model_reference?p.value:null;
+ }
+ function fixtureMatches(fixture,game){
+  const alias=x=>norm(x)==="laclippers"?"losangelesclippers":norm(x),parts=clean(fixture).split(" @ ").map(alias);
+  return parts.length===2&&parts.every(Boolean)&&parts[0]!==parts[1]&&
+   [game?.away_code,game?.away_name,game?.away].map(alias).includes(parts[0])&&
+   [game?.home_code,game?.home_name,game?.home].map(alias).includes(parts[1]);
+ }
+ function draftRecord(candidate,source,now=Date.now()){
+  const c=candidate,sport=c?.sport;
+  if(!SPORTS.has(sport)||source?.league!==sport||source.status!=="complete"||!Array.isArray(source.games)||
+   c.tier!=="goblin"||c.status!=="eligible"||!["More","Less"].includes(c.side)||!SOURCES.has(c.source)||
+   !id(c.id)||!id(c.game_id)||!id(c.player_id)||!id(c.provider_projection_id)||!clean(c.player)||!clean(c.team)||
+   !STATS[sport].has(c.stat)||!finite(c.line)||c.line<0)return null;
+  const observed=stamp(c.observed_at),captured=stamp(c.captured_at),start=stamp(c.start);
+  if(!(observed<=captured&&captured<=now&&now<start&&now-observed<ageLimit(sport)))return null;
+  const matches=source.games.filter(g=>id(g?.id)===id(c.game_id));
+  if(matches.length!==1)return null;
+  const game=matches[0];
+  if(stamp(game.start)!==start||game.state!=="scheduled"||!fixtureMatches(c.fixture,game)||
+   ![game.away_code,game.home_code].includes(c.team))return null;
+  const side=c.side==="More"?1:-1,estimate=probability(c),projection=finite(c.projection)?c.projection:null;
+  const conditional=typeof c.probability?.conditional_on_playing==="boolean"?c.probability.conditional_on_playing:null;
+  const forecast=stamp(c.forecast_captured_at)<=captured?c.forecast_captured_at:null;
+  return {kind:"quote",marketTier:"goblin",goblinSide:side,goblinCandidateId:id(c.id),
+   game:{...game},player:c.player,playerId:id(c.player_id),team:c.team,stat:c.stat,target:c.stat,market:c.stat,
+   line:c.line,projection,estimate,estimateLabel:"Unvalidated estimate",
+   estimateNote:estimate===null?"Exact-line estimate unavailable":
+    "Unvalidated estimate for this exact line and direction"+(conditional===true?", conditional on the player playing":"")+".",
+   signal:{text:"Goblin · "+c.side,side,color:"neutral"},sourceVerified:true,source:c.source,sourceIdentity:"prizepicks",
+   quoteId:id(c.provider_projection_id),providerProjectionId:id(c.provider_projection_id),
+   providerPlayerId:id(c.provider_player_id)||null,providerStart:c.start,capturedAt:c.captured_at,
+   quoteObservedAt:c.observed_at,seen:observed,sourceCurrent:true,sourceAvailability:"observed",
+   status:"Current Goblin line",researchOnly:true,rawQuote:c,standardLine:finite(c.standard_line)?c.standard_line:null,
+   forecastCapturedAt:forecast,
+   slipSelection:{schema:"DAMES_SELECTED_FORECAST_V1",source:"goblin_candidate",side,projection,estimate,
+    label:"Unvalidated "+c.side+" estimate",conditional_on_playing:conditional,
+    forecast_captured_at:forecast,model_reference:clean(c.model_reference)||null}};
+ }
+ function records(report,source,{day=null,now=Date.now()}={}){
+  if(!reportValid(report,now))return [];
+  const byId=new Map(),conflicts=new Set();
+  for(const c of report.candidates){
+   const key=id(c?.id);if(!key)continue;
+   if(byId.has(key)&&JSON.stringify(byId.get(key))!==JSON.stringify(c))conflicts.add(key);
+   else byId.set(key,c);
+  }
+  return [...byId.entries()].filter(([key])=>!conflicts.has(key)).map(([,c])=>
+   stamp(c.captured_at)<=stamp(report.generated_at)?draftRecord(c,source,now):null)
+   .filter(r=>r&&(!day||etDay(stamp(r.game.start))===day))
+   .sort((a,b)=>(b.estimate??-1)-(a.estimate??-1)||stamp(a.game.start)-stamp(b.game.start)||
+    a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line||a.goblinSide-b.goblinSide);
+ }
+ function preferred(storage){try{return storage?.getItem(STORAGE_KEY)!=="standard";}catch{return true;}}
+ function savePreference(storage,enabled){try{storage?.setItem(STORAGE_KEY,enabled?"goblin":"standard");return true;}catch{return false;}}
+ function statusText({enabled=true,ready=false,count=0,filtered=false,sport=""}={}){
+  if(!enabled)return "Standard lines remain available. Turn on Prefer Goblins to show current Goblin lines first.";
+  if(!ready)return "Current Goblin lines are unavailable. Standard lines remain available below.";
+  if(!count)return filtered?"No current Goblins match these filters. Standard lines remain available below.":
+   "No current "+(sport?sport+" ":"")+"Goblins available. Standard lines remain available below.";
+  return count+" current Goblin "+(count===1?"line":"lines")+" · Lower payouts; check the exact entry payout in PrizePicks.";
+ }
+ function availabilityHold(record,sport,availability,now){
+  if(sport!=="NBA")return "";
+  try{
+   if(availability?.fresh?.(now)!==true)return "Availability needs review";
+   if(availability?.permits?.(record.playerId,record.team,record.game.start,now)!==true)return "Player availability needs review";
+   return "";
+  }catch{return "Availability needs review";}
+ }
+ function sameOffer(a,b){
+  const key=r=>JSON.stringify([r?.marketTier,r?.goblinCandidateId,r?.game?.id,r?.game?.start,r?.playerId,
+   r?.team,r?.stat,r?.line,r?.goblinSide,r?.providerProjectionId,r?.slipSelection]);
+  return !!a&&!!b&&key(a)===key(b);
+ }
+ const api={SCHEMA,STORAGE_KEY,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
+  preferred,savePreference,statusText,availabilityHold,sameOffer};
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ const doc=root.document;if(!doc)return;
+ const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
+ const display=stat=>root.DamesToday?.displayMarket?.(stat)||({PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"PRA"}[stat]||stat);
+ let storage;try{storage=root.localStorage;}catch{}
+ const state={report:null,enabled:preferred(storage),busy:false,notice:"",version:0};
+ const mounted=new Map(),boardSignatures=new Map();let queued=false;
+ function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;render();});}}
+ function mount(kind,host,before=null){
+  if(!host||mounted.has(kind))return;
+  const section=node("section","goblin-lines"),heading=node("div","goblin-lines-heading"),title=node("h2","","Goblin lines");
+  section.id="goblin-lines-"+kind;title.id=section.id+"-title";section.setAttribute("aria-labelledby",title.id);
+  const toggle=node("button","goblin-preference","Prefer Goblins");toggle.type="button";
+  toggle.setAttribute("role","switch");toggle.setAttribute("aria-label","Prefer Goblin lines");
+  toggle.addEventListener("click",()=>{state.enabled=!state.enabled;savePreference(storage,state.enabled);state.notice="";render();});
+  heading.append(title,toggle);
+  const status=node("p","goblin-lines-status"),list=node("div","goblin-lines-grid"),more=node("button","goblin-lines-more","Show more Goblins"),notice=node("p","goblin-lines-notice");
+  status.setAttribute("role","status");notice.setAttribute("role","status");more.type="button";
+  const view={kind,section,toggle,status,list,more,notice,limit:6,last:"",scope:""};
+  more.addEventListener("click",()=>{view.limit+=6;render();});
+  section.append(heading,status,list,more,notice);host.insertBefore(section,before);mounted.set(kind,view);
+ }
+ function card(record,league){
+  const el=node("article","goblin-line-card"),top=node("div","goblin-line-heading"),side=record.goblinSide===1?"More":"Less";
+  const name=node("h3"),open=node("button","goblin-player-open",record.player);open.type="button";
+  open.setAttribute("aria-label","View "+record.player+" player details");
+  open.addEventListener("click",()=>root.DamesSimpleApp?.selectPlayer?.(record.player,record.stat,record.playerId,record.team,String(record.game.id)));
+  name.append(open);top.append(name,node("span","goblin-line-badge","Goblin"));el.append(top);
+  el.append(node("p","goblin-line-contract",side+" "+record.line+" "+display(record.stat)));
+  const clock=new Intl.DateTimeFormat("en-US",{timeZone:ZONE,weekday:"short",hour:"numeric",minute:"2-digit"});
+  el.append(node("p","goblin-line-context",record.game.away_code+" @ "+record.game.home_code+" · "+clock.format(stamp(record.game.start))+" ET"));
+  const probabilityText=finite(record.estimate)?(record.estimate*100).toFixed(0)+"% · Unvalidated "+side+" estimate":"Exact-line estimate unavailable";
+  el.append(node("p","goblin-line-estimate",probabilityText));
+  if(record.slipSelection.conditional_on_playing===true&&finite(record.estimate))
+   el.append(node("p","goblin-line-context","Conditional on the player playing"));
+  if(finite(record.standardLine)&&(record.goblinSide===1?record.line<record.standardLine:record.line>record.standardLine))
+   el.append(node("p","goblin-line-context","Standard line: "+record.standardLine+" · Easier "+side.toLowerCase()+" threshold"));
+  const builder=root.DamesSlipBuilder,now=Date.now(),hold=availabilityHold(record,league,root.DS5OfficialAvailability,now);
+  const selected=builder?.contains?.(record,league)===true,button=node("button","goblin-line-add",selected?"Added":hold||"+ Add to Slip");
+  button.type="button";button.disabled=selected||!!hold||typeof builder?.add!=="function";
+  button.setAttribute("aria-pressed",String(selected));button.setAttribute("aria-label","Add "+record.player+" "+side+" "+record.line+" "+display(record.stat)+" Goblin to Slip");
+  button.addEventListener("click",()=>{
+   const source=root.DS5DashboardSource?.(),at=Date.now();
+   const current=records(state.report,source,{now:at}).find(r=>r.goblinCandidateId===record.goblinCandidateId);
+   const pause=!current?"This Goblin line is no longer current.":!sameOffer(current,record)?
+    "This Goblin line or estimate changed. Review the refreshed card before adding it.":availabilityHold(current,league,root.DS5OfficialAvailability,at);
+   if(!current||pause){state.notice=pause;render();return;}
+   const result=root.DamesSlipBuilder?.add?.(current,league);
+   state.notice=result?.ok?"Added "+current.player+" · "+side+" "+current.line+" "+display(current.stat)+" Goblin to Slip.":result?.reason||"Slip builder is loading.";
+   render();
+  });
+  el.append(button);return el;
+ }
+ function render(){
+  const today=doc.getElementById("app-today"),standard=doc.getElementById("app-props-list");
+  if(today&&standard?.parentNode===today)mount("today",today,standard);
+  const player=doc.getElementById("app-player-detail");if(player)mount("player",player,player.firstChild);
+  const now=Date.now(),source=root.DS5DashboardSource?.(),sport=source?.league||"",all=records(state.report,source,{now});
+  const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport);
+  const day=doc.getElementById("app-day")?.value||etDay(now),days=new Set([day,...all.map(r=>etDay(stamp(r.game.start)))]);
+  for(const key of days){
+   const rows=all.filter(r=>etDay(stamp(r.game.start))===key),scope="goblin:"+sport+":"+key;
+   const meta={scopeId:scope,day:key,marketTier:"goblin",generatedAt:state.report?.generated_at||null,authoritative:ready};
+   const signature=JSON.stringify([rows,meta]);
+   if(root.DamesSlipBuilder?.updateBoard&&boardSignatures.get(scope)!==signature){
+    root.DamesSlipBuilder.updateBoard(rows,sport,meta);boardSignatures.set(scope,signature);
+   }
+  }
+  for(const view of mounted.values()){
+   const isPlayer=view.kind==="player",selected=clean(source?.selectedPlayer);
+   view.section.hidden=!SPORTS.has(sport)||isPlayer&&!selected;
+   const query=isPlayer?"":norm(doc.getElementById("app-prop-search")?.value||""),
+    stat=isPlayer?"":doc.getElementById("app-stat-filter")?.value||"",game=isPlayer?"":doc.getElementById("app-game-filter")?.value||"";
+   const scope=JSON.stringify([sport,isPlayer?selected:day,query,stat,game]);
+   if(view.scope!==scope){view.scope=scope;view.limit=6;}
+   const rows=all.filter(r=>(isPlayer?norm(r.player)===norm(selected):etDay(stamp(r.game.start))===day)&&
+    (!query||norm(r.player).includes(query))&&(!stat||r.stat===stat)&&(!game||String(r.game.id)===game));
+   const shown=state.enabled?rows.slice(0,view.limit):[],signature=JSON.stringify([shown,
+    shown.map(r=>[root.DamesSlipBuilder?.contains?.(r,sport),availabilityHold(r,sport,root.DS5OfficialAvailability,now)]),typeof root.DamesSlipBuilder?.add]);
+   view.toggle.setAttribute("aria-checked",String(state.enabled));
+   view.status.textContent=statusText({enabled:state.enabled,ready,count:rows.length,filtered:!!(query||stat||game),sport});
+   if(view.last!==signature){view.last=signature;view.list.replaceChildren(...shown.map(r=>card(r,sport)));}
+   view.more.hidden=!state.enabled||rows.length<=view.limit;
+   view.notice.hidden=!state.notice;view.notice.textContent=state.notice;
+  }
+ }
+ async function refresh(){
+  if(state.busy)return;state.busy=true;
+  try{
+   const response=await root.fetch(new URL("../goblin_candidates.json",root.location.href),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+   if(response.ok){const report=await response.json();if(report?.schema===SCHEMA&&Array.isArray(report.candidates)){state.report=report;state.version++;}}
+  }catch{}finally{state.busy=false;render();}
+ }
+ root.DamesGoblinLines={...api,refresh,render,snapshot:()=>state.report,version:()=>state.version};
+ function start(){
+  render();refresh();
+  for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:view-changed"])
+   doc.addEventListener(event,schedule);
+  doc.addEventListener("dames:slip-changed",()=>{state.notice="";schedule();});
+  for(const event of ["input","change"])doc.addEventListener(event,e=>{
+   if(["app-day","app-prop-search","app-stat-filter","app-game-filter"].includes(e.target?.id))schedule();
+  });
+  doc.addEventListener("click",e=>{if(e.target?.closest?.(".simple-clear-filters"))schedule();});
+  root.addEventListener("storage",e=>{if(e.key===STORAGE_KEY){state.enabled=preferred(storage);schedule();}});
+  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
+  setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);
+ }
+ if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})(typeof window!=="undefined"?window:globalThis);

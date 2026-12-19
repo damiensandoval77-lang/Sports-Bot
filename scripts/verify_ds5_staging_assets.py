@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://dames-picks-staging.damiensandoval77.workers.dev/dames-picks/"
 ASSETS = ("index.html", "simple-app.js", "simple-app.css", "simple-today.js",
-          "slip-builder.js", "slip-builder.css", "player-detail.css")
+          "slip-builder.js", "slip-builder.css", "goblin-lines.js", "goblin-lines.css", "player-detail.css")
 WAIT_SECONDS = 8 * 60
 
 

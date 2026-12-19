@@ -55,6 +55,15 @@ def parse(row, included, games, now, *, raw_scope=False):
     market = STATS.get(stat)
     if (not market and not raw_scope) or a.get("odds_type") != "standard":
         return None, "other_market_or_tier"
+    # New side-labelled payloads cannot smuggle an alternate into the existing
+    # two-sided standard contract even if the row-level label says standard.
+    selections = a.get("selections", [])
+    if (not isinstance(selections, list) or any(not isinstance(s, dict)
+            or s.get("tier") != "standard" or s.get("available") is not True for s in selections)
+            or any((side+"_tier" in a or side+"_available" in a)
+                and (a.get(side+"_tier") != "standard" or a.get(side+"_available") is not True)
+                for side in ("more", "less"))):
+        return None, "nonstandard_side_metadata"
     if (row["type"] != "projection" or a.get("allowed_wager_types") != "under_or_over"
             or a.get("is_promo") is not False or a.get("is_live") is not False
             or a.get("in_game") is not False or a.get("status") != "pre_game"
@@ -97,7 +106,9 @@ def parse(row, included, games, now, *, raw_scope=False):
 
 def collect(games, fetch=read_page, clock=collector.clock):
     """Fail closed on an incomplete pagination sequence. Never follow payload URLs."""
+    from iphone_bot import prizepicks_goblin_scope as goblin
     grouped = defaultdict(list)
+    goblin_rows, goblin_reasons = [], Counter()
     reasons = Counter()
     raw = Counter()
     breakdown = defaultdict(Counter)
@@ -145,6 +156,15 @@ def collect(games, fetch=read_page, clock=collector.clock):
             seen.add(rid)
             attributes = row.get("attributes")
             tier = attributes.get("odds_type") if isinstance(attributes,dict) else None
+            # Preserve side-specific alternates from this same response, outside
+            # the standard quote and learning contracts. No additional request.
+            try:
+                alternate, rejection = goblin.parse(row, included, games, now)
+            except (KeyError, ValueError, AttributeError, TypeError):
+                alternate, rejection = [], "malformed"
+            goblin_rows.extend(alternate)
+            if rejection:
+                goblin_reasons[rejection] += 1
             if tier == "standard":
                 try:
                     scoped, exclusion = parse(row,included,games,now,raw_scope=True)
@@ -199,6 +219,10 @@ def collect(games, fetch=read_page, clock=collector.clock):
                             declared_pages=pages,declared_total_count=total,page_counts=page_counts,returned_rows=len(seen),
                             page_observations=page_observations,
                             nonstandard_rows=nonstandard,unclassified_rows=unclassified,standard_rows=scope_rows),
+                        goblin_scope_receipt=dict(schema=goblin.SCHEMA, status="observed", source=PARTNER,
+                            sport="NBA", checked_at=now.isoformat(), provider_board_complete=False,
+                            returned_rows=len(seen), candidates=[q for q in goblin_rows
+                                if moment(q["start"]) >= now+2*MIN], rejected=dict(goblin_reasons)),
                         raw_games=dict(raw), listed_games=sorted(listed),
                         offer_types={gid:dict(counts) for gid,counts in breakdown.items()})
 

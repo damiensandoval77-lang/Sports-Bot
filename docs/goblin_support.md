@@ -1,0 +1,79 @@
+# Goblin source and evidence contract
+
+Run `python -m iphone_bot.publish_goblin_candidates --publish` after an existing
+partner capture and after the existing official final cache refresh. The command
+is offline: it reads local receipts, forecasts, the official injury report and
+final rows. It writes only `docs/goblin_candidates.json` and
+`data/goblin/frozen_evidence.json`. Include both paths in the same publication.
+
+## Source capture
+
+`nba_partner_board.collect` keeps an additional
+`partner_coverage.goblin_scope_receipt` from the pages it already receives. It
+does not change request count, provider caps, pagination, or cooldowns. The
+existing raw standard receipt and standard quote ledger remain separate. A
+row with explicit alternate side metadata cannot enter the standard contract.
+
+The parser accepts a provider-labelled Goblin with an explicit available More
+or Less side. A one-sided `odds_type=goblin` with `allowed_wager_types=over` or
+`under` supplies this evidence. Explicit `selections` or `more_tier`/`less_tier`
+and availability fields can identify the selected side on two-sided rows.
+An ambiguous two-sided row-level Goblin is withheld. Line height and model
+probability never establish provider designation. All retained offers require
+the existing full-game, single-player, pregame, exact fixture and team checks.
+
+This implementation covers NBA partner captures only. The NFL coverage status
+is `no_verified_goblin_source` until an already authorized source supplies
+verified side metadata. No native retry or paid alternate request is added.
+
+## Current public candidates
+
+The public schema is `DAME_GOBLIN_CANDIDATES_V1`. Each candidate retains its
+provider IDs, literal tier/side evidence, observed and captured clocks, exact
+line and side, canonical fixture, and the model's official player ID when a
+unique match exists. `coverage.NBA` and `coverage.NFL` explain availability.
+Missing first capture, provider failure, empty verified sides and stale
+observations are distinct states. A report publication never refreshes the
+source observation time.
+
+Eligibility requires a source observation no older than 30 minutes, at least
+two minutes before start, an exact player/team/fixture/stat forecast captured
+before the quote, a valid original residual reference, a model probability
+above 50% for the selected side, and current official availability that is
+available, probable, or not listed. Out, doubtful, questionable, conflicting
+and unavailable statuses are withheld. The official report must be no older
+than 90 minutes and explicitly cover the player's team on the game's Eastern
+date; an empty report cannot establish that an absent player is available.
+This gate also applies when displaying a previously frozen forecast.
+The forecast may be at most 12 hours
+older than the quote. Current fixtures and reports must also remain valid.
+
+Probability is recomputed from the original model's empirical residuals at
+the actual Goblin threshold. It is always labelled `calibrated: false` and
+`conditional_on_playing: true`; push probability is retained separately.
+Neither a standard-line probability nor a sportsbook percentage is reused.
+`standard_line`, when available, is same-player, same-fixture context only.
+Payout remains null because a Goblin designation does not establish the exact
+lineup payout. No profitability or expected-return result is manufactured.
+
+## Frozen evidence and results
+
+The separate ledger saves original verified observations and the first
+eligible forecast for each actual provider offer, threshold and side. Repeated
+observations of an unchanged offer do not increase prediction counts. A newer
+model cannot replace that offer's frozen forecast. Newly discovered offers
+cannot receive retrospective forecasts after the game begins.
+
+Settlement uses the existing official final identity verifier against the
+saved player ID, fixture, stat, line and side. Wins, losses, pushes, verified
+voids, pending, overdue and conflicting evidence have separate counts. A
+missing player is not treated as zero or a DNP. An official correction or a
+conflict updates the current result while preserving outcome history and the
+original forecast. Win rate excludes pushes and voids. Selected-side and
+multiclass Brier scores cover every played result, including pushes, with
+explicit scoring counts. Verified voids are not scored. Reports include
+distinct games because markets from the same game are not independent.
+
+This ledger does not feed standard calibration trials or auto-promote a
+market. Results remain unvalidated. Existing standard captures, historical
+grades and learning gates are not rewritten.

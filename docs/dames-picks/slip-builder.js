@@ -13,6 +13,18 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const sideName = side => side === -1 ? "Less" : "More";
+  const tier = record => record?.marketTier == null ? "standard" : clean(record.marketTier).toLowerCase();
+  function goblinContract(record, league) {
+    const q=record?.rawQuote,side=record?.goblinSide;
+    return !!(tier(record)==="goblin"&&[1,-1].includes(side)&&record.sourceVerified===true&&
+      record.sourceIdentity==="prizepicks"&&object(q)&&q.tier==="goblin"&&q.status==="eligible"&&
+      q.side===sideName(side)&&q.sport===league&&id(q.game_id)===id(record.game?.id)&&
+      time(q.start)===time(record.game?.start)&&id(q.player_id)===id(record.playerId)&&
+      q.team===record.team&&q.stat===(record.target||record.stat)&&q.line===record.line&&
+      clean(q.id)&&q.id===record.goblinCandidateId&&clean(q.provider_projection_id)&&
+      q.provider_projection_id===record.providerProjectionId&&clean(q.source)&&q.source===record.source&&
+      time(q.observed_at)===time(record.seen)&&time(q.captured_at)===time(record.capturedAt));
+  }
   function dayAt(value) {
     const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(value);
     return ["year", "month", "day"].map(name => parts.find(p => p.type === name)?.value).join("-");
@@ -20,7 +32,9 @@
   function identity(record, league) {
     if (!SPORTS.has(league) || !object(record) || !object(record.game) || !id(record.game.id) ||
         !finite(time(record.game.start)) || !clean(record.player) || !clean(record.stat) ||
-        !finite(record.line) || record.line < 0 || record.line > 1000000 || record.kind === "forecast") return null;
+        !finite(record.line) || record.line < 0 || record.line > 1000000 || record.kind === "forecast" ||
+        !["standard","goblin"].includes(tier(record)) || tier(record)==="goblin"&&!goblinContract(record,league) ||
+        tier(record)!=="goblin"&&(record.rawQuote?.tier==="goblin"||record.slipSelection?.source==="goblin_candidate"||record.goblinSide!=null)) return null;
     const canonical = id(record.playerId), provider = id(record.providerPlayerId), namespace = clean(record.sourceIdentity);
     if (!canonical && !(provider && namespace)) return null;
     const aliases = [];
@@ -29,15 +43,19 @@
     const result = {league, game:id(record.game.id), start:new Date(time(record.game.start)).toISOString(),
       player:clean(record.player), playerId:canonical || null, providerPlayerId:provider || null,
       sourceIdentity:namespace || null, aliases, team:clean(record.team), stat:clean(record.target) || clean(record.stat),
-      label:clean(record.market) || clean(record.stat), line:record.line};
-    result.key = JSON.stringify([league, result.game, result.start, aliases[0], result.team, result.stat, result.line]);
+      label:clean(record.market) || clean(record.stat), line:record.line,
+      tier:tier(record),goblinSide:tier(record)==="goblin"?record.goblinSide:null};
+    const key=[league, result.game, result.start, aliases[0], result.team, result.stat, result.line];
+    if(result.tier==="goblin")key.push("goblin",result.goblinSide);
+    result.key = JSON.stringify(key);
     return result;
   }
   function sameFamily(a, b) {
     return a.league === b.league && a.game === b.game && a.stat === b.stat && a.aliases.some(key => b.aliases.includes(key));
   }
   function sameContract(a, b) {
-    return sameFamily(a, b) && a.start === b.start && a.team === b.team && a.line === b.line;
+    return sameFamily(a, b) && a.start === b.start && a.team === b.team && a.line === b.line &&
+      (a.tier||"standard")===(b.tier||"standard")&&(a.goblinSide??null)===(b.goblinSide??null);
   }
   function currentLineObservation(record, league, context, cards, now) {
     const raw=record?.rawQuote,c=identity(record,league),stat={player_points:"PTS",player_rebounds:"REB",player_assists:"AST",player_points_rebounds_assists:"PRA"};
@@ -61,6 +79,7 @@
     } catch { return null; }
   }
   function initialSide(record) {
+    if(tier(record)==="goblin")return record.goblinSide;
     if (object(record.slipSelection)) return [1,-1].includes(record.slipSelection.side)?record.slipSelection.side:1;
     if (record.researchOnly === true) return finite(record.projection)&&record.projection<record.line-.25?-1:1;
     const value = record.signal?.side ?? record.learning?.side;
@@ -73,7 +92,7 @@
     result.stake = value.stake === null ? null : finite(value.stake) && value.stake >= 0 && value.stake <= 1000000 ? value.stake : 10;
     for (const leg of value.legs) {
       const record = object(leg) && safeRecord(leg.record), contract = record && identity(record, leg.league);
-      if (!contract || ![1,-1].includes(leg.side) || result.legs.length === MAX_PICKS ||
+      if (!contract || ![1,-1].includes(leg.side) || contract.tier==="goblin"&&leg.side!==contract.goblinSide || result.legs.length === MAX_PICKS ||
           result.legs.some(other => sameFamily(identity(other.record, other.league), contract))) { skipped++; continue; }
       result.legs.push({key:contract.key, league:leg.league, side:leg.side, record,
         selectedAt:finite(time(leg.selectedAt)) ? new Date(time(leg.selectedAt)).toISOString() : null});
@@ -140,6 +159,41 @@
         conditional_on_playing:record.researchOnly===true?true:null,forecast_captured_at:record.forecastCapturedAt||null,
         model_reference:x?.model_reference||null,probability_reference:x?.error_reference_id||null};
     }
+    return null;
+  }
+  function goblinEvidence(leg,current,now) {
+    const c=identity(leg.record,leg.league),saved=leg.record.rawQuote,q=current.rawQuote;
+    const paused=reason=>({ok:false,probability:null,push:null,certified:false,research_only:true,
+      kind:"goblin",reason});
+    if(!c||!goblinContract(current,leg.league)||leg.side!==c.goblinSide||
+        !sameContract(c,identity(current,leg.league))||saved.id!==q.id||
+        saved.provider_projection_id!==q.provider_projection_id)
+      return paused("The saved Goblin side no longer matches a current quoted offer.");
+    if(current.sourceCurrent!==true||current.sourceAvailability!=="observed")
+      return paused("This offer is no longer current; the saved line is retained for review.");
+    const selection=selectedForecast(leg.record),p=saved.probability;
+    const bound=selection?.schema==="DAMES_SELECTED_FORECAST_V1"&&selection.source==="goblin_candidate"&&
+      selection.side===leg.side&&selection.projection===saved.projection&&
+      selection.model_reference===saved.model_reference&&same(saved.probability,q.probability)&&
+      saved.projection===q.projection&&saved.model_reference===q.model_reference;
+    if(!bound)return paused("The selected Goblin forecast changed. Choose the current offer again.");
+    const exact=object(p)&&probability(p.value)&&p.calibrated===false&&p.line===c.line&&
+      p.side===sideName(leg.side)&&clean(p.method)&&clean(p.model_reference)&&
+      p.model_reference===saved.model_reference&&selection.estimate===p.value;
+    return {...paused("Goblin probabilities are unvalidated research estimates. The exact adjusted entry payout is required before estimating value."),
+      line_current_verified:true,line_observed_at:q.observed_at,
+      display:{source:"goblin_candidate",side:leg.side,projection:finite(saved.projection)?saved.projection:null,
+        probability:exact?p.value:null,conditional_on_playing:p?.conditional_on_playing===true,
+        forecast_captured_at:selection.forecast_captured_at||null,model_reference:saved.model_reference||null,
+        probability_reference:p?.reference||null,verified:exact}};
+  }
+  function currentAvailability(record,league,source,now) {
+    if(league!=="NBA")return null;
+    if(source?.out?.(record,record.game,now)===true||["OUT","DOUBTFUL","INACTIVE"].includes(source?.listed?.(record,record.game,now)))
+      return "Availability hold: this player is out or doubtful.";
+    if(source?.fresh?.(now)!==true)return "A current NBA availability report is required.";
+    if(tier(record)==="goblin"&&source?.permits?.(record.playerId,record.team,record.game.start,now)!==true)
+      return "Availability hold: this player's current status or team coverage needs review.";
     return null;
   }
   function learningIdentity(q) {
@@ -275,6 +329,9 @@
       reason:"Validated prospective blend used with explicit model/market push masses. Research use; no automatic production promotion."};
   }
   function findOffer(report, legs, format, now) {
+    // Special-line payout and reversion terms require their own bound offer.
+    // The existing offer schema certifies standard contracts only.
+    if(legs.some(leg=>leg.contract?.tier==="goblin"))return null;
     if (!object(report) || report.schema !== "DAMES_SLIP_VALUE_V1" || !finite(time(report.generated)) ||
         time(report.generated)>now || now-time(report.generated)>=90*60000 || !Array.isArray(report.comparisons)) return null;
     const offers = [];
@@ -353,19 +410,28 @@
       draft.legs=draft.legs.filter(leg=>c?!sameContract(identity(leg.record,leg.league),c):leg.key!==value);
       return before===draft.legs.length?{ok:false,reason:"Pick not found.",count:before}:changed("Pick removed.");
     }
-    function setSide(key,side) { const leg=draft.legs.find(x=>x.key===key); if(!leg||![1,-1].includes(side))return {ok:false,reason:"Choose More or Less.",count:draft.legs.length}; leg.side=side; return changed("Changed to "+sideName(side)+"."); }
+    function setSide(key,side) {
+      const leg=draft.legs.find(x=>x.key===key);
+      if(!leg||![1,-1].includes(side))return {ok:false,reason:"Choose More or Less.",count:draft.legs.length};
+      if(tier(leg.record)==="goblin"&&side!==leg.record.goblinSide)
+        return {ok:false,reason:"Only the quoted green side is a Goblin. Choose a separately labeled offer for the other side.",count:draft.legs.length};
+      leg.side=side;return changed("Changed to "+sideName(side)+".");
+    }
     function setFormat(format) { if(!TYPES.has(format))return {ok:false,reason:"Choose Power or Flex."}; draft.format=format; return changed("Format updated."); }
     function setStake(value) { if(value!==null&&(!finite(value)||value<0||value>1000000))return {ok:false,reason:"Enter a hypothetical amount from 0 to 1,000,000."}; draft.stake=value; return changed("Hypothetical amount updated."); }
     function updateBoard(records,league,meta={}) {
       if(!SPORTS.has(league)||!Array.isArray(records))return false;
-      const rows=records.map(record=>({record:safeRecord(record),contract:identity(record,league)})).filter(x=>x.record&&x.contract);
+      const marketTier=clean(meta.marketTier)||"standard";
+      if(!["standard","goblin"].includes(marketTier))return false;
+      const rows=records.map(record=>({record:safeRecord(record),contract:identity(record,league)}))
+        .filter(x=>x.record&&x.contract&&x.contract.tier===marketTier);
       const scope=clean(meta.scopeId)||clean(meta.day)||"all";
-      boards.set(league+"|"+scope,{league,day:clean(meta.day)||null,rows,authoritative:meta.authoritative===true,
+      boards.set(league+"|"+marketTier+"|"+scope,{league,marketTier,day:clean(meta.day)||null,rows,authoritative:meta.authoritative===true,
         generated:time(meta.generatedAt),received:now()});
       options.onRefresh?.();return true;
     }
     function currentRecord(leg) {
-      const c=identity(leg.record,leg.league), relevant=[...boards.values()].filter(b=>b.league===leg.league&&(!b.day||b.day===dayAt(time(c.start))));
+      const c=identity(leg.record,leg.league), relevant=[...boards.values()].filter(b=>b.league===leg.league&&b.marketTier===c.tier&&(!b.day||b.day===dayAt(time(c.start))));
       relevant.sort((a,b)=>b.received-a.received);
       const board=relevant[0];
       if(!board||!board.authoritative||!finite(board.generated)||board.generated>now()||now()-board.generated>=ageLimit(leg.league))
@@ -394,6 +460,11 @@
         if(current.paused)return {...base,reason:String(current.paused)+" · estimate paused."};
         const seen=time(current.seen), captured=time(current.capturedAt),lineSeen=observation?.status==="current"?time(observation.observedAt):seen;
         if(!(seen<=captured&&captured<=at&&lineSeen<=at&&at-lineSeen<ageLimit(leg.league)))return {...base,reason:"This source line is stale or its capture time is unavailable."};
+        if(contract.tier==="goblin"){
+          let hold=null;try{hold=options.availability?.(current,leg.league,null,at);}catch{return {...base,reason:"Current player availability is unavailable."};}
+          if(hold)return {...base,reason:String(hold)};
+          return {...base,...goblinEvidence(leg,current,at)};
+        }
         let q,hold=null;
         try { q=resolver(current,leg.league); hold=options.availability?.(current,leg.league,q,at); }
         catch { return {...base,reason:"The current model or availability evidence is unavailable."}; }
@@ -403,11 +474,13 @@
         const selected=selectedProbability(leg,current,evidence,modelCards,at,receiptEqual);
         return selected.ok?marketEvidence(selected,marketReport,marketApi,at):selected;
       });
-      const n=legs.length, format=n+"_"+draft.format, preset=m?.basePayouts?.(n,draft.format)||null;
+      const n=legs.length, format=n+"_"+draft.format, hasGoblins=legs.some(leg=>leg.contract.tier==="goblin"),
+        preset=hasGoblins?null:m?.basePayouts?.(n,draft.format)||null;
       const result={count:n,format,stake:draft.stake,legs,qualified:false,research_only:true,payout_verified:false,
+        has_goblins:hasGoblins,
         payout_vector:preset,expected_return:null,expected_net:null,profit_probability:null,all_hit_probability:null,
         any_return_probability:null,comparisons:[],status:"empty",title:"Build your slip",reason:"Add up to six real props from Today.",
-        storage_message:storageMessage,payout_label:"Published base example · unverified",assumptions:[]};
+        storage_message:storageMessage,payout_label:hasGoblins?"Goblin payout varies by entry · check the actual offered payout":"Published base example · unverified",assumptions:[]};
       if(!n)return result;
       if(n<2)return {...result,status:"incomplete",title:"Add another pick",reason:"Two to six picks are needed for Power or Flex. Your saved line stays unchanged."};
       const missing=legs.filter(x=>!x.ok);
@@ -478,10 +551,11 @@
     if(leg?.line_current_verified===true&&reason==="The model or source line needs a fresh update.")return missing("Forecast outdated");
     if(/line.*(?:stale|changed)|offer is no longer current|saved line is no longer verified|source line needs a fresh/i.test(reason))return missing("Line outdated");
     if(/^Refresh the .+ board/i.test(reason))return missing("Refresh needed");
-    if(/selected model's probability is no longer verified|selected method's evidence changed/i.test(reason))return missing("Estimate changed");
+    if(/selected model's probability is no longer verified|selected method's evidence changed|selected Goblin forecast changed/i.test(reason))return missing("Estimate changed");
     const shown=leg?.display,estimate=shown?.verified===true&&probability(shown.probability)?shown.probability:
       leg?.ok===true&&probability(leg.probability)?leg.probability:null;
-    if(estimate===null)return missing("Not enough data");
+    if(estimate===null)return leg?.kind==="goblin"&&leg.line_current_verified===true?
+      {label:"Goblin quote",estimate:null,validation:"Estimate unavailable",state:"review"}:missing("Not enough data");
     return {label:leg.kind==="method_selected"?(leg.method_decision?.selected_method==="market"?"Market estimate":"Blended estimate"):"Model estimate",estimate,
       validation:leg.certified===true&&leg.research_only===false?"":"Not yet validated",state:"model"};
   }
@@ -492,6 +566,8 @@
     if(states.some(x=>x.label==="Game started"))return {title:"A game has started",reason:"Remove the started pick to continue."};
     if(states.some(x=>["Line outdated","Refresh needed"].includes(x.label)))return {title:"Check your saved lines",reason:"Refresh or remove the flagged picks."};
     if(states.some(x=>["Player unavailable","Check availability"].includes(x.label)))return {title:"Check player availability",reason:"One or more picks are paused."};
+    if(states.some(x=>x.label==="Estimate changed"))return {title:"Check the selected estimate",reason:"Choose the current offer again before relying on its estimate."};
+    if(analysis.has_goblins)return {title:"Goblin selections saved",reason:"Easier lines have reduced payouts. Check the actual entry payout in PrizePicks; standard multipliers do not apply."};
     if(analysis.status==="dependence")return {title:"Picks share a game or player",reason:"A combined estimate is unavailable."};
     if(analysis.status==="settlement")return {title:"Payout needs review",reason:"Some settlement details are missing."};
     if(analysis.status==="review")return /Team eligibility/i.test(analysis.title)?
@@ -502,6 +578,7 @@
     return {title:"Estimate not yet validated",reason:analysis.payout_verified?"Offered payouts are shown below.":"Example payouts are shown below."};
   }
   function payoutRows(analysis) {
+    if(analysis?.has_goblins)return [];
     const n=analysis?.count,vector=analysis?.payout_vector;
     if(!Number.isInteger(n)||n<2||n>6||!Array.isArray(vector)||vector.length!==n+1||!vector.every(x=>finite(x)&&x>=0))return [];
     const groups=[];
@@ -513,19 +590,13 @@
     return groups.map(row=>({...row,label:(row.minimum===row.maximum?row.maximum:row.minimum+"–"+row.maximum)+" correct",
       total_return:finite(analysis.stake)&&analysis.stake>=0&&finite(analysis.stake*row.multiplier)?analysis.stake*row.multiplier:null}));
   }
-  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,currentLineObservation,modelProbability,selectedForecast,selectedProbability,marketEvidence,evaluateStates,findOffer,createStore,legSummary,slipSummary,payoutRows};
+  const api={SCHEMA,STORAGE_KEY,MAX_PICKS,identity,sameFamily,sameContract,restore,currentLineObservation,modelProbability,selectedForecast,selectedProbability,goblinContract,goblinEvidence,currentAvailability,marketEvidence,evaluateStates,findOffer,createStore,legSummary,slipSummary,payoutRows};
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(!root.document)return;
   const doc=root.document;
   let render=()=>{};
   const store=createStore({onChange:detail=>{doc.dispatchEvent(new CustomEvent("dames:slip-changed",{detail}));render();},onRefresh:()=>render(),
-    availability:(record,league,q,now)=>{
-      if(league!=="NBA")return null;
-      const source=root.DS5OfficialAvailability;
-      if(source?.out?.(record,record.game,now)===true||["OUT","DOUBTFUL","INACTIVE"].includes(source?.listed?.(record,record.game,now)))return "Availability hold: this player is out or doubtful.";
-      if(source?.fresh?.(now)!==true)return "A current NBA availability report is required.";
-      return null;
-    }});
+    availability:(record,league,q,now)=>currentAvailability(record,league,root.DS5OfficialAvailability,now)});
   root.DamesSlipBuilder={...api,...store};
   const make=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
   const pct=value=>finite(value)?(value*100).toFixed(1)+"%":"—";
@@ -572,11 +643,11 @@
     controls.hidden=summary.hidden=state.legs.length===0;
     for(const leg of analysis.legs){
       const c=leg.contract,row=make("li","slip-builder-leg");row.dataset.slipLeg=leg.key;
-      const identityLine=make("div","slip-builder-identity");identityLine.append(make("strong","",c.player),make("span","slip-builder-line",c.league+" · "+c.label+" "+c.line));
+      const identityLine=make("div","slip-builder-identity");identityLine.append(make("strong","",c.player),make("span","slip-builder-line",c.league+" · "+c.label+" "+c.line+(c.tier==="goblin"?" · Goblin":"")));
       const remove=make("button","slip-builder-remove","Remove");remove.type="button";remove.dataset.slipAction="remove";remove.setAttribute("aria-label","Remove "+c.player+" "+c.label);remove.addEventListener("click",()=>store.remove(leg.key));
       const heading=make("div","slip-builder-leg-head");heading.append(identityLine,remove);
       const pick=make("div","slip-builder-choice"),sides=make("div","slip-builder-sides");sides.setAttribute("role","group");sides.setAttribute("aria-label",c.player+" "+c.label+" direction");
-      for(const side of[1,-1]){const button=make("button","",sideName(side));button.type="button";button.dataset.slipAction="side";button.dataset.side=String(side);button.setAttribute("aria-pressed",String(leg.side===side));button.setAttribute("aria-label",sideName(side)+" for "+c.player+" "+c.label);button.addEventListener("click",()=>store.setSide(leg.key,side));sides.append(button);}
+      for(const side of[1,-1]){const button=make("button","",sideName(side));button.type="button";button.dataset.slipAction="side";button.dataset.side=String(side);button.setAttribute("aria-pressed",String(leg.side===side));button.setAttribute("aria-label",sideName(side)+" for "+c.player+" "+c.label);if(c.tier==="goblin"&&side!==c.goblinSide){button.disabled=true;button.title="This side is not the saved Goblin offer.";}button.addEventListener("click",()=>store.setSide(leg.key,side));sides.append(button);}
       const view=legSummary(leg),chance=make("p","slip-builder-chance");chance.dataset.state=view.state;
       if(view.estimate!==null){
         chance.append(make("strong","",sideName(leg.side)+" "+Math.round(view.estimate*100)+"%"),make("span","",view.label));

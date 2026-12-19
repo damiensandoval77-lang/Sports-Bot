@@ -46,7 +46,7 @@ class DeploymentVerification(unittest.TestCase):
             root = Path(directory)
             built = root / 'cloudflare/dames-picks/dist'
             responses = {'/healthz': json.dumps(self.health).encode()}
-            for path in ['dames-picks/' + name for name in verifier.ASSETS] + ['game_predictions.json']:
+            for path in ['dames-picks/' + name for name in verifier.ASSETS] + ['game_predictions.json', 'goblin_candidates.json']:
                 target = built / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(('current: ' + path).encode())
@@ -54,7 +54,8 @@ class DeploymentVerification(unittest.TestCase):
             with patch.object(verifier, 'ROOT', root), patch.object(verifier, 'fetch', side_effect=responses.__getitem__), \
                     patch.object(verifier.time, 'sleep'), patch('builtins.print'):
                 verifier.main()
-                for path in ('/dames-picks/game-predictions.js', '/dames-picks/game-predictions.css', '/game_predictions.json'):
+                for path in ('/dames-picks/game-predictions.js', '/dames-picks/game-predictions.css', '/game_predictions.json',
+                             '/dames-picks/goblin-lines.js', '/dames-picks/goblin-lines.css', '/goblin_candidates.json'):
                     before = responses[path]
                     responses[path] = b'older deployed version'
                     with self.subTest(path=path), self.assertRaisesRegex(SystemExit, 'Staging verification failed'):
@@ -113,6 +114,8 @@ class DeploymentSourceGuard(unittest.TestCase):
                                   'data/model_lab/market_learning.json',
                                   'data/model_lab/calibration_trials.json',
                                   'data/model_lab/frozen_v2/2026-12-18.json',
+                                  'data/goblin/frozen_evidence.json',
+                                  'docs/goblin_candidates.json',
                                   'docs/model_learning.json',
                                   'docs/nfl/data/current.csv'])
         result = self.run_guard()
