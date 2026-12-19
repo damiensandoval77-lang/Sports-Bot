@@ -83,6 +83,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Reserve publication time before the runner hard deadline
+        run: echo "COLLECTOR_PAID_DEADLINE=$(date -u -d '+8 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: main

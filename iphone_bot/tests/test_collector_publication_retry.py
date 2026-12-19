@@ -58,6 +58,18 @@ class CollectorPublicationRetryTests(unittest.TestCase):
         self.assertEqual(self.calls[-1],("rebase","--abort"))
         self.assertIn("CONFLICT",self.output)
 
+    def test_git_network_timeout_is_bounded_and_redacted(self):
+        import subprocess
+        with patch.object(collector.subprocess,"run",side_effect=subprocess.TimeoutExpired(
+                ["git","push","credential-secret"],60,output="private",stderr="private")) as run:
+            result=collector.git("push","origin","HEAD:main",check=False)
+            self.assertEqual(result.returncode,124)
+            self.assertIn("timed out",collector.git_failure_detail(result))
+            self.assertNotIn("private",collector.git_failure_detail(result))
+            self.assertEqual(run.call_args.kwargs["timeout"],collector.GIT_COMMAND_TIMEOUT)
+            with self.assertRaisesRegex(RuntimeError,"timed out"):
+                collector.git("fetch","origin","main")
+
     def test_git_details_are_bounded_and_redact_credentials(self):
         message=("x"*2000+"\nremote: https://name:secret@github.com/owner/repo?token=query-secret&key=other-secret\n"
                  "ssh://git:private-secret@github.com/owner/repo#fragment-secret\n"

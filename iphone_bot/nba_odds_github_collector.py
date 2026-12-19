@@ -57,7 +57,14 @@ REFERENCE_DAILY_CAP=2
 REFERENCE_CORE_RESERVE=8
 REFERENCE_CLOSE_WINDOW=15*MIN
 EXPECTED_STOPS={"no_eligible_pregame_event","internal_budget_blocked","worker_handoff_waiting_for_elapsed_time",
-                "reference_budget_protected","reference_daily_limit","reference_later_sport_reserved"}
+                "reference_budget_protected","reference_daily_limit","reference_later_sport_reserved","workflow_deadline_reserve"}
+
+# Reserve time for the paid response and durable debit publication.
+PAID_COMPLETION_RESERVE=2*MIN
+GIT_COMMAND_TIMEOUT=60
+
+def deadline_allows(now,deadline):
+    return deadline is None or deadline-now>=PAID_COMPLETION_RESERVE
 
 def clock():
     return dt.datetime.now(UTC)
@@ -588,7 +595,7 @@ def nfl_request(path,params,key):
 
 
 def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,identity_rows=None,
-         nfl_context=None,nfl_get=nfl_request):
+         nfl_context=None,nfl_get=nfl_request,job_deadline=None):
     # Record source-grounded decisions at existing durable checkpoints.
     # No additional provider calls or invented observation timestamps.
     from iphone_bot.nba_collection_diagnostics import record_decisions
@@ -617,6 +624,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     if cutover!="worker_handoff_verified":
         return cutover
     now=now_fn()
+    if not deadline_allows(now,job_deadline):
+        return save_status(state,"workflow_deadline_reserve",persist)
     legacy=legacy_usage(state,now)
     if legacy is None:
         return save_status(state,"legacy_budget_not_verified",persist)
@@ -693,6 +702,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     if allowance is None:
         return save_status(state,"starter_quota_not_verified_or_capped",persist)
     now=now_fn()
+    if not deadline_allows(now,job_deadline):
+        return save_status(state,"workflow_deadline_reserve",persist)
     quota_status=observe_quota(state,*allowance,now)
     if quota_status!="quota_observed":
         state["status"]=quota_status
@@ -839,10 +850,13 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         return claim["outcome"]
     before_request=now_fn()
     midnight=dt.datetime.combine(before_request.date()+dt.timedelta(days=1),dt.time(),UTC)
+    deadline_blocked=not deadline_allows(before_request,job_deadline)
     if (before_request>=cutoff or before_request.date()!=now.date() or midnight-before_request<=MIN
-        or not disabled_health(latest_health)):
+        or not disabled_health(latest_health) or deadline_blocked):
         claim["outcome"]="cutoff_or_handoff_changed_before_request"
         claim["credits"]=0
+        if deadline_blocked:
+            claim["pre_request_deadline_exceeded"]=True
         # A witnessed re-enabled Worker breaks continuous disabled evidence.
         if not disabled_health(latest_health):
             state["handoff_observation"]={}
@@ -861,6 +875,18 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
             claim["outcome"]="quota_receipt_uncertain"
             state["budget_halt"]=claim["outcome"]
         else:
+            # A runner may be canceled while Git is publishing this response.
+            # Retain credential-free, exact debit evidence before downstream
+            # parsing or Git operations; never automatically release a claim.
+            print("NBA_DEBIT_RECEIPT",json.dumps({
+                "schema":"NBA_PAID_DEBIT_RECEIPT_V1",
+                "event_id":claim["event_id"],"canonical_id":claim["canonical_id"],
+                "claimed_at":claim["claimed_at"],"captured_at":captured.isoformat(),
+                "sport":selected_sport,"requested_markets":list(markets),
+                "maximum_reserved":len(markets),"provider_used_before":allowance[0],
+                "credits":charge,"provider_used_after":used,"provider_remaining":remaining,
+                "provider_plan_total":500
+            },sort_keys=True),flush=True)
             observe_quota(state,used,remaining,captured)
             claim["credits"]=charge
             claim["provider_used_after"]=used
@@ -918,7 +944,13 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     return claim["outcome"]
 
 def git(*args,check=True):
-    result=subprocess.run(["git",*args],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    try:
+        result=subprocess.run(["git",*args],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                              text=True,timeout=GIT_COMMAND_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        # Never emit the timed-out process's potentially sensitive raw output.
+        result=subprocess.CompletedProcess(["git",args[0]],124,stdout="",
+            stderr="git command timed out after "+str(GIT_COMMAND_TIMEOUT)+" seconds")
     if check and result.returncode:
         raise RuntimeError("git operation failed: "+args[0]+": "+git_failure_detail(result))
     return result
@@ -989,11 +1021,15 @@ def main():
         if not key:
             print("missing_key")
             return 1
+        raw_deadline=os.getenv("COLLECTOR_PAID_DEADLINE","")
+        deadline=when(raw_deadline) if raw_deadline else None
+        if raw_deadline and not deadline:
+            raise ValueError("invalid collector deadline")
         schedule=json.loads(SCHEDULE.read_text())
         identities=read_frozen_identity_rows(ROOT,clock())
         nfl_context=read_nfl_context(ROOT,clock())
         for _ in range(4):
-            status=once(key,state,schedule,persist,identity_rows=identities,nfl_context=nfl_context)
+            status=once(key,state,schedule,persist,identity_rows=identities,nfl_context=nfl_context,job_deadline=deadline)
             print("NBA GitHub collector:",status,flush=True)
             if status not in ("verified","no_verified_rows","reference_collected","no_reference_rows"):
                 return 0 if status in EXPECTED_STOPS else 1
