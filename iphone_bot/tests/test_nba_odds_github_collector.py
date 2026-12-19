@@ -438,6 +438,16 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(result,"cutoff_or_handoff_changed_before_request")
         self.assertEqual(self.calls,["/events"])
         self.assertEqual(self.state["attempts"][0]["credits"],0)
+    def test_source_push_runs_checks_without_starting_or_displacing_collection(self):
+        root=Path(__file__).resolve().parents[2]
+        workflow=(root/".github/workflows/nba-odds-github-collector.yml").read_text(encoding="utf-8")
+        production=workflow.split("\n  collect:\n",1)[1].split("    runs-on:",1)[0]
+        self.assertIn("\n  push:\n",workflow)
+        self.assertNotIn("github.event_name == 'push'",production)
+        for event in ("schedule","workflow_dispatch","workflow_run"):
+            self.assertIn("github.event_name == '"+event+"'",production)
+        self.assertIn("github.event_name == 'push' && format('shared-nba-verification-{0}', github.run_id)",workflow)
+
     def test_failed_health_recheck_closes_claim_before_any_odds_request(self):
         for failure in (TimeoutError("fixture timeout"),ValueError("fixture malformed health")):
             with self.subTest(kind=type(failure).__name__):
