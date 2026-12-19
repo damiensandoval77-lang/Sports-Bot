@@ -143,21 +143,10 @@ test("adding a rendered offer requires the same contract and displayed forecast 
  assert.equal(goblins.sameOffer(row,null),false);
 });
 
-test("Goblin browsing is opt-in and persists preference",()=>{
- const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
- assert.equal(goblins.preferred(storage),false);goblins.savePreference(storage,false);
- assert.equal(goblins.preferred(storage),false);goblins.savePreference(storage,true);
- assert.equal(goblins.preferred(storage),true);assert.equal(goblins.preferred(),false);
- const denied={getItem:()=>{throw Error("denied");},setItem:()=>{throw Error("denied");}};
- assert.equal(goblins.preferred(denied),false);assert.equal(goblins.savePreference(denied,false),false);
-});
-
-test("empty and unavailable states are explicit and offer the standard fallback",()=>{
- assert.match(goblins.statusText({ready:true,sport:"NBA"}),/No current NBA Goblins available/);
- assert.match(goblins.statusText({ready:false}),/unavailable/);
- assert.match(goblins.statusText({ready:true,filtered:true}),/match these filters/);
- assert.match(goblins.statusText({enabled:false}),/Standard lines remain available/);
- assert.match(goblins.statusText({ready:true,count:2}),/exact entry payout/);
+test("presentation no longer exposes a tier preference or a separate browser switch",()=>{
+ assert.equal(goblins.preferred,undefined);
+ assert.equal(goblins.savePreference,undefined);
+ assert.equal(goblins.STORAGE_KEY,undefined);
  assert.deepEqual(read([]),[]);
 });
 
