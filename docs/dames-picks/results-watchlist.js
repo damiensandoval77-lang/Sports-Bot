@@ -311,6 +311,7 @@ function install(){
  resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
  if(simple)resultsDisclosure.append(diagnostics);else resultsDisclosure.insertBefore(definition,scope);
  results.append(resultsDisclosure);
+ const historyLink=h("a","All saved pick history · audit snapshot");historyLink.href="saved-history-audit.html";historyLink.className="simple-card-meta";results.append(historyLink);
  let generation=0,paintedSport="",paintedDetails=false;
  const active=()=>!document.hidden&&(!simple||document.body.dataset.appView==="results");
  async function drawResults(resetMarket=false,force=false){
