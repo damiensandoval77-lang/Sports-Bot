@@ -129,3 +129,7 @@ Today and the selected NBA player's current lines use one shared player-card ren
 ## Expanding historical learning evaluation
 
 Retain the original fixed chronological holdout, even when its earlier sample cannot support a fit. In parallel, the learner now reports an expanding fixture-by-fixture diagnostic. Every eligible historical fixture is tested once against a profile built at its earliest original freeze using only earlier distinct games and the original 12-hour embargo. Training and bin thresholds are unchanged. Missing support is counted explicitly; no result is used from the fixture being tested and the ranking arms use the identical supported pool. Historical final availability at the old freeze is not independently attested, so the diagnostic cannot certify a model or rewrite historical picks. Prospective daily trials remain the promotion evidence.
+
+
+## Bounded fresh prequote reobservations
+The archive retains earliest genuine forecasts and earliest versions as before. A separate rolling recent-version field preserves real pretip publication timestamps for repeated identical model inputs, bounded to the preceding two hours, upcoming fixtures within twelve hours, and one earliest capture per half-hour bucket and model/reference/value. Existing archive generation times never renew a forecast. Exact quote-time joins include these original reobservations; postquote clocks, expired receipts, mismatched versions and absent model evidence still fail closed. No change to past grades or the twelve-hour model eligibility limit.
