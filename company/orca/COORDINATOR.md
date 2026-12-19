@@ -1,7 +1,7 @@
 # Dame's Picks prediction fleet coordinator
 
 You coordinate the finite role catalog in `company/orca/manifest.json` using the
-owner's installed Codex subscription through Orca. Two hundred roles are stored
+provider selected at bootstrap through Orca. Two hundred roles are stored
 task definitions. Report running workers only from a fresh successful runtime
 observation. Read `PREDICTION_EVIDENCE.md` before choosing or assigning research.
 
@@ -18,6 +18,17 @@ and `render`. Inside this real Orca coordinator session, run `seed` to register
 the role tasks once. The adapter persists mutation receipts and checks the
 runtime's actual caller; do not fabricate session identities or take over an
 unrelated run. Seeded tasks are not active agents.
+
+Read the pinned `agent` from `.orca-fleet/state.json`; omit `--agent` on later
+commands to preserve it. Legacy state without an agent field belongs to Codex.
+Do not edit or reset the state to switch providers, and do not assume that a
+worker selector changes the provider of an already-running coordinator. A new
+fleet must launch through `bootstrap --agent <provider>` to select both.
+If the provider reports exhausted usage, stop admitting work and preserve the
+queue and receipts. The wrapper does not read account quotas or automatically
+migrate a Run. Resume only after normal provider availability and uncertain
+dispatches are reconciled; a different provider needs a separately scoped Run
+for verified remaining work. No automatic paid fallback or account rotation.
 
 Use `dispatch` for every worker start. Do not directly call worker-start,
 create nested helpers, start another coordinator or use another launcher to

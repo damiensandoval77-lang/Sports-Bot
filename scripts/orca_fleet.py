@@ -23,6 +23,7 @@ from typing import Any
 import uuid
 
 VERIFIED_VERSION = "1.4.314"
+SUPPORTED_AGENTS = ("codex", "claude", "antigravity", "opencode")
 REPOSITORY = "damiensandoval77-lang/Sports-Bot"
 MAX_ACTIVE = 4
 MAX_DISPATCHES = 200
@@ -36,6 +37,12 @@ class FleetError(RuntimeError):
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def checked_agent(value: Any) -> str:
+    if not isinstance(value, str) or value not in SUPPORTED_AGENTS:
+        raise FleetError(f"Agent must be one of {', '.join(SUPPORTED_AGENTS)}.")
+    return value
 
 
 def atomic_json(path: Path, value: Any) -> None:
@@ -74,7 +81,11 @@ def read_manifest(path: Path) -> dict[str, Any]:
     run_limit = execution.get("max_dispatches_per_run", MAX_DISPATCHES)
     if type(run_limit) is not int or not 1 <= run_limit <= MAX_DISPATCHES:
         raise FleetError(f"execution.max_dispatches_per_run must be from 1 to {MAX_DISPATCHES}.")
-    version = value.get("runtime", {}).get("tested_cli_version", VERIFIED_VERSION)
+    runtime = value.get("runtime", {})
+    if not isinstance(runtime, dict):
+        raise FleetError("Manifest runtime must be an object.")
+    checked_agent(runtime.get("agent", "codex"))
+    version = runtime.get("tested_cli_version", VERIFIED_VERSION)
     if version != VERIFIED_VERSION:
         raise FleetError(f"Manifest CLI version {version} is not verified by this adapter.")
     seen: set[str] = set()
@@ -310,21 +321,34 @@ def reserved_slots(state: dict[str, Any], rows: list[dict[str, Any]]) -> int:
 
 
 class Fleet:
-    def __init__(self, workspace: Path, manifest_path: Path, client: OrcaClient | None = None):
+    def __init__(self, workspace: Path, manifest_path: Path, client: OrcaClient | None = None,
+                 *, agent: str | None = None):
         self.workspace = workspace.resolve()
         self.manifest_path = manifest_path.resolve()
         self.manifest = read_manifest(self.manifest_path)
         self.directory = self.workspace / ".orca-fleet"
         self.state_path = self.directory / "state.json"
         self.client = client
+        self.requested_agent = checked_agent(agent) if agent is not None else None
 
     def load_state(self) -> dict[str, Any]:
         state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {}
         digest = manifest_digest(self.manifest)
         if state and (state.get("manifest_sha256") != digest or state.get("workspace") != str(self.workspace)):
             raise FleetError("Fleet state belongs to another manifest/workspace. Reconcile existing tasks before starting a new fleet.")
-        return state or {"schema": "DAMES_ORCA_FLEET_STATE_V1", "manifest_sha256": digest,
-                         "workspace": str(self.workspace), "tasks": {}, "mutations": {}}
+        if state:
+            # Older launchers always used Codex, even if the manifest named
+            # another agent. Never reinterpret their journal as another provider.
+            selected = checked_agent(state.get("agent", "codex"))
+            if self.requested_agent is not None and self.requested_agent != selected:
+                raise FleetError(f"Fleet provider is pinned to {selected}; cannot switch this Run to "
+                                 f"{self.requested_agent}. Preserve its state and reconcile outstanding "
+                                 "tasks before a separately scoped Run; do not reset or duplicate work.")
+            state["agent"] = selected
+            return state
+        return {"schema": "DAMES_ORCA_FLEET_STATE_V1", "manifest_sha256": digest,
+                "workspace": str(self.workspace), "tasks": {}, "mutations": {},
+                "agent": self.requested_agent or self.manifest.get("runtime", {}).get("agent", "codex")}
 
     def mutate(self, state: dict[str, Any], key: str, args: list[str]) -> dict[str, Any]:
         previous = state["mutations"].get(key)
@@ -373,6 +397,8 @@ class Fleet:
                    "backend_verified": False, "worker_list_complete": False, "workers": [], "errors": [],
                    "global_worker_list_complete": False, "global_worker_slots_occupied": None}
         try:
+            state = self.load_state()
+            receipt["configured_agent"] = state["agent"]
             if self.client is None:
                 raise FleetError("Orca CLI is unavailable.")
             self.client.require_runtime()
@@ -382,7 +408,6 @@ class Fleet:
             if not isinstance(record, dict) or not record.get("id"):
                 raise FleetError("Runtime did not verify the selected workspace.")
             receipt["workspace_id"] = str(record["id"])
-            state = self.load_state()
             if state.get("workspace_id") and state["workspace_id"] != receipt["workspace_id"]:
                 raise FleetError("Runtime workspace identity changed since bootstrap.")
             run_id = state.get("run_id")
@@ -412,7 +437,7 @@ class Fleet:
         with exclusive_lock(self.directory / "operation.lock"):
             state = self.load_state()
             if state.get("coordinator_launch"):
-                return {"already_launched": True, "launch": state["coordinator_launch"]}
+                return {"already_launched": True, "agent": state["agent"], "launch": state["coordinator_launch"]}
             # repo.add is journaled: a lost receipt cannot trigger a duplicate request.
             self.mutate(state, "repo-add", ["repo", "add", "--path", str(self.workspace)])
             workspace_record = self.client.rpc(["worktree", "show", "--worktree", "path:" + str(self.workspace)]).get("worktree", {})
@@ -433,11 +458,11 @@ class Fleet:
                 "Report actual runtime/task/dispatch IDs and unresolved blockers honestly. "
                 "Do not start unrelated work, send external messages, transfer credentials or buy services."
             )
-            result = self.mutate(state, "coordinator-launch", ["agent", "launch", "--agent", "codex",
+            result = self.mutate(state, "coordinator-launch", ["agent", "launch", "--agent", state["agent"],
                 "--worktree", "path:" + str(self.workspace), "--prompt", prompt])
             state["coordinator_launch"] = result
             atomic_json(self.state_path, state)
-            return {"launched": True, "launch": result, "role_specs": len(self.manifest["roles"])}
+            return {"launched": True, "agent": state["agent"], "launch": result, "role_specs": len(self.manifest["roles"])}
 
     def bound_run(self, state: dict[str, Any], *, create: bool = False) -> str:
         # No fabricated --from/session identity: the runtime must prove this caller.
@@ -479,7 +504,7 @@ class Fleet:
                     raise FleetError("Task receipt has no id; inspect the confirmed receipt before continuing.")
                 state["tasks"][role["id"]] = task_id
                 atomic_json(self.state_path, state)
-            return {"run_id": run_id, "tasks_seeded": len(state["tasks"]), "workers_started": 0}
+            return {"run_id": run_id, "agent": state["agent"], "tasks_seeded": len(state["tasks"]), "workers_started": 0}
 
     def dispatch(self, selected_roles: list[str] | None = None) -> dict[str, Any]:
         self.client.require_runtime()
@@ -526,10 +551,10 @@ class Fleet:
                     break
                 result = self.mutate(state, "dispatch:" + role["id"], ["orchestration", "worker-start",
                     "--run", run_id, "--task", task_id, "--worktree", "new-child", "--name", "dames-" + role["id"],
-                    "--agent", "codex", "--setup", "run", "--timeout-ms", "45000", "--full"])
+                    "--agent", state["agent"], "--setup", "run", "--timeout-ms", "45000", "--full"])
                 started.append({"role_id": role["id"], "receipt": result})
                 slots -= 1  # Reserve locally even before the runtime inventory catches up.
-            return {"run_id": run_id, "active_before": active, "max_active_workers": limit,
+            return {"run_id": run_id, "agent": state["agent"], "active_before": active, "max_active_workers": limit,
                     "workers_requested": len(started), "starts": started, "max_dispatches_per_run": run_limit,
                     "dispatches_remaining": max(0, run_limit - previous_starts - len(started)),
                     "note": "Receipts prove requested dispatches; doctor verifies observed workers. Production is handled by the existing review gate."}
@@ -541,6 +566,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workspace", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--orca", help="Exact official Orca executable; no shell command or wrapper string")
+    parser.add_argument("--agent", choices=SUPPORTED_AGENTS,
+                        help="Provider for a new fleet; persisted on first mutation. Omit to resume its pinned provider.")
     parser.add_argument("--receipt", type=Path, help="Doctor receipt path; default .orca-fleet/runtime-receipt.json")
     parser.add_argument("--role", action="append", help="Dispatch only these role IDs, in this order; repeatable")
     args = parser.parse_args(argv)
@@ -554,9 +581,10 @@ def main(argv: list[str] | None = None) -> int:
             except FleetError:
                 if args.command != "doctor":
                     raise
-        fleet = Fleet(workspace, manifest_path, client)
+        fleet = Fleet(workspace, manifest_path, client, agent=args.agent)
         if args.command == "validate":
-            result = {"valid": True, "roles": len(fleet.manifest["roles"]), "manifest_sha256": manifest_digest(fleet.manifest)}
+            result = {"valid": True, "roles": len(fleet.manifest["roles"]), "configured_agent": fleet.load_state()["agent"],
+                      "manifest_sha256": manifest_digest(fleet.manifest)}
         elif args.command == "render":
             result = {"role_specs": len(fleet.prepare()), "directory": str(fleet.directory / "specs"), "workers_started": 0}
         elif args.command == "doctor":

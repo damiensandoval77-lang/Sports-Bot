@@ -4,7 +4,9 @@ This package defines **200 specialized roles** for one Dame's Picks coordinator.
 It stores real role briefs, a supported Orca CLI adapter, independent verification
 rules and a source-driven evidence queue. Configured roles are not a count of
 running agents. The adapter initially admits **four worker slots** and a maximum
-of **200 distinct dispatches per run**, using the installed Codex subscription.
+of **200 distinct dispatches per run**, using the selected agent's existing
+account or local model configuration. The coordinator is additional to those
+four workers; each hosted agent can consume that provider's usage allowance.
 
 | Department | Roles |
 |---|---:|
@@ -63,29 +65,80 @@ state and credentials out of Git.
 ## Connect the runtime
 
 The adapter was checked against official **Orca 1.4.314**. Use Orca desktop or a
-persistent host permitted to run its local sockets, with Git, Python and Codex
-installed. Authenticate Codex normally on that host. This package does not
-transfer ChatGPT credentials or add a paid API key.
+persistent host permitted to run its local sockets, with Git, Python and the
+chosen agent CLI installed. Authenticate that agent normally on the host. This
+package does not transfer account credentials or add a paid API key. Provider
+selection has launch-boundary test coverage; a live provider connection still
+requires an authenticated host and an observed successful session.
+
+### Choose a provider before the first launch
+
+| `--agent` | Runtime required on the Orca host | Usage boundary |
+|---|---|---|
+| `antigravity` | Google Antigravity CLI, signed in normally | Its individual plan currently includes a free weekly allowance; work stops at its limits. |
+| `claude` | Claude Code with an eligible existing account | Uses that account's allowance; it does not add free or unlimited usage. |
+| `opencode` | OpenCode with an explicitly configured model | A local model avoids hosted token billing; a hosted provider still has its own limits and possible charges. |
+| `codex` | Codex with the existing account | Retains the account's Codex usage limits. This remains the manifest default. |
+
+For the no-new-subscription option, use Antigravity's individual plan with paid
+overages disabled. For local inference, configure and verify OpenCode against
+the intended local server before launching; this wrapper does not select a
+model, provision hardware, inspect billing settings or prove that inference is
+local. Each provider must be enabled in Orca. A selector is not evidence of
+installation, authentication, remaining allowance or zero cost.
 
 1. Open Orca and a clean checkout containing this package.
-2. Confirm Codex is available and authenticated. Preserve normal approval and
-   trust settings.
+2. Confirm the chosen agent is available and authenticated. Preserve normal
+   approval and trust settings.
 3. Run bootstrap from the checkout. Linux uses `orca-ide`; other platforms use
    `orca`. Pass `--orca` for an exact executable path if needed.
 
 ```sh
-python scripts/orca_fleet.py bootstrap
+python scripts/orca_fleet.py bootstrap --agent antigravity
 ```
 
 ```sh
-python scripts/orca_fleet.py bootstrap --orca /absolute/path/to/orca-ide
+python scripts/orca_fleet.py bootstrap --agent antigravity --orca /absolute/path/to/orca-ide
 ```
 
 Bootstrap verifies the version/runtime, registers the repository and launches
-one real Codex coordinator. Its journal prevents repeating a confirmed launch.
+one real coordinator with the selected provider. Its journal prevents repeating a confirmed launch.
 Inside that Orca session, the coordinator follows the included instructions,
 seeds the 200 tasks and dispatches bounded batches. `seed` and `dispatch` require
 the actual bound coordinator; they do not impersonate it from another shell.
+
+The first mutation saves the provider in ignored `.orca-fleet/state.json`,
+before the request is sent. Both coordinator and workers use it. Later commands
+can omit `--agent` and will reuse the recorded choice, even when the manifest
+default is Codex. A fresh run without an override uses `runtime.agent` from the
+manifest. State from the original hard-coded launcher remains pinned to Codex.
+Use `validate --agent antigravity` to inspect an initial choice without launching
+anything. `doctor` labels the choice `configured_agent`, not authenticated or
+running.
+
+### When a provider reaches its limit
+
+Keep the task queue and receipts, and stop admitting new work. Resume with that
+provider after its allowance resets and after reconciling any uncertain start.
+The wrapper does not query account quotas, retry unknown starts, switch accounts,
+buy credits or automatically fall back to a different provider. Quota exhaustion
+reported inside an already-started agent must be handled by the coordinator's
+stop rule; a successful process launch alone does not prove usable allowance.
+
+An existing Run cannot be changed with a conflicting `--agent`: bootstrap,
+seed and dispatch reject it before further runtime mutations. Do not delete the
+state or edit its provider to restart work. Moving unfinished work to another
+provider requires reconciling the old Run, confirming its workers have settled,
+and preparing a separately scoped Run containing only the remaining work and
+its dependency evidence. Automatic cross-provider migration is not implemented.
+Calling `seed --agent antigravity` inside a pre-existing Codex session would not
+change that coordinator; a new no-Codex fleet must start through the selected
+provider's `bootstrap` command.
+
+The evidence-status builder and existing scheduled Python validation can run
+without an LLM call. Use those for routine checks; reserve agent sessions for
+specific findings that need investigation. Sports-data credits are a separate
+budget from any AI provider allowance.
 
 An iPhone chat alone is not a worker host. Orca mobile can be paired with the
 desktop/server using normal authenticated pairing. Orca does not supply free
@@ -135,6 +188,11 @@ no work is eligible, usage limits are reached or runtime evidence is uncertain.
 - [Orca 1.4.314 release](https://github.com/stablyai/orca/releases/tag/v1.4.314)
 - [Orchestration CLI](https://orca.dev/docs/cli/orchestration)
 - [Ways to run Orca](https://orca.dev/docs/ways-to-run)
+- [Supported agents](https://orca.dev/docs/agents/supported)
+- [Antigravity plans and usage](https://antigravity.google/pricing/)
+- [Claude Code authentication](https://code.claude.com/docs/en/authentication)
+- [OpenCode local model configuration](https://opencode.ai/docs/providers/)
+- [OpenAI included usage and API billing](https://developers.openai.com/codex/pricing/)
 
 Orchestration is experimental. The obsolete `orchestration run` command does
 not start workers. Use the supported run/task/worker flow in the installed
