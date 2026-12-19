@@ -99,6 +99,34 @@ test("day filtering follows Eastern time and does not repurpose other-game quote
  assert.equal(read([next],{...source,games:[game,nextGame]},{day:"2026-12-20"}).length,1);
 });
 
+test("board updates cover scheduled and previously published days independent of the visible day",()=>{
+ const tomorrow={...game,id:"tomorrow",start:iso(NOW+27*3600000)};
+ const data={...source,games:[game,tomorrow,{id:"invalid",start:"bad"}]};
+ const previous=["goblin:NBA:2026-12-21","goblin:NFL:2026-12-22","standard:NBA:2026-12-23"];
+ assert.deepEqual(goblins.boardDays(data,{day:"2026-12-19",previousScopes:previous}).sort(),
+  ["2026-12-19","2026-12-20","2026-12-21"]);
+ assert.deepEqual(goblins.boardDays({league:"MLB",games:[]},{day:"2026-12-19",previousScopes:previous}),[]);
+});
+
+test("a fresh empty report clears a withdrawn Tomorrow Goblin while Today is selected",()=>{
+ const tomorrow={...game,id:"tomorrow",start:iso(NOW+27*3600000)};
+ const offer=candidate({id:"tomorrow-offer",game_id:tomorrow.id,start:tomorrow.start});
+ const old=read([offer],{...source,games:[game,tomorrow]})[0];assert.ok(old);
+ const untouched={rows:[{id:"nfl-saved"}],authoritative:true};
+ const boards=new Map([["goblin:NBA:2026-12-20",{rows:[old],authoritative:true}],
+  ["goblin:NFL:2026-12-22",untouched]]);
+ const empty=report([]),rows=goblins.records(empty,source,{now:NOW});
+ assert.equal(goblins.reportValid(empty,NOW),true);
+ // The withdrawn fixture has also left source.games. Prior NBA scopes still
+ // receive the new empty board; neither the selected day nor filters hide it.
+ for(const day of goblins.boardDays(source,{day:"2026-12-19",rows,previousScopes:boards.keys()}))
+  boards.set("goblin:NBA:"+day,{rows:rows.filter(r=>goblins.etDay(Date.parse(r.game.start))===day),authoritative:true});
+ assert.deepEqual(boards.get("goblin:NBA:2026-12-20"),{rows:[],authoritative:true});
+ assert.deepEqual(boards.get("goblin:NBA:2026-12-19"),{rows:[],authoritative:true});
+ assert.equal(boards.get("goblin:NFL:2026-12-22"),untouched);
+ assert.equal(boards.has("goblin:NBA:2026-12-22"),false);
+});
+
 test("reading Goblins never mutates the standard slate, candidates or source receipts",()=>{
  const rows=[candidate()],data=structuredClone(source),original=structuredClone({rows,data});
  read(rows,data);assert.deepEqual({rows,data},original);

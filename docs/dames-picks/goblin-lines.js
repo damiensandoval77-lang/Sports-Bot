@@ -97,8 +97,18 @@
    r?.team,r?.stat,r?.line,r?.goblinSide,r?.providerProjectionId,r?.slipSelection]);
   return !!a&&!!b&&key(a)===key(b);
  }
+ function boardDays(source,{day,rows=[],previousScopes=[]}={}){
+  if(!SPORTS.has(source?.league))return [];
+  const prefix="goblin:"+source.league+":";
+  const games=Array.isArray(source.games)?source.games:[];
+  const days=new Set([day,...games.map(g=>etDay(stamp(g?.start))),...rows.map(r=>etDay(stamp(r?.game?.start)))]);
+  // Empty refreshed days must replace previously published boards, including
+  // fixtures no longer in the schedule. Other sports keep their own evidence.
+  for(const scope of previousScopes)if(typeof scope==="string"&&scope.startsWith(prefix))days.add(scope.slice(prefix.length));
+  return [...days].filter(value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value));
+ }
  const api={SCHEMA,STORAGE_KEY,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
-  preferred,savePreference,statusText,availabilityHold,sameOffer};
+  preferred,savePreference,statusText,availabilityHold,sameOffer,boardDays};
  if(typeof module==="object"&&module.exports)module.exports=api;
  const doc=root.document;if(!doc)return;
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
@@ -158,7 +168,8 @@
   const player=doc.getElementById("app-player-detail");if(player)mount("player",player,player.firstChild);
   const now=Date.now(),source=root.DS5DashboardSource?.(),sport=source?.league||"",all=records(state.report,source,{now});
   const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport);
-  const day=doc.getElementById("app-day")?.value||etDay(now),days=new Set([day,...all.map(r=>etDay(stamp(r.game.start)))]);
+  const day=doc.getElementById("app-day")?.value||etDay(now),
+   days=boardDays(source,{day,rows:all,previousScopes:boardSignatures.keys()});
   for(const key of days){
    const rows=all.filter(r=>etDay(stamp(r.game.start))===key),scope="goblin:"+sport+":"+key;
    const meta={scopeId:scope,day:key,marketTier:"goblin",generatedAt:state.report?.generated_at||null,authoritative:ready};
