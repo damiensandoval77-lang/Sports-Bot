@@ -15,7 +15,8 @@ from iphone_bot.nba_market_projection_join import reviewed_match
 from iphone_bot.nba_partner_scope import audit_board as audit_partner_scope
 from iphone_bot.nba_partner_scope import returned_standard_evidence, retained_only
 from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
-    APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES)
+    APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES, RECOVERY_DAY, RECOVERY_CAP,
+    RECOVERY_LIABILITY_BOUND, recovery_extension, credit_upper_bounds)
 
 UTC = dt.timezone.utc
 CAPTURE_WINDOW = dt.timedelta(hours=6)
@@ -32,6 +33,23 @@ def approved_credit_bounds(board, caps, now):
     """
     if caps.get("monthly_cap") != MAX_MONTH:
         return False
+    if caps.get("daily_cap")==RECOVERY_CAP:
+        # This is an explicitly dated owner exception, not a claim that the
+        # incident was reconciled. Verify the original liability, exact
+        # allowed recovery attempts and recomputed metered upper bounds.
+        scope=recovery_extension(board,now)
+        if (scope is None or caps.get("day_utc")!=RECOVERY_DAY.isoformat()
+                or caps.get("month_utc")!="2026-12"
+                or not all(type(caps.get(k)) is int and 0<=caps[k]<=v
+                           for k,v in (("daily",RECOVERY_CAP),("monthly",MAX_MONTH)))):
+            return False
+        try:
+            ledger=board["provider_ledger"]["2026-12"]
+            expected=credit_upper_bounds(board,ledger["last_used"],now)
+            return ((caps["monthly"],caps["daily"])==expected
+                    and caps["daily"]<=RECOVERY_LIABILITY_BOUND+len(scope))
+        except (KeyError,ValueError,TypeError,AttributeError):
+            return False
     if caps.get("daily_cap") == MAX_DAY:
         # Keep the baseline contract and reject reported overspend.
         return all(k not in caps or type(caps[k]) is int and 0 <= caps[k] <= limit

@@ -299,6 +299,23 @@ class CurrentStandardSourceTests(unittest.TestCase):
                 self.assertFalse(approved_credit_bounds({"attempts":bad},caps,now))
         self.assertFalse(approved_credit_bounds({"attempts":attempts+[attempts[0]]},caps,now))
 
+    def test_recovery_exception_requires_exact_original_claim_and_recomputed_bound(self):
+        from iphone_bot.tests.test_nba_odds_github_collector import SharedCollectorTests
+        from iphone_bot.current_standard_source_health import approved_credit_bounds
+        fixture=SharedCollectorTests()
+        fixture.setUp()
+        fixture.setup_recovery_extension()
+        fixture.schedule["games"]=[]
+        fixture.state["credit_upper_bounds"]={"day_utc":"2026-12-19","month_utc":"2026-12",
+            "monthly":170,"daily":16,"monthly_cap":450,"daily_cap":12}
+        fixture.run_once()
+        board=fixture.state
+        caps=board["credit_upper_bounds"]
+        self.assertTrue(approved_credit_bounds(board,caps,fixture.now))
+        self.assertFalse(approved_credit_bounds(board,{**caps,"daily":17},fixture.now))
+        self.assertFalse(approved_credit_bounds(board,caps,fixture.now+dt.timedelta(days=1)))
+        self.assertFalse(approved_credit_bounds({**board,"attempts":[]},caps,fixture.now))
+
     def test_readiness_recognizes_the_actual_authorized_receipt(self):
         board,schedule,receipt=source_fixture()
         now=dt.datetime(2026,12,14,22,tzinfo=dt.timezone.utc)
