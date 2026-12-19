@@ -380,4 +380,28 @@ assert.equal(nbaCaptureSummary({...report,checked_at:"2026-12-19T05:18:30Z",
         subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
                        text=True,check=True,capture_output=True)
 
+
+class ClassicNFLBootstrapRetryTests(unittest.TestCase):
+    def test_retries_required_saved_nfl_files_once_without_masking_missing_data(self):
+        html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source=html.split("async function retryNFLBootstrap(",1)[1].split("\nasync function getMatchupResearch",1)[0]
+        fixture=r'''
+const assert=require("node:assert/strict");
+(async()=>{
+ let failOnce=0,failTwice=0,success=0;
+ const manifest=await retryNFLBootstrap(async()=>{
+  if(++failOnce===1)throw Error("Feed HTTP 503");
+  return {files:["latest_2026_00.csv"]};
+ });
+ assert.deepEqual(manifest,{files:["latest_2026_00.csv"]});
+ assert.equal(failOnce,2);
+ await assert.rejects(retryNFLBootstrap(()=>{failTwice++;throw Error("Feed request timed out");}),/timed out/);
+ assert.equal(failTwice,2);
+ assert.deepEqual(await retryNFLBootstrap(()=>{success++;return []; }),[]);
+ assert.equal(success,1);
+})().catch(e=>{console.error(e);process.exitCode=1});
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="async function retryNFLBootstrap("+source+fixture,
+                       text=True,check=True,capture_output=True)
+
 if __name__=="__main__":unittest.main()

@@ -190,6 +190,11 @@ async function loadNFLExport(files, read=getCSV){
  return {chunks:results.filter(r=>r.status==="fulfilled").map(r=>r.value),
          missing:results.flatMap((r,i)=>r.status==="rejected"?[files[i]]:[])};
 }
+// These are saved same-origin NFL files, not provider calls. A transient
+// bootstrap failure must not erase the entire board before one bounded retry.
+async function retryNFLBootstrap(read){
+ try{return await read()}catch(_){return read()}
+}
 async function getMatchupResearch(){
  // Compact exact-quote pretip evidence first; never download the full archive.
  // Both sources retain the existing per-row attachMatchupPreview guardrails.
@@ -326,9 +331,9 @@ async function refresh(){
  if(state.loading)return;state.loading=true;$("status").textContent="Loading actual NBA and NFL bot outputs…";
  const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,matchupResearch,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
  getJSON("lagged_matchup_all_market_ledger.json"),getJSON("current_form.json"),
- getJSON("nfl/data/latest_2026.json"),getJSON("nfl/data/schedule_2026.json"),
+ retryNFLBootstrap(()=>getJSON("nfl/data/latest_2026.json")),retryNFLBootstrap(()=>getJSON("nfl/data/schedule_2026.json")),
  getJSON("nfl/data/grading_health_2026.json"),getJSON("live_player_tracking.json"),
- getJSON("nfl/data/live_2026.json"),getCSV("pp_graded_2026.csv"),getCSV("pp_grading_pending_2026.csv"),
+ getJSON("nfl/data/live_2026.json"),retryNFLBootstrap(()=>getCSV("pp_graded_2026.csv")),retryNFLBootstrap(()=>getCSV("pp_grading_pending_2026.csv")),
  getJSON("tonight_capture_gradeability.json"),getJSON("ai_forecast_today_grade_status.json"),getJSON("injury_context.json"),getJSON("prizepicks_pregame_line_archive.json"),getJSON("nba_schedule.json"),getJSON("ai_forecast_coverage_audit.json"),getJSON("dames-picks/published_pick_settlement.json"),getJSON("nba_scoreboard_independent.json"),getJSON("nba_player_tracking_independent.json"),getMatchupResearch(),getJSON("provisional_short_history.json"),getJSON("short_history_model.json"),getJSON("nfl/data/active_frozen_2026.json"),getJSON("nba_confidence_calibration.json"),getJSON("prizepicks.json"),getJSON("verified_final_player_cache.json"),getJSON("nfl/data/standard_quote_only_2026.json"),getJSON("nba_odds_github_board.json")]);
  state.nflQuotes=manifest.status==="fulfilled"?manifest.value:null;
  state.nbaQuotes=nbaQuotes.status==="fulfilled"?nbaQuotes.value:null;
