@@ -47,6 +47,9 @@ def synthetic_report(original):
         reference = "browser-test-only-" + stat
         rows.append({
             **common, "id": "test-only-goblin-" + stat,
+            # Synthetic alternate spelling: exact verified ID remains the
+            # same. The shared header must not overwrite source identity.
+            "player": common["player"] + "." if stat == "REB" else common["player"],
             "provider_projection_id": "test-only-projection-" + stat,
             "stat": stat, "line": line, "side": side, "standard_line": standard,
             "projection": projection, "model_reference": reference,
@@ -164,6 +167,9 @@ def verify(browser, viewport, base, *, late_script=False):
         less = mixed.locator('.ds5-nfl-market-tile[data-market-tier="goblin"][data-stat="PTS"]')
         more = mixed.locator('.ds5-nfl-market-tile[data-market-tier="goblin"][data-stat="REB"]')
         expect(mixed.locator('[data-market-tier="goblin"]')).to_have_count(2, timeout=45000)
+        expect(more).to_have_attribute("data-source-player", "Zion Williamson.")
+        expect(less).to_have_attribute("data-source-player", "Zion Williamson")
+        assert more.get_attribute("data-source-player-id") == mixed.get_attribute("data-player-id")
         expect(mixed.locator('[data-market-tier="standard"]')).not_to_have_count(0)
         expect(less).to_contain_text("Less")
         expect(less).to_contain_text("29.5")
