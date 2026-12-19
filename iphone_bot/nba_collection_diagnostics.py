@@ -14,7 +14,7 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
     # Import here so the live collector retains one canonical matching policy.
     from iphone_bot.nba_odds_github_collector import (
         when, team_name, claim_blocks, previous_claims, MIN_REQUEST_LEAD,
-        COLLECTION_LOOKAHEAD, GAP_LOOKAHEAD, MIN, APPROVED_EXTRA_GAMES, match, early_gaps,
+        COLLECTION_LOOKAHEAD, GAP_LOOKAHEAD, MIN, authorized_extra_games, match, early_gaps,
         STANDARD_MARKETS, early_market_gaps, partner_markets)
     from iphone_bot.nba_standard_quote_archive import valid_quote
     status=str(state.get("status","unknown"))
@@ -88,7 +88,7 @@ def record_decisions(state,schedule,now,events=None,selected=None,restricted=Fal
             reason="HANDOFF_OR_HEALTH_GUARD"
         elif status.startswith("event_discovery_"):
             reason="EVENT_DISCOVERY_FAILED"
-        elif restricted and gid not in APPROVED_EXTRA_GAMES:
+        elif restricted and gid not in authorized_extra_games(state,now):
             reason="BUDGET_EXTENSION_NOT_AUTHORIZED_FOR_GAME"
         elif events is None:
             reason="DISCOVERY_NOT_REACHED"
