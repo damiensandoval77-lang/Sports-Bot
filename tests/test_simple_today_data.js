@@ -353,3 +353,24 @@ console.log("simple-today data checks passed: exact source drafts, scoped reconc
  assert.equal(live.footer,"");
  assert.equal(live.state,"LIVE");
 }
+
+
+// Both offer tiers share the same exact player/fixture card. No raw hit-rate
+// preference, no duplicate projection-only row, no quote or receipt rewrite.
+{
+ const game={id:"fixture",start:"2026-12-19T23:00:00Z"}, player={game,player:"Same Player",playerId:"1",team:"POR",stat:"PTS",kind:"quote",sourceVerified:true};
+ const std={...player,line:20.5,quoteId:"std",rawQuote:{source:"standard"}};
+ const gob={...player,line:15.5,marketTier:"goblin",goblinCandidateId:"alternate",providerProjectionId:"alt",goblinSide:1,rawQuote:{source:"goblin"}};
+ const forecast={...player,kind:"forecast",stat:"REB",line:null};
+ const reb={...gob,stat:"REB",line:4.5,goblinCandidateId:"reb",providerProjectionId:"reb-alt"};
+ const other={...std,player:"Other Player",playerId:"2",quoteId:"other"};
+ const p={id:"alternate",tier:"goblin",game_id:"fixture",start:game.start,player_id:"1",team:"POR",stat:"PTS",line:15.5,provider_projection_id:"alt",side:"More",rank_score:.8};
+ const original={games:[game],records:[other,std,forecast],groups:[]};
+ const mixed=require("../docs/dames-picks/simple-today.js").unifySlate(original,[gob,reb,gob],[p]);
+ require("node:assert/strict").equal(mixed.groups.length,2);
+ require("node:assert/strict").equal(mixed.groups[0].playerId,"1");
+ require("node:assert/strict").deepEqual(mixed.groups[0].records.map(x=>x.line),[15.5,20.5,4.5]);
+ require("node:assert/strict").equal(mixed.groups[0].records[0].combinedPrediction,p);
+ require("node:assert/strict").equal(original.records.length,3);
+ require("node:assert/strict").equal(gob.combinedPrediction,undefined);
+}
