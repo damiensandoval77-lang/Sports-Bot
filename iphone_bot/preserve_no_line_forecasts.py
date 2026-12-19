@@ -30,8 +30,9 @@ def merge(existing,feed,now=None):
     now=now or datetime.now(timezone.utc)
     seen={}
     versions={}
+    recent={}
     references=merge_references(existing,feed)
-    def accept(item,stamp,version=False):
+    def accept(item,stamp,version=False,reobservation=False):
         if not isinstance(item,dict):return
         created=dt(item.get("captured_at") or stamp)
         start=dt(item.get("start"))
@@ -54,6 +55,16 @@ def merge(existing,feed,now=None):
                 or reference.get("stat")!=item.get("stat")):return
             key=key+(item["model_reference"],item["error_reference_id"],proj)
             target=versions
+            if reobservation:
+                # Keep a short rolling set of genuine publication clocks.
+                # An unchanged forecast may be published again BEFORE a new
+                # quote; its first-ever version alone cannot attest freshness.
+                # At most one observation per half-hour bucket and unchanged
+                # model/ref/value. Older first versions remain immutable.
+                if not now-timedelta(hours=2)<=created<=now or not now<start<=now+timedelta(hours=12):
+                    return
+                key=key+(int(created.timestamp())//1800,)
+                target=recent
         # Earliest pretip snapshot always wins; later reruns cannot mutate it.
         candidate={**item,"captured_at":created.isoformat()}
         if key not in target or dt(target[key]["captured_at"])>created:
@@ -61,18 +72,24 @@ def merge(existing,feed,now=None):
     if existing.get("status")=="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE":
         for item in existing.get("predictions",[]):accept(item,existing.get("generated_at"))
         for item in existing.get("prediction_versions",[]):accept(item,existing.get("generated_at"),True)
+        for item in existing.get("recent_prediction_versions",[]):
+            # Never allow an archive publication clock to create new evidence.
+            if isinstance(item,dict) and dt(item.get("captured_at")):
+                accept(item,None,True,True)
     if feed.get("status")=="PREGAME_PROJECTIONS_NO_LINES":
         for item in feed.get("predictions",[]):
             accept(item,feed.get("generated_at"))
             accept(item,feed.get("generated_at"),True)
+            accept(item,feed.get("generated_at"),True,True)
     rows=sorted(seen.values(),key=lambda p:(p["start"],p["game"],p["player"],p["stat"]))
     return {"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
       "generated_at":now.isoformat(),"source":"TRAINED_NBA_PLAYER_REGRESSORS_WITHOUT_MARKET_LINES",
       "predictions":rows,"games_covered":len({p["game"] for p in rows}),
       "roster_departures":merge_departures(existing,feed,now=now),
       "prediction_versions":sorted(versions.values(),key=lambda p:(p["start"],p["player"],p["stat"],p["captured_at"])),
+      "recent_prediction_versions":sorted(recent.values(),key=lambda p:(p["start"],p["player"],p["stat"],p["captured_at"])),
       "error_references":{key:reference for key,reference in references.items()
-          if any(row.get("error_reference_id")==key for row in [*rows,*versions.values()])},
+          if any(row.get("error_reference_id")==key for row in [*rows,*versions.values(),*recent.values()])},
       "notice":"Original pretip AI projections, immutable over 48-hour rolling game window. No book lines, betting pick direction or verified probability."}
 
 def main():
@@ -84,6 +101,7 @@ def main():
             current={"status":"IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
                      "predictions":current.get("predictions",[])+extra.get("predictions",[]),
                      "prediction_versions":current.get("prediction_versions",[])+extra.get("prediction_versions",[]),
+                     "recent_prediction_versions":current.get("recent_prediction_versions",[])+extra.get("recent_prediction_versions",[]),
                      "roster_departures":merge_departures(current,extra),
                      "error_references":merge_references(current,extra)}
     fresh=json.loads(SOURCE.read_text()) if SOURCE.exists() else {}

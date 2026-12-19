@@ -151,7 +151,7 @@ def candidates(reports):
         if report.get("status") not in ("PREGAME_PROJECTIONS_NO_LINES", "IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE"):
             continue
         refs = report.get("error_references", {})
-        rows = [p for key in ("predictions", "prediction_versions")
+        rows = [p for key in ("predictions", "prediction_versions", "recent_prediction_versions")
                 for p in (report.get(key) if isinstance(report.get(key), list) else [])]
         for p in rows:
             if not isinstance(p, dict):
