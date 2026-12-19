@@ -113,6 +113,16 @@ class GoblinTests(unittest.TestCase):
             self.assertEqual(result["results"]["pending"], 1)
             self.assertIsNone(result["results"]["win_rate"])
 
+    def test_public_saved_pick_metadata_matches_first_frozen_candidate(self):
+        result, ledger = self.build()
+        self.assertTrue(ledger["predictions"])
+        saved = {r["id"]: r for r in result["results"]["saved_picks"]}
+        for record in ledger["predictions"]:
+            row = saved[record["id"]]
+            self.assertEqual(row["frozen_at"], record["frozen_at"])
+            for field in ("projection", "line", "side", "player_id", "game_id", "fixture"):
+                self.assertEqual(row[field], record["candidate"][field])
+
     def test_model_must_favor_actual_goblin_side(self):
         self.a["line_score"] = 10.5
         result, ledger = self.build()

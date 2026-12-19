@@ -141,3 +141,46 @@ test("native Live uses the shared scores without relabeling pregame or missing s
   ["later","upcoming",null,null],["past","final",101,98]
  ]);
 });
+
+test("historical replay preserves exact original direction and rejects hindsight, conflicting thresholds, wrong teams and demo offers",()=>{
+ const {savedPickReplay,savedReplaySummary}=require("../docs/dames-picks/results-watchlist.js");
+ const r={...common,player:"Example",player_id:"100",projection:8,grade:"GRADED",actual:6,direction_hit:false};
+ const q={id:"q1",player:r.player,team:r.team,game:r.game,stat:r.stat,starts_at:r.start,observed_at:r.market_updated,source_generated_at:r.market_updated,line:5.5,tier:"goblin",more_tier:"goblin",less_tier:"goblin",is_demo:false,source:"independent_prizepicksapi_com"};
+ const run=quotes=>savedPickReplay(ledger([r]),null,{status:"VERIFIED_PRETIP_PRIZEPICKS_QUOTES_ARCHIVE",quotes},null).standard;
+ const rows=run([q]);assert.equal(rows[0].result,"loss");assert.equal(rows[0].alternate.kind,"legacy_tier_only");assert.equal(rows[0].alternate.result,"win");assert.equal(savedReplaySummary(rows,"legacy_tier_only").rescued,1);
+ for(const bad of [{line:8},{team:"BOS"},{is_demo:true},{observed_at:"2026-12-13T01:20:00Z",source_generated_at:"2026-12-13T01:20:00Z"}])assert.equal(run([{...q,...bad}])[0].alternate,null);
+ assert.equal(run([q,{...q,id:"q2",line:5}])[0].alternate,null);
+ assert.equal(savedPickReplay(ledger([{...r,direction_hit:true}]),null,null,null).standard.length,0);
+ assert.equal(savedReplaySummary([...rows,{...rows[0],line:8}],"legacy_tier_only").count,1);
+});
+test("verified Goblin replay needs original side, actual, final identity and preselection freeze",()=>{
+ const {savedPickReplay}=require("../docs/dames-picks/results-watchlist.js");
+ const r={...common,player:"Example",player_id:"100",grade:"GRADED",actual:6,direction_hit:false};
+ const g={id:"g1",sport:"NBA",game_id:"fixture",player:r.player,player_id:r.player_id,stat:r.stat,line:5.5,side:"More",start:r.start,status:"win",actual:6,frozen_at:r.market_updated,final_evidence:[{source:"NBA_CDN_FINAL",source_game_id:r.source_game_id}]};
+ const run=outcomes=>savedPickReplay(ledger([r]),null,null,{schema:"DAME_GOBLIN_CANDIDATES_V1",results:{outcomes}});
+ assert.equal(run([g]).standard[0].alternate.kind,"verified_side");assert.equal(run([g]).goblin.length,1);
+ assert.equal(run([{...g,frozen_at:"2026-12-13T01:20:00Z"}]).standard[0].alternate,null);
+ assert.equal(run([{...g,final_evidence:[{source:"NBA_CDN_FINAL",source_game_id:"wrong"}]}]).standard[0].alternate,null);
+ assert.equal(run([{...g,side:"Less",status:"loss"}]).standard[0].alternate,null);
+ assert.equal(run([{...g,status:"pending",actual:null,final_evidence:[]}]).goblin[0].result,"pending");
+});
+test("published saved standard history reconciles to original ledger; input grades remain immutable",()=>{
+ const {savedPickReplay}=require("../docs/dames-picks/results-watchlist.js");
+ const standard=JSON.parse(read("lagged_matchup_all_market_ledger.json")),before=JSON.stringify(standard);
+ const x=savedPickReplay(standard,JSON.parse(read("frozen_baseline_pregame_line_grades.json")),JSON.parse(read("prizepicks_pregame_line_archive.json")),JSON.parse(read("goblin_candidates.json")));
+ const expected=nbaRows(standard);assert.equal(x.standard.length,expected.length);assert.equal(x.standard.filter(r=>r.result==="loss").length,expected.filter(r=>r.result==="loss").length);assert.equal(JSON.stringify(standard),before);
+});
+
+test("recent research reads immutable selection metadata, verifies outcomes and keeps PASS out of pick history",()=>{
+ const {savedPickReplay}=require("../docs/dames-picks/results-watchlist.js");
+ const pick={comparison_id:"p1",player:"Example",player_id:"100",team:"NYK",game:common.game,game_id:"fixture",start:common.start,stat:common.stat,line:7,side:"MORE",projection:8,frozen_at:common.captured_at};
+ const outcome={comparison_id:"p1",status:"GRADED_RESEARCH",actual:6,side:"MORE",direction_result:"MISS",final_evidence:[{source:"NBA_CDN_FINAL",source_game_id:"verified"}]};
+ const report=(p,o)=>({schema:"NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1",research_only:true,saved_picks:[p],outcomes:[o]});
+ const run=(p,o)=>savedPickReplay(null,null,null,null,report(p,o)).exact;
+ assert.equal(run(pick,outcome)[0].result,"loss");
+ assert.equal(run(pick,outcome)[0].projection,8);
+ assert.equal(run({...pick,side:"PASS"},{...outcome,side:"PASS",direction_result:"PASS"}).length,0);
+ assert.equal(run(pick,{...outcome,direction_result:"HIT"}).length,0);
+ assert.equal(run(pick,{comparison_id:"p1",status:"PENDING_VERIFIED_FINAL"})[0].result,"pending");
+ assert.equal(savedPickReplay(null,null,null,null,{schema:report(pick,outcome).schema,research_only:true,outcomes:[outcome]}).available.exact,false);
+});
