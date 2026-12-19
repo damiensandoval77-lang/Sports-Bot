@@ -466,6 +466,11 @@
    group.records.forEach((r,i)=>{
     const tile=tiles[i];if(!tile)return;
     tile.dataset.stat=r.stat;tile.dataset.recordKind=r.kind;tile.dataset.recordStatus=shortStatus(r);
+    // A shared header can use a different verified spelling of this same
+    // player. Keep each exact source identity independently inspectable.
+    tile.dataset.sourcePlayer=r.player;
+    tile.dataset.sourcePlayerId=String(r.playerId||"");
+    tile.dataset.sourceTeam=r.team||"";
     if(league==="NBA"&&r.kind==="quote"){
      const alternate=r.marketTier==="goblin";
      tile.dataset.marketTier=alternate?"goblin":"standard";

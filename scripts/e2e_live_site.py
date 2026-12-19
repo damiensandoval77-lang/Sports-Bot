@@ -250,7 +250,7 @@ def main():
               const markets=standard.map(n=>{
                 const group=n.closest('article');
                 const value=[...n.querySelectorAll('dt')].find(t=>t.textContent==='Line')?.nextElementSibling?.textContent;
-                return [group.dataset.gameId,group.querySelector('h4').textContent,n.dataset.stat,value?Number(value):null];
+                return [group.dataset.gameId,n.dataset.sourcePlayer||group.querySelector('h4').textContent,n.dataset.stat,value?Number(value):null];
               });
               const helper=window.DamesGoblinLines,source=window.DS5DashboardSource(),now=Date.now();
               const alternateRows=helper?.records(helper.snapshot(),source,{day:el.dataset.day,now})||[];
@@ -260,7 +260,8 @@ def main():
                 const group=n.closest('article'),row=alternateRows.find(r=>r.goblinCandidateId===n.dataset.offerId);
                 const value=[...n.querySelectorAll('dt')].find(t=>t.textContent==='Line')?.nextElementSibling?.textContent;
                 if(!row||seenIds.has(n.dataset.offerId)||String(row.game.id)!==group.dataset.gameId||
-                   String(row.playerId)!==String(group.dataset.playerId)||row.stat!==n.dataset.stat||
+                   String(row.playerId)!==String(group.dataset.playerId)||String(row.playerId)!==n.dataset.sourcePlayerId||
+                   row.player!==n.dataset.sourcePlayer||row.team!==n.dataset.sourceTeam||row.stat!==n.dataset.stat||
                    row.line!==Number(value)||n.querySelector('.ds5-nfl-lean')?.textContent.trim()!==(row.goblinSide===1?'More':'Less'))exactAlternates=false;
                 seenIds.add(n.dataset.offerId);
               }
