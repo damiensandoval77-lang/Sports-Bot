@@ -296,6 +296,14 @@ class GoblinTests(unittest.TestCase):
         q = updated["partner_coverage"]["goblin_scope_receipt"]["candidates"][0]
         q["provider_updated_at"] = q["captured_at"]
         result, ledger = self.build(previous=original, board=updated)
+        self.assertEqual(result["candidates"][0]["status"], "eligible")
+        self.assertEqual(ledger, original)
+        q["provider_updated_at"] = (publish.model.when(board["partner_coverage"]["goblin_scope_receipt"]["candidates"][0]["provider_updated_at"])-dt.timedelta(seconds=1)).isoformat()
+        backwards, _ = self.build(previous=original, board=updated)
+        self.assertEqual(backwards["candidates"][0]["reason"], "NO_EXACT_PREQUOTE_FORECAST")
+        q["provider_updated_at"] = q["captured_at"]
+        q["player"] = "Different player name"
+        result, ledger = self.build(previous=original, board=updated)
         self.assertEqual(result["candidates"][0]["reason"], "NO_EXACT_PREQUOTE_FORECAST")
         self.assertEqual(ledger, original)
         result, _ = self.build(previous=original, board=board, now=self.now+dt.timedelta(minutes=31))
