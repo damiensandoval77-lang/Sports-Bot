@@ -178,6 +178,8 @@
   }else{
    const away=game.away_name||game.away_code||game.away,home=game.home_name||game.home_code||game.home;
    title.textContent=away+" at "+home;
+   const prediction=root.DS5GamePredictions?.detail(game,selected.league,now);
+   if(prediction)parts.push(prediction);
    if(moneyline){
     const group=c("section","ds5-game-lines-section"), list=c("ul","ds5-game-lines-list");
     group.append(c("h3","",moneyline.spread||moneyline.total!=null?"Pregame team markets":"Team moneyline"),list);
@@ -249,5 +251,5 @@
   }
   close.focus();
  });
- for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated"])doc.addEventListener(event,()=>{if(dialog.open)render();});
+ for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:game-predictions-updated"])doc.addEventListener(event,()=>{if(dialog.open)render();});
 })(typeof window!=="undefined"?window:globalThis);

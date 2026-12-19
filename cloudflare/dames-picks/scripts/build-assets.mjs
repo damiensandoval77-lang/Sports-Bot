@@ -17,6 +17,7 @@ const required = [
  "dames-picks/index.html","dames-picks/classic.html","dames-picks/feeds.js",
  "dames-picks/concept-3-connected.js","dames-picks/live_direct.js",
  "dames-picks/unified-shell.js","nba_schedule.json","current_form.json",
+ "dames-picks/game-predictions.js","dames-picks/game-predictions.css",
  "lagged_matchup_all_market_ledger.json","prizepicks_pregame_line_archive.json",
  "nba_confidence_calibration.json","nfl/data/latest_2026.json"
 ];

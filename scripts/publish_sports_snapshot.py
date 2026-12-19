@@ -16,6 +16,8 @@ OUTPUTS = {"nightly_grades": ("docs/nightly_grade_health.json",),
            "coverage": ("docs/automatic_line_coverage.json", "docs/odds_slate_health.json"),
            "lifecycle": ("docs/pregame_lifecycle_readiness.json",),
            "capture": ("docs/tonight_capture_gradeability.json", "docs/primary_model_missing_diagnostics.json"),
+           "game_predictions": ("data/game_predictions/observations.json", "data/game_predictions/evidence.json",
+                                "docs/game_predictions.json"),
          "readiness": ("docs/production_readiness.json","docs/dames-picks/app_release_gate.json",
                          "docs/nba_scoreboard_independent.json","docs/nba_player_tracking_independent.json")}
 SHARED = ("iphone_bot/", "scripts/", "learning/", ".github/workflows/", "docs/nba_schedule.json",
@@ -30,6 +32,13 @@ EXTRA = {"nightly_grades": ("docs/paper_pick_ledger.json", "docs/prizepicks_rese
                       "data/nba/tracking/", "data/model_lab/", "docs/market_quote_collection.json"),
          "form": ("docs/nba_season_schedule_2026_27.json",
                   "docs/nba/verified_historical_start_revisions.json"),
+         # Observation and evidence outputs are inputs on the next run, so a
+         # concurrent writer requires reloading main and recomputing.
+         "game_predictions": ("game_predictions/", "data/model_lab/feeds.json",
+                              "docs/nba_season_schedule_2026_27.json",
+                              "docs/nfl/data/schedule_2026.json",
+                              "docs/nfl/data/verified_inactives_2026.json",
+                              "docs/nfl/data/game_availability_2026.json"),
          "comparisons": ("docs/ai_no_line_pregame_archive.json", "docs/nba/standard-quotes/",
                          "docs/nba_current_comparison_status.json", "docs/nba_prospective_comparison_audit.json"),
          "coverage": ("docs/nba/standard-quotes/", "docs/nfl/data/",

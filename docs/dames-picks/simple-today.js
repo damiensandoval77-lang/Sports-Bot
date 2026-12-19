@@ -507,7 +507,8 @@
    const counts=new Map();
    for(const r of slate.records)if(r.kind==="quote"){const id=String(r.game.id);counts.set(id,(counts.get(id)||0)+1);}
    const cardScope=source.league+"|"+day;
-   const cards=slate.games.map(g=>[g,gameStripCard(g,now,root.DS5GameLines?.pregameMarkets?.(g,now),counts.get(String(g.id))||0)]);
+   const cards=slate.games.map(g=>[g,{...gameStripCard(g,now,root.DS5GameLines?.pregameMarkets?.(g,now),counts.get(String(g.id))||0),
+    prediction:root.DS5GamePredictions?.compact(g,source.league,now)||null}]);
    const gamesSignature=JSON.stringify([cardScope,source.status,cards.map(([g,card])=>[g.id,g.start,g.state,card])]);
    if(lastGames!==gamesSignature){
     const sameScope=lastGamesScope===cardScope,scroll=games.scrollLeft;
@@ -527,8 +528,9 @@
       button.append(row);
      }
      if(card.footer)button.append(node("small","simple-game-market",card.footer));
+     if(card.prediction)button.append(node("small","game-prediction-compact",card.prediction.text));
      const values=card.sides.filter(side=>side.value).map(side=>side.code+" "+side.value).join(", ");
-     const summary=[matchup(g),state,values?((card.prices?"Moneyline: ":"Score: ")+values):"",card.footer].filter(Boolean).join(". ");
+     const summary=[matchup(g),state,values?((card.prices?"Moneyline: ":"Score: ")+values):"",card.footer,card.prediction?.accessible].filter(Boolean).join(". ");
      button.setAttribute("aria-label",summary+". View game lines");
      if(card.book)button.title=card.book+" via ESPN";
      button.addEventListener("click",()=>doc.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league:source.league,gameId:String(g.id)}})));return button;
@@ -602,7 +604,7 @@
   });
   reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
   more.addEventListener("click",()=>{const previous=limit;limit+=12;render();const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
-  for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
+  for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:game-predictions-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
   doc.addEventListener("dames:slip-changed",()=>{
    // Add emits this before announcing its result; later draft edits invalidate that notice.
    slipNotice.hidden=true;slipNotice.textContent="";

@@ -1,12 +1,15 @@
 """A reachable staging Worker must not hide lost bindings or spending changes."""
 import copy
 import datetime as dt
+import json
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 import textwrap
 import unittest
+from unittest.mock import patch
+from scripts import verify_dames_cloudflare_deployment as verifier
 from scripts.verify_dames_cloudflare_deployment import validate_health
 
 
@@ -35,6 +38,28 @@ class DeploymentVerification(unittest.TestCase):
     def test_missing_report_cannot_pass(self):
         with self.assertRaises(ValueError):
             validate_health({})
+
+    def test_deployed_game_interface_and_report_must_match_the_actual_build(self):
+        self.assertIn('game-predictions.js', verifier.ASSETS)
+        self.assertIn('game-predictions.css', verifier.ASSETS)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            built = root / 'cloudflare/dames-picks/dist'
+            responses = {'/healthz': json.dumps(self.health).encode()}
+            for path in ['dames-picks/' + name for name in verifier.ASSETS] + ['game_predictions.json']:
+                target = built / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(('current: ' + path).encode())
+                responses['/' + path] = target.read_bytes()
+            with patch.object(verifier, 'ROOT', root), patch.object(verifier, 'fetch', side_effect=responses.__getitem__), \
+                    patch.object(verifier.time, 'sleep'), patch('builtins.print'):
+                verifier.main()
+                for path in ('/dames-picks/game-predictions.js', '/dames-picks/game-predictions.css', '/game_predictions.json'):
+                    before = responses[path]
+                    responses[path] = b'older deployed version'
+                    with self.subTest(path=path), self.assertRaisesRegex(SystemExit, 'Staging verification failed'):
+                        verifier.main()
+                    responses[path] = before
 
 
 class DeploymentSourceGuard(unittest.TestCase):
@@ -143,7 +168,19 @@ class DeploymentSourceGuard(unittest.TestCase):
         self.assertEqual(worker.read_bytes(), original)
         self.assertEqual((self.repo / ledger).read_text(), '{}\n')
 
-    def test_private_exact_line_ledger_does_not_change_actual_staging_build(self):
+    def test_concurrent_full_game_publication_preserves_checked_source(self):
+        worker = self.repo / 'cloudflare/dames-picks/src/worker.js'
+        original = worker.read_bytes()
+        published = self.publish(['data/game_predictions/observations.json',
+                                  'data/game_predictions/evidence.json',
+                                  'docs/game_predictions.json'])
+        result = self.run_guard()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git('rev-parse', 'HEAD').strip(), published)
+        self.assertEqual(worker.read_bytes(), original)
+        self.assertTrue((self.repo / 'docs/game_predictions.json').is_file())
+
+    def test_private_research_and_game_ledgers_do_not_change_actual_staging_build(self):
         root = Path(__file__).resolve().parents[1]
         builder = 'cloudflare/dames-picks/scripts/build-assets.mjs'
         source = (root / builder).read_text()
@@ -156,17 +193,23 @@ class DeploymentSourceGuard(unittest.TestCase):
         for name in ('market-explorer.html', 'market-explorer.js'):
             path = 'cloudflare/dames-picks/static/' + name
             self.write(path, (root / path).read_text())
-        ledger = 'data/nba/research/exact_line_model_comparisons.json'
+        ledgers = ('data/nba/research/exact_line_model_comparisons.json',
+                   'data/game_predictions/observations.json', 'data/game_predictions/evidence.json')
+        # The public report is a build input, while private receipts are not.
+        self.write('docs/game_predictions.json', '{"research_only":true}\n')
         output = self.repo / 'cloudflare/dames-picks/dist'
         snapshots = []
         for contents in ('{"private_ledger": "before"}\n', 'changed research ledger; not a build input\n'):
-            self.write(ledger, contents)
+            for ledger in ledgers:
+                self.write(ledger, contents)
             result = subprocess.run(['node', builder], cwd=self.repo, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             snapshots.append({str(path.relative_to(output)): path.read_bytes()
                               for path in output.rglob('*') if path.is_file()})
         self.assertEqual(snapshots[0], snapshots[1])
-        self.assertFalse((output / ledger).exists())
+        for ledger in ledgers:
+            self.assertFalse((output / ledger).exists())
+        self.assertEqual((output / 'game_predictions.json').read_text(), '{"research_only":true}\n')
 
     def test_new_source_or_unrecognized_data_never_replaces_checked_source(self):
         blocked = ['cloudflare/dames-picks/src/worker.js',
@@ -178,6 +221,12 @@ class DeploymentSourceGuard(unittest.TestCase):
                    'tests/test_cloudflare_deployment_verification.py',
                    'scripts/export_nfl_schedule.py',
                    'learning/validation.py',
+                   'game_predictions/pipeline.py',
+                   'game_predictions/recovery.py',
+                   'data/game_predictions/settings.json',
+                   'data/game_predictions/observations.js',
+                   'data/game_predictions/evidence.json.backup',
+                   'data/game_predictions/nested/evidence.json',
                    'data/model_lab/settings.json',
                    'data/model_lab/calibration_trials.js',
                    'data/model_lab/calibration_trials.json.backup',
@@ -205,7 +254,8 @@ class DeploymentSourceGuard(unittest.TestCase):
 
     def test_source_renamed_into_allowed_data_still_blocks_deployment(self):
         worker = 'cloudflare/dames-picks/src/worker.js'
-        for target in ('data/model_lab/slips.json', 'data/nba/research/exact_line_model_comparisons.json'):
+        for target in ('data/model_lab/slips.json', 'data/nba/research/exact_line_model_comparisons.json',
+                       'data/game_predictions/observations.json', 'data/game_predictions/evidence.json'):
             with self.subTest(target=target):
                 (self.repo / target).parent.mkdir(parents=True, exist_ok=True)
                 self.git('mv', worker, target)

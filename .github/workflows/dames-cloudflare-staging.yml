@@ -7,6 +7,7 @@ on:
       - "docs/dames-picks/*.css"
       - "docs/dames-picks/*.html"
       - "tests/test_dames_market_explorer_browser.py"
+      - "tests/test_game_predictions_browser.py"
       - "scripts/export_nfl_schedule.py"
       - "tests/test_nfl_schedule_freshness.py"
       - "tests/test_cloudflare_deployment_verification.py"
@@ -25,12 +26,23 @@ on:
       - "scripts/verify_dames_cloudflare_deployment.py"
       - ".github/workflows/dames-cloudflare-staging.yml"
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Publish independent NBA and NFL full-game predictions"
+    branches: [main]
+    types: [completed]
   schedule:
     - cron: '17 11 * * *'
 permissions:
   contents: read
 jobs:
   staging-checks:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -95,6 +107,16 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify Market Explorer desktop/phone and zero browser-side provider calls
         run: python tests/test_dames_market_explorer_browser.py
+      - name: Verify independent game predictions on phone and desktop
+        run: python tests/test_game_predictions_browser.py
+      - name: Preserve game prediction browser screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: game-ui-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/game-ui-acceptance/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify snapshot bundle does not silently omit essential site data
         working-directory: cloudflare/dames-picks
         run: |
@@ -102,7 +124,7 @@ jobs:
           import {existsSync,readFileSync} from 'node:fs';
           import assert from 'node:assert/strict';
           const d='dist/';
-          for (const f of ['dames-picks/index.html','dames-picks/classic.html','dames-picks/feeds.js','dames-picks/live_direct.js','dames-picks/unified-shell.js','current_form.json','nba_schedule.json','lagged_matchup_all_market_ledger.json','nfl/data/latest_2026.json']) {
+          for (const f of ['dames-picks/index.html','dames-picks/classic.html','dames-picks/feeds.js','dames-picks/live_direct.js','dames-picks/unified-shell.js','dames-picks/game-predictions.js','dames-picks/game-predictions.css','current_form.json','nba_schedule.json','lagged_matchup_all_market_ledger.json','nfl/data/latest_2026.json']) {
             assert.ok(existsSync(d+f),'missing required '+f);
           }
           assert.match(readFileSync(d+'dames-picks/index.html','utf8'),/cloudflare-staging-banner/);
@@ -116,7 +138,13 @@ jobs:
           NODE
   deploy-staging:
     needs: staging-checks
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DAMES_CF_DIRECT_DEPLOY == 'enabled'
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      vars.DAMES_CF_DIRECT_DEPLOY == 'enabled' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     concurrency:
@@ -153,7 +181,9 @@ jobs:
               or p in {'data/model_lab/slips.json', 'data/model_lab/feeds.json',
                        'data/model_lab/market_learning.json', 'data/model_lab/market_quotes.json',
                        'data/model_lab/calibration_trials.json',
-                       'data/nba/research/exact_line_model_comparisons.json'}
+                       'data/nba/research/exact_line_model_comparisons.json',
+                       'data/game_predictions/observations.json',
+                       'data/game_predictions/evidence.json'}
               # The same market collector appends and expires content-hashed receipts.
               or re.fullmatch(r'data/model_lab/market_quote_receipts/\d{4}-\d{2}-\d{2}/[a-f0-9]{64}\.json', p)
               or re.fullmatch(r'data/model_lab/frozen_v2/\d{4}-\d{2}-\d{2}\.json', p))]

@@ -21,8 +21,9 @@ DATA_PATHS=("nba_schedule.json", "nfl/data/latest_2026.json", "prizepicks_site.j
 MARKET_SHELL_PATHS=("dames-picks/index.html", "dames-picks/model-learning.js", "dames-picks/model-learning.css",
                     "dames-picks/slip-value.js", "dames-picks/slip-value.css",
                     "dames-picks/slip-builder.js", "dames-picks/slip-builder.css",
-                    "dames-picks/market-intelligence.js", "dames-picks/market-intelligence.css")
-GENERATED_MARKET_PATHS=("model_learning.json", "slip_value.json", "market_intelligence.json", "market_quote_collection.json")
+                    "dames-picks/market-intelligence.js", "dames-picks/market-intelligence.css",
+                    "dames-picks/game-predictions.js", "dames-picks/game-predictions.css")
+GENERATED_MARKET_PATHS=("model_learning.json", "slip_value.json", "market_intelligence.json", "market_quote_collection.json", "game_predictions.json")
 
 def git_blob_sha(content):
     return hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()
