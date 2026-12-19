@@ -133,3 +133,8 @@ Retain the original fixed chronological holdout, even when its earlier sample ca
 
 ## Bounded fresh prequote reobservations
 The archive retains earliest genuine forecasts and earliest versions as before. A separate rolling recent-version field preserves real pretip publication timestamps for repeated identical model inputs, bounded to the preceding two hours, upcoming fixtures within twelve hours, and one earliest capture per half-hour bucket and model/reference/value. Existing archive generation times never renew a forecast. Exact quote-time joins include these original reobservations; postquote clocks, expired receipts, mismatched versions and absent model evidence still fail closed. No change to past grades or the twelve-hour model eligibility limit.
+
+
+## NFL offered-side evaluation
+
+The existing complete public NFL snapshot is independently verified. Only the original offered-side prediction, normalized frozen three-way distribution, supported training context and exact active roster receipt qualify; raw estimates below 65%, expired offers, point-only distributions and unsupported markets are withheld. The existing browser validators independently check the model evidence. The first qualifying exact contract per game/player/stat/threshold is stored separately in the immutable Goblin ledger. Exact verified finals are graded with the existing NFL final-stat calculations; absent players are not zeros and standard-only recovery evidence is not transferred. Reports show NFL exact-contract and deduplicated game/player/stat counts separately from NBA. No backdating, new provider requests, calibrated or payout claims. NFL unified-board integration remains separately gated.
