@@ -443,6 +443,10 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
             -(c["probability"]["value"] if c["probability"] else 0), c["start"], c["id"])),
         results={**summary(outcomes), "evaluation_policy": "FIRST_ELIGIBLE_FORECAST_PER_OFFER",
             "displayed_forecast_versions": len(display_versions),
+            # Keep original forecast context separate from settlement history.
+            "saved_picks": [dict(id=r["id"], frozen_at=r["frozen_at"], **{k: r["candidate"].get(k)
+                for k in ("player_id", "game_id", "fixture", "team", "start", "stat", "line", "side", "projection", "forecast_captured_at")})
+                for r in sorted(predictions.values(), key=lambda r: r["id"])],
             "by_market": {k: summary(v) for k, v in sorted(grouped.items())},
             "outcomes": sorted(outcomes, key=lambda r: (r["start"], r["id"])),
             "note": "Results score the first eligible forecast per offer. Current cards may use newer, separately archived forecast versions. "
@@ -507,7 +511,7 @@ def main():
     parser.parse_args()
     report = publish()
     print(json.dumps({"coverage": report["coverage"], "results": {k: v for k, v in report["results"].items()
-        if k not in ("outcomes", "by_market", "note")}}, sort_keys=True))
+        if k not in ("outcomes", "saved_picks", "by_market", "note")}}, sort_keys=True))
 
 
 if __name__ == "__main__":

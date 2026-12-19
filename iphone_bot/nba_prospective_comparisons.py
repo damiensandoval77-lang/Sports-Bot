@@ -372,8 +372,17 @@ def audit(archive, final_rows, game_ids, now=None, previous=None, departure_evid
     records = validate_archive(archive)
     outcomes = [resolve_final(r, final_rows, game_ids, now, departure_evidence) for r in archive["records"]]
     by_stat, by_model = defaultdict(list), defaultdict(list)
+    saved_picks = []
     for result in outcomes:
-        x = records[result["comparison_id"]]["quote"]["model_attachment"]
+        record = records[result["comparison_id"]]
+        quote = record["quote"]
+        x = quote["model_attachment"]
+        # Publish the original frozen identity and selection, not a reconstructed pick.
+        saved_picks.append(dict(comparison_id=record["comparison_id"], player=x["forecast_player"],
+            player_id=x["player_id"], team=x["team"], game=quote["matchup"],
+            game_id=quote["canonical_game_id"], start=quote["event_start"], stat=x["stat"],
+            line=quote["line"], side=record["side"], projection=x["projection"],
+            frozen_at=record["frozen_at"], model_reference=x.get("model_reference")))
         by_stat[x["stat"]].append(result)
         by_model[x.get("model_reference") or "unversioned_projection_only"].append(result)
     result = {"schema": "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1", "research_only": True,
@@ -386,7 +395,8 @@ def audit(archive, final_rows, game_ids, now=None, previous=None, departure_evid
                               "No historical backfill, model refitting, official pick grades, or Top5 promotion"],
               "distinct_games": len({r["quote"]["canonical_game_id"] for r in records.values()}),
               "summary": summarize(outcomes), "by_stat": {k: summarize(v) for k, v in sorted(by_stat.items())},
-              "by_model_reference": {k: summarize(v) for k, v in sorted(by_model.items())}, "outcomes": outcomes}
+              "by_model_reference": {k: summarize(v) for k, v in sorted(by_model.items())},
+              "saved_picks": saved_picks, "outcomes": outcomes}
     if previous and {k: v for k, v in previous.items() if k != "generated_at"} == result:
         return previous
     return {**result, "generated_at": now.isoformat()}

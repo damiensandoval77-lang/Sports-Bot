@@ -149,6 +149,19 @@ class ProspectiveComparisonsTests(unittest.TestCase):
                 self.assertEqual(report["summary"]["projection_samples"], 1)
                 self.assertEqual(report["summary"]["probability_samples"], 0)
 
+    def test_saved_history_metadata_uses_original_frozen_selection(self):
+        archive = self.frozen()
+        record = archive["records"][0]
+        quote = record["quote"]
+        for report in (self.audit(archive=archive), self.audit([], archive=archive)):
+            pick, = report["saved_picks"]
+            self.assertEqual(pick["comparison_id"], record["comparison_id"])
+            self.assertEqual(pick["side"], record["side"])
+            self.assertEqual(pick["line"], quote["line"])
+            self.assertEqual(pick["projection"], quote["model_attachment"]["projection"])
+            self.assertEqual(pick["frozen_at"], record["frozen_at"])
+            self.assertEqual(pick["comparison_id"], report["outcomes"][0]["comparison_id"])
+
     def test_offline_final_grading_uses_displayed_side_and_explicit_push(self):
         report = self.audit()
         r = report["outcomes"][0]
