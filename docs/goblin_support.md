@@ -93,3 +93,7 @@ distinct games because markets from the same game are not independent.
 This ledger does not feed standard calibration trials or auto-promote a
 market. Results remain unvalidated. Existing standard captures, historical
 grades and learning gates are not rewritten.
+
+## Tier-neutral paper trial
+
+The Goblin browser is now opt-in (new preference key). A separate research selector compares actual standard and Goblin offers from the same current partner capture using the same forecast and residual reference. Exact ties prefer standard. An initial 65% **raw model estimate** threshold is a predeclared experimental filter, not a validated hit rate. An ambiguous standard quote or absent comparable evidence is withheld. The first observation in the final two hours (at least two minutes before tip) freezes one baseline and one selected contract or PASS per player/game/stat. Trials live in the existing Goblin evidence ledger; standard grading and original Goblin evaluation remain unchanged. The report exposes selected and baseline counts and a same-settled-sample comparison, including pushes, voids and incomplete grades separately. NFL is not enrolled without verified current alternate-side data. No extra provider requests, automatic wagers, payout claims, or promotion authority. Historical hypothetical thresholds are not live offers.

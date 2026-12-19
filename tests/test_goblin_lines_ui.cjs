@@ -143,13 +143,13 @@ test("adding a rendered offer requires the same contract and displayed forecast 
  assert.equal(goblins.sameOffer(row,null),false);
 });
 
-test("Prefer Goblins is enabled by default and persists a standard-line fallback",()=>{
+test("Goblin browsing is opt-in and persists preference",()=>{
  const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
- assert.equal(goblins.preferred(storage),true);goblins.savePreference(storage,false);
+ assert.equal(goblins.preferred(storage),false);goblins.savePreference(storage,false);
  assert.equal(goblins.preferred(storage),false);goblins.savePreference(storage,true);
- assert.equal(goblins.preferred(storage),true);assert.equal(goblins.preferred(),true);
+ assert.equal(goblins.preferred(storage),true);assert.equal(goblins.preferred(),false);
  const denied={getItem:()=>{throw Error("denied");},setItem:()=>{throw Error("denied");}};
- assert.equal(goblins.preferred(denied),true);assert.equal(goblins.savePreference(denied,false),false);
+ assert.equal(goblins.preferred(denied),false);assert.equal(goblins.savePreference(denied,false),false);
 });
 
 test("empty and unavailable states are explicit and offer the standard fallback",()=>{
