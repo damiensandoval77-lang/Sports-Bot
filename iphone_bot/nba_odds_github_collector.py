@@ -37,8 +37,70 @@ APPROVED_EXTRA_DAY=dt.date(2026,12,14)
 APPROVED_EXTRA_GAMES=frozenset(('401910113','401910114'))
 APPROVED_EXTRA_CREDITS=2
 
-def effective_daily_cap(now):
-    return MAX_DAY+APPROVED_EXTRA_CREDITS if now.astimezone(UTC).date()==APPROVED_EXTRA_DAY else MAX_DAY
+# Owner-approved one-time recovery on Dec 19. The ordinary 12-credit limit,
+# 4-credit unresolved liability, and up to 4 new one-market attempts are
+# separately accounted for. Never erase the uncertain historical claim.
+RECOVERY_DAY=dt.date(2026,12,19)
+RECOVERY_GAMES=frozenset(("401910145","401910146","401910147","401910148"))
+RECOVERY_AUTH="owner-approved-2026-12-19-four-credit-recovery"
+RECOVERY_INCIDENT_EVENT="d635602acc416b9ef25bd0c0fa032440"
+RECOVERY_INCIDENT_CLAIM="2026-12-19T00:39:27.272124+00:00"
+RECOVERY_LIABILITY_BOUND=16
+RECOVERY_NEW_CREDITS=4
+RECOVERY_CAP=RECOVERY_LIABILITY_BOUND+RECOVERY_NEW_CREDITS
+
+def recovery_extension(state,now):
+    """Return authorized already-attempted game IDs, or None if unverified."""
+    if now.astimezone(UTC).date()!=RECOVERY_DAY or not isinstance(state,dict) or state.get("budget_halt"):
+        return None
+    try:
+        ledger=state["provider_ledger"]["2026-12"]
+        observed=when(ledger["last_observed_at"])
+        if (not observed or observed.date()!=RECOVERY_DAY or observed>now
+                or ledger["daily_baselines"].get("2026-12-19")!=57
+                or not number(ledger["last_used"]) or ledger["last_used"]<69
+                or ledger["last_remaining"]!=500-ledger["last_used"]):
+            return None
+        attempts=state["attempts"]
+        incident,=[a for a in attempts if a.get("event_id")==RECOVERY_INCIDENT_EVENT
+                    and a.get("claimed_at")==RECOVERY_INCIDENT_CLAIM]
+        if (incident.get("canonical_id")!="401910141" or incident.get("outcome")!="claimed"
+                or "credits" in incident or incident.get("maximum_reserved")!=4
+                or incident.get("provider_used_before")!=65
+                or incident.get("requested_markets")!=list(STANDARD_MARKETS)):
+            return None
+        used_games=set()
+        for a in attempts:
+            at=when(a["claimed_at"])
+            if not at or at>now:
+                return None
+            if at.date()!=RECOVERY_DAY or at<=when(RECOVERY_INCIDENT_CLAIM):
+                continue
+            gid=a.get("canonical_id")
+            if (a.get("budget_authorization")!=RECOVERY_AUTH or a.get("sport")!="NBA"
+                    or gid not in RECOVERY_GAMES or gid in used_games
+                    or a.get("purpose")=="market_reference" or a.get("late_refresh")
+                    or a.get("early_gap") or a.get("early_market_gap")
+                    or type(a.get("maximum_reserved")) is not int or a["maximum_reserved"]!=1
+                    or not isinstance(a.get("requested_markets"),list)
+                    or len(a["requested_markets"])!=1 or a["requested_markets"][0] not in STANDARD_MARKETS
+                    or ("credits" in a and (type(a["credits"]) is not int or a["credits"] not in (0,1)))):
+                return None
+            used_games.add(gid)
+        return used_games
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return None
+
+def effective_daily_cap(now,state=None):
+    if now.astimezone(UTC).date()==APPROVED_EXTRA_DAY:
+        return MAX_DAY+APPROVED_EXTRA_CREDITS
+    return RECOVERY_CAP if recovery_extension(state,now) is not None else MAX_DAY
+
+def authorized_extra_games(state,now):
+    recovery=recovery_extension(state,now)
+    if recovery is not None:
+        return RECOVERY_GAMES-recovery
+    return APPROVED_EXTRA_GAMES if now.astimezone(UTC).date()==APPROVED_EXTRA_DAY else frozenset()
 
 STANDARD_MARKETS=("player_points","player_rebounds","player_assists","player_points_rebounds_assists")
 HANDOFF_MODE="github-shared-nba-v1"
@@ -410,7 +472,7 @@ def refresh_rolled_quota(state,key,get,now_fn,persist,job_deadline):
     prior=dt.date.fromisoformat(caps["day_utc"])
     if prior>now.date():
         return save_status(state,"starter_quota_not_verified_or_capped",persist)
-    if prior==now.date():
+    if prior==now.date() and caps.get("daily_cap")==effective_daily_cap(now,state):
         return None
     if not deadline_allows(now,job_deadline):
         return save_status(state,"workflow_deadline_reserve",persist)
@@ -431,8 +493,8 @@ def refresh_rolled_quota(state,key,get,now_fn,persist,job_deadline):
     if upper is None:
         return save_status(state,"legacy_budget_not_verified",persist)
     state["credit_upper_bounds"]={"month_utc":observed.strftime("%Y-%m"),"day_utc":observed.date().isoformat(),
-        "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":effective_daily_cap(observed)}
-    if upper[0]>=MAX_MONTH or upper[1]>=effective_daily_cap(observed):
+        "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":effective_daily_cap(observed,state)}
+    if upper[0]>=MAX_MONTH or upper[1]>=effective_daily_cap(observed,state):
         return save_status(state,"internal_budget_blocked",persist)
     return None
 
@@ -670,7 +732,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     legacy=legacy_usage(state,now)
     if legacy is None:
         return save_status(state,"legacy_budget_not_verified",persist)
-    if legacy[0]>=MAX_MONTH or legacy[1]>=effective_daily_cap(now):
+    if legacy[0]>=MAX_MONTH or legacy[1]>=effective_daily_cap(now,state):
         return save_status(state,"internal_budget_blocked",persist)
     stamp=when(schedule.get("generated_at"))
     if not stamp or not stamp<=now<=stamp+12*60*MIN or schedule.get("coverage_complete") is not True:
@@ -754,13 +816,20 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         persist(state)
         return quota_status
     upper=credit_upper_bounds(state,allowance[0],now)
-    daily_cap=effective_daily_cap(now)
+    daily_cap=effective_daily_cap(now,state)
+    recovery=recovery_extension(state,now)
     state["credit_upper_bounds"]={"month_utc":now.strftime("%Y-%m"),"day_utc":now.date().isoformat(),
         "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":daily_cap}
     extra_only=upper[1]>=MAX_DAY and daily_cap>MAX_DAY
     # Do not let the temporary extension fund additional markets or another game.
     # Before ordinary budget is exhausted use only the ordinary allowance.
     available=min(MAX_MONTH-upper[0],(daily_cap if extra_only else MAX_DAY)-upper[1],allowance[1]-1)
+    if recovery is not None:
+        # Unattributed new counter increments cannot be treated as authorized.
+        # Reserve at most one new attempt per named game, even for zero bills.
+        if upper[1]>RECOVERY_LIABILITY_BOUND+len(recovery):
+            return save_status(state,"internal_budget_blocked",persist)
+        available=min(available,RECOVERY_NEW_CREDITS-len(recovery))
     if available<1:
         state["status"]="internal_budget_blocked"
         persist(state)
@@ -772,8 +841,22 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
                                   bool(covered.get(c[1]))))
     if extra_only:
         restricted=True
-        candidates=[c for c in candidates if c[1] not in early and c[1] in APPROVED_EXTRA_GAMES
+        candidates=[c for c in candidates if c[1] not in early and c[1] in authorized_extra_games(state,now)
                     and not late_refresh(previous_claims(attempts,c[0]["id"],c[1]),now,c[2])]
+        if recovery is not None:
+            # Require a fresh returned-scope observation of the exact fixture
+            # and an actual missing standard market; do not buy on stale data.
+            partner=state.get("partner_coverage",{})
+            stamp=when(partner.get("checked_at"))
+            def missing_recovery_markets(gid,tip):
+                info=partner.get("games",{}).get(gid,{})
+                counts=info.get("markets",{})
+                return tuple(m for m in STANDARD_MARKETS if counts.get(m)==0) if (
+                    partner.get("status")=="observed" and stamp and now-35*MIN<=stamp<=now
+                    and when(info.get("start"))==tip and set(counts)==set(STANDARD_MARKETS)
+                    and all(number(n) for n in counts.values())) else ()
+            candidates=[c for c in candidates if MIN_REQUEST_LEAD<=c[2]-now<=COLLECTION_LOOKAHEAD
+                        and missing_recovery_markets(c[1],c[2])]
     optional=False
     reference_stage=None
     selected_sport="NBA"
@@ -856,7 +939,9 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
         markets=refresh_markets(schedule,state,now,available,gid,cutoff,covered)
         if not markets:return save_status(state,"internal_budget_blocked",persist)
     else:
-        markets=('player_points',) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff,covered,gid)
+        markets=(missing_recovery_markets(gid,cutoff)[:1] if recovery is not None else ('player_points',)) if extra_only else allocate_markets(schedule,attempts,now,available,cutoff,covered,gid)
+    if not markets:
+        return save_status(state,"no_eligible_pregame_event",persist)
     # Persist the full maximum cost BEFORE calling props. A crash or uncertain
     # response retains the reservation and cannot retry that event.
     claim={"event_id":event["id"],"canonical_id":gid,"claimed_at":now.isoformat(),"sport":selected_sport,
@@ -876,7 +961,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     if refresh:
         claim["late_refresh"]=True
     if extra_only:
-        claim["budget_authorization"]="owner-approved-2026-12-14-two-game-extension"
+        claim["budget_authorization"]=RECOVERY_AUTH if recovery is not None else "owner-approved-2026-12-14-two-game-extension"
     attempts.append(claim)
     # Publish the liability and the corresponding bounds atomically. A runner
     # canceled immediately after this checkpoint must not leave a pre-claim
