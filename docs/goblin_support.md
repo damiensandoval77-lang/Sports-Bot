@@ -124,3 +124,8 @@ The Today screen displays the combined model's current predictions above the opt
 ## Unified player offer board
 
 Today and the selected NBA player's current lines use one shared player-card renderer and one set of day/game/player/stat filters. Standard and verified Goblin offers keep separate exact source receipts, with a compact tier label on each tile; the old Goblin preference and separate prediction/browser sections are removed. Eligible combined-model matches order the mixed player cards and offers; the original raw probability and forecast stay bound to their actual line, and the separately calculated combined projection is labeled. Projection-only rows are suppressed when an actual alternate exists for that exact player/fixture/stat. Standard readiness counts and alternate slip reconciliation remain separate underneath the unified UI. Unavailable or expired alternates disappear without clearing saved standard offers. NFL remains unchanged.
+
+
+## Expanding historical learning evaluation
+
+Retain the original fixed chronological holdout, even when its earlier sample cannot support a fit. In parallel, the learner now reports an expanding fixture-by-fixture diagnostic. Every eligible historical fixture is tested once against a profile built at its earliest original freeze using only earlier distinct games and the original 12-hour embargo. Training and bin thresholds are unchanged. Missing support is counted explicitly; no result is used from the fixture being tested and the ranking arms use the identical supported pool. Historical final availability at the old freeze is not independently attested, so the diagnostic cannot certify a model or rewrite historical picks. Prospective daily trials remain the promotion evidence.
