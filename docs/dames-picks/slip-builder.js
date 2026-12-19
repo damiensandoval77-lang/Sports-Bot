@@ -169,6 +169,8 @@
         !sameContract(c,identity(current,leg.league))||saved.id!==q.id||
         saved.provider_projection_id!==q.provider_projection_id)
       return paused("The saved Goblin side no longer matches a current quoted offer.");
+    if(!(time(q.observed_at)<=now&&now-time(q.observed_at)<30*60000))
+      return paused("This Goblin offer has expired; refresh its actual source.");
     if(current.sourceCurrent!==true||current.sourceAvailability!=="observed")
       return paused("This offer is no longer current; the saved line is retained for review.");
     const selection=selectedForecast(leg.record),p=saved.probability;

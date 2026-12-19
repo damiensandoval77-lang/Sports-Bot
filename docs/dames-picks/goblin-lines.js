@@ -8,7 +8,70 @@
  const id=x=>(typeof x==="string"||Number.isSafeInteger(x)&&x>0)&&String(x).trim()&&!/[\x00-\x1f]/.test(String(x))?String(x).trim():"";
  const norm=x=>clean(x).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
  const stamp=x=>typeof x==="string"&&/(?:Z|[+-]\d\d:\d\d)$/i.test(x)?Date.parse(x):NaN;
- const ageLimit=sport=>sport==="NBA"?30*60000:12*3600000;
+ // Alternate offers expire independently of the longer saved standard NFL board.
+ const ageLimit=sport=>30*60000;
+ const nflLabels={PASS_YDS:"Pass Yards",PASS_ATT:"Pass Attempts",PASS_CMP:"Pass Completions",PASS_TD:"Pass TDs",
+  PASS_INT:"INT",PASS_RUSH_YDS:"Pass+Rush Yds",RUSH_YDS:"Rush Yards",RUSH_ATT:"Rush Attempts",
+  REC_YDS:"Receiving Yards",REC:"Receptions",TGT:"Rec Targets",RUSH_REC_YDS:"Rush+Rec Yds",
+  ANY_TD:"Anytime TDs",FPTS:"Fantasy Score"};
+ const sha=x=>typeof x==="string"&&/^[0-9a-f]{64}$/.test(x);
+ function nflScopeReady(report,now){
+  const s=report?.coverage?.NFL,e=report?.nfl_evaluation;
+  return reportValid(report,now)&&s?.source==="existing_nfl_private_relay"&&
+   ["observed","no_qualified_model_offers"].includes(s.status)&&
+   e?.schema==="NFL_GOBLIN_PROSPECTIVE_EVALUATION_V1"&&e.validated===false&&e.automatic_wagers===false&&
+   stamp(e.generated_at)===stamp(report.generated_at)&&stamp(s.checked_at)<=stamp(e.generated_at)&&
+   now-stamp(s.checked_at)<ageLimit("NFL")&&Array.isArray(e.predictions)&&
+   Number.isSafeInteger(s.eligible)&&s.eligible===e.predictions.length&&Array.isArray(s.verified_offers);
+ }
+ function nflCandidates(report,source,now){
+  if(!nflScopeReady(report,now)||source?.league!=="NFL"||source.status!=="complete")return [];
+  const s=report.coverage.NFL,e=report.nfl_evaluation;
+  const offers=new Map(),conflicts=new Set();
+  for(const o of s.verified_offers){
+   const key=id(o?.provider_projection_id);
+   if(!key)continue;
+   if(offers.has(key)&&JSON.stringify(offers.get(key))!==JSON.stringify(o))conflicts.add(key);
+   else offers.set(key,o);
+  }
+  const out=[];
+  for(const p of e.predictions){
+   if(!p||!sha(p.id)||!sha(p.artifact)||!sha(p.receipt_sha256)||p.validated!==false||
+    !id(p.player_id)||!id(p.game_id)||!clean(p.player)||!clean(p.team)||!Object.hasOwn(nflLabels,p.stat)||
+    !["More","Less"].includes(p.side)||!finite(p.line)||p.line<0||!finite(p.projection)||
+    !finite(p.raw_estimate)||p.raw_estimate<.65||p.raw_estimate>1||
+    !finite(p.push_probability)||p.push_probability<0||p.raw_estimate+p.push_probability>1+1e-8||
+    !["NFL_MATCHUP_RESIDUAL_V2","NFL_MATCHUP_POISSON_V2","NFL_MATCHUP_DISTRIBUTION_V3"].includes(p.method))continue;
+   const key=id(p.provider_projection_id),o=offers.get(key);
+   const observed=stamp(p.observed_at),captured=stamp(p.captured_at),tip=stamp(p.start);
+   if(!o||conflicts.has(key)||o.game_id!==p.game_id||o.player_id!==p.player_id||o.team!==p.team||
+    o.stat!==p.stat||o.line!==p.line||o.receipt_sha256!==p.receipt_sha256||
+    !Array.isArray(o.sides)||!o.sides.includes(p.side)||stamp(o.observed_at)!==observed||
+    !(observed<=captured&&captured===stamp(s.checked_at)&&captured<=stamp(e.generated_at)&&
+      now<tip&&tip-now>=120000&&now-observed<ageLimit("NFL")))continue;
+   const games=source.games?.filter(g=>id(g.id)===id(p.game_id))||[];
+   if(games.length!==1)continue;
+   const g=games[0];
+   if(g.state!=="scheduled"||stamp(g.start)!==tip||!clean(g.away_code)||!clean(g.home_code)||
+    ![g.away_code,g.home_code].includes(p.team))continue;
+   out.push({id:p.id,sport:"NFL",tier:"goblin",status:"eligible",source:"prizepicks_partner",
+    game_id:p.game_id,fixture:g.away_code+" @ "+g.home_code,start:p.start,player_id:p.player_id,
+    player:p.player,team:p.team,stat:p.stat,line:p.line,side:p.side,provider_projection_id:key,
+    captured_at:p.captured_at,observed_at:p.observed_at,forecast_captured_at:p.captured_at,
+    projection:p.projection,model_reference:p.artifact,receipt_sha256:p.receipt_sha256,
+    probability:{value:p.raw_estimate,push:p.push_probability,method:p.method,calibrated:false,
+     line:p.line,side:p.side,model_reference:p.artifact,reference:p.receipt_sha256}});
+  }
+  return out;
+ }
+ function nflResultSummary(report){
+  const e=report?.nfl_evaluation,r=e?.deduplicated_results;
+  const fields=["records","wins","losses","pushes","voids","pending","overdue","conflicting","games"];
+  if(e?.schema!=="NFL_GOBLIN_PROSPECTIVE_EVALUATION_V1"||e.validated!==false||r?.validated!==false||
+   !fields.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||
+   r.records!==r.wins+r.losses+r.pushes+r.voids+r.pending+r.overdue+r.conflicting||r.games>r.records)return null;
+  return {...r,hit_rate:r.wins+r.losses?r.wins/(r.wins+r.losses):null};
+ }
  const etDay=t=>{
   if(!finite(t))return "";
   const parts=new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(t);
@@ -64,7 +127,8 @@
  function records(report,source,{day=null,now=Date.now()}={}){
   if(!reportValid(report,now))return [];
   const byId=new Map(),conflicts=new Set();
-  for(const c of report.candidates){
+  const candidates=source?.league==="NFL"?nflCandidates(report,source,now):report.candidates;
+  for(const c of candidates){
    const key=id(c?.id);if(!key)continue;
    if(byId.has(key)&&JSON.stringify(byId.get(key))!==JSON.stringify(c))conflicts.add(key);
    else byId.set(key,c);
@@ -72,10 +136,14 @@
   return [...byId.entries()].filter(([key])=>!conflicts.has(key)).map(([,c])=>
    stamp(c.captured_at)<=stamp(report.generated_at)?draftRecord(c,source,now):null)
    .filter(r=>r&&(!day||etDay(stamp(r.game.start))===day))
+   .map(r=>source.league==="NFL"?{...r,stat:nflLabels[r.target],market:nflLabels[r.target],
+    book:"PrizePicks",captureLabel:"Captured"}:r)
    .sort((a,b)=>(b.estimate??-1)-(a.estimate??-1)||stamp(a.game.start)-stamp(b.game.start)||
     a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line||a.goblinSide-b.goblinSide);
  }
  function availabilityHold(record,sport,availability,now){
+  if(sport==="NFL")return record?.rawQuote?.sport==="NFL"&&sha(record.rawQuote.receipt_sha256)&&
+    now-stamp(record.rawQuote.observed_at)<ageLimit("NFL")?"":"NFL offer evidence needs refresh";
   if(sport!=="NBA")return "";
   try{
    if(availability?.fresh?.(now)!==true)return "Availability needs review";
@@ -143,7 +211,7 @@
    b.rank_score-a.rank_score||Number(a.tier!=="standard")-Number(b.tier!=="standard")||a.id.localeCompare(b.id));
  }
  const api={SCHEMA,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
-  availabilityHold,sameOffer,boardDays,combinedRows};
+  availabilityHold,sameOffer,boardDays,combinedRows,nflScopeReady,nflCandidates,nflResultSummary};
  if(typeof module==="object"&&module.exports)module.exports=api;
  const doc=root.document;if(!doc)return;
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
@@ -189,9 +257,25 @@
   const count=node("p","goblin-lines-status",rows.length+" current research selections meeting the experimental 65% estimate threshold.");
   section.replaceChildren(h,status,performance,count);
  }
+ function nflReview(report,source){
+  const host=doc.getElementById("app-results-research");
+  if(!host)return;
+  let section=doc.getElementById("nfl-goblin-results");
+  if(!section){section=node("section","goblin-lines");section.id="nfl-goblin-results";host.append(section);}
+  const r=nflResultSummary(report);
+  section.hidden=source?.league!=="NFL"||!r;
+  if(section.hidden)return;
+  const rate=r.hit_rate===null?"No settled decisions":(r.hit_rate*100).toFixed(1)+"% ("+r.wins+"/"+(r.wins+r.losses)+")";
+  section.replaceChildren(node("h2","","NFL Goblin results"),
+   node("p","goblin-lines-status",rate+" · "+r.records+" first player/market/game records · "+r.games+" games"),
+   node("p","goblin-lines-status",r.pending+" pending · "+r.pushes+" pushes · "+r.voids+" voids · "+r.overdue+" overdue · "+r.conflicting+" conflicts"),
+   node("p","goblin-lines-status","Original offered-side model forecasts. Not calibrated. No automatic entries."));
+ }
  function render(){
   const now=Date.now(),source=root.DS5DashboardSource?.(),sport=source?.league||"",all=records(state.report,source,{now});
-  const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport);
+  const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport)&&
+   (sport!=="NFL"||nflScopeReady(state.report,now));
+  nflReview(state.report,source);
   const day=doc.getElementById("app-day")?.value||etDay(now),
    days=boardDays(source,{day,rows:all,previousScopes:boardSignatures.keys()});
   paperReview(state.report,source,day,now);
