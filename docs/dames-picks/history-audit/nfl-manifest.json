@@ -1,0 +1,102 @@
+{
+  "fields": [
+    "start_utc",
+    "player",
+    "player_id",
+    "team",
+    "game",
+    "stat",
+    "tier",
+    "side",
+    "line",
+    "projection",
+    "actual",
+    "result",
+    "alternate_line",
+    "alternate_result",
+    "replay_status",
+    "captured_at",
+    "original_row"
+  ],
+  "source_commit": "101d6d47375b15dc9c3fcd54482f8d5bf96487db",
+  "datasets": [
+    {
+      "id": "nfl-demon",
+      "title": "NFL demon archive",
+      "rows": 17364,
+      "chunks": [
+        "history-audit/nfl-demon-1.json",
+        "history-audit/nfl-demon-2.json",
+        "history-audit/nfl-demon-3.json",
+        "history-audit/nfl-demon-4.json",
+        "history-audit/nfl-demon-5.json",
+        "history-audit/nfl-demon-6.json",
+        "history-audit/nfl-demon-7.json",
+        "history-audit/nfl-demon-8.json",
+        "history-audit/nfl-demon-9.json"
+      ],
+      "counts": {
+        "loss": 12472,
+        "not_standard": 17364,
+        "win": 3831,
+        "void": 455,
+        "pending": 606
+      },
+      "sources": [
+        "docs/nfl/data/pp_graded_2026.csv",
+        "docs/nfl/data/pp_grading_pending_2026.csv",
+        "docs/nfl/data/schedule_2026.json"
+      ]
+    },
+    {
+      "id": "nfl-goblin",
+      "title": "NFL goblin archive",
+      "rows": 9376,
+      "chunks": [
+        "history-audit/nfl-goblin-1.json",
+        "history-audit/nfl-goblin-2.json",
+        "history-audit/nfl-goblin-3.json",
+        "history-audit/nfl-goblin-4.json",
+        "history-audit/nfl-goblin-5.json"
+      ],
+      "counts": {
+        "loss": 2980,
+        "not_standard": 9376,
+        "win": 5964,
+        "void": 213,
+        "push": 1,
+        "pending": 218
+      },
+      "sources": [
+        "docs/nfl/data/pp_graded_2026.csv",
+        "docs/nfl/data/pp_grading_pending_2026.csv",
+        "docs/nfl/data/schedule_2026.json"
+      ]
+    },
+    {
+      "id": "nfl-standard",
+      "title": "NFL standard archive",
+      "rows": 3894,
+      "chunks": [
+        "history-audit/nfl-standard-1.json",
+        "history-audit/nfl-standard-2.json"
+      ],
+      "counts": {
+        "loss": 1805,
+        "historical_tier_side_unverified": 1130,
+        "rescued": 255,
+        "win": 1847,
+        "no_earlier_easier_quote": 2604,
+        "push": 82,
+        "void": 136,
+        "no_settled_result": 160,
+        "pending": 24
+      },
+      "sources": [
+        "docs/nfl/data/pp_graded_2026.csv",
+        "docs/nfl/data/pp_grading_pending_2026.csv",
+        "docs/nfl/data/schedule_2026.json"
+      ]
+    }
+  ]
+}
