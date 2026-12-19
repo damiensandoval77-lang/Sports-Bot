@@ -1,7 +1,7 @@
 /* Source-tagged alternate lines. The standard slate and its validation stay separate. */
 ((root)=>{
  "use strict";
- const SCHEMA="DAME_GOBLIN_CANDIDATES_V1",STORAGE_KEY="dames.line-preference.v2",ZONE="America/New_York";
+ const SCHEMA="DAME_GOBLIN_CANDIDATES_V1",ZONE="America/New_York";
  const SPORTS=new Set(["NBA","NFL"]),SOURCES=new Set(["prizepicks_partner"]);
  const STATS={NBA:new Set(["PTS","REB","AST","PRA"]),NFL:new Set(["PASS_CMP","PASS_ATT","PASS_YDS","PASS_TD","PASS_INT","PASS_RUSH_YDS","RUSH_ATT","RUSH_YDS","RUSH_TD","REC","REC_YDS","REC_TD","RUSH_REC_YDS","ANY_TD","FPTS","TGT"])};
  const finite=x=>typeof x==="number"&&Number.isFinite(x),clean=x=>typeof x==="string"?x.trim():"";
@@ -75,15 +75,6 @@
    .sort((a,b)=>(b.estimate??-1)-(a.estimate??-1)||stamp(a.game.start)-stamp(b.game.start)||
     a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line||a.goblinSide-b.goblinSide);
  }
- function preferred(storage){try{return storage?.getItem(STORAGE_KEY)==="goblin";}catch{return false;}}
- function savePreference(storage,enabled){try{storage?.setItem(STORAGE_KEY,enabled?"goblin":"standard");return true;}catch{return false;}}
- function statusText({enabled=true,ready=false,count=0,filtered=false,sport=""}={}){
-  if(!enabled)return "Standard lines remain available. Turn on the Goblin browser to inspect alternate offers.";
-  if(!ready)return "Current Goblin lines are unavailable. Standard lines remain available below.";
-  if(!count)return filtered?"No current Goblins match these filters. Standard lines remain available below.":
-   "No current "+(sport?sport+" ":"")+"Goblins available. Standard lines remain available below.";
-  return count+" current Goblin "+(count===1?"line":"lines")+" · Lower payouts; check the exact entry payout in PrizePicks.";
- }
  function availabilityHold(record,sport,availability,now){
   if(sport!=="NBA")return "";
   try{
@@ -151,61 +142,15 @@
   return [...accepted.values()].filter(r=>!conflicts.has(r.id)).sort((a,b)=>
    b.rank_score-a.rank_score||Number(a.tier!=="standard")-Number(b.tier!=="standard")||a.id.localeCompare(b.id));
  }
- const api={SCHEMA,STORAGE_KEY,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
-  preferred,savePreference,statusText,availabilityHold,sameOffer,boardDays,combinedRows};
+ const api={SCHEMA,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
+  availabilityHold,sameOffer,boardDays,combinedRows};
  if(typeof module==="object"&&module.exports)module.exports=api;
  const doc=root.document;if(!doc)return;
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const display=stat=>root.DamesToday?.displayMarket?.(stat)||({PTS:"Points",REB:"Rebounds",AST:"Assists",PRA:"PRA"}[stat]||stat);
- let storage;try{storage=root.localStorage;}catch{}
- const state={report:null,enabled:preferred(storage),busy:false,notice:"",version:0};
- const mounted=new Map(),boardSignatures=new Map();let queued=false;
+ const state={report:null,busy:false,version:0};
+ const boardSignatures=new Map();let queued=false;
  function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;render();});}}
- function mount(kind,host,before=null){
-  if(!host||mounted.has(kind))return;
-  const section=node("section","goblin-lines"),heading=node("div","goblin-lines-heading"),title=node("h2","","Goblin lines");
-  section.id="goblin-lines-"+kind;title.id=section.id+"-title";section.setAttribute("aria-labelledby",title.id);
-  const toggle=node("button","goblin-preference","Prefer Goblins");toggle.type="button";
-  toggle.setAttribute("role","switch");toggle.setAttribute("aria-label","Prefer Goblin lines");
-  toggle.addEventListener("click",()=>{state.enabled=!state.enabled;savePreference(storage,state.enabled);state.notice="";render();});
-  heading.append(title,toggle);
-  const status=node("p","goblin-lines-status"),list=node("div","goblin-lines-grid"),more=node("button","goblin-lines-more","Show more Goblins"),notice=node("p","goblin-lines-notice");
-  status.setAttribute("role","status");notice.setAttribute("role","status");more.type="button";
-  const view={kind,section,toggle,status,list,more,notice,limit:6,last:"",scope:""};
-  more.addEventListener("click",()=>{view.limit+=6;render();});
-  section.append(heading,status,list,more,notice);host.insertBefore(section,before);mounted.set(kind,view);
- }
- function card(record,league){
-  const el=node("article","goblin-line-card"),top=node("div","goblin-line-heading"),side=record.goblinSide===1?"More":"Less";
-  const name=node("h3"),open=node("button","goblin-player-open",record.player);open.type="button";
-  open.setAttribute("aria-label","View "+record.player+" player details");
-  open.addEventListener("click",()=>root.DamesSimpleApp?.selectPlayer?.(record.player,record.stat,record.playerId,record.team,String(record.game.id)));
-  name.append(open);top.append(name,node("span","goblin-line-badge","Goblin"));el.append(top);
-  el.append(node("p","goblin-line-contract",side+" "+record.line+" "+display(record.stat)));
-  const clock=new Intl.DateTimeFormat("en-US",{timeZone:ZONE,weekday:"short",hour:"numeric",minute:"2-digit"});
-  el.append(node("p","goblin-line-context",record.game.away_code+" @ "+record.game.home_code+" · "+clock.format(stamp(record.game.start))+" ET"));
-  const probabilityText=finite(record.estimate)?(record.estimate*100).toFixed(0)+"% · Unvalidated "+side+" estimate":"Exact-line estimate unavailable";
-  el.append(node("p","goblin-line-estimate",probabilityText));
-  if(record.slipSelection.conditional_on_playing===true&&finite(record.estimate))
-   el.append(node("p","goblin-line-context","Conditional on the player playing"));
-  if(finite(record.standardLine)&&(record.goblinSide===1?record.line<record.standardLine:record.line>record.standardLine))
-   el.append(node("p","goblin-line-context","Standard line: "+record.standardLine+" · Easier "+side.toLowerCase()+" threshold"));
-  const builder=root.DamesSlipBuilder,now=Date.now(),hold=availabilityHold(record,league,root.DS5OfficialAvailability,now);
-  const selected=builder?.contains?.(record,league)===true,button=node("button","goblin-line-add",selected?"Added":hold||"+ Add to Slip");
-  button.type="button";button.disabled=selected||!!hold||typeof builder?.add!=="function";
-  button.setAttribute("aria-pressed",String(selected));button.setAttribute("aria-label","Add "+record.player+" "+side+" "+record.line+" "+display(record.stat)+" Goblin to Slip");
-  button.addEventListener("click",()=>{
-   const source=root.DS5DashboardSource?.(),at=Date.now();
-   const current=records(state.report,source,{now:at}).find(r=>r.goblinCandidateId===record.goblinCandidateId);
-   const pause=!current?"This Goblin line is no longer current.":!sameOffer(current,record)?
-    "This Goblin line or estimate changed. Review the refreshed card before adding it.":availabilityHold(current,league,root.DS5OfficialAvailability,at);
-   if(!current||pause){state.notice=pause;render();return;}
-   const result=root.DamesSlipBuilder?.add?.(current,league);
-   state.notice=result?.ok?"Added "+current.player+" · "+side+" "+current.line+" "+display(current.stat)+" Goblin to Slip.":result?.reason||"Slip builder is loading.";
-   render();
-  });
-  el.append(button);return el;
- }
  function dailyRankReview(report,source){
   const host=doc.getElementById("app-results-research");
   if(!host)return;
@@ -224,37 +169,6 @@
    return node("p","goblin-lines-status","Top "+k+" · standard "+fmt(a)+" · combined "+fmt(b)+" · full days "+(a?.full_size_days??0)+"/"+(b?.full_size_days??0)+" (standard/combined)");
   });
   section.replaceChildren(title,note,days,...rows);
- }
- function primaryPredictions(report,source,day,now){
-  const host=doc.getElementById("goblin-lines-today");
-  if(!host)return;
-  let section=doc.getElementById("combined-model-predictions");
-  if(!section){section=node("section","goblin-lines");section.id="combined-model-predictions";host.before(section);}
-  section.hidden=source?.league!=="NBA";
-  if(section.hidden)return;
-  const rows=combinedRows(report,source,{day,now,availability:root.DS5OfficialAvailability});
-  const distinct=new Set(),top=[];
-  for(const r of rows){if(distinct.has(r.player_id))continue;distinct.add(r.player_id);top.push(r);if(top.length===5)break;}
-  const title=node("h2","","Combined model predictions");
-  const status=node("p","goblin-lines-status",rows.length?
-    rows.length+" current predictions · Standard + Goblin · "+top.length+" top players":
-    "No current combined predictions meet the evidence checks. Pass; no forced picks.");
-  const note=node("p","goblin-lines-status","Five-model agreement and historical learning when supported. Ranking score is not a hit probability. Estimates are not yet validated.");
-  const list=node("div","goblin-lines-grid");
-  for(const r of top){
-   const el=node("article","goblin-line-card combined-model-card"),header=node("div","goblin-line-heading"),
-    name=node("h3"),open=node("button","goblin-player-open",r.player);
-   open.type="button";open.setAttribute("aria-label","View "+r.player+" player details");
-   open.addEventListener("click",()=>root.DamesSimpleApp?.selectPlayer?.(r.player,r.stat,r.player_id,r.team,String(r.game_id)));
-   name.append(open);header.append(name,node("span","goblin-line-badge",r.tier==="goblin"?"Goblin":"Standard"));
-   el.append(header,node("p","goblin-line-contract",r.side+" "+r.line+" "+display(r.stat)),
-    node("p","goblin-line-context",r.models_agree+"/5 models agree · Rank "+r.rank_score.toFixed(2)),
-    node("p","goblin-line-estimate",(100*r.raw_estimate).toFixed(0)+"% raw estimate · Not yet validated"),
-    node("p","goblin-line-context","Combined projection "+r.projection.toFixed(1)+
-      (finite(r.learned_win_mass)?" · Historical correction available":" · Historical correction pending")));
-   list.append(el);
-  }
-  section.replaceChildren(title,status,note,list);
  }
  function paperReview(report,source,day,now){
   const host=doc.getElementById("app-results-research");
@@ -276,14 +190,10 @@
   section.replaceChildren(h,status,performance,count);
  }
  function render(){
-  const today=doc.getElementById("app-today"),standard=doc.getElementById("app-props-list");
-  if(today&&standard?.parentNode===today)mount("today",today,standard);
-  const player=doc.getElementById("app-player-detail");if(player)mount("player",player,player.firstChild);
   const now=Date.now(),source=root.DS5DashboardSource?.(),sport=source?.league||"",all=records(state.report,source,{now});
   const ready=reportValid(state.report,now)&&source?.status==="complete"&&SPORTS.has(sport);
   const day=doc.getElementById("app-day")?.value||etDay(now),
    days=boardDays(source,{day,rows:all,previousScopes:boardSignatures.keys()});
-  primaryPredictions(state.report,source,day,now);
   paperReview(state.report,source,day,now);
   dailyRankReview(state.report,source);
   for(const key of days){
@@ -294,42 +204,31 @@
     root.DamesSlipBuilder.updateBoard(rows,sport,meta);boardSignatures.set(scope,signature);
    }
   }
-  for(const view of mounted.values()){
-   const isPlayer=view.kind==="player",selected=clean(source?.selectedPlayer);
-   view.section.hidden=!SPORTS.has(sport)||isPlayer&&!selected;
-   const query=isPlayer?"":norm(doc.getElementById("app-prop-search")?.value||""),
-    stat=isPlayer?"":doc.getElementById("app-stat-filter")?.value||"",game=isPlayer?"":doc.getElementById("app-game-filter")?.value||"";
-   const scope=JSON.stringify([sport,isPlayer?selected:day,query,stat,game]);
-   if(view.scope!==scope){view.scope=scope;view.limit=6;}
-   const rows=all.filter(r=>(isPlayer?norm(r.player)===norm(selected):etDay(stamp(r.game.start))===day)&&
-    (!query||norm(r.player).includes(query))&&(!stat||r.stat===stat)&&(!game||String(r.game.id)===game));
-   const shown=state.enabled?rows.slice(0,view.limit):[],signature=JSON.stringify([shown,
-    shown.map(r=>[root.DamesSlipBuilder?.contains?.(r,sport),availabilityHold(r,sport,root.DS5OfficialAvailability,now)]),typeof root.DamesSlipBuilder?.add]);
-   view.toggle.setAttribute("aria-checked",String(state.enabled));
-   view.status.textContent=statusText({enabled:state.enabled,ready,count:rows.length,filtered:!!(query||stat||game),sport});
-   if(view.last!==signature){view.last=signature;view.list.replaceChildren(...shown.map(r=>card(r,sport)));}
-   view.more.hidden=!state.enabled||rows.length<=view.limit;
-   view.notice.hidden=!state.notice;view.notice.textContent=state.notice;
-  }
+
  }
  async function refresh(){
   if(state.busy)return;state.busy=true;
   try{
    const response=await root.fetch(new URL("../goblin_candidates.json",root.location.href),{cache:"no-store",signal:AbortSignal.timeout(10000)});
-   if(response.ok){const report=await response.json();if(report?.schema===SCHEMA&&Array.isArray(report.candidates)){state.report=report;state.version++;}}
-  }catch{}finally{state.busy=false;render();}
+   if(!response.ok)throw Error("Alternate offer feed unavailable");
+   const report=await response.json();
+   if(report?.schema!==SCHEMA||!Array.isArray(report.candidates))throw Error("Invalid alternate offer feed");
+   state.report=report;state.version++;
+  }catch{state.report=null;state.version++;}finally{state.busy=false;render();
+   doc.dispatchEvent(new CustomEvent("ds5:alternate-lines-updated"));
+  }
  }
  root.DamesGoblinLines={...api,refresh,render,snapshot:()=>state.report,version:()=>state.version};
  function start(){
   render();refresh();
   for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:view-changed"])
    doc.addEventListener(event,schedule);
-  doc.addEventListener("dames:slip-changed",()=>{state.notice="";schedule();});
+  doc.addEventListener("dames:slip-changed",schedule);
   for(const event of ["input","change"])doc.addEventListener(event,e=>{
    if(["app-day","app-prop-search","app-stat-filter","app-game-filter"].includes(e.target?.id))schedule();
   });
   doc.addEventListener("click",e=>{if(e.target?.closest?.(".simple-clear-filters"))schedule();});
-  root.addEventListener("storage",e=>{if(e.key===STORAGE_KEY){state.enabled=preferred(storage);schedule();}});
+
   doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){render();refresh();}});
   setInterval(()=>{if(!doc.hidden){render();refresh();}},60000);
  }
