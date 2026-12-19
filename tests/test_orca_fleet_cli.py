@@ -1,4 +1,5 @@
 """Launch-boundary tests; no real accounts, provider calls or workers."""
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -87,9 +88,9 @@ class FleetCase(unittest.TestCase):
         self.path = self.workspace / "manifest.json"
         self.client = FakeClient()
 
-    def build(self, value=None):
+    def build(self, value=None, *, agent=None):
         self.path.write_text(json.dumps(value or manifest()), encoding="utf-8")
-        return fleet.Fleet(self.workspace, self.path, self.client)
+        return fleet.Fleet(self.workspace, self.path, self.client, agent=agent)
 
     def test_manifest_rejects_invalid_graph_paths_and_limits(self):
         changes = [lambda m: m["roles"][1].update(id=m["roles"][0]["id"]),
@@ -293,10 +294,202 @@ class FleetCase(unittest.TestCase):
         self.assertTrue(instance.bootstrap()["already_launched"])
         self.assertEqual(len([c for c in self.client.calls if c[:2] == ("agent", "launch")]), 1)
 
+    def test_provider_choice_controls_coordinator_and_workers(self):
+        cases = [(None, None, "codex"), ("opencode", None, "opencode"),
+                 ("codex", "claude", "claude"), ("codex", "antigravity", "antigravity"),
+                 ("claude", "opencode", "opencode"), ("antigravity", "codex", "codex")]
+        for index, (configured, requested, expected) in enumerate(cases):
+            with self.subTest(configured=configured, requested=requested):
+                workspace = self.workspace / str(index)
+                workspace.mkdir()
+                path = workspace / "manifest.json"
+                value = manifest(1)
+                if configured is not None:
+                    value["runtime"]["agent"] = configured
+                path.write_text(json.dumps(value), encoding="utf-8")
+                client = FakeClient()
+                instance = fleet.Fleet(workspace, path, client, agent=requested)
+                self.assertEqual(instance.bootstrap()["agent"], expected)
+                self.assertEqual(instance.seed()["agent"], expected)
+                self.assertEqual(instance.dispatch()["workers_requested"], 1)
+                launches = [call for call in client.calls
+                            if call[:2] in {("agent", "launch"), ("orchestration", "worker-start")}]
+                self.assertEqual(len(launches), 2)
+                self.assertEqual([call[call.index("--agent") + 1] for call in launches],
+                                 [expected, expected])
+                self.assertEqual(json.loads(instance.state_path.read_text())["agent"], expected)
+
+    def test_provider_is_durable_before_first_runtime_mutation(self):
+        instance = self.build(manifest(1), agent="antigravity")
+        normal = self.client.rpc
+        observed = []
+        def inspect_first_mutation(args):
+            if args[:2] == ["repo", "add"]:
+                state = json.loads(instance.state_path.read_text())
+                observed.append(state["agent"])
+                self.assertEqual(state["mutations"]["repo-add"]["status"], "unconfirmed")
+            return normal(args)
+        self.client.rpc = inspect_first_mutation
+        instance.bootstrap()
+        self.assertEqual(observed, ["antigravity"])
+
+    def test_reconstructed_fleet_resumes_pinned_provider(self):
+        value = manifest(1)
+        value["runtime"]["agent"] = "codex"
+        instance = self.build(value, agent="antigravity")
+        instance.bootstrap()
+        resumed = fleet.Fleet(self.workspace, self.path, self.client)
+        self.assertTrue(resumed.bootstrap()["already_launched"])
+        self.assertEqual(resumed.seed()["agent"], "antigravity")
+        resumed = fleet.Fleet(self.workspace, self.path, self.client, agent="antigravity")
+        self.assertEqual(resumed.dispatch()["agent"], "antigravity")
+        self.assertEqual(resumed.dispatch()["workers_requested"], 0)
+        launches = [call for call in self.client.calls
+                    if call[:2] in {("agent", "launch"), ("orchestration", "worker-start")}]
+        self.assertEqual(len(launches), 2)
+        self.assertTrue(all(call[call.index("--agent") + 1] == "antigravity" for call in launches))
+        self.assertEqual(len(self.client.tasks), 1)
+
+    def test_conflicting_provider_rejects_every_mutating_command(self):
+        instance = self.build(manifest(1), agent="antigravity")
+        instance.bootstrap()
+        instance.seed()
+        saved = instance.state_path.read_bytes()
+        mutations = {("repo", "add"), ("agent", "launch"), ("orchestration", "run-create"),
+                     ("orchestration", "task-create"), ("orchestration", "worker-start")}
+        for command in ("bootstrap", "seed", "dispatch"):
+            with self.subTest(command=command):
+                before = len(self.client.calls)
+                conflicting = fleet.Fleet(self.workspace, self.path, self.client, agent="opencode")
+                with self.assertRaisesRegex(fleet.FleetError, "pinned to antigravity"):
+                    getattr(conflicting, command)()
+                self.assertEqual(instance.state_path.read_bytes(), saved)
+                self.assertEqual([call for call in self.client.calls[before:] if call[:2] in mutations], [])
+        self.assertEqual(self.client.starts, [])
+
+    def test_legacy_state_remains_codex_despite_manifest_provider(self):
+        value = manifest(1)
+        value["runtime"]["agent"] = "opencode"
+        instance = self.build(value, agent="codex")
+        instance.bootstrap()
+        instance.seed()
+        legacy = json.loads(instance.state_path.read_text())
+        del legacy["agent"]
+        fleet.atomic_json(instance.state_path, legacy)
+        with self.assertRaisesRegex(fleet.FleetError, "pinned to codex"):
+            fleet.Fleet(self.workspace, self.path, self.client, agent="opencode").dispatch()
+        self.assertEqual(self.client.starts, [])
+        resumed = fleet.Fleet(self.workspace, self.path, self.client)
+        self.assertTrue(resumed.bootstrap()["already_launched"])
+        self.assertEqual(resumed.dispatch()["agent"], "codex")
+        launches = [call for call in self.client.calls
+                    if call[:2] in {("agent", "launch"), ("orchestration", "worker-start")}]
+        self.assertEqual(len(launches), 2)
+        self.assertTrue(all(call[call.index("--agent") + 1] == "codex" for call in launches))
+        self.assertEqual(json.loads(instance.state_path.read_text())["agent"], "codex")
+
+    def test_lost_coordinator_receipt_cannot_retry_or_switch_provider(self):
+        instance = self.build(manifest(1), agent="antigravity")
+        self.client.fail = ("agent", "launch")
+        with self.assertRaisesRegex(fleet.FleetError, "unconfirmed"):
+            instance.bootstrap()
+        self.client.fail = None
+        with self.assertRaisesRegex(fleet.FleetError, "unconfirmed"):
+            fleet.Fleet(self.workspace, self.path, self.client).bootstrap()
+        with self.assertRaisesRegex(fleet.FleetError, "pinned to antigravity"):
+            fleet.Fleet(self.workspace, self.path, self.client, agent="claude").bootstrap()
+        state = json.loads(instance.state_path.read_text())
+        self.assertEqual(state["agent"], "antigravity")
+        self.assertEqual(state["mutations"]["coordinator-launch"]["status"], "unconfirmed")
+        self.assertEqual(len([call for call in self.client.calls if call[:2] == ("agent", "launch")]), 1)
+
+    def test_lost_worker_receipt_cannot_retry_or_switch_provider(self):
+        instance = self.build(manifest(1), agent="opencode")
+        instance.seed()
+        self.client.fail = ("orchestration", "worker-start")
+        with self.assertRaisesRegex(fleet.FleetError, "unconfirmed"):
+            instance.dispatch()
+        self.client.fail = None
+        with self.assertRaisesRegex(fleet.FleetError, "unconfirmed"):
+            fleet.Fleet(self.workspace, self.path, self.client).dispatch()
+        with self.assertRaisesRegex(fleet.FleetError, "pinned to opencode"):
+            fleet.Fleet(self.workspace, self.path, self.client, agent="antigravity").dispatch()
+        state = json.loads(instance.state_path.read_text())
+        self.assertEqual(state["agent"], "opencode")
+        self.assertEqual(state["mutations"]["dispatch:role-0"]["status"], "unconfirmed")
+        self.assertEqual(len([call for call in self.client.calls
+                              if call[:2] == ("orchestration", "worker-start")]), 1)
+
+    def test_invalid_configured_provider_fails_without_runtime_calls(self):
+        for invalid in ("gemini", "", [], None):
+            with self.subTest(manifest_agent=invalid):
+                value = manifest(1)
+                value["runtime"]["agent"] = invalid
+                with self.assertRaisesRegex(fleet.FleetError, "Agent must be one of"):
+                    self.build(value)
+        with self.assertRaisesRegex(fleet.FleetError, "Agent must be one of"):
+            self.build(manifest(1), agent="unsupported")
+        self.assertEqual(self.client.calls, [])
+        self.assertFalse((self.workspace / ".orca-fleet").exists())
+
+    def test_invalid_persisted_provider_cannot_launch_workers(self):
+        instance = self.build(manifest(1))
+        instance.seed()
+        state = json.loads(instance.state_path.read_text())
+        state["agent"] = "unsupported"
+        fleet.atomic_json(instance.state_path, state)
+        saved = instance.state_path.read_bytes()
+        with self.assertRaisesRegex(fleet.FleetError, "Agent must be one of"):
+            fleet.Fleet(self.workspace, self.path, self.client).dispatch()
+        self.assertEqual(instance.state_path.read_bytes(), saved)
+        self.assertEqual(self.client.starts, [])
+
+    def test_cli_validate_selects_provider_without_runtime_or_state_mutation(self):
+        instance = self.build(manifest(1))
+        with patch.object(fleet, "OrcaClient") as client, patch("sys.stdout", new_callable=io.StringIO) as output:
+            result = fleet.main(["validate", "--workspace", str(self.workspace),
+                                 "--manifest", str(self.path), "--agent", "antigravity"])
+        self.assertEqual(result, 0)
+        self.assertEqual(json.loads(output.getvalue())["configured_agent"], "antigravity")
+        client.assert_not_called()
+        self.assertFalse(instance.directory.exists())
+        self.assertEqual(fleet.Fleet(self.workspace, self.path, agent="opencode").load_state()["agent"], "opencode")
+
+    def test_cli_validate_reports_pinned_provider_and_rejects_conflict(self):
+        instance = self.build(manifest(1), agent="antigravity")
+        instance.bootstrap()
+        saved = instance.state_path.read_bytes()
+        for requested in (None, "antigravity", "opencode"):
+            with self.subTest(requested=requested):
+                args = ["validate", "--workspace", str(self.workspace), "--manifest", str(self.path)]
+                if requested is not None:
+                    args += ["--agent", requested]
+                with patch.object(fleet, "OrcaClient") as client, \
+                        patch("sys.stdout", new_callable=io.StringIO) as output, \
+                        patch("sys.stderr", new_callable=io.StringIO) as error:
+                    result = fleet.main(args)
+                if requested == "opencode":
+                    self.assertEqual(result, 1)
+                    self.assertIn("pinned to antigravity", json.loads(error.getvalue())["error"])
+                else:
+                    self.assertEqual(result, 0)
+                    self.assertEqual(json.loads(output.getvalue())["configured_agent"], "antigravity")
+                client.assert_not_called()
+                self.assertEqual(instance.state_path.read_bytes(), saved)
+
+    def test_cli_rejects_unsupported_provider_before_runtime_initialization(self):
+        with patch.object(fleet, "OrcaClient") as client, patch("sys.stderr", new_callable=io.StringIO):
+            with self.assertRaises(SystemExit) as error:
+                fleet.main(["bootstrap", "--agent", "gemini"])
+        self.assertEqual(error.exception.code, 2)
+        client.assert_not_called()
+        self.assertFalse((self.workspace / ".orca-fleet").exists())
+
     def test_disconnected_status_does_not_claim_verified_zero(self):
-        instance = self.build()
+        instance = self.build(agent="opencode")
         self.client.connected = False
         result = instance.doctor()
+        self.assertEqual(result["configured_agent"], "opencode")
         self.assertFalse(result["connected"])
         self.assertFalse(result["backend_verified"])
         self.assertFalse(result["worker_list_complete"])
