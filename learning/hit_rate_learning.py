@@ -238,6 +238,62 @@ def compare_groups(rows, group):
     return result
 
 
+def walk_forward(rows, tier, now):
+    """Chronological diagnostic for every historically supportable fixture.
+
+    A fixed 75% boundary can leave fewer than 20 earlier completed games.
+    Keep that original diagnostic, but also evaluate each eligible later
+    fixture once. Fit only from distinct prior games with a 12-hour embargo
+    at the earliest original freeze of that fixture. Historical final
+    availability as of that instant is not independently attested, so this
+    is not a prospective result or a new promotion criterion.
+    """
+    rows = [r for r in deduplicate(rows) if r["tier"] == tier]
+    groups = defaultdict(list)
+    for row in rows:
+        if row["status"] in TERMINAL and moment(row["start"]) <= now - EMBARGO:
+            groups[row["game"]].append(row)
+    supported, folds, withheld = [], [], Counter()
+    # A fixture is never included in its own training, even if a malformed
+    # later capture or an alternate threshold exists elsewhere in the archive.
+    for game, group in sorted(groups.items(), key=lambda kv: (
+            min(moment(r["frozen_at"]) for r in kv[1]), kv[0])):
+        cutoff = min(moment(r["frozen_at"]) for r in group)
+        earlier = [r for r in rows if r["game"] != game and
+                   moment(r["start"]) <= cutoff - EMBARGO and moment(r["frozen_at"]) <= cutoff]
+        profile = fit(earlier, tier, cutoff)
+        scored = []
+        for row in group:
+            if row["status"] not in PLAYED:
+                withheld["not_played"] += 1
+                continue
+            if profile["training"]["records"] < MIN_ROWS or profile["training"]["games"] < MIN_GAMES:
+                withheld["insufficient_earlier_training"] += 1
+                continue
+            learned = score(row, profile)
+            if learned is None:
+                withheld["unsupported_exact_family_bin"] += 1
+                continue
+            scored.append(dict(row, learned=learned))
+        supported.extend(scored)
+        folds.append(dict(game=game, cutoff=cutoff.isoformat(),
+            training_games=profile["training"]["games"], training_records=profile["training"]["records"],
+            training_through=profile["through"], profile_sha256=profile["sha256"],
+            tested=len(scored), eligible_played=sum(r["status"] in PLAYED for r in group)))
+    def brier(field):
+        return fmean((r[field] - (r["status"] == "win")) ** 2 for r in supported) if supported else None
+    # Compare ranking on the exact same support and raw floor in both arms.
+    return dict(protocol="expanding_fixture_walk_forward_diagnostic_v1",
+        research_only=True, validated=False, applied_to_picks=False,
+        tested=summarize(supported), candidate_games=len(groups),
+        withheld=dict(withheld), folds=folds,
+        sufficient_test_evidence=(len(supported) >= TEST_ROWS and
+            len({r["game"] for r in supported}) >= TEST_GAMES),
+        raw_brier=brier("raw"), learned_brier=brier("learned"),
+        top_per_game=compare_groups([r for r in supported if r["raw"] >= RAW_FLOOR], "game"),
+        note="One fixture evaluated once; only earlier original frozen evidence and verified finals, same exact model-family/bin support, unchanged 200/20 and 25/8 thresholds. Retrospective diagnostic; no claim of historical as-of final arrival or live calibration.")
+
+
 def analyze(rows, tier, now):
     rows = [r for r in deduplicate(rows) if r["tier"] == tier]
     profile = fit(rows, tier, now)
@@ -278,6 +334,7 @@ def analyze(rows, tier, now):
             train=summarize([r for r in train if r["status"] in PLAYED]), later=summarize(test),
             supported=summarize(supported), sufficient_test_evidence=sufficient,
             raw_brier=brier("raw"), learned_brier=brier("learned"), top_per_game=top),
+        historical_walk_forward=walk_forward(rows, tier, now),
         requirements=dict(training_examples_needed=max(0, MIN_ROWS-profile["training"]["records"]),
             training_games_needed=max(0, MIN_GAMES-profile["training"]["games"]),
             future_examples_minimum=TEST_ROWS, future_games_minimum=TEST_GAMES),

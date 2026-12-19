@@ -53,6 +53,32 @@ class HitRateLearningTests(unittest.TestCase):
         self.assertFalse(report["validated"])
         self.assertFalse(report["applied_to_picks"])
 
+    def test_expanding_fixture_replay_never_relaxes_earlier_training_gates(self):
+        # With 27 games, the fixed 75% split may fail the 20-game
+        # requirement. Expanding evidence supports later fixtures only.
+        rows=[row(i,j) for i in range(27) for j in range(12)]
+        result=learn.walk_forward(rows,"standard",NOW)
+        self.assertFalse(result["validated"])
+        self.assertFalse(result["applied_to_picks"])
+        self.assertFalse(result["sufficient_test_evidence"])  # seven later games, not eight
+        self.assertEqual(result["tested"]["games"],7)
+        self.assertEqual(result["tested"]["records"],84)
+        self.assertEqual(result["withheld"]["insufficient_earlier_training"],240)
+        self.assertLess(result["learned_brier"],result["raw_brier"])
+        self.assertEqual(len({f["game"] for f in result["folds"]}),27)
+        for fold in result["folds"]:
+            if fold["tested"]:
+                self.assertGreaterEqual(fold["training_games"],learn.MIN_GAMES)
+                self.assertLessEqual(learn.moment(fold["training_through"]),
+                                     learn.moment(fold["cutoff"])-learn.EMBARGO)
+        # Changing a later result cannot change an earlier fitted profile.
+        changed=copy.deepcopy(rows)
+        changed[-1].update(status="loss",actual=8.)
+        second=learn.walk_forward(changed,"standard",NOW)
+        self.assertEqual(result["folds"],second["folds"])
+        self.assertNotEqual(result["learned_brier"],second["learned_brier"])
+        self.assertEqual(learn.walk_forward(rows,"goblin",NOW)["tested"]["records"],0)
+
     def test_support_tier_and_model_family_are_not_transferred(self):
         p=learn.fit(history(),"standard",NOW)
         self.assertIsNone(learn.score(row(0,1,tier="goblin"),p))
