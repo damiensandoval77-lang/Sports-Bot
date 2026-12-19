@@ -198,7 +198,7 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-function savedPickReplay(standard,baseline,archive,goblins){
+function savedPickReplay(standard,baseline,archive,goblins,exact){
  const time=Date.parse, num=Number.isFinite, stats=new Set(["PTS","REB","AST","PRA"]), sides=new Set(["More","Less"]);
  const finals=new Set(["NBA_CDN_FINAL","ESPN_FINAL"]), inactive=new Set([...finals,"NBA_OFFICIAL_INACTIVE_CROSSCHECKED","VERIFIED_FINAL_BOXSCORE_DNP_CROSSCHECKED","ESPN_FINAL_BOX_ABSENT_INJURY_LISTED"]);
  const score=(actual,line,side)=>actual===line?"push":(side==="More"?actual>line:actual<line)?"win":"loss";
@@ -209,7 +209,7 @@ function savedPickReplay(standard,baseline,archive,goblins){
  function unique(rows,key){
   const map=new Map();for(const row of rows){const k=key(row);if(!map.has(k))map.set(k,row);else if(JSON.stringify(map.get(k))!==JSON.stringify(row))map.set(k,null);}return [...map.values()].filter(Boolean);
  }
- const available={standard:standard?.status==="FROZEN_NEW_AI_ALL_MARKET"&&Array.isArray(standard.records),baseline:baseline?.not_betting_roi===true&&Array.isArray(baseline.records),archive:archive?.status==="VERIFIED_PRETIP_PRIZEPICKS_QUOTES_ARCHIVE"&&Array.isArray(archive.quotes),goblin:goblins?.schema==="DAME_GOBLIN_CANDIDATES_V1"&&Array.isArray(goblins.results?.outcomes)};
+ const available={standard:standard?.status==="FROZEN_NEW_AI_ALL_MARKET"&&Array.isArray(standard.records),baseline:baseline?.not_betting_roi===true&&Array.isArray(baseline.records),archive:archive?.status==="VERIFIED_PRETIP_PRIZEPICKS_QUOTES_ARCHIVE"&&Array.isArray(archive.quotes),goblin:goblins?.schema==="DAME_GOBLIN_CANDIDATES_V1"&&Array.isArray(goblins.results?.outcomes),exact:exact?.schema==="NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1"&&exact.research_only===true&&Array.isArray(exact.saved_picks)&&Array.isArray(exact.outcomes)};
  function normal(r,old){
   const row={player:r.player,player_id:String(r.player_id||""),team:r.team,game:r.game,start:r.start,stat:r.stat,line:r.line,side:old?r.modeled_direction:r.estimated_hit_chance?.modeled_direction,projection:num(old?r.model_projection:r.projection)?(old?r.model_projection:r.projection):null,captured_at:old?r.locked_at:r.captured_at,actual:null,result:"pending",final_game_id:null};
   if(!valid(row)||!row.team||!row.game)return [];
@@ -225,13 +225,35 @@ function savedPickReplay(standard,baseline,archive,goblins){
  }
  const sr=available.standard?unique(standard.records.flatMap(r=>normal(r,false)),r=>JSON.stringify([identity(r),r.line])):[];
  const br=available.baseline?unique(baseline.records.flatMap(r=>normal(r,true)),r=>JSON.stringify([identity(r),r.line])):[];
+ const gm=new Map((Array.isArray(goblins?.results?.saved_picks)?goblins.results.saved_picks:[]).map(p=>[p.id,p]));
  const gr=available.goblin?unique(goblins.results.outcomes.flatMap(r=>{
   const row={id:r.id,player:r.player,player_id:String(r.player_id||""),game_id:r.game_id,game:r.fixture||null,start:r.start,stat:r.stat,line:r.line,side:r.side,projection:num(r.projection)?r.projection:null,captured_at:r.frozen_at,actual:num(r.actual)?r.actual:null,result:r.status};
   if(!valid(row)||r.sport!=="NBA"||!r.game_id||!r.id||!["win","loss","push","void","pending","overdue","conflicting"].includes(r.status))return [];
+  const meta=gm.get(r.id);
+  if(meta&&String(meta.player_id)===row.player_id&&meta.stat===row.stat&&meta.line===row.line&&meta.side===row.side&&time(meta.start)===time(row.start)&&String(meta.game_id)===String(row.game_id)&&time(meta.frozen_at)===time(row.captured_at)){
+   row.game=meta.fixture||row.game;row.team=meta.team||null;row.projection=num(meta.projection)?meta.projection:row.projection;
+  }
   if(["win","loss","push"].includes(row.result)){
    row.final_game_ids=[...new Set((Array.isArray(r.final_evidence)?r.final_evidence:[]).filter(e=>finals.has(e.source)&&e.source_game_id).map(e=>String(e.source_game_id)))];
    if(!row.final_game_ids.length||!num(row.actual)||score(row.actual,row.line,row.side)!==row.result)return [];
   }
+  return [row];
+ }),r=>r.id):[];
+ const eo=new Map();
+ if(available.exact)for(const o of exact.outcomes){if(!eo.has(o.comparison_id))eo.set(o.comparison_id,o);else eo.set(o.comparison_id,null);}
+ const er=available.exact?unique(exact.saved_picks.flatMap(p=>{
+  const o=eo.get(p.comparison_id),side=({MORE:"More",LESS:"Less"})[p.side];
+  const row={id:p.comparison_id,player:p.player,player_id:String(p.player_id||""),game:p.game,game_id:p.game_id,team:p.team,start:p.start,stat:p.stat,line:p.line,side,projection:num(p.projection)?p.projection:null,captured_at:p.frozen_at,actual:null,result:"pending",final_game_ids:[]};
+  if(!o||!row.id||!row.game||!row.team||!valid(row))return [];
+  if(o.status==="GRADED_RESEARCH"&&num(o.actual)&&o.side===p.side){
+   row.actual=o.actual;row.result=score(o.actual,row.line,side);
+   row.final_game_ids=[...new Set((Array.isArray(o.final_evidence)?o.final_evidence:[]).filter(e=>finals.has(e.source)&&e.source_game_id).map(e=>String(e.source_game_id)))];
+   if(!row.final_game_ids.length||({win:"HIT",loss:"MISS",push:"PUSH"})[row.result]!==o.direction_result)return [];
+  }else if(["VOID_VERIFIED_DNP","EXCLUDED_VERIFIED_TRANSFER"].includes(o.status)){
+   if(o.actual!==null||!Array.isArray(o.final_evidence)||!o.final_evidence.some(e=>finals.has(e.source)&&e.source_game_id))return [];
+   row.result="void";
+  }else if(o.status==="CONFLICTING_FINAL_EVIDENCE")row.result="conflicting";
+  else if(o.status!=="PENDING_VERIFIED_FINAL")return [];
   return [row];
  }),r=>r.id):[];
  const lookup=new Map();
@@ -239,10 +261,10 @@ function savedPickReplay(standard,baseline,archive,goblins){
   if(q.tier!=="goblin"||q.source!=="independent_prizepicksapi_com"||q.is_demo!==false||!q.player||!q.team||!q.game||!stats.has(q.stat)||!num(q.line)||q.line<0||!(time(q.observed_at)<=time(q.source_generated_at)&&time(q.source_generated_at)<time(q.starts_at)))continue;
   const k=quoteKey(q,q.starts_at);if(!lookup.has(k))lookup.set(k,[]);lookup.get(k).push(q);
  }
- for(const r of [...sr,...br]){
+ for(const r of [...sr,...br,...er]){
   r.alternate=null;r.alternate_status="No archived easier threshold matched.";
   if(!["win","loss","push"].includes(r.result))continue;
-  const verified=gr.filter(g=>g.player_id===r.player_id&&g.stat===r.stat&&time(g.start)===time(r.start)&&g.side===r.side&&g.actual===r.actual&&g.final_game_ids?.includes(r.final_game_id)&&time(g.captured_at)<=time(r.captured_at)&&easier(g.line,r));
+  const verified=gr.filter(g=>g.player_id===r.player_id&&g.stat===r.stat&&time(g.start)===time(r.start)&&g.side===r.side&&g.actual===r.actual&&g.final_game_ids?.some(id=>id===r.final_game_id||r.final_game_ids?.includes(id))&&time(g.captured_at)<=time(r.captured_at)&&easier(g.line,r));
   verified.sort((a,b)=>Math.abs(a.line-r.line)-Math.abs(b.line-r.line)||time(a.captured_at)-time(b.captured_at)||String(a.id).localeCompare(String(b.id)));
   if(verified.length){const g=verified[0];r.alternate={kind:"verified_side",line:g.line,result:score(r.actual,g.line,r.side),id:g.id};continue;}
   const qs=(lookup.get(quoteKey(r,r.start))||[]).filter(q=>time(q.observed_at)<=time(r.captured_at)&&time(q.source_generated_at)<=time(r.captured_at));
@@ -253,7 +275,7 @@ function savedPickReplay(standard,baseline,archive,goblins){
   r.alternate={kind:"legacy_tier_only",line:q.line,result:score(r.actual,q.line,r.side),id:q.id};
  }
  const sort=(a,b)=>time(b.start)-time(a.start)||a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line;
- return {available,standard:sr.sort(sort),baseline:br.sort(sort),goblin:gr.sort(sort)};
+ return {available,standard:sr.sort(sort),baseline:br.sort(sort),goblin:gr.sort(sort),exact:er.sort(sort)};
 }
 function savedReplaySummary(rows,kind){
  const s={count:0,standardWins:0,standardLosses:0,standardPushes:0,alternateWins:0,alternateLosses:0,alternatePushes:0,rescued:0,stillLost:0},seen=new Set(),labels={win:"Wins",loss:"Losses",push:"Pushes"};
@@ -269,11 +291,11 @@ function savedReplaySummary(rows,kind){
 function installSavedPickReplay(parent,league){
  const panel=h("details");panel.id="saved-pick-replay";panel.className="simple-result-details";
  panel.append(h("summary","Saved picks & Goblin replay"),h("p","Saved NBA system forecasts, not personal entries. Older Goblin labels do not prove that the original side was available. No historical offers are invented."));
- const mode=select([["standard","Saved standard picks"],["goblin","Saved Goblin forecasts"],["baseline","Older baseline research (separate)"]]);
+ const mode=select([["standard","Saved standard picks"],["exact","Recent exact-line research (separate)"],["goblin","Saved Goblin forecasts"],["baseline","Older baseline research (separate)"]]);
  const stat=select([["","All stats"],["PTS","Points"],["REB","Rebounds"],["AST","Assists"],["PRA","PRA"]]);
  const outcome=select([["","All outcomes"],["loss","Original losses"],["win","Original wins"],["rescued","Loss → alternate hit"],["still_lost","Loss → alternate miss"],["unmatched","No easier match"],["pending","Pending"],["push","Push"],["void","Void"],["overdue","Overdue"],["conflicting","Conflict"]]);
  const search=h("input");search.type="search";search.placeholder="Player name";const from=h("input"),to=h("input");from.type=to.type="date";
- const filters=h("div");filters.className="ds5-extra-filters";filters.append(field("Replay history",mode),field("Replay stat",stat),field("Replay outcome",outcome),field("Replay player",search),field("Replay from (ET)",from),field("Replay through (ET)",to));
+ const filters=h("div");filters.className="ds5-extra-filters";filters.append(field("Replay history",mode),field("Replay metric",stat),field("Replay outcome",outcome),field("Replay player",search),field("Replay start date (ET)",from),field("Replay end date (ET)",to));
  const status=h("div");status.setAttribute("aria-live","polite");const list=h("div");list.className="saved-replay-list";
  let data=null,loading=false,limit=25;
  const more=btn("Show more saved picks",()=>{limit+=25;draw();});more.hidden=true;
@@ -286,6 +308,7 @@ function installSavedPickReplay(parent,league){
   const rows=scope.filter(r=>!outcome.value||(outcome.value==="rescued"?r.result==="loss"&&r.alternate?.result==="win":outcome.value==="still_lost"?r.result==="loss"&&r.alternate?.result==="loss":outcome.value==="unmatched"?!r.alternate:r.result===outcome.value));
   const w=scope.filter(r=>r.result==="win").length,l=scope.filter(r=>r.result==="loss").length;
   status.append(h("p",scope.length.toLocaleString()+" saved records · "+w+" hits · "+l+" misses · "+pct(w,l)+" decided hit rate"));
+  if(group==="exact")status.append(h("p","Frozen exact-line research only; not official picks. PASS forecasts are omitted from the selected-pick view."));
   if(group!=="goblin"){
    if(!data.available.archive)status.append(h("p","Older alternate archive unavailable."));
    for(const [kind,title] of [["verified_side","Verified Goblin side replay"],["legacy_tier_only","Archived easier threshold replay (side unverified)"]]){
@@ -305,7 +328,7 @@ function installSavedPickReplay(parent,league){
  }
  async function load(){
   if(loading)return;loading=true;refresh.disabled=true;status.textContent="Loading saved evidence…";
-  try{data=savedPickReplay(...await Promise.all(["lagged_matchup_all_market_ledger.json","frozen_baseline_pregame_line_grades.json","prizepicks_pregame_line_archive.json","goblin_candidates.json"].map(p=>get(p).catch(()=>null))));draw();}
+  try{data=savedPickReplay(...await Promise.all(["lagged_matchup_all_market_ledger.json","frozen_baseline_pregame_line_grades.json","prizepicks_pregame_line_archive.json","goblin_candidates.json","nba_prospective_comparison_audit.json"].map(p=>get(p).catch(()=>null))));draw();}
   catch{status.textContent="Saved pick replay unavailable. Refresh to retry.";}finally{loading=false;refresh.disabled=false;}
  }
  for(const el of [mode,stat,outcome,from,to])el.addEventListener("change",()=>{limit=25;draw();});search.addEventListener("input",()=>{limit=25;draw();});
