@@ -1,10 +1,16 @@
+import http.client
+import io
 import json
 import subprocess
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from html.parser import HTMLParser
 from urllib.parse import parse_qs,urljoin,urlsplit
 
-from scripts.verify_public_dames_release import FILES,PINNED_FILES,inspect,evaluate,git_blob_digest,validate_manifest
+from scripts.verify_public_dames_release import FILES,PINNED_FILES,inspect,evaluate,git_blob_digest,validate_manifest,run
 
 
 class PublicReleaseGateTest(unittest.TestCase):
@@ -47,6 +53,36 @@ class PublicReleaseGateTest(unittest.TestCase):
         self.assertIn("LOCAL_MANIFEST_ASSET_SCOPE_MISMATCH",validate_manifest(local))
         self.assertIn("classic.html: LOCAL_MANIFEST_FILE_HASH_MISMATCH",validate_manifest(local))
         self.assertIn("LOCAL_RUNTIME_BUNDLE_ID_MISMATCH",validate_manifest(local))
+
+    def test_truncated_public_asset_retries_then_checks_complete_bytes(self):
+        local=self.files()
+        remote={**local,"folder-root.html":local["index.html"]}
+        cut=http.client.IncompleteRead(b"partial public asset",9)
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            for name,value in local.items():
+                (root/name).write_bytes(value)
+            with patch("scripts.verify_public_dames_release.fetch_public",side_effect=[cut,remote]) as fetch:
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(run(root,"https://example.test/",timeout_seconds=10,interval_seconds=0),0)
+        self.assertEqual(fetch.call_count,2)
+        self.assertIn("PUBLIC_FETCH_FAILED",output.getvalue())
+        self.assertIn("DEPLOYED_BYTES_VERIFIED",output.getvalue())
+
+    def test_persistent_truncation_never_verifies_partial_bytes(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            for name,value in self.files().items():
+                (root/name).write_bytes(value)
+            with patch("scripts.verify_public_dames_release.fetch_public",
+                       side_effect=http.client.IncompleteRead(b"partial",9)):
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(run(root,"https://example.test/",timeout_seconds=0),2)
+        report=json.loads(output.getvalue())
+        self.assertEqual(report["state"],"BLOCKED")
+        self.assertEqual(report["attempts"],1)
+        self.assertTrue(report["reasons"][0].startswith("PUBLIC_FETCH_FAILED:IncompleteRead"))
+        self.assertNotIn("public_files",report)
 
     def test_current_public_bytes_are_verified(self):
         local=self.files()

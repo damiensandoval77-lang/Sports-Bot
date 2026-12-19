@@ -85,6 +85,7 @@ jobs:
         run: |
           python -m py_compile scripts/verify_legacy_pages_release.py scripts/wait_for_pages_artifact.py
           python -m unittest discover -s tests -p 'test_verify_legacy_pages_release.py' -v
+          python -m unittest discover -s iphone_bot/tests -p 'test_public_release_gate.py' -v
   deploy:
     env:
       PAGES_ARTIFACT_NAME: github-pages-attempt-${{ github.run_attempt }}
