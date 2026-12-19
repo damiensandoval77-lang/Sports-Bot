@@ -64,8 +64,17 @@ def today_counts_match(display):
     if any(not re.fullmatch(r"\d+",str(display.get(k,""))) for k in fields):return False
     quotes,comparisons,estimates,forecasts,visible,visible_quotes,players=(int(display[k]) for k in fields)
     if not 0<=estimates<=comparisons<=quotes:return False
-    expected=quotes if quotes else forecasts
-    if visible!=expected or visible_quotes!=quotes:return False
+    # Reconcile both tiers independently. Do not inflate the verified
+    # standard denominator or allow missing/duplicate alternate tiles.
+    alternate_fields=("goblinQuotes","visibleGoblinQuotes","visibleStandardQuotes")
+    if any(k in display for k in alternate_fields):
+        if any(not re.fullmatch(r"\d+",str(display.get(k,""))) for k in alternate_fields):return False
+        goblins,visible_goblins,visible_standard=(int(display[k]) for k in alternate_fields)
+        if goblins!=visible_goblins or quotes!=visible_standard:return False
+    else:
+        goblins=0
+    expected=quotes+goblins if quotes+goblins else forecasts
+    if visible!=expected or visible_quotes!=quotes+goblins:return False
     notice=str(display.get("notice",""))
     match=re.match(r"^Showing (\d+) of (\d+) players · (\d+) props?\b",notice)
     if not expected:return players==0 and match is None
@@ -230,23 +239,44 @@ def main():
                     }""",arg=[day,expected_lines],timeout=25000)
                 except BrowserTimeout:
                     pass
+            host.wait_for_function("() => !!window.DamesToday?.unifySlate && window.DamesGoblinLines?.version()>0",timeout=20000)
+            host.evaluate("() => window.DamesToday.refresh()")
             paginate_today(host)
             display=host.evaluate("""()=>{
               const el=document.querySelector('#app-props-status');
               const cards=[...document.querySelectorAll('#app-props-list [data-record-kind]')].filter(n=>n.getClientRects().length);
-              const markets=cards.filter(n=>n.dataset.recordKind==='quote').map(n=>{
+              const standard=cards.filter(n=>n.dataset.recordKind==='quote'&&n.dataset.marketTier!=='goblin');
+              const goblins=cards.filter(n=>n.dataset.recordKind==='quote'&&n.dataset.marketTier==='goblin');
+              const markets=standard.map(n=>{
                 const group=n.closest('article');
                 const value=[...n.querySelectorAll('dt')].find(t=>t.textContent==='Line')?.nextElementSibling?.textContent;
                 return [group.dataset.gameId,group.querySelector('h4').textContent,n.dataset.stat,value?Number(value):null];
               });
-              return {...el.dataset,visible:cards.length,visibleQuotes:cards.filter(n=>n.dataset.recordKind==='quote').length,
+              const helper=window.DamesGoblinLines,source=window.DS5DashboardSource(),now=Date.now();
+              const alternateRows=helper?.records(helper.snapshot(),source,{day:el.dataset.day,now})||[];
+              const expectedIds=new Set(alternateRows.map(r=>r.goblinCandidateId)),seenIds=new Set();
+              let exactAlternates=true;
+              for(const n of goblins){
+                const group=n.closest('article'),row=alternateRows.find(r=>r.goblinCandidateId===n.dataset.offerId);
+                const value=[...n.querySelectorAll('dt')].find(t=>t.textContent==='Line')?.nextElementSibling?.textContent;
+                if(!row||seenIds.has(n.dataset.offerId)||String(row.game.id)!==group.dataset.gameId||
+                   String(row.playerId)!==String(group.dataset.playerId)||row.stat!==n.dataset.stat||
+                   row.line!==Number(value)||n.querySelector('.ds5-nfl-lean')?.textContent.trim()!==(row.goblinSide===1?'More':'Less'))exactAlternates=false;
+                seenIds.add(n.dataset.offerId);
+              }
+              exactAlternates=exactAlternates&&seenIds.size===expectedIds.size&&[...expectedIds].every(id=>seenIds.has(id));
+              return {...el.dataset,visible:cards.length,visibleQuotes:standard.length+goblins.length,
+                visibleStandardQuotes:standard.length,visibleGoblinQuotes:goblins.length,exactAlternates,
                 visiblePlayers:[...document.querySelectorAll('#app-props-list .simple-player-card')].filter(n=>n.getClientRects().length).length,
                 markets,fresh:window.DS5OfficialAvailability?.fresh?.()===true,notice:el.textContent};
             }""")
             visible={tuple(key) for key in display.pop("markets")}
             quotes,comparisons,estimates,forecasts=[int(display[k]) for k in ('quotes','comparisons','estimates','forecasts')]
             check("today_line_and_model_counts",today_counts_match(display),display)
-            counts_exact=display["day"]==day and quotes==len(visible)==display["visibleQuotes"]==display["visible"]
+            check("verified_goblin_lines_reach_today",display["exactAlternates"],{
+                  "eligible":int(display["goblinQuotes"]),"rendered":display["visibleGoblinQuotes"]})
+            counts_exact=(display["day"]==day and quotes==len(visible)==display["visibleStandardQuotes"]
+                          and display["visible"]==display["visibleQuotes"]==quotes+display["visibleGoblinQuotes"])
             matching=expected<=visible and not excluded.intersection(visible)
             checked_generation=shared_quotes.get("generated_at")
             refreshed_board=False
