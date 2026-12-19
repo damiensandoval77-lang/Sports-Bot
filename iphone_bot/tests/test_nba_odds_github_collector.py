@@ -402,8 +402,19 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.state["credit_upper_bounds"]["daily"],20)
         self.assertEqual(self.state["credit_upper_bounds"]["monthly"],174)
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),4)
+        # Rechecking the already served fourth fixture correctly exits before
+        # discovery, rather than reaching the budget gate.
+        self.assertEqual(self.run_once(),"no_eligible_pregame_event")
+        self.assertEqual(sum(x.endswith("/odds") for x in self.calls),4)
+        # Exercise the exhausted budget independently with a genuinely new
+        # eligible fixture; it must still refuse a fifth paid attempt.
+        self.fixture["id"]="401910149"
+        self.event["id"]=self.data["id"]="e"*32
+        self.state["partner_coverage"]["games"][self.fixture["id"]]={
+            "start":self.tip.isoformat(),"markets":dict.fromkeys(collector.STANDARD_MARKETS,0)}
         self.assertEqual(self.run_once(),"internal_budget_blocked")
         self.assertEqual(sum(x.endswith("/odds") for x in self.calls),4)
+        self.assertEqual(self.state["attempts"][0],incident)
 
     def test_recovery_rejects_unapproved_game_full_board_or_stale_partner(self):
         for kind in ("unapproved","full","stale"):
