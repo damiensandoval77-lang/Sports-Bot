@@ -72,7 +72,7 @@ def validate(row, game, now):
         return None,"invalid_source_proof"
 
 
-def coverage(root, now):
+def coverage(root, now, matched_rows=None):
     dest=Path(root)/"docs/nfl/data"
     empty=dict(status="no_verified_goblin_source",eligible=0,verified_sides=0,
         reason="No existing NFL capture supplies verified per-side Goblin metadata",additional_provider_requests=0)
@@ -86,7 +86,7 @@ def coverage(root, now):
             or not files or len(files)>40 or len(files)!=len(set(files))
             or any(not isinstance(p,str) or not re.fullmatch(r"latest_2026_\d{2}\.csv",p) for p in files)):
             raise ValueError("invalid snapshot")
-        offers,conflicts,holds={},set(),Counter()
+        offers,original_rows,conflicts,holds={},{},set(),Counter()
         total=0
         for filename in files:
             with (dest/filename).open(newline="",encoding="utf-8") as f:
@@ -99,8 +99,10 @@ def coverage(root, now):
                         holds[reason]+=1
                         continue
                     uid=offer["provider_projection_id"]
-                    if uid in offers and offers[uid]!=offer:conflicts.add(uid)
+                    if uid in offers and (offers[uid]!=offer or original_rows[uid]!=row):
+                        conflicts.add(uid)
                     offers[uid]=offer
+                    original_rows[uid]=row
         if total!=manifest.get("rows"):raise ValueError("snapshot count mismatch")
         accepted=[p for uid,p in offers.items() if uid not in conflicts]
         holds["conflicting_contracts"]+=len(conflicts)
@@ -110,6 +112,8 @@ def coverage(root, now):
             "rejections":dict(holds),"verified_sides":sum(len(p["sides"]) for p in fresh),
             "verified_offers":fresh}
         if fresh:
+            if matched_rows is not None:
+                matched_rows.extend((p,original_rows[p["provider_projection_id"]],games[p["game_id"]]) for p in fresh)
             report.update(status="verified_source_awaiting_nfl_model_evaluation",
                 reason="Actual NFL offered directions retained. Separate exact-line NFL prediction and prospective grading enrollment still required.")
         elif accepted:
