@@ -22,11 +22,11 @@ PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provis
 SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js","slip-builder.js","slip-builder.css",
              "model-learning.js","model-learning.css","slip-value.js","slip-value.css","market-intelligence.js","market-intelligence.css","player-detail.css","concept-3-connected.js","unified-shell.js",
              "ds5-v1.js","ds5-v1.css","model-card-evidence.js","game-lines.js",
-             "game-lines.css","results-watchlist.js","results-watchlist.css",
+             "game-lines.css","game-predictions.js","game-predictions.css","results-watchlist.js","results-watchlist.css",
              "slate-context.js","slate-context.css","nba-free-backup.js",
              "live-odds-bridge.js")
 FILES=(*SHELL_FILES,*PINNED_FILES,"release.json")
-MARKET_DATA_FILES=("../market_intelligence.json", "../market_quote_collection.json")
+MARKET_DATA_FILES=("../market_intelligence.json", "../market_quote_collection.json", "../game_predictions.json")
 
 
 def digest(data):
