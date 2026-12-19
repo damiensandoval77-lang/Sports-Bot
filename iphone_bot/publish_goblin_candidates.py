@@ -285,7 +285,7 @@ def summary(rows):
 
 
 def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *, now=None, departures=None,
-          standard_learning_profile=None):
+          standard_learning_profile=None, learning_report=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     ledger = copy.deepcopy(previous if previous is not None else empty_ledger())
     observations, predictions = validate_ledger(ledger)
@@ -414,7 +414,8 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
         profiles["standard"]=standard_learning_profile
     result["hit_rate_selection"] = hit_rate_selection.build(
         board, schedule, reports, injuries, finals, game_ids, departures or {}, now,
-        index, candidates, ledger, exact_model, settle, profiles=profiles)
+        index, candidates, ledger, exact_model, settle, profiles=profiles,
+        learning_report=learning_report)
     return result, ledger
 
 
@@ -435,14 +436,15 @@ def publish(root=ROOT, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     documents = root/"docs"
     from learning.hit_rate_learning import standard_profile
-    profile=standard_profile(read(documents/"model_learning.json"), now)
+    learning_report=read(documents/"model_learning.json")
+    profile=standard_profile(learning_report, now)
     report, ledger = build(read(documents/"nba_odds_github_board.json"), read(documents/"nba_schedule.json"),
         [read(documents/name) for name in ("ai_projection_fallback.json", "ai_no_line_pregame_archive.json",
                                         "verified_nba_roster_departures.json")],
         read(documents/"injury_context.json"), read(documents/"verified_final_player_cache.json").get("rows", []),
         read(documents/"official_nba_game_ids.json").get("games", []), read(root/LEDGER, empty_ledger()),
         now=now, departures=read(documents/"verified_nba_roster_departures.json"),
-        standard_learning_profile=profile)
+        standard_learning_profile=profile, learning_report=learning_report)
     # Persist immutable inputs before the public view that cites them.
     write(root/LEDGER, ledger)
     write(root/REPORT, report)

@@ -67,6 +67,8 @@ def nba_offers(now, board=None):
                 line=None,
                 base=r["projection"],
                 capture=r["captured_at"],
+                source_forecast_reference=r.get("model_reference"),
+                source_forecast_captured_at=r["captured_at"],
             ),
             g,
         )
@@ -91,6 +93,8 @@ def nba_offers(now, board=None):
                 line=r["line"],
                 base=m["projection"],
                 capture=r["captured_at"],
+                source_forecast_reference=m.get("model_reference"),
+                source_forecast_captured_at=m.get("forecast_captured_at"),
                 observed=r["observed_at"],
                 research_only=True,
                 provider_start=r["event_start"],
@@ -579,7 +583,8 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         item = {
             k: v
             for k, v in q.items()
-            if k not in ("raw", "direction", "uncertain", "last", "base")
+            if k not in ("raw", "direction", "uncertain", "last", "base",
+                         "source_forecast_reference", "source_forecast_captured_at")
         }
         item.update(
             revision=memory.VERSION,
@@ -601,7 +606,11 @@ def build(now, state, store, enabled=True, slip_context=None, market_quotes=None
         # Snapshot context with the first forecast and each genuine provider observation.
         frozen = dict(item, context=ctx)
         movement = record(store, frozen)
-        cards.append(dict(item, context=ctx, movement=movement))
+        card=dict(item, context=ctx, movement=movement)
+        if q["sport"]=="NBA":
+            card.update(source_forecast_reference=q.get("source_forecast_reference"),
+                        source_forecast_captured_at=q.get("source_forecast_captured_at"))
+        cards.append(card)
         coverage[m]["forecasts"] += 1
         if q["line"] is not None:
             coverage[m]["lines"] += 1
