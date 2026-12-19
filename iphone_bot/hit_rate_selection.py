@@ -136,7 +136,7 @@ def summarize(outcomes):
 
 
 def build(board, schedule, reports, injuries, finals, game_ids, departures, now, index, candidates,
-          ledger, exact_model, settle, *, profiles=None):
+          ledger, exact_model, settle, *, profiles=None, learning_report=None):
     prior = ledger.get("hit_rate_trials", [])
     if not isinstance(prior, list):
         raise ValueError("Malformed hit-rate trial ledger")
@@ -154,12 +154,17 @@ def build(board, schedule, reports, injuries, finals, game_ids, departures, now,
     for r in goblin_records(candidates, ledger, checked, board, now):
         goblins[key(r["candidate"])].append(r)
     current, holds, daily_records, shadow_records = [], Counter(), [], []
+    # Council raw and learned arms see the same genuine offers, including
+    # eligible Goblins with no available standard comparator. The existing
+    # paired standard/Goblin experiment still requires a standard comparator.
+    council_records=[r for group in goblins.values() for r in group]
     for k, group in sorted(standards.items()):
         # An ambiguous center line must not be chosen by its ease.
         if len({(r["candidate"]["line"], r["candidate"]["side"], signature(r)) for r in group}) != 1:
             holds["ambiguous_standard"] += 1
             continue
         b = min(group, key=lambda r: r["id"])
+        council_records.append(b)
         alts = goblins.get(k, [])
         selected = select(b, alts)
         daily_records.append((k, b, selected))
@@ -208,8 +213,11 @@ def build(board, schedule, reports, injuries, finals, game_ids, departures, now,
     from learning import hit_rate_learning
     learned_daily=hit_rate_learning.daily_shadow(ledger, shadow_records, schedule, now, profiles or {},
         lambda record: settle(record, finals, game_ids, now, departures))
+    from learning import model_council
+    council=model_council.build(ledger,council_records,schedule,now,profiles or {},learning_report,
+        lambda record: settle(record, finals, game_ids, now, departures))
     return dict(schema=SCHEMA, validated=False, research_only=True, sport="NBA",
-                daily_ranks=daily_ranks, learned_daily=learned_daily,
+                daily_ranks=daily_ranks, learned_daily=learned_daily, model_council=council,
                 minimum_raw_estimate=MIN_CHANCE, freeze_window_minutes=120,
                 current=current, withheld=dict(holds), trials=len(trials),
                 passes=sum(r["selected"] is None for r in trials.values()),
