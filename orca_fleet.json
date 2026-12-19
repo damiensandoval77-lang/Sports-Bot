@@ -14,7 +14,7 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 1.99,
+      "age_minutes": 22.81,
       "observed_at": "2026-12-19T06:40:16.249279+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
@@ -23,43 +23,43 @@
       "usable": true
     },
     "games": {
-      "age_minutes": 6.87,
-      "observed_at": "2026-12-19T06:35:23.343817+00:00",
+      "age_minutes": 5.82,
+      "observed_at": "2026-12-19T06:57:15.204599+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "f962e17bbd58227ed2014c41309ec68ac72c7d46f57edbe38a58b584a7a90ff9",
+      "sha256": "f44be8972e6917150357f04892e2f700b1d686a58db95688c355091007fe1508",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.03,
-      "observed_at": "2026-12-19T06:42:13.649845+00:00",
+      "age_minutes": 0.07,
+      "observed_at": "2026-12-19T07:03:00.217693+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "b93ffcf55426ab224c5556a3d8acee535d9ced924e43a9038c20f2635ec4b7a4",
+      "sha256": "f12802d1acc00731cb02a2569caade994723d01be6617b14067aa77daf6ad6a7",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 5.71,
-      "observed_at": "2026-12-19T06:36:33.067920+00:00",
+      "age_minutes": 0.68,
+      "observed_at": "2026-12-19T07:02:24.060377+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "3792fdb6b9af7921d8c00a10552de1a24755d9934ab2f7c8347109b9d414cf07",
+      "sha256": "ca40bd896e6876bef2ae4e4ea10db468dc42a7e0ac55fd7cd79989de2bd85ce7",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 5.71,
-      "observed_at": "2026-12-19T06:36:33.067920+00:00",
+      "age_minutes": 0.68,
+      "observed_at": "2026-12-19T07:02:24.060377+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "b67f0bd19804575fe941e6414cf2a41fa17f66b60e9978dd8eaa9f289b871776",
+      "sha256": "d8730d4e19f4d61c2b6a384a57ce768a168a7d95e8cfc324b0a853d04cb6b73e",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-19T06:42:15.744653+00:00",
+  "generated_at": "2026-12-19T07:03:04.633712+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -76,16 +76,16 @@
     "method_selection": {
       "blocked_inputs": {
         "No matching saved two-sided sportsbook prices": 802,
-        "availability_hold": 708,
-        "invalid_line_or_direction": 738,
-        "line_absent_from_latest_verified_response": 4,
-        "missing_identity_or_provenance": 737,
-        "missing_original_probability": 1034,
-        "model_direction_mismatch": 738,
-        "not_exact_standard_full_game_line": 737,
-        "not_fresh_pregame_evidence": 737,
-        "probability_identity_mismatch": 737,
-        "unknown_or_inconsistent_push_probability": 738
+        "availability_hold": 892,
+        "invalid_line_or_direction": 917,
+        "line_absent_from_latest_verified_response": 5,
+        "missing_identity_or_provenance": 916,
+        "missing_original_probability": 1213,
+        "model_direction_mismatch": 917,
+        "not_exact_standard_full_game_line": 916,
+        "not_fresh_pregame_evidence": 916,
+        "probability_identity_mismatch": 916,
+        "unknown_or_inconsistent_push_probability": 917
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
@@ -98,7 +98,7 @@
     "prop_counts": {
       "excluded": 581,
       "settled": 2514,
-      "upcoming": 2045
+      "upcoming": 2229
     },
     "prop_validation": {
       "active_cohorts": 25,
@@ -1250,14 +1250,14 @@
       "title": "Calibration: v1|NBA PRA|A"
     },
     {
-      "action": "Collect at least 12 more eligible pregame decisions and 4 more distinct future games.",
+      "action": "Collect at least 11 more eligible pregame decisions and 4 more distinct future games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
         "blocking_games": [],
         "next_action": "collect_future_decisions",
         "requirements": {
-          "holdout_examples_needed": 12,
+          "holdout_examples_needed": 11,
           "holdout_games_needed": 4,
           "train_examples_needed": 0,
           "train_games_needed": 0
@@ -1286,14 +1286,14 @@
       "title": "Calibration: v1|NBA PTS|A"
     },
     {
-      "action": "Collect at least 24 more eligible pregame decisions and 4 more distinct future games.",
+      "action": "Collect at least 23 more eligible pregame decisions and 4 more distinct future games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
         "blocking_games": [],
         "next_action": "collect_future_decisions",
         "requirements": {
-          "holdout_examples_needed": 24,
+          "holdout_examples_needed": 23,
           "holdout_games_needed": 4,
           "train_examples_needed": 0,
           "train_games_needed": 0
