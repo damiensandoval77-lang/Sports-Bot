@@ -17,6 +17,8 @@ on:
       - 'iphone_bot/verified_pretip_trade.py'
       - 'docs/verified_nba_roster_departures.json'
       - 'iphone_bot/tests/test_nba_prospective_comparisons.py'
+      - 'scripts/publish_nba_prospective_audit.sh'
+      - 'iphone_bot/tests/test_prospective_audit_publication.py'
       - '.github/workflows/nba-prospective-comparison-audit.yml'
   pull_request:
     paths:
@@ -27,6 +29,8 @@ on:
       - 'tests/test_model_learning_distribution.py'
       - 'docs/verified_nba_roster_departures.json'
       - 'iphone_bot/tests/test_nba_prospective_comparisons.py'
+      - 'scripts/publish_nba_prospective_audit.sh'
+      - 'iphone_bot/tests/test_prospective_audit_publication.py'
       - 'iphone_bot/nba_odds_github_collector.py'
       - '.github/workflows/nba-prospective-comparison-audit.yml'
 permissions:
@@ -46,7 +50,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install 'numpy==2.4.2'
-      - run: python -m unittest iphone_bot.tests.test_nba_prospective_comparisons iphone_bot.tests.test_shared_nightly_evidence tests.test_model_learning_distribution -v
+      - run: python -m unittest iphone_bot.tests.test_nba_prospective_comparisons iphone_bot.tests.test_shared_nightly_evidence tests.test_model_learning_distribution iphone_bot.tests.test_prospective_audit_publication -v
   audit:
     needs: test
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
@@ -66,14 +70,4 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-            python -m iphone_bot.nba_prospective_comparisons --audit
-            git add docs/nba_prospective_comparison_audit.json
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -m 'Audit prospective model comparisons against verified cached NBA finals'
-            if git push origin HEAD:main; then exit 0; fi
-          done
-          echo '::error::Concurrent publisher prevented safe prospective audit publication'
-          exit 1
+          bash scripts/publish_nba_prospective_audit.sh
