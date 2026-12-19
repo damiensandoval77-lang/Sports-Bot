@@ -271,6 +271,48 @@ class GoblinTests(unittest.TestCase):
         for field in ("observations", "predictions", "display_versions"):
             self.assertEqual(ledger[field], original[field])
 
+    def test_model_only_refresh_carries_exact_immutable_prequote_receipt(self):
+        board = self.board()
+        before, original = self.build(board=board)
+        self.now += dt.timedelta(minutes=5)
+        self.m.report["generated_at"] = self.now.isoformat()
+        self.m.prediction["captured_at"] = self.now.isoformat()
+        result, ledger = self.build(previous=original, board=board)
+        self.assertEqual(result["candidates"], before["candidates"])
+        self.assertEqual(ledger, original)
+        self.m.injuries["players"] = [dict(player_id="1629627", team="NOP",
+                                           game_date="2026-12-13", status="OUT")]
+        result, ledger = self.build(previous=original, board=board)
+        self.assertEqual(result["candidates"][0]["reason"], "PLAYER_AVAILABILITY_OUT")
+        self.assertEqual(ledger, original)
+
+    def test_refresh_never_carries_a_changed_offer_or_expired_source(self):
+        board = self.board()
+        _, original = self.build(board=board)
+        self.now += dt.timedelta(minutes=5)
+        self.m.report["generated_at"] = self.now.isoformat()
+        self.m.prediction["captured_at"] = self.now.isoformat()
+        updated = copy.deepcopy(board)
+        q = updated["partner_coverage"]["goblin_scope_receipt"]["candidates"][0]
+        q["provider_updated_at"] = q["captured_at"]
+        result, ledger = self.build(previous=original, board=updated)
+        self.assertEqual(result["candidates"][0]["reason"], "NO_EXACT_PREQUOTE_FORECAST")
+        self.assertEqual(ledger, original)
+        result, _ = self.build(previous=original, board=board, now=self.now+dt.timedelta(minutes=31))
+        self.assertFalse(any(c["status"] == "eligible" for c in result["candidates"]))
+
+    def test_conflicting_probability_after_refresh_keeps_saved_distribution(self):
+        board = self.board()
+        before, original = self.build(board=board)
+        self.now += dt.timedelta(minutes=5)
+        self.m.report["generated_at"] = self.now.isoformat()
+        saved = original["display_versions"][0]["model_evidence"]["probability"]
+        drifted = {**saved, "more": .7, "less": .3, "reference_sha256": "e"*64}
+        with patch.object(publish.model, "probability", return_value=drifted):
+            result, ledger = self.build(previous=original, board=board)
+        self.assertEqual(result["candidates"], before["candidates"])
+        self.assertEqual(ledger, original)
+
     def test_old_ledger_upgrades_without_rewriting_sample_or_backfilling_displays(self):
         _, original = self.build()
         legacy = copy.deepcopy(original)
