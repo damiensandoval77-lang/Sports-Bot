@@ -15,6 +15,7 @@ def ready():
     game["week"]=15
     ev=json.loads(row["matchup_evidence"])
     ev.update(schema="NFL_OPPONENT_FEATURES_V2",calibrated=False,research_only=True,
+        provider_team=row["team"],
         direction="MORE",method="NFL_MATCHUP_RESIDUAL_V2",model_id="NFL_XGB_LGBM_V1",
         artifact_sha256="a"*64,observed_at=CAP,modeled_more_probability=.8,
         modeled_less_probability=.15,modeled_push_probability=.05,selected_probability=.8,
