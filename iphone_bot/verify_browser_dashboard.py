@@ -189,6 +189,10 @@ def probe():
                 window.DS5ModelOnlySnapshot?.()?.status==='IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE' &&
                 ['available','empty'].includes(window.DS5MarketCacheSnapshot?.()?.NBA?.status)""",timeout=45000)
             enter("today_rendering")
+            # Wait for the actual alternate feed attempt before enumerating the
+            # mixed board. The adapter still excludes stale/withdrawn offers.
+            page.wait_for_function("() => !!window.DamesToday?.unifySlate && window.DamesGoblinLines?.version()>0",timeout=20000)
+            page.evaluate("() => window.DamesToday.refresh()")
             # Test both views. The default must only show priced tiles when
             # prices exist. Check every forecast in the expanded view below.
             default_error=page.evaluate("""()=>{
@@ -225,9 +229,18 @@ def probe():
                 collect:window.DS5GameLines.collect,modelOnlyMatches:window.DS5CurrentSlate?.modelOnlyMatches,
                 modelCards:window.DS5ModelCards,officialOut:(p,g,t)=>window.DS5OfficialAvailability?.out(p,g,t)===true,
                 listed:(p,g,t)=>window.DS5OfficialAvailability?.listed?.(p,g,t)});
-              const expected=slate.records,used=new Set(),perGame={},quotesByGame={},names=[],problems=[];
+              const helper=window.DamesGoblinLines,report=helper.snapshot();
+              const alternates=helper.records(report,source,{day,now});
+              const predictions=helper.combinedRows(report,source,{day,now,availability:window.DS5OfficialAvailability});
+              const expected=window.DamesToday.unifySlate(slate,alternates,predictions).records;
+              const used=new Set(),perGame={},quotesByGame={},names=[],problems=[];
+              const alternateIds=new Set(alternates.map(r=>r.goblinCandidateId)),renderedAlternateIds=new Set();
+              const sourceTier=p=>p.kind==='forecast'?'':p.marketTier==='goblin'?'goblin':'standard';
+              // Ensure mixed rendering cannot silently drop a standard quote.
+              if(slate.records.filter(p=>p.kind==='quote').length!==expected.filter(p=>sourceTier(p)==='standard').length)
+                problems.push('standard source quotes missing from mixed pool');
               const cards=[...document.querySelectorAll('#app-props-list .simple-player-card .ds5-nfl-market-tile')];
-              let standard=0,chances=0,modeled=0,quoteOnly=0;
+              let standard=0,chances=0,modeled=0,quoteOnly=0,goblin=0;
               const finite=x=>typeof x==='number'&&Number.isFinite(x);
               for(const card of cards){
                 const group=card.closest('.simple-player-card'),values={};
@@ -236,12 +249,22 @@ def probe():
                 const line=values.Line==='—'||values.Line===undefined?null:Number(values.Line);
                 const projection=values.Projection==='—'||values.Projection===undefined?null:Number(values.Projection);
                 const matches=expected.map((p,i)=>({p,i})).filter(({p})=>String(p.game.id)===group.dataset.gameId&&p.player===group.dataset.player&&
-                  String(p.playerId||'')===String(group.dataset.playerId||'')&&p.stat===card.dataset.stat&&p.line===line);
+                  String(p.playerId||'')===String(group.dataset.playerId||'')&&p.stat===card.dataset.stat&&p.line===line&&
+                  p.kind===card.dataset.recordKind&&sourceTier(p)===(card.dataset.marketTier||'')&&
+                  (sourceTier(p)!=='goblin'||p.goblinCandidateId===card.dataset.offerId));
                 if(matches.length!==1){problems.push('source identity or line mismatch');continue;}
                 const {p,i}=matches[0];
                 if(used.has(i))problems.push('duplicate source market');used.add(i);
                 if(p.projection===null?projection!==null:!finite(projection)||Math.abs(projection-p.projection)>.051)problems.push('projection differs from source');
                 const game=(p.game.away_name||p.game.away)+' @ '+(p.game.home_name||p.game.home);
+                if(sourceTier(p)==='goblin'){
+                  goblin++;renderedAlternateIds.add(card.dataset.offerId);
+                  const side=card.querySelector('.ds5-nfl-lean')?.textContent.trim();
+                  if(side!==(p.goblinSide===1?'More':'Less'))problems.push('Goblin direction differs from source');
+                  const chance=card.querySelector('.ds5-nfl-hit-estimate strong')?.textContent.trim();
+                  if(finite(p.estimate)&&chance!==Math.round(p.estimate*100)+'%')problems.push('Goblin estimate differs from source');
+                  continue;
+                }
                 if(p.kind!=='quote'||p.book!=='PrizePicks'||!finite(p.line))continue;
                 standard++;quotesByGame[game]=(quotesByGame[game]||0)+1;
                 if(!finite(p.projection)){quoteOnly++;continue;}
@@ -250,7 +273,10 @@ def probe():
                 if(finite(p.estimate)&&chance===Math.round(p.estimate*100)+'%')chances++;
               }
               if(used.size!==expected.length||cards.length!==expected.length)problems.push('eligible source markets not fully rendered');
+              if(alternateIds.size!==renderedAlternateIds.size||[...alternateIds].some(id=>!renderedAlternateIds.has(id)))
+                problems.push('eligible Goblin offers not fully rendered');
               return {cards:modeled,totalTiles:cards.length,expectedTiles:expected.length,matchedTiles:used.size,
+                expectedGoblin:alternateIds.size,renderedGoblin:goblin,alternateFeedAvailable:!!report,
                 names,standard,chances,perGame,quoteOnly,quotesByGame,problems,
                 games:slate.games.map(g=>({id:g.id,start:g.start,game:(g.away_name||g.away)+' @ '+(g.home_name||g.home)})),
                 tiles:[...document.querySelectorAll('#app-today .simple-game')].map(el=>source.games.find(g=>String(g.id)===el.dataset.ds5GameId)).filter(Boolean).map(g=>(g.away_name||g.away)+' @ '+(g.home_name||g.home)),
@@ -270,6 +296,8 @@ def probe():
                             "phase_trace":phase_trace,"readiness":capture_readiness(page),"resource_failures":resource_failures,
                             "eligible_market_render_problems":obs['problems'],
                             "expected_market_tiles":obs['expectedTiles'],"matched_market_tiles":obs['matchedTiles'],
+                            "expected_goblin_offers":obs['expectedGoblin'],"rendered_goblin_offers":obs['renderedGoblin'],
+                            "alternate_feed_available":obs['alternateFeedAvailable'],
                             "capture_due_minutes_before_tip":30,"collection_window_hours_before_tip":6})
             result['rendered_quote_only_lines']=obs['quoteOnly'];result['rendered_quotes_by_game']=obs['quotesByGame']
             result['rendered_today_market_tiles']=obs['totalTiles']
