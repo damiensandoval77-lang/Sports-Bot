@@ -221,14 +221,16 @@ def carried_display(quote, versions, observations, reports, injuries, now):
     if not refreshed:
         return None, None
     def contract(row):
-        return {k: v for k, v in row.items() if k not in {"observed_at", "captured_at"}}
+        return {k: v for k, v in row.items() if k not in {"observed_at", "captured_at", "provider_updated_at"}}
     current = contract(quote)
     usable = []
     for row in versions:
         original = observations[row["observation_id"]]["quote"]
         evidence = row["model_evidence"]
         stamp = model.when(evidence["forecast_captured_at"])
-        if (contract(original) == current and model.when(original["captured_at"]) <= captured
+        if (contract(original) == current
+                and model.when(original["provider_updated_at"]) <= model.when(quote["provider_updated_at"])
+                and model.when(original["captured_at"]) <= captured
                 and model.when(row["frozen_at"]) <= now and stamp <= captured < tip
                 and now-stamp <= dt.timedelta(hours=12)
                 and not departed_before(evidence["player_id"], quote["team"], quote["start"], reports, now)):
