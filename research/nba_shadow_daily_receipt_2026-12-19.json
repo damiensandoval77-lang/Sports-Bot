@@ -1,0 +1,73 @@
+{
+  "scope": "RESEARCH_ONLY_DAILY_SHADOW_AGGREGATE",
+  "eastern_date": "2026-12-19",
+  "official_picks": false,
+  "hit_rate": null,
+  "production_changed": false,
+  "odds_provider_requests": 0,
+  "source_commit": "be151c2b06b111632bb566e8b9b38f3d7c6c7f48",
+  "source_commit_published_at": "2026-12-19T14:03:24Z",
+  "prior_slate": {
+    "date": "2026-12-18",
+    "status": "UNSETTLED_ORIGINAL_PRIVATE_SNAPSHOTS_NOT_LOCATED",
+    "observations_used_to_reconstruct": 0,
+    "prior_aggregate": "57cd4eec19e59144f1e4a6a97fd0cce9f605036e",
+    "reason": "Prior aggregate and original digests exist, but the original workload and shot-volume files were not found in the available protected workspace or private saved files. Finals do not substitute for missing pretip forecast bytes."
+  },
+  "today": {
+    "workload_model_only": {
+      "sha256": "1febf94dbade7c73101d05ec3c2362846b32a188634df4a05103a7f0bfeb7376",
+      "captured_at": "2026-12-19T14:04:28.604753+00:00",
+      "games": 4,
+      "market_counts": {
+        "PTS": 77,
+        "REB": 77,
+        "AST": 77,
+        "PRA": 77
+      },
+      "earliest_tip": "2026-12-19T23:00:00+00:00",
+      "exact_verified_historical_rows_in_input": 5116,
+      "source": "Verified historical box scores, not player tracking."
+    },
+    "same_standard_line": {
+      "sha256": "f12e70ca23182310f5c284775892356ad48c4b904e4d6ee1cfe92519a8a00b34",
+      "captured_at": "2026-12-19T14:05:26.633522+00:00",
+      "quote_observed_at": "2026-12-19T14:01:46.281541+00:00",
+      "games": 4,
+      "market_counts": {
+        "PTS": 5,
+        "REB": 7,
+        "AST": 3,
+        "PRA": 8
+      },
+      "coverage": {
+        "evaluated_board_rows_in_today_scope": 164,
+        "held_outside_current_standard_exact_fixture": 141,
+        "eligible_same_line": 23
+      },
+      "baseline_scope": "Untouched exact prequote projection-implied direction, not certified official picks.",
+      "pass_controls": [
+        "Existing absolute 0.25 screen",
+        "Preregistered AST-only relative screen, three eligible observations."
+      ],
+      "settlement": "Pending official exact finals."
+    },
+    "shot_volume": {
+      "status": "NOT_FROZEN",
+      "reason": "No verified copy of the preregistered timestamped shot-volume history input available; no proxy substitution."
+    }
+  },
+  "nfl": {
+    "frozen": 0,
+    "scheduled_eastern_today": 2,
+    "current_fresh_player_quotes": 0,
+    "last_observed_quotes": "2026-12-18T19:38:08.600978+00:00",
+    "reason": "Neither fixture is due in this morning window; prior player quote receipt is stale. No new pull or fallback."
+  },
+  "validation": {
+    "baseline_research_code_ref": "57cd4eec19e59144f1e4a6a97fd0cce9f605036e",
+    "workload_unit_tests_passed": 6,
+    "guard": "Final-confirmed past exact source event, canonical ordered-team fixture, and immutable verified source publication before challenger freeze; original quotes/model and all cohorts separated."
+  },
+  "decision": "Keep research only. Durable originals saved privately; this branch records only the aggregate and checksums. Score on exact official finals separately by market. No evidence here warrants promotion."
+}
