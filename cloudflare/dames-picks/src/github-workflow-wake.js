@@ -205,7 +205,20 @@ export async function wakeGithubWorkflows(controller, env, {fetchImpl = fetch, n
       // A newly dispatched capture must not starve publication of the last
       // completed one. The relay pins an immutable source SHA before reading
       // the manifest/chunks, so both may proceed safely from this state.
-      result.workflows.relay = await dispatchIfIdle("relay", relay);
+      // A successful relay can have started before the next private capture
+      // was published. In the final half-hour, don't let that older success
+      // block the next independent slot. Keep a short cooldown, failure
+      // backoff, exact slot deduplication and the no-active-writer guard.
+      const finalHalfHour = window.valid && window.pregame && schedule.value.games.some(game => {
+        const remaining = time(game.kickoff_utc) - now;
+        return remaining > 0 && remaining <= 30 * MINUTE;
+      });
+      const recentRelays = relay.value.filter(run => time(run.updated_at) >= now - 12 * MINUTE);
+      const onlyEarlierSuccess = recentRelays.length > 0 && recentRelays.every(run =>
+        run.status === "completed" && run.conclusion === "success" &&
+        time(run.run_started_at || run.created_at) < time(completed.updated_at));
+      result.workflows.relay = await dispatchIfIdle("relay", relay, {},
+        finalHalfHour && onlyEarlierSuccess ? 4 * MINUTE : undefined);
     }
   }
   result.requests = client.requests();
