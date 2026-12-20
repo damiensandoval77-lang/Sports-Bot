@@ -115,6 +115,7 @@ class ValidationStateWorkflow(unittest.TestCase):
                 state["trials"].append("new-trial")
             state_path.write_text(json.dumps(state))
             report_path.write_text(json.dumps({"prediction_validation": state}))
+            Path("docs/nba_model_persistence.json").write_text(json.dumps({"observed_trials": state["trials"]}))
             writer = os.environ.get("COMPETING_VALIDATION_WRITER")
             marker = temp / "competing-push-completed"
             if writer and not marker.exists():
@@ -158,6 +159,8 @@ class ValidationStateWorkflow(unittest.TestCase):
         state = json.loads(self.git(self.root / "origin", "show", "main:" + self.STATE))
         report = json.loads(self.git(self.root / "origin", "show", "main:" + self.REPORT))
         self.assertEqual(report["prediction_validation"], state)
+        nba = json.loads(self.git(self.root / "origin", "show", "main:docs/nba_model_persistence.json"))
+        self.assertEqual(nba["observed_trials"], state["trials"])
         self.assertEqual(json.loads(self.git(self.root / "origin", "show", "main:" + self.freeze_path)), self.frozen)
         goblin_state = json.loads(self.git(self.root / "origin", "show", "main:data/goblin/frozen_evidence.json"))
         goblin_report = json.loads(self.git(self.root / "origin", "show", "main:docs/goblin_candidates.json"))
