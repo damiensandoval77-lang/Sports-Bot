@@ -969,6 +969,17 @@ function currentSlateGames(games,league,now=Date.now()){
  return selected.filter(g=>day(g.start)===chosen||(!day(g.start)&&g.sourceState!=="schedule")||
   (g.state==="in"&&g.fresh));
 }
+// The outer score strip can have an NBA schedule ID while the stats
+// workspace carries an ESPN ID. Require the full verified fixture either way.
+function matchLiveFixture(games,request){
+ const {league,id,start,away,home}=request||{};
+ if(!["NBA","NFL"].includes(league)||typeof id!=="string"||!id||
+    !Number.isFinite(start)||typeof away!=="string"||typeof home!=="string"||!away||!home)return null;
+ const matches=(games||[]).filter(g=>g.sport===league&&stamp(g.start)===start&&
+  sameTeam(league,g.awayCode||g.away,away)&&sameTeam(league,g.homeCode||g.home,home));
+ const pinned=matches.filter(g=>String(g.gameId)===id);
+ return pinned.length===1?pinned[0]:!pinned.length&&league==="NBA"&&matches.length===1?matches[0]:null;
+}
 function numberOrNull(v){return n(v)}
 function gradingAuditSummary(payload,now=Date.now()){
  if(!payload||!payload.days||typeof payload.days!=="object")return null;
@@ -989,7 +1000,7 @@ function gradingAuditSummary(payload,now=Date.now()){
   pending:d.pending,voided:d.void_dnp+d.excluded_nonparticipant,
   stale:now-checked>4*3600000||now-checked< -120000,checkedAt:payload.checked_at};
 }
-root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,gradingAuditSummary};
+root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,matchLiveFixture,gradingAuditSummary};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */

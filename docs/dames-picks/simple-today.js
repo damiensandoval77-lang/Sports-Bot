@@ -442,16 +442,16 @@
   host.append(heading,games,topPicks,toolbar,statusRow,slipNotice,list,more,coverage);
   let limit=12,lastLeague="",lastCards="",lastCardList=null,lastGames="",lastGamesScope="",queued=false,includeForecasts=false;
   let slipControls=[],lastPlayerLines="",lastTopPicks="";
-  function renderTopPicks(enabled,rows){
+  function renderTopPicks(enabled,rows,emptyReason){
    topPicks.hidden=!enabled;
    if(!enabled){topPicks.open=false;topBody.replaceChildren();lastTopPicks="";return;}
-   const signature=JSON.stringify(rows.map(r=>[r.combinedPrediction.id,r.player,r.game.id,r.stat,r.line,
-    r.combinedPrediction.side,r.combinedPrediction.projection,r.marketTier,r.team]));
+   const signature=JSON.stringify([emptyReason,rows.map(r=>[r.combinedPrediction.id,r.player,r.game.id,r.stat,r.line,
+    r.combinedPrediction.side,r.combinedPrediction.projection,r.marketTier,r.team])]);
    if(signature===lastTopPicks)return;
    lastTopPicks=signature;
    topSummary.textContent=rows.length?"Top Picks · "+rows.length:"Top Picks";
    const focused=topBody.contains(doc.activeElement)?doc.activeElement.dataset.topPick:null;
-   if(!rows.length){topBody.replaceChildren(node("p","simple-top-picks-note","No eligible combined-model picks right now."));if(focused)topSummary.focus();return;}
+   if(!rows.length){topBody.replaceChildren(node("p","simple-top-picks-note",emptyReason||"No eligible combined-model picks right now."));if(focused)topSummary.focus();return;}
    const picks=node("ol","simple-top-picks-list");
    rows.forEach((r,index)=>{
     const p=r.combinedPrediction,item=node("li"),button=node("button","simple-top-pick"),label=node("span","simple-top-pick-copy");
@@ -638,7 +638,10 @@
    const ranked=source.league==="NBA"?alternates?.combinedRows(report,source,{day,now,availability:root.DS5OfficialAvailability})||[]:[];
    const slate=source.league==="NBA"?unifySlate(standardSlate,alternateRows,ranked):standardSlate;
    const showTop=source.league==="NBA"&&day===today;
-   renderTopPicks(showTop,showTop?compactTopPicks(slate.records,ranked,now):[]);
+   const topGap=!report?"Waiting for the combined-model report.":
+    report.coverage?.NBA?.status==="stale"?"Waiting for fresh pregame lines. Stale lines aren’t ranked.":
+    "No eligible combined-model picks right now.";
+   renderTopPicks(showTop,showTop?compactTopPicks(slate.records,ranked,now):[],topGap);
    options(game,[["","All games"],...slate.games.map(g=>[String(g.id),matchup(g)])]);
    options(stat,[["","All stats"],...[...new Set(slate.records.map(r=>r.stat))].sort((a,b)=>statRank(a)-statRank(b)||a.localeCompare(b)).map(s=>[s,displayMarket(s)])]);
    const counts=new Map();
