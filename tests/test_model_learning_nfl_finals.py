@@ -70,6 +70,60 @@ class ExplicitFinalTests(unittest.TestCase):
         self.assertFalse(any(r["player_id"] == "00-0000002" for r in receipt["actuals"]))
         self.assertFalse(any(r["player_id"] == "00-0040727" for r in receipt["actuals"]))
 
+    def test_active_player_omitted_from_complete_category_has_no_longest_play(self):
+        payload, reference = fixture()
+        reference["players"] = [dict(team="SF", player_id="00-0000001", espn_id="100", carries=2)]
+        resign(reference)
+        group = payload["boxscore"]["players"][0]["statistics"][1]
+        group["totals"] = ["2", "60", "40"]
+        receipt = finals.build(payload, reference, GAME, REGISTRY, NOW)
+        exclusion = ("SF", "00-0000001", "Longest Reception")
+        self.assertEqual(finals.cached_no_play({"receipts": [receipt]}, GAME, NOW), {exclusion})
+        # A missing, malformed, or incomplete category does not prove zero.
+        for totals in (None, ["3", "60", "40"], ["-", "60", "40"]):
+            group["totals"] = totals
+            incomplete = finals.build(payload, reference, GAME, REGISTRY, NOW)
+            self.assertEqual(finals.cached_no_play({"receipts": [incomplete]}, GAME, NOW), set())
+
+    def test_explicit_zero_attempt_count_is_excluded_but_zero_yard_gain_is_numeric(self):
+        payload, reference = fixture()
+        reference["players"] = [dict(team="SF", player_id="00-0000002", espn_id="101", receptions=0, targets=1)]
+        resign(reference)
+        group = payload["boxscore"]["players"][0]["statistics"][1]
+        group["athletes"][0]["stats"] = ["0", "0", "0"]
+        exclusion = ("SF", "00-0000002", "Longest Reception")
+        receipt = finals.build(payload, reference, GAME, REGISTRY, NOW)
+        self.assertIn(exclusion, finals.cached_no_play({"receipts": [receipt]}, GAME, NOW))
+        group["athletes"][0]["stats"] = ["1", "0", "0"]
+        receipt = finals.build(payload, reference, GAME, REGISTRY, NOW)
+        self.assertEqual(finals.cached_actuals({"receipts": [receipt]}, GAME, NOW)[exclusion], 0)
+        self.assertNotIn(exclusion, finals.cached_no_play({"receipts": [receipt]}, GAME, NOW))
+
+    def test_research_exclusion_is_terminal_with_named_reason_not_a_market_grade(self):
+        from learning import evidence_audit, pipeline
+        payload, reference = fixture()
+        reference["players"] = [dict(team="SF", player_id="00-0000002", espn_id="101", receptions=0, targets=1)]
+        resign(reference)
+        payload["boxscore"]["players"][0]["statistics"][1]["athletes"][0]["stats"] = ["0", "0", "0"]
+        receipt = finals.build(payload, reference, GAME, REGISTRY, NOW)
+        state = {"football_final_markets": {"games": {GAME["game_id"]: {"receipts": [receipt]}}}}
+        row = {"sport": "NFL", "game": GAME["game_id"], "start": GAME["kickoff_utc"], "team": "SF",
+               "pid": "00-0000002", "player": "Receiver Two", "stat": "Longest Reception"}
+        key = pipeline.key(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "pp_graded_2026.csv").write_text("game_id\n")
+            with patch.object(pipeline.nfl, "NFLDIR", Path(tmp)), patch.object(pipeline, "read", return_value={"records": []}):
+                result, _, _, _ = pipeline.labels({GAME["game_id"]: GAME}, {}, NOW, final_market_state=state)
+            def read_source(path, default=None):
+                return {"games": [GAME]} if path.name == "schedule_2026.json" else {"records": []}
+            with patch.object(pipeline.nfl, "NFLDIR", Path(tmp)), patch.object(evidence_audit, "read", side_effect=read_source):
+                audit = evidence_audit.from_repository(NOW, {"example": {"first": row}}, result,
+                                                       final_market_state=state)
+        self.assertEqual(result[key], "excluded")
+        self.assertEqual(audit["counts"]["settled"], 0)
+        self.assertEqual(audit["counts"]["excluded"], 1)
+        self.assertEqual(audit["exclusions"]["by_reason"], {"VERIFIED_NO_QUALIFYING_PLAY": 1})
+
     def test_missing_malformed_long_and_inconsistent_kicking_are_rejected(self):
         for value in ("-", "", None, True, "NaN", "Infinity", "1.5"):
             with self.subTest(value=value):

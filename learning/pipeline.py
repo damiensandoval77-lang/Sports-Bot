@@ -318,7 +318,7 @@ def labels(games, groups, now, examples=None, final_market_state=None):
             if (*row, stat) not in actuals:
                 final[*row, stat] = "excluded"
     final.update(actuals)
-    from .nfl_final_markets import final_actuals
+    from .nfl_final_markets import final_actuals, final_no_play
     for k, value in final_actuals(final_market_state or {}, games, now).items():
         if k in final and final[k] != value:
             raise ValueError("Verified NFL extended final conflicts with existing outcome")
@@ -328,6 +328,8 @@ def labels(games, groups, now, examples=None, final_market_state=None):
         if k in final and final[k] != value:
             raise ValueError("Reconciled NFL passing final conflicts with existing outcome")
         final[k] = value
+    for k in final_no_play(final_market_state or {}, games, now):
+        final.setdefault(k, "excluded")
     prior = defaultdict(list)
     personal = defaultdict(list)
     for k in sorted(residuals, key=lambda k: k[2]):
@@ -736,7 +738,8 @@ if __name__ == "__main__":
     )
     result["evidence_audit"] = evidence_audit.from_repository(
         now, store, slip_context["finals"], report_counts=result["counts"],
-        coverage=result["coverage"], validation_report=result["prediction_validation"]
+        coverage=result["coverage"], validation_report=result["prediction_validation"],
+        final_market_state=state
     )
     slip_state, slip_report, market_state, market_report = comparison_reports(
         now, result, slip_ledger=read(CACHE / "slips.json") if (CACHE / "slips.json").exists() else None,
