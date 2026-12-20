@@ -25,6 +25,7 @@ from iphone_bot.projection_uncertainty import CONDITIONAL_METHOD,valid_condition
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = Path("data/nba/research/exact_line_model_comparisons.json")
 REPORT = Path("docs/nba_prospective_comparison_audit.json")
+RECENT_REPORT = Path("docs/nba_research_recent_results.json")
 SCHEMA = "NBA_PROSPECTIVE_EXACT_LINE_COMPARISONS_V1"
 METHOD = "CHRONOLOGICAL_VALIDATION_EMPIRICAL_RESIDUALS_UNCALIBRATED"
 MARKETS = {"player_points": "PTS", "player_rebounds": "REB", "player_assists": "AST",
@@ -372,8 +373,15 @@ def audit(archive, final_rows, game_ids, now=None, previous=None, departure_evid
     records = validate_archive(archive)
     outcomes = [resolve_final(r, final_rows, game_ids, now, departure_evidence) for r in archive["records"]]
     by_stat, by_model = defaultdict(list), defaultdict(list)
+    decisions_by_day_stat = Counter()
+    decision_names = {"HIT": "win", "MISS": "loss"}
     for result in outcomes:
-        x = records[result["comparison_id"]]["quote"]["model_attachment"]
+        quote = records[result["comparison_id"]]["quote"]
+        x = quote["model_attachment"]
+        decision = decision_names.get(result.get("direction_result"))
+        if result["status"] == "GRADED_RESEARCH" and decision:
+            day = moment(x["forecast_start"]).astimezone(ET).date().isoformat()
+            decisions_by_day_stat[(day, x["stat"], decision)] += 1
         by_stat[x["stat"]].append(result)
         by_model[x.get("model_reference") or "unversioned_projection_only"].append(result)
     result = {"schema": "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1", "research_only": True,
@@ -385,11 +393,27 @@ def audit(archive, final_rows, game_ids, now=None, previous=None, departure_evid
                               "Different lines and stats from the same game are correlated, not independent samples",
                               "No historical backfill, model refitting, official pick grades, or Top5 promotion"],
               "distinct_games": len({r["quote"]["canonical_game_id"] for r in records.values()}),
+              "recent_decision_rows": [{"day": day, "stat": stat, "result": decision, "count": count}
+                                       for (day, stat, decision), count in sorted(decisions_by_day_stat.items())],
               "summary": summarize(outcomes), "by_stat": {k: summarize(v) for k, v in sorted(by_stat.items())},
               "by_model_reference": {k: summarize(v) for k, v in sorted(by_model.items())}, "outcomes": outcomes}
     if previous and {k: v for k, v in previous.items() if k != "generated_at"} == result:
         return previous
     return {**result, "generated_at": now.isoformat()}
+
+
+def recent_results_report(audit_report, previous=None):
+    """Keep the small public research feed stable when decision counts do not change."""
+    if (audit_report.get("schema") != "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1"
+            or audit_report.get("research_only") is not True
+            or not moment(audit_report.get("generated_at"))):
+        raise ValueError("Verified research audit required")
+    result = {"schema": "NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1", "research_only": True,
+              "rows": audit_report["recent_decision_rows"]}
+    if (previous and moment(previous.get("generated_at"))
+            and {k: v for k, v in previous.items() if k != "generated_at"} == result):
+        return previous
+    return {**result, "generated_at": audit_report["generated_at"]}
 
 
 def main():
@@ -404,7 +428,10 @@ def main():
     path = ROOT/REPORT
     result = audit(archive, cache["rows"], index["games"], previous=read_json(path, {}),
                    departure_evidence=read_json(ROOT/"docs/verified_nba_roster_departures.json", {}))
+    recent_path = ROOT/RECENT_REPORT
+    recent = recent_results_report(result, previous=read_json(recent_path, {}))
     path.write_text(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False)+"\n")
+    recent_path.write_text(json.dumps(recent, indent=2, ensure_ascii=False, allow_nan=False)+"\n")
     print(json.dumps(result["summary"], sort_keys=True))
 
 
