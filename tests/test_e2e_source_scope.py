@@ -8,7 +8,7 @@ import subprocess
 import unittest
 from unittest.mock import Mock
 
-from scripts.e2e_live_site import PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, today_counts_match
+from scripts.e2e_live_site import PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, settle_after_timer_starvation, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
@@ -166,6 +166,27 @@ class PhonePaginationTests(unittest.TestCase):
                 if expected:
                     self.assertGreaterEqual(outcome["time"], 100)
                     self.assertGreaterEqual(outcome["samples"], 3)
+
+    def test_controller_samples_only_recover_proven_timer_starvation(self):
+        trace = {"result":"deadline","samples":1,"misses":0,"geometryResets":0,
+                 "scrollOnlyResets":0,"longestSampleGapMs":3580}
+        a = [514,10,100,44,88273]
+        for changes, samples, expected, calls in (
+            ({}, [a,a,a], True, 4),
+            ({}, [a,None,a], False, 3),
+            ({}, [a,[516,10,100,44,88273],a], False, 3),
+            ({"misses":1}, [], False, 1),
+            ({"longestSampleGapMs":50}, [], False, 1),
+            ({"samples":4}, [], False, 1),
+        ):
+            with self.subTest(changes=changes, samples=samples):
+                button = Mock()
+                button.evaluate.side_effect = [{**trace, **changes}, *samples]
+                now = [0.]
+                def wait(seconds):
+                    now[0] += seconds
+                self.assertEqual(settle_after_timer_starvation(button, wait, lambda: now[0]), expected)
+                self.assertEqual(button.evaluate.call_count,calls)
 
     def test_stalled_or_nonfinishing_pagination_fails_visibly(self):
         page, more = self.setup_page([True])
