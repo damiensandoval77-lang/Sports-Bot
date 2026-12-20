@@ -7,6 +7,7 @@ misreported as proof that absent player markets do not exist.
 import datetime as dt
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -46,7 +47,45 @@ def saved_standard_comparisons(now, start, game, readiness):
     return 0
 
 
-def check(now,schedule,forecast,archive,quick,readiness=None):
+def published_standard_locks(ledger, now):
+    """Index original gradeable Standard locks separately from forecasts and quotes."""
+    if (not isinstance(ledger, dict)
+            or ledger.get("status") != "FROZEN_NEW_AI_ALL_MARKET"
+            or not isinstance(ledger.get("records"), list)):
+        return None
+    fixtures = defaultdict(set)
+    for row in ledger["records"]:
+        if not isinstance(row, dict):
+            continue
+        start, captured, observed = (parsed(row.get(field)) for field in
+                                     ("start", "captured_at", "market_updated"))
+        game, player_id, team, stat, line = (row.get(field) for field in
+                                           ("game", "player_id", "team", "stat", "line"))
+        if (row.get("pickem_tier") != "standard" or row.get("standard_line_two_sided_verified") is not True
+                or row.get("research_only") is not True or stat not in ("PTS", "REB", "AST", "PRA")
+                or not isinstance(game, str) or not game or not str(player_id or "").isdigit()
+                or not isinstance(team, str) or not team
+                or type(line) not in (int, float) or not 0 <= line < 10_000
+                or not all((start, captured, observed)) or not observed <= captured <= now
+                or captured >= start):
+            continue
+        fixtures[(game, start)].add((str(player_id), team, stat, line))
+    return fixtures
+
+
+def official_lock_status(seconds_to_tip, count):
+    if count is None:
+        return "LOCK_LEDGER_UNVERIFIED"
+    if count > 0:
+        return "PUBLISHED_STANDARD_LOCKS_PRESENT"
+    if seconds_to_tip <= 0:
+        return "TIP_PASSED_WITHOUT_OFFICIAL_LOCKS"
+    if seconds_to_tip <= 1800:
+        return "NO_OFFICIAL_LOCKS_BEFORE_TIP"
+    return "WAITING_FOR_OFFICIAL_LOCK_WINDOW"
+
+
+def check(now,schedule,forecast,archive,quick,readiness=None,locked=None):
     if now.tzinfo is None:
         raise ValueError("Aware time required")
     now=now.astimezone(UTC)
@@ -57,6 +96,10 @@ def check(now,schedule,forecast,archive,quick,readiness=None):
     frozen=[p for p in archive.get("predictions",[]) if isinstance(p,dict)]
     counts=quick.get("matched_by_game",{}) if isinstance(quick.get("matched_by_game"),dict) else {}
     readiness=readiness if isinstance(readiness,dict) else {}
+    lock_index=published_standard_locks(locked,now)
+    primary_certification=(readiness.get("primary_pick_certification")
+                           if readiness.get("game_date_eastern")==day else None)
+    official_lock_attention=[]
     rows=[]
     for g in games:
         name=g.get("game")
@@ -92,7 +135,15 @@ def check(now,schedule,forecast,archive,quick,readiness=None):
         critical=(imminent and bool(statuses)) or (secs<=0 and not saved)
         if upcoming and counts.get(name,0)<=0 and saved_count:
             statuses.append("SAVED_STANDARD_COMPARISONS_PRESENT_PUBLICATION_NOT_VERIFIED")
+        lock_count=None if lock_index is None else len(lock_index.get((name,start), ()))
+        lock_status=official_lock_status(secs,lock_count)
+        if imminent and lock_status in ("LOCK_LEDGER_UNVERIFIED","NO_OFFICIAL_LOCKS_BEFORE_TIP"):
+            official_lock_attention.append({"game":name,"start":start.isoformat(),
+                                            "status":lock_status,"count":lock_count,
+                                            "primary_certification":primary_certification})
         rows.append({"game":name,"start":start.isoformat(),
+                     "official_standard_locks":lock_count,
+                     "official_lock_status":lock_status,
                      "minutes_to_tipoff":round(secs/60,1),
                      "current_forecasts":len(model),"frozen_forecasts":len(saved),
                      "published_prizepicks_matches":counts.get(name,0),
@@ -110,8 +161,13 @@ def check(now,schedule,forecast,archive,quick,readiness=None):
             "games_with_frozen_forecasts":sum(x["frozen_forecasts"]>0 for x in rows),
             "games_with_published_comparisons":sum(x["published_prizepicks_matches"]>0 for x in rows),
             "critical_games":critical,"games":rows,
+            "official_lock_ledger_verified":lock_index is not None,
+            "primary_pick_certification":primary_certification,
+            "games_with_official_standard_locks":(sum((r["official_standard_locks"] or 0)>0 for r in rows)
+                                                  if lock_index is not None else None),
+            "official_lock_attention":official_lock_attention,
             "provider_board_partial":quick.get("partial_provider_board") is True,
-            "note":"A snapshot coverage audit, not proof of live browser rendering or of quote completeness. FORECAST_ONLY verifies no-line pretip forecasts, not saved provider quotes or gradeable picks. Current comparison counts cannot establish historical quote capture. Missing offers on a partial board are not assumed unavailable."}
+            "note":"A snapshot coverage audit, not proof of live browser rendering or of quote completeness. FORECAST_ONLY verifies no-line pretip forecasts, not saved provider quotes or gradeable picks. Current comparison counts cannot establish historical quote capture. Missing offers on a partial board are not assumed unavailable. Official lock coverage is separate; zero never promotes a research comparison."}
 
 def collector_followup_needed(now, schedule, previous):
     """Only repeat a read-only check for unchecked imminent fixtures."""
@@ -148,11 +204,16 @@ def main():
                  read("ai_projection_fallback.json"),
                  read("ai_no_line_pregame_archive.json"),
                  read("ai_prizepicks_quick_join_health.json"),
-                 read("production_readiness.json"))
+                 read("production_readiness.json"),
+                 read("lagged_matchup_all_market_ledger.json"))
     (ROOT/"docs/pregame_coverage_watchdog.json").write_text(json.dumps(result,indent=2)+"\n")
     print("PREGAME COVERAGE:",json.dumps({k:result[k] for k in
           ("status","scheduled_games","games_with_forecasts",
-           "games_with_frozen_forecasts","games_with_published_comparisons","critical_games")}))
+           "games_with_frozen_forecasts","games_with_published_comparisons","critical_games",
+           "games_with_official_standard_locks","official_lock_attention")}))
+    if result["official_lock_attention"]:
+        print("::warning::NBA games within 30 minutes of tip have no verified official locks; "
+              "see official_lock_attention in the watchdog report.")
     if result["status"]=="AT_RISK":
         raise SystemExit(2)
 

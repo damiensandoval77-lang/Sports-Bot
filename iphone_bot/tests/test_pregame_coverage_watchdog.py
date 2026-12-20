@@ -14,6 +14,47 @@ ARCHIVE={"predictions":[{**PRED,"captured_at":"2026-11-09T23:31:00+00:00"}]}
 QUICK={"matched_by_game":{GAME:17},"partial_provider_board":True}
 
 class CoverageWatchdogTests(unittest.TestCase):
+    def test_research_coverage_does_not_hide_zero_official_locks_before_tip(self):
+        readiness={"game_date_eastern":"2026-11-09",
+                   "primary_pick_certification":"NOT_CERTIFIED_SHARED_RESEARCH"}
+        r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK,readiness,
+                {"status":"FROZEN_NEW_AI_ALL_MARKET","records":[]})
+        self.assertEqual(r["status"],"COVERED")
+        self.assertEqual(r["games_with_published_comparisons"],1)
+        self.assertEqual(r["games_with_official_standard_locks"],0)
+        self.assertEqual(r["official_lock_attention"],[{"game":GAME,"start":START.replace("Z","+00:00"),
+            "status":"NO_OFFICIAL_LOCKS_BEFORE_TIP","count":0,
+            "primary_certification":"NOT_CERTIFIED_SHARED_RESEARCH"}])
+
+    def test_missing_ledger_is_unverified_not_an_empty_ledger(self):
+        r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK)
+        self.assertIsNone(r["games_with_official_standard_locks"])
+        self.assertEqual(r["official_lock_attention"][0]["status"],"LOCK_LEDGER_UNVERIFIED")
+        self.assertIsNone(r["official_lock_attention"][0]["count"])
+
+    def test_only_exact_verified_pretip_locks_count(self):
+        lock={"game":GAME,"start":START,"player_id":"1","team":"CLE","stat":"AST","line":4.5,
+              "pickem_tier":"standard","standard_line_two_sided_verified":True,"research_only":True,
+              "captured_at":"2026-11-09T23:35:00Z","market_updated":"2026-11-09T23:32:00Z"}
+        rejected=[{**lock,"player_id":str(i+10),**change} for i,change in enumerate((
+            {"captured_at":"2026-11-10T00:00:00Z"},{"captured_at":"2026-11-09T23:41:00Z"},
+            {"pickem_tier":"goblin"},{"standard_line_two_sided_verified":False},
+            {"start":"2026-11-10T00:01:00Z"},{"game":"Other Fixture"},
+            {"market_updated":"2026-11-09T23:36:00Z"},{"line":None}))]
+        ledger={"status":"FROZEN_NEW_AI_ALL_MARKET","records":[lock,lock,*rejected]}
+        r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK,locked=ledger)
+        self.assertEqual(r["games"][0]["official_standard_locks"],1)
+        self.assertEqual(r["games"][0]["official_lock_status"],"PUBLISHED_STANDARD_LOCKS_PRESENT")
+        self.assertEqual(r["official_lock_attention"],[])
+
+    def test_no_repeated_imminent_warning_outside_capture_window(self):
+        ledger={"status":"FROZEN_NEW_AI_ALL_MARKET","records":[]}
+        for minutes,expected in ((-11,"WAITING_FOR_OFFICIAL_LOCK_WINDOW"),
+                                 (20,"TIP_PASSED_WITHOUT_OFFICIAL_LOCKS")):
+            r=check(NOW+dt.timedelta(minutes=minutes),SCHEDULE,FORECAST,ARCHIVE,QUICK,locked=ledger)
+            self.assertEqual(r["games"][0]["official_lock_status"],expected)
+            self.assertEqual(r["official_lock_attention"],[])
+
     def test_source_publications_trigger_coverage_check(self):
         from pathlib import Path
         workflow=Path(".github/workflows/pregame_coverage_watchdog.yml").read_text()
