@@ -722,7 +722,7 @@ def comparison_reports(now, result, *, slip_ledger, market_ledger, finals,
 
 
 if __name__ == "__main__":
-    from . import evidence_audit
+    from . import evidence_audit, nba_model_persistence
     now = dt.datetime.now(UTC)
     state = read(CACHE / "feeds.json")
     store = restore(now, CACHE / "frozen_v2")
@@ -761,4 +761,6 @@ if __name__ == "__main__":
     save(CACHE / "market_learning.json", market_state)
     save(DOCS / "market_intelligence.json", market_report)
     save(DOCS / "model_learning.json", result)
+    save(DOCS / "nba_model_persistence.json",
+         nba_model_persistence.report(store,slip_context["finals"],now,key))
     print(result["issues"], result["counts"], len(result["cards"]), result["minutes"])
