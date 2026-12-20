@@ -43,7 +43,16 @@ def main():
             requests = []
             page.on("request", lambda request: requests.append(request.url))
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true")
+            page.add_init_script("""
+                window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;
+                window.DAMES_DISABLE_DIRECT_SCORES=true;
+                const originalInterval=window.setInterval.bind(window);
+                window.setInterval=(callback, delay, ...args)=>{
+                    if(delay===60000 && typeof callback==="function" && callback.name==="updateOpen")
+                        (window.__resultsRefreshTicks ||= []).push(callback);
+                    return originalInterval(callback, delay, ...args);
+                };
+            """)
             page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
 
             now=datetime.now(timezone.utc)
@@ -52,9 +61,10 @@ def main():
             page.route("**/lagged_matchup_all_market_ledger.json", lambda route: route.fulfill(json={
                 "status":"FROZEN_NEW_AI_ALL_MARKET","records":[]
             }))
+            current_wins = [3]
             page.route("**/nba_research_recent_results.json", lambda route: route.fulfill(json={
                 "schema":"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1","research_only":True,"generated_at":now.isoformat(),
-                "rows":[{"day":previous,"stat":"AST","result":"win","count":3},
+                "rows":[{"day":previous,"stat":"AST","result":"win","count":current_wins[0]},
                         {"day":previous,"stat":"AST","result":"loss","count":1},
                         {"day":old_day,"stat":"AST","result":"loss","count":2}]
             }))
@@ -90,8 +100,20 @@ def main():
             expect(fifteen).to_have_attribute("aria-pressed","true")
             expect(recent.locator(".recent-results-value strong")).to_have_text("75.0%")
             assert recent.locator(".recent-results-value").get_attribute("data-from") > older
+            # Simulate the next verified grade being published while Results stays open.
+            # Invoke the actual registered one-minute callback, not reload or click Refresh.
+            current_wins[0] = 4
+            with page.expect_request("**/nba_research_recent_results.json"):
+                page.evaluate("""() => {
+                    if(window.__resultsRefreshTicks?.length!==1) throw Error("Missing one-minute Results refresh");
+                    window.__resultsRefreshTicks[0]();
+                }""")
+            expect(fifteen).to_have_attribute("aria-pressed","true")
+            expect(recent.locator(".recent-results-value strong")).to_have_text("80.0%")
+            expect(recent.locator(".recent-results-value")).to_contain_text("4–1 · 5 graded forecasts")
             thirty.click()
             expect(thirty).to_have_attribute("aria-pressed","true")
+            expect(recent.locator(".recent-results-value strong")).to_have_text("57.1%")
             save_screenshot(page,"results")
             with page.expect_request("**/nba_prospective_comparison_audit.json"):
                 details.locator(":scope > summary").click()
