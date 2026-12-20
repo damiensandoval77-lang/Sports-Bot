@@ -14,59 +14,59 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 10.81,
-      "observed_at": "2026-12-20T01:17:06.098063+00:00",
+      "age_minutes": 1.52,
+      "observed_at": "2026-12-20T01:47:24.402737+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "d37d186c612ce76422fb6e25f699ac2cb6a664d3fd5198c1980941c6c9236e05",
+      "sha256": "d99fd45569884ba1de6df44c7caa104e35300b487a735da3441299919f9a954c",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 3.12,
-      "observed_at": "2026-12-20T01:24:47.584469+00:00",
+      "age_minutes": 1.07,
+      "observed_at": "2026-12-20T01:47:51.492404+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "d8c765ad1995b05554f7f46a78f6c942f558285842745b894582a14638718b9a",
+      "sha256": "fd66eb3720376df0df2f61095d5fc59582b2b002edaeeffe0ca2134901e76e5c",
       "status": "current",
       "usable": true
     },
     "intelligence": {
       "age_minutes": 0.02,
-      "observed_at": "2026-12-20T01:27:53.718335+00:00",
+      "observed_at": "2026-12-20T01:48:54.406237+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "c59c647397ef11eedf49a3ab60180ba1fe89064f42c443486d97075e6118ec8a",
+      "sha256": "b5022c25050d7d599c87b51a41f59a77eef403eb91b016c1dbc06cd1f61befb2",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 1.64,
-      "observed_at": "2026-12-20T01:26:16.393736+00:00",
+      "age_minutes": 2.8,
+      "observed_at": "2026-12-20T01:46:07.771266+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "23bbb355d47a8f53393ba54debb49297f74a08f599976ad1584b47d5353d82e3",
+      "sha256": "e5cc692f1e0eeb44f27132b643a397cb6d128c245273f0bed258f4133674c683",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 1.64,
-      "observed_at": "2026-12-20T01:26:16.393736+00:00",
+      "age_minutes": 2.8,
+      "observed_at": "2026-12-20T01:46:07.771266+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "67cb9e29ed01b12da091b9a67258c6ace8cd9b0ad3a4742387b10d900b46c7d8",
+      "sha256": "ea7806766ff2021f54a06eb1695a52946c11fd933a69eb0cc19cab1faae0fb2f",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-20T01:27:54.833799+00:00",
+  "generated_at": "2026-12-20T01:48:55.474578+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
       "frozen_forecasts": 51,
       "overdue": 0,
-      "pending_final": 5,
-      "settled": 11,
+      "pending_final": 4,
+      "settled": 12,
       "upcoming": 35
     },
     "game_studies": {
@@ -76,27 +76,27 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 754,
-        "availability_hold": 190,
+        "No matching saved two-sided sportsbook prices": 788,
+        "availability_hold": 191,
         "different threshold": 6,
         "different threshold; stale or misaligned price": 4,
-        "invalid_line_or_direction": 820,
-        "line_absent_from_latest_verified_response": 22,
-        "missing_identity_or_provenance": 817,
-        "missing_original_probability": 1174,
-        "model_direction_mismatch": 820,
-        "not_exact_standard_full_game_line": 818,
-        "not_fresh_pregame_evidence": 817,
-        "probability_identity_mismatch": 817,
+        "invalid_line_or_direction": 787,
+        "line_absent_from_latest_verified_response": 21,
+        "missing_identity_or_provenance": 784,
+        "missing_original_probability": 1141,
+        "model_direction_mismatch": 787,
+        "not_exact_standard_full_game_line": 785,
+        "not_fresh_pregame_evidence": 784,
+        "probability_identity_mismatch": 784,
         "stale or misaligned price": 14,
         "stale_quote": 1,
-        "unknown_or_inconsistent_push_probability": 820
+        "unknown_or_inconsistent_push_probability": 787
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 778
+        "pass": 812
       },
       "validated_cohorts": 0
     },
@@ -171,6 +171,49 @@
       "sport": null,
       "state": "ready",
       "title": "Existing incident: release:nba_capture"
+    },
+    {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "automatic_dispatch": false,
+      "department": "Production Automation",
+      "details": {
+        "episodes": 6,
+        "incident_state": "OPEN",
+        "owner": "grading_agent"
+      },
+      "eligible_role_ids": [
+        "ops-nba-pilot",
+        "ops-nfl-pilot",
+        "ops-cohorts",
+        "ops-scheduler",
+        "ops-publication",
+        "ops-retry",
+        "ops-idempotence",
+        "ops-rollbacks",
+        "ops-alerts",
+        "ops-final-recovery",
+        "ops-capture-window",
+        "ops-health-repair",
+        "ops-model-version",
+        "ops-retention",
+        "ops-report-consistency",
+        "ops-artifact-integrity",
+        "ops-live-pacing",
+        "ops-week-rollover",
+        "ops-dependency-order",
+        "ops-dry-run"
+      ],
+      "evidence_sources": [
+        "/home/runner/work/_temp/intelligence-memory/latest.json"
+      ],
+      "id": "fleet-2ffecd4c18d994e938d5",
+      "key": "incident:release:nba_grading",
+      "market": null,
+      "priority": "P1",
+      "production_promotion_authorized": false,
+      "sport": null,
+      "state": "ready",
+      "title": "Existing incident: release:nba_grading"
     },
     {
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
@@ -300,64 +343,6 @@
       "sport": null,
       "state": "ready",
       "title": "Existing incident: release:unified_artifacts"
-    },
-    {
-      "action": "Check the recorded collector outcome, schedule and exact identities. Reuse saved receipts; do not independently request paid prices.",
-      "automatic_dispatch": false,
-      "department": "Data Quality",
-      "details": {
-        "collection_checked_at": "2026-12-20T01:17:05.785749+00:00",
-        "collection_reason": "Core NBA PrizePicks capture has priority",
-        "collection_status": "skipped",
-        "coverage": {
-          "candidate_count": 939,
-          "closing_available": 0,
-          "eligible": 570,
-          "games": 0,
-          "paired_frozen": 0,
-          "paired_settled": 0,
-          "reference_matched": 0,
-          "reference_unavailable": 939
-        }
-      },
-      "eligible_role_ids": [
-        "data-no-vig",
-        "data-capture",
-        "data-dnp",
-        "data-late-finals",
-        "data-identity",
-        "data-fixture",
-        "data-timezones",
-        "data-quotes",
-        "data-line-types",
-        "data-periods",
-        "data-pushes",
-        "data-score-definitions",
-        "data-duplicate-receipts",
-        "data-rosters",
-        "data-injuries",
-        "data-minutes",
-        "data-assists",
-        "data-rebounds",
-        "data-passing",
-        "data-receiving",
-        "data-kicking",
-        "data-longest",
-        "data-weather",
-        "data-routes",
-        "data-budget"
-      ],
-      "evidence_sources": [
-        "docs/market_quote_collection.json"
-      ],
-      "id": "fleet-8a98e40d0729d6475fd9",
-      "key": "market_capture:NFL",
-      "market": "REC_YDS",
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": "NFL",
-      "state": "ready",
-      "title": "NFL sportsbook pilot capture review"
     },
     {
       "action": "Collect at least 199 more verified training predictions and 19 more distinct training games.",
@@ -1460,7 +1445,7 @@
         "model": "NBA_GAME_V1",
         "status": "collecting_training",
         "training_dates_needed": 19,
-        "training_games_needed": 191
+        "training_games_needed": 190
       },
       "eligible_role_ids": [
         "validation-temporal",
@@ -1492,7 +1477,7 @@
         "model": "NBA_GAME_V1",
         "status": "collecting_training",
         "training_dates_needed": 19,
-        "training_games_needed": 191
+        "training_games_needed": 190
       },
       "eligible_role_ids": [
         "validation-temporal",
@@ -1524,7 +1509,7 @@
         "model": "NBA_GAME_V1",
         "status": "collecting_training",
         "training_dates_needed": 19,
-        "training_games_needed": 191
+        "training_games_needed": 190
       },
       "eligible_role_ids": [
         "validation-temporal",
@@ -1835,6 +1820,64 @@
       "title": "Verify incident evidence: comparison:401910148"
     },
     {
+      "action": "Wait for the next eligible pregame collection; do not request paid prices.",
+      "automatic_dispatch": false,
+      "department": "Data Quality",
+      "details": {
+        "collection_checked_at": "2026-12-20T01:47:24.267689+00:00",
+        "collection_reason": "reference_not_due",
+        "collection_status": "skipped",
+        "coverage": {
+          "candidate_count": 940,
+          "closing_available": 0,
+          "eligible": 570,
+          "games": 0,
+          "paired_frozen": 0,
+          "paired_settled": 0,
+          "reference_matched": 0,
+          "reference_unavailable": 940
+        }
+      },
+      "eligible_role_ids": [
+        "data-no-vig",
+        "data-capture",
+        "data-dnp",
+        "data-late-finals",
+        "data-identity",
+        "data-fixture",
+        "data-timezones",
+        "data-quotes",
+        "data-line-types",
+        "data-periods",
+        "data-pushes",
+        "data-score-definitions",
+        "data-duplicate-receipts",
+        "data-rosters",
+        "data-injuries",
+        "data-minutes",
+        "data-assists",
+        "data-rebounds",
+        "data-passing",
+        "data-receiving",
+        "data-kicking",
+        "data-longest",
+        "data-weather",
+        "data-routes",
+        "data-budget"
+      ],
+      "evidence_sources": [
+        "docs/market_quote_collection.json"
+      ],
+      "id": "fleet-8a98e40d0729d6475fd9",
+      "key": "market_capture:NFL",
+      "market": "REC_YDS",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NFL",
+      "state": "waiting_for_evidence",
+      "title": "NFL sportsbook pilot capture review"
+    },
+    {
       "action": "Let verified finals settle original paired decisions; investigate only overdue or conflicting finals.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
@@ -1866,7 +1909,7 @@
   ],
   "queue_summary": {
     "ready": 5,
-    "waiting_for_evidence": 37
+    "waiting_for_evidence": 38
   },
   "readiness": {
     "manifest": "configured",
