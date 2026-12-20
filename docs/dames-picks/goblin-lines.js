@@ -11,9 +11,10 @@
  const ageLimit=sport=>sport==="NBA"?30*60000:12*3600000;
  const etDay=t=>{
   if(!finite(t))return "";
-  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(t);
+  const parts=slateDayFormatter.formatToParts(t);
   return ["year","month","day"].map(key=>parts.find(p=>p.type===key)?.value).join("-");
  };
+ const slateDayFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"});
  function reportValid(report,now=Date.now()){
   const generated=stamp(report?.generated_at);
   return report?.schema===SCHEMA&&Array.isArray(report.candidates)&&generated<=now&&now-generated<90*60000;
