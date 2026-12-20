@@ -24,6 +24,17 @@ const read=(options={},when=now,data=source)=>today.buildSlate(data,when,{...def
 assert.equal(today.etDay(Date.parse("2026-12-14T01:40:00Z")),"2026-12-13","slate dates follow ET, not UTC");
 assert.equal(today.nextDay("2026-12-31"),"2027-01-01");
 assert.equal(today.nextDay("2026-03-08"),"2026-03-09","calendar date increment survives DST");
+{
+ const original=Intl.DateTimeFormat;
+ let allocated=0;
+ Intl.DateTimeFormat=function(...args){allocated++;return new original(...args);};
+ try {
+  for(let i=0;i<100;i++)assert.equal(today.etDay(Date.parse("2026-03-08T04:59:59Z")),"2026-03-07");
+  assert.equal(today.etDay(Date.parse("2026-03-08T05:00:00Z")),"2026-03-08");
+  assert.equal(today.etDay(NaN),"");
+  assert.equal(allocated,0,"repeated slate lookups reuse one Eastern date formatter");
+ } finally {Intl.DateTimeFormat=original;}
+}
 assert.equal(today.etDay(Date.parse("2026-03-08T06:59:00Z")),"2026-03-08");
 assert.equal(today.etDay(Date.parse("2026-03-08T07:01:00Z")),"2026-03-08");
 
