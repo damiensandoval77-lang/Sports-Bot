@@ -172,6 +172,22 @@ function recentSummary(rows,days=30,now=Date.now(),stat=""){
 function nbaSummary(ledger,now=Date.now()){
  return recentSummary(nbaRows(ledger),30,now);
 }
+function nbaRecentResearchRows(snapshot){
+ if(snapshot?.schema!=="NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1"||snapshot.research_only!==true||
+    !Number.isFinite(date(snapshot.generated_at))||!Array.isArray(snapshot.rows)||snapshot.rows.length>20000)
+  throw Error("Published NBA forecast outcomes unavailable");
+ const latest=dateET(snapshot.generated_at), seen=new Set();
+ for(const r of snapshot.rows){
+  const k=JSON.stringify([r?.day,r?.stat,r?.result]);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r?.day||"")||r.day>latest||
+     dateET(r.day+"T17:00:00Z")!==r.day||!["PTS","REB","AST","PRA"].includes(r.stat)||
+     !["win","loss"].includes(r.result)||!Number.isSafeInteger(r.count)||r.count<1||r.count>100000||seen.has(k))
+   throw Error("Invalid published NBA forecast outcome");
+  seen.add(k);
+ }
+ return snapshot.rows;
+}
+
 function exactGameProjections(source,game){
  return (source.picks||[]).filter(p=>p && (p.sport||source.league)===source.league && validNumber(p.projection) &&
   validNumber(p.line) && date(p.captured)<date(game.start) &&
@@ -202,7 +218,7 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -233,6 +249,9 @@ function load(sport,force=false){
      const schedule=invalidFixtures(health)?await get("nfl/data/schedule_2026.json").catch(()=>null):null;
      return {rows,health,excluded:fixtureBreakdown(rows,health,schedule)};
    }));
+}
+function loadNBARecentResearch(force=false){
+ return cachedResult("NBA:recent-forecast-results",force,()=>get("nba_research_recent_results.json").then(nbaRecentResearchRows));
 }
 function loadNBAEvidence(force=false){
  return cachedResult("NBA:details",force,()=>Promise.all([
@@ -313,13 +332,16 @@ function install(){
  recentToggle.setAttribute("role","group");recentToggle.setAttribute("aria-label","Recent hit-rate period");
  const recentValue=h("p");recentValue.className="recent-results-value";
  recentValue.setAttribute("aria-live","polite");recentValue.setAttribute("aria-atomic","true");
- let recentDays=30,recentRows=null,recentStat="";
+ let recentDays=30,recentRows=null,recentResearchRows=[],recentStat="";
  const dayButtons=new Map();
  function renderRecent(){
   if(!recentRows)return;
-  const r=recentSummary(recentRows,recentDays,Date.now(),recentStat);
+  const now=Date.now(),official=recentSummary(recentRows,recentDays,now,recentStat);
+  const forecasts=official.decisions?null:recentSummary(recentResearchRows,recentDays,now,recentStat);
+  const usingForecasts=!!forecasts?.decisions,r=usingForecasts?forecasts:official;
+  recentValue.dataset.recordScope=usingForecasts?"nba-forecasts":"standard";
   for(const [days,button] of dayButtons)button.setAttribute("aria-pressed",String(days===recentDays));
-  const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+" decisions":"No graded decisions");
+  const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+(usingForecasts?" graded forecasts":" decisions"):"No graded decisions");
   recentValue.replaceChildren(...(r.rate===null?[span]:[h("strong",r.rate.toFixed(1)+"%"),span]));
   recentValue.dataset.from=r.from;recentValue.dataset.to=r.to;
   recentValue.title="Game dates "+r.from+" through "+r.to+" (ET)"+(recentStat?" · "+recentStat:"");
@@ -354,15 +376,20 @@ function install(){
    if(sport==="NBA"&&withDetails){
     data={...data,...await loadNBAEvidence(force)};if(id!==generation||!active())return;
    }
+   let researchRows=[];
+   if(simple&&sport==="NBA"&&(!recentSummary(data.rows,15).decisions||!recentSummary(data.rows,30).decisions||market.value)){
+    researchRows=await loadNBARecentResearch(force).catch(()=>[]);
+    if(id!==generation||!active())return;
+   }
    paintedSport=sport;paintedDetails=withDetails;
    const {rows}=data,notes=context(sport,data);
    scope.replaceChildren(...(simple?notes.slice(0,1):notes).map(text=>h("p",text)));
    detailBody.replaceChildren(...(simple?notes.slice(1):[]).map(text=>h("p",text)));
    const requestedStat=resetMarket?"":market.value;
-   market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
+   market.replaceChildren(...select([["","All stats"],...[...new Set([...rows,...researchRows].map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=[...market.options].some(option=>option.value===requestedStat)?requestedStat:"";
    const stat=market.value;
-   if(simple){recentRows=rows;recentStat=stat;renderRecent();}
+   if(simple){recentRows=rows;recentResearchRows=researchRows;recentStat=stat;renderRecent();}
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
