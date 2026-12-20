@@ -438,9 +438,50 @@ def final_actuals(state, games, now):
     return result
 
 
+def confirmed_reference_no_play(games, now):
+    """Use explicit, signed volume and participation without refetching a box."""
+    references = {}
+    for ref in read(DOCS / "nfl/data/boxscores/espn_verified_finals.json", {}).get("games", []):
+        if not isinstance(ref, dict):
+            continue
+        gid = ref.get("game_id")
+        references[gid] = None if gid in references else ref
+    result = set()
+    for gid, reference in references.items():
+        game = games.get(gid)
+        try:
+            reference_valid(reference, game, now)
+        except (ValueError, TypeError, KeyError):
+            continue
+        rows = {}
+        duplicates = set()
+        esids = {}
+        for r in reference.get("players", []):
+            if not isinstance(r, dict):
+                continue
+            club, pid, eid = r.get("team"), r.get("player_id"), str(r.get("espn_id", ""))
+            if (club not in (game["home"], game["away"]) or not re.fullmatch(r"00-\d+", str(pid))
+                    or not eid.isdigit()):
+                continue
+            if pid in rows:
+                duplicates.add(pid)
+            if eid in esids and esids[eid] != pid:
+                duplicates.update((pid, esids[eid]))
+            esids[eid] = pid
+            rows[pid] = r
+        for pid, r in rows.items():
+            if pid in duplicates or not any(type(r.get(k)) is int and r[k] > 0
+                                            for k in ("carries", "targets", "receptions", "attempts")):
+                continue
+            for field, market in (("carries", "Longest Rush"), ("receptions", "Longest Reception")):
+                if type(r.get(field)) is int and r[field] == 0:
+                    result.add(("NFL", gid, stamp(game["kickoff_utc"]), r["team"], pid, market))
+    return result
+
+
 def final_no_play(state, games, now):
     """Research-only exact keys; never usable as numerical results or DNPs."""
-    result = set()
+    result = confirmed_reference_no_play(games, now)
     for gid, entry in state.get("football_final_markets", {}).get("games", {}).items():
         scheduled = games.get(gid)
         if not scheduled:
