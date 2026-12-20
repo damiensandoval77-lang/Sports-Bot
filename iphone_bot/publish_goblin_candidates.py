@@ -495,6 +495,9 @@ def publish(root=ROOT, now=None):
         read(documents/"official_nba_game_ids.json").get("games", []), read(root/LEDGER, empty_ledger()),
         now=now, departures=read(documents/"verified_nba_roster_departures.json"),
         standard_learning_profile=profile, learning_report=learning_report)
+    from learning import nba_combined_goblin_archive
+    council=report["hit_rate_selection"]["model_council"]
+    council["all_published_goblin"]=nba_combined_goblin_archive.publish(root,write,council,ledger,now)
     from iphone_bot import nfl_goblin_evaluation
     report["coverage"]["NFL"],report["nfl_evaluation"]=nfl_goblin_evaluation.build(root,now,ledger)
     # Persist immutable inputs before the public view that cites them.
