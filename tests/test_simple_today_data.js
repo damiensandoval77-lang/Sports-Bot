@@ -431,3 +431,19 @@ console.log("simple-today data checks passed: exact source drafts, scoped reconc
  assert.equal(today.compactTopPicks([c],[{...c.combinedPrediction}],now).length,0,"require exact matched forecast");
  assert.equal(today.compactTopPicks(rows,ranked,Date.parse(start)).length,0,"never show a pick at or after kickoff");
 }
+
+{
+require("../docs/dames-picks/feeds.js");
+const liveFixture=globalThis.DamesPicksModel.matchLiveFixture;
+const tip="2026-12-20T23:00:00Z", request={league:"NBA",id:"0022600403",away:"UTA",home:"CLE",start:Date.parse(tip)};
+const verifiedGame={sport:"NBA",gameId:"401910152",awayCode:"UTAH",homeCode:"CLE",start:tip,state:"in"};
+assert.equal(liveFixture([verifiedGame],request),verifiedGame);
+assert.equal(liveFixture([{...verifiedGame,awayCode:"SAC"}],request),null);
+assert.equal(liveFixture([{...verifiedGame,start:"2026-12-21T23:00:00Z"}],request),null);
+assert.equal(liveFixture([verifiedGame,{...verifiedGame,gameId:"alternate"}],request),null);
+const nflGame={sport:"NFL",gameId:"2026_15_DAL_LA",away:"DAL",home:"LAR",start:"2026-12-20T21:25:00Z"};
+const nflRequest={league:"NFL",id:nflGame.gameId,away:"DAL",home:"LA",start:Date.parse(nflGame.start)};
+assert.equal(liveFixture([nflGame],nflRequest),nflGame);
+assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
+
+}

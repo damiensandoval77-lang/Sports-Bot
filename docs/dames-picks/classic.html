@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <button data-view="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 17V9m7 8V4m7 13v-6"/></svg>Tracker</button>
 <button data-view="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-7-4-7 4z"/></svg>Saved</button>
 </nav>
-<script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
+<script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59&amp;live-route=20261220a"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
 "use strict";
 const $=id=>document.getElementById(id),m=window.DamesPicksModel,L=window.DamesPicksLive;
 // Diagnostic view is deliberately opt-in and not advertised on public board.
@@ -539,8 +539,12 @@ function renderLiveGames(){
  }).join(""):state.loading&&!state.updated?'<div class="empty" data-live-loading role="status">Loading '+escapeText(state.league)+' game snapshots…</div>':'<div class="empty">No '+escapeText(state.league)+' game snapshots published for this view. This is a feed coverage issue, not proof there are no games.</div>';
  for(const b of $("cards").querySelectorAll("[data-game]"))b.onclick=()=>{
    const game=state.liveGames.find(g=>g.sport+"|"+g.gameId===b.dataset.game);
-   if(game)openGame(game);
+   if(game){state.requestedLiveFixture=null;openGame(game)}
  };
+ if(state.requestedLiveFixture?.league===state.league){
+  const game=m.matchLiveFixture(state.liveGames,state.requestedLiveFixture);
+  if(game){state.requestedLiveFixture=null;openGame(game)}
+ }
 }
 function announceWorkspaceDetail(){
  $("player").focus({preventScroll:true});
@@ -783,8 +787,16 @@ $("date").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"sh
  if(["board","live","tracker","saved"].includes(view))
   document.querySelector('[data-view="'+view+'"]')?.click();
  window.addEventListener("message",event=>{
-  if(event.origin!==location.origin || event.source!==window.parent || !event.data || event.data.type!=="dames:select-view")return;
+  if(event.origin!==location.origin||event.source!==window.parent||!event.data)return;
   const sport=event.data.league,tab=event.data.view;
+  if(event.data.type==="dames:open-live-game"){
+   if(!EMBEDDED_WORKSPACE||state.mode!=="live"||sport!==state.league)return;
+   state.requestedLiveFixture=event.data;
+   renderLiveGames();
+   return;
+  }
+  if(event.data.type!=="dames:select-view")return;
+  state.requestedLiveFixture=null;
   if(["NBA","NFL"].includes(sport)&&state.league!==sport)
    document.querySelector('[data-league="'+sport+'"]')?.click();
   if(["board","live","tracker","saved"].includes(tab)&&state.mode!==tab)

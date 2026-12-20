@@ -149,7 +149,15 @@
     const score=r.awayScore===null?"":r.awayScore+"–"+r.homeScore;
     const status=r.state==="live"?"Live":r.state==="final"?"Final":r.state==="waiting"?"Score pending":gameClock.format(r.start)+" ET";
     button.append(teams,make("span","simple-live-game-score",score),make("span","simple-live-game-status",status));
-    button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league,gameId:r.id}})));
+    if(r.state==="live")button.setAttribute("aria-label",r.away+" at "+r.home+(score?", "+score:"")+", open live player tracker");
+    button.addEventListener("click",()=>{
+     if(r.state==="live"){
+      requestedLiveGame={league,id:r.id,start:r.start,away:r.away,home:r.home};
+      tracker.open=true;
+      loadLive();
+      tracker.scrollIntoView({block:"nearest"});
+     }else document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league,gameId:r.id}}));
+    });
     return button;
    }));
   }
@@ -157,11 +165,16 @@
   const liveNotice=make("p","simple-live-status","Loading live games…");liveNotice.setAttribute("role","status");
   const frame=make("iframe");frame.id="unified-frame";frame.title="Live games and player tracking";frame.setAttribute("referrerpolicy","same-origin");
   stage.append(liveNotice,frame);tracker.append(stage);
-  let frameLoaded=false,frameReady=false,lastFrameSport="",frameResize;
+  let frameLoaded=false,frameReady=false,lastFrameSport="",frameResize,requestedLiveGame=null;
   function syncFrame(){
    if(!frameLoaded)return;
    if(frameReady&&lastFrameSport!==sport()){
     frame.contentWindow?.postMessage({type:"dames:select-view",view:"live",league:sport()},location.origin);lastFrameSport=sport();
+   }
+   if(frameReady&&requestedLiveGame){
+    if(requestedLiveGame.league===sport())
+     frame.contentWindow?.postMessage({type:"dames:open-live-game",...requestedLiveGame},location.origin);
+    requestedLiveGame=null;
    }
   }
   function sizeFrame(){
@@ -218,12 +231,12 @@
    syncFrame();sizeFrame();
   });
   function loadLive(){
-   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");frameLoaded=true;frame.src=u.href;}
+   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");u.searchParams.set("live_route","20261220a");frameLoaded=true;frame.src=u.href;}
    syncFrame();requestAnimationFrame(sizeFrame);
   }
   function closeTracker(){
    if(!frameLoaded)return;
-   frameLoaded=false;frameReady=false;lastFrameSport="";
+   frameLoaded=false;frameReady=false;lastFrameSport="";requestedLiveGame=null;
    frameResize?.disconnect();
    frame.removeAttribute("src");frame.style.removeProperty("height");
    liveNotice.hidden=false;liveNotice.textContent="Loading live player tracking…";
