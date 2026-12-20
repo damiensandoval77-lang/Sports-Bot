@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from iphone_bot.pregame_coverage_watchdog import check
+from iphone_bot.pregame_coverage_watchdog import check, collector_followup_needed
 
 NOW=dt.datetime(2026,11,9,23,40,tzinfo=dt.timezone.utc)
 START="2026-11-10T00:00:00+00:00"
@@ -26,6 +26,30 @@ class CoverageWatchdogTests(unittest.TestCase):
         ):
             self.assertIn(input_file,workflow)
         self.assertNotIn("'docs/pregame_coverage_watchdog.json'",workflow)
+
+    def test_collector_followup_requires_trusted_main_completion(self):
+        from pathlib import Path
+        workflow=Path(".github/workflows/pregame_coverage_watchdog.yml").read_text()
+        for guard in ("Shared NBA standard prop collector",
+                      "workflow_run.conclusion == 'success'",
+                      "workflow_run.head_repository.full_name == github.repository",
+                      "workflow_run.head_branch == 'main'",
+                      '["schedule","workflow_dispatch"]', "--collector-followup"):
+            self.assertIn(guard,workflow)
+
+    def test_missing_imminent_receipt_triggers_one_followup(self):
+        self.assertTrue(collector_followup_needed(NOW,SCHEDULE,{}))
+        self.assertFalse(collector_followup_needed(NOW,SCHEDULE,{
+            "checked_at":"2026-11-09T23:35:00Z", "games":[{"game":GAME,"start":START}]}))
+        for stamp in ("2026-11-09T23:28:00Z","2026-11-09T23:41:00Z"):
+            self.assertTrue(collector_followup_needed(NOW,SCHEDULE,{
+                "checked_at":stamp,"games":[{"game":GAME,"start":START}]}))
+        self.assertTrue(collector_followup_needed(NOW,SCHEDULE,{
+            "checked_at":"2026-11-09T23:35:00Z","games":[{"game":"Different game","start":START}]}))
+
+    def test_followup_skips_games_outside_final_half_hour(self):
+        for minutes in (-11,20,90):
+            self.assertFalse(collector_followup_needed(NOW+dt.timedelta(minutes=minutes),SCHEDULE,{}))
 
     def test_all_eight_style_coverage_counts_are_explicit(self):
         r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK)
@@ -110,4 +134,5 @@ class CoverageWatchdogTests(unittest.TestCase):
         self.assertIn("TIPOFF_WITHOUT_FROZEN_AI",r["games"][0]["reasons"])
 
 if __name__=="__main__":unittest.main()
+
 
