@@ -68,6 +68,7 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         from iphone_bot.nba_standard_quote_archive import freeze
         from iphone_bot.tests.test_current_standard_source_health import source_fixture, NOW
         board, schedule, _ = source_fixture()
+        board["generated_at"] = NOW.isoformat()
         schedule.update(generated_at=NOW.isoformat(), dates_eastern=["2026-12-14"])
         schedule["games"][0].update(game_state="pre", away_abbreviation="BOS", home_abbreviation="BKN")
         q = board["quotes"][0]
