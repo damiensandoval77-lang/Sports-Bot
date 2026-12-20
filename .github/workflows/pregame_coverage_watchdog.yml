@@ -10,6 +10,10 @@ on:
       - 'docs/ai_prizepicks_quick_join_health.json'
       - 'iphone_bot/pregame_coverage_watchdog.py'
       - '.github/workflows/pregame_coverage_watchdog.yml'
+  workflow_run:
+    workflows: ["Shared NBA standard prop collector"]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '7,22,37,52 * * * *'
   pull_request:
@@ -24,6 +28,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -40,7 +50,14 @@ jobs:
         id: audit
         if: github.event_name != 'pull_request'
         continue-on-error: true
-        run: python -u -m iphone_bot.pregame_coverage_watchdog
+        env:
+          WATCHDOG_EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$WATCHDOG_EVENT" == workflow_run ]]; then
+            python -u -m iphone_bot.pregame_coverage_watchdog --collector-followup
+          else
+            python -u -m iphone_bot.pregame_coverage_watchdog
+          fi
       - name: Persist snapshot and failed game names without masking alerts
         if: always() && github.event_name != 'pull_request' && steps.audit.outcome != 'skipped'
         run: |
@@ -63,3 +80,4 @@ jobs:
         run: |
           echo "::error::Pretip capture coverage is at risk; inspect docs/pregame_coverage_watchdog.json"
           exit 1
+
