@@ -233,7 +233,7 @@ def goblin_watch(now, nba_schedule, nfl_schedule, report):
             unresolved = sum(row.get("status") in {"overdue", "conflicting"} for row in frozen)
             seconds = (start - now).total_seconds()
             if seconds <= 0:
-                state = ("PREGAME_EVIDENCE_UNVERIFIED" if not readable else
+                state = ("PREGAME_EVIDENCE_UNVERIFIED" if not readable or (not frozen and report_time < start) else
                          "MISSED_PREGAME_FREEZE" if not frozen else
                          "GRADING_NEEDS_REVIEW" if unresolved else
                          "GRADED" if decided else "FROZEN_NO_WIN_LOSS_YET")
