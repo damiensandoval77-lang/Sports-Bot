@@ -231,7 +231,7 @@
    syncFrame();sizeFrame();
   });
   function loadLive(){
-   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");frameLoaded=true;frame.src=u.href;}
+   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");u.searchParams.set("live_route","20261220a");frameLoaded=true;frame.src=u.href;}
    syncFrame();requestAnimationFrame(sizeFrame);
   }
   function closeTracker(){
