@@ -6,9 +6,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from scripts.e2e_live_site import PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, settle_after_timer_starvation, today_counts_match
+from scripts.e2e_live_site import PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, settle_after_locator_timeout, settle_after_timer_starvation, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
@@ -85,6 +85,37 @@ class PhonePaginationTests(unittest.TestCase):
                 more.tap.side_effect = TimeoutError("touch did not complete")
                 with self.assertRaises(TimeoutError):
                     paginate_today(page, recovered=[])
+
+    def test_locator_timeout_reacquires_before_dispatching_one_real_touch(self):
+        page, more = self.setup_page([True, False])
+        more.evaluate.side_effect = TimeoutError("visible locator never began evaluation")
+        with patch("scripts.e2e_live_site.settle_after_locator_timeout", return_value=True) as settle:
+            paginate_today(page)
+        settle.assert_called_once_with(page)
+        more.tap.assert_called_once()
+        more.click.assert_not_called()
+
+    def test_locator_timeout_with_no_stable_hit_never_dispatches_touch(self):
+        page, more = self.setup_page([True])
+        more.evaluate.side_effect = TimeoutError("visible locator never began evaluation")
+        with patch("scripts.e2e_live_site.settle_after_locator_timeout", return_value=False):
+            with self.assertRaises(TimeoutError) as failure:
+                paginate_today(page)
+        self.assertEqual(failure.exception.pagination_evidence["phase"], "settle_target")
+        more.tap.assert_not_called()
+
+    def test_locator_reacquisition_requires_three_stable_exact_hits(self):
+        a = [412, 10, 100, 44, 62000]
+        for evidence, expected in (([True, a, a, a], True),
+                ([True, a, None], False), ([True, a, [414, 10, 100, 44, 62000]], False),
+                ([False], False)):
+            with self.subTest(evidence=evidence):
+                page = Mock()
+                page.evaluate.side_effect = evidence
+                now = [0.]
+                def wait(seconds):
+                    now[0] += seconds
+                self.assertEqual(settle_after_locator_timeout(page, wait, lambda: now[0]), expected)
 
     def test_unsettled_or_covered_button_is_not_tapped_or_counted(self):
         page, more = self.setup_page([True])
