@@ -46,6 +46,19 @@ class PhonePaginationTests(unittest.TestCase):
         waits = page.wait_for_function.call_args_list
         self.assertEqual([x.kwargs["arg"][1] for x in waits], [12, 24])
 
+    def test_touch_failure_reports_shown_cards_and_observed_events_without_passing(self):
+        page, more = self.setup_page([True])
+        page.evaluate.side_effect = [None, {"cards": 12, "events": [{"type": "pointerdown"}], "hit": "pager"}]
+        more.tap.side_effect = TimeoutError("touch not completed")
+        with self.assertRaises(TimeoutError) as failure:
+            paginate_today(page)
+        self.assertEqual(failure.exception.pagination_evidence,
+                         {"phase": "touch_dispatch", "page": 1, "before": 12,
+                          "browser": {"cards": 12, "events": [{"type": "pointerdown"}], "hit": "pager"}})
+        self.assertIn('"phase":"touch_dispatch"', browser_error_summary(failure.exception))
+        page.wait_for_function.assert_not_called()
+        more.click.assert_not_called()
+
     def test_stalled_or_nonfinishing_pagination_fails_visibly(self):
         page, more = self.setup_page([True])
         page.wait_for_function.side_effect = TimeoutError("card count never increased")
