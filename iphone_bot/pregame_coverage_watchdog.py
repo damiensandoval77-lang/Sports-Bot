@@ -261,6 +261,86 @@ def goblin_watch(now, nba_schedule, nfl_schedule, report):
     return dict(research_only=True, publisher_report_fresh=fresh_report, sports=sports,
                 note="Missed freeze means no verified pregame research record; it does not prove the provider offered no line. Past records cannot be backfilled as forecasts.")
 
+def full_game_model_watch(now, nba_schedule, nfl_schedule, report):
+    """Check each scheduled fixture against original full-game model versions."""
+    evidence = report.get("evidence") or {}
+    generated = parsed(evidence.get("generated"))
+    readable = (evidence.get("schema") == "DAMES_GAME_EVIDENCE_REPORT_V1"
+                and evidence.get("research_only") is True and generated is not None and generated <= now
+                and all(isinstance(evidence.get(k), list) for k in ("current", "results")))
+    active = {"NBA": "NBA_GAME_V1", "NFL": "NFL_GAME_V2"}
+    saved_by_fixture = defaultdict(lambda: defaultdict(list))
+    if readable:
+        for row in evidence["current"] + evidence["results"]:
+            if not isinstance(row, dict) or row.get("sport") not in active:
+                continue
+            start, capture, recorded = (parsed(row.get(k)) for k in ("start", "captured_at", "first_recorded_at"))
+            sport, gid, model = (row.get(k) for k in ("sport", "game_id", "model"))
+            if (not all((start, capture, recorded)) or not capture <= recorded < start or recorded > generated
+                    or not isinstance(gid, str) or not isinstance(model, str) or not model
+                    or not row.get("id") or row.get("invalidated") is not False):
+                continue
+            saved_by_fixture[(sport, gid, start)][model].append(row)
+    today = now.astimezone(ET).date()
+    attention, output = [], {}
+    market_names = {"moneyline", "spread", "total"}
+    for sport, schedule, id_key, time_key in (("NBA", nba_schedule, "id", "start"),
+                                                   ("NFL", nfl_schedule, "game_id", "kickoff_utc")):
+        rows = []
+        for game in schedule.get("games", []):
+            if not isinstance(game, dict) or not game.get(id_key):
+                continue
+            start = parsed(game.get(time_key))
+            if not start or not today - dt.timedelta(days=1) <= start.astimezone(ET).date() <= today:
+                continue
+            status = str(game.get("game_state") or game.get("status") or "").lower()
+            if status in {"postponed", "canceled", "cancelled"}:
+                continue
+            final = status in {"final", "post", "completed"}
+            gid = str(game[id_key])
+            seconds = (start - now).total_seconds()
+            saved = saved_by_fixture[(sport, gid, start)]
+            home = game.get("home_abbreviation") if sport == "NBA" else game.get("home")
+            away = game.get("away_abbreviation") if sport == "NBA" else game.get("away")
+            for model in sorted(set(saved) | {active[sport]}):
+                matches = [r for r in saved[model] if r.get("home") == home and r.get("away") == away]
+                immutable = matches[0] if len(matches) == 1 else None
+                markets = set(immutable.get("markets") or {}) & market_names if immutable else set()
+                outcomes = {"win", "loss", "push"}
+                price_grades = sorted(m for m in markets if
+                    ((immutable.get("grades") or {}).get(m) or {}).get("first", {}).get("outcome") in outcomes)
+                score_grade = bool(immutable and immutable.get("status") == "settled"
+                                   and (immutable.get("winner_grade") or {}).get("outcome") in outcomes)
+                void = bool(immutable and immutable.get("status") == "void")
+                if not readable or (not immutable and generated < start <= now):
+                    state = "EVIDENCE_UNVERIFIED"
+                elif len(matches) > 1:
+                    state = "CONFLICTING_FROZEN_RECORDS"
+                elif not immutable:
+                    state = ("MISSED_PREGAME_MODEL_FREEZE" if seconds <= 0 else
+                             "NO_FROZEN_MODEL_BEFORE_START" if seconds <= 1800 else "WAITING_FOR_FREEZE_WINDOW")
+                elif void:
+                    state = "VERIFIED_VOID"
+                elif score_grade and len(price_grades) == len(markets):
+                    state = "GRADED"
+                elif final and now - start >= dt.timedelta(hours=6):
+                    state = "UNRESOLVED_FINAL_GRADES"
+                else:
+                    state = "FROZEN_AWAITING_FINAL" if seconds <= 0 else "FROZEN"
+                row = dict(sport=sport, game_id=gid, start=start.isoformat(), model=model,
+                           status=state, frozen=bool(immutable) if readable else None,
+                           score_graded=score_grade, quoted_markets=sorted(markets),
+                           graded_markets=price_grades, expected_active_model=model == active[sport])
+                rows.append(row)
+                if ((0 < seconds <= 1800 and model == active[sport] and not immutable)
+                        or state in {"CONFLICTING_FROZEN_RECORDS", "UNRESOLVED_FINAL_GRADES"}):
+                    attention.append(row)
+        output[sport] = rows
+    return dict(research_only=True, source_verified=readable, source_at=generated.isoformat() if generated else None,
+                by_sport=output, attention=attention,
+                note="Forecast-only grades need no odds. Price settlement requires original pregame markets. Inactive model versions are tracked only if saved.")
+
+
 def main():
     def read(filename):
         try:
@@ -281,7 +361,9 @@ def main():
                  read("ai_prizepicks_quick_join_health.json"),
                  read("production_readiness.json"),
                  read("lagged_matchup_all_market_ledger.json"))
-    result["goblin_coverage"] = goblin_watch(now, schedule, read("nfl/data/schedule_2026.json"),
+    nfl_schedule = read("nfl/data/schedule_2026.json")
+    result["full_game_model_coverage"] = full_game_model_watch(now, schedule, nfl_schedule, read("game_predictions.json"))
+    result["goblin_coverage"] = goblin_watch(now, schedule, nfl_schedule,
                                               read("goblin_candidates.json"))
     (ROOT/"docs/pregame_coverage_watchdog.json").write_text(json.dumps(result,indent=2)+"\n")
     print("PREGAME COVERAGE:",json.dumps({k:result[k] for k in
@@ -291,6 +373,8 @@ def main():
     for sport, summary in result["goblin_coverage"]["sports"].items():
         for game in summary["imminent_attention"]:
             print(f"::warning::{sport} Goblin {game['game_id']}: {game['status']}")
+    for gap in result["full_game_model_coverage"]["attention"]:
+        print(f"::warning::{gap['model']} {gap['game_id']}: {gap['status']}")
     if result["official_lock_attention"]:
         print("::warning::NBA games within 30 minutes of tip have no verified official locks; "
               "see official_lock_attention in the watchdog report.")
