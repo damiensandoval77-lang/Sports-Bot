@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 ROOT=Path(__file__).resolve().parents[1]
 ET=ZoneInfo("America/New_York")
 UTC=dt.timezone.utc
+COMPARISON_RECEIPT_MAX_AGE=dt.timedelta(minutes=30)
 
 def parsed(value):
     try:
@@ -20,7 +21,31 @@ def parsed(value):
     except (ValueError,TypeError,OverflowError):
         return None
 
-def check(now,schedule,forecast,archive,quick):
+def saved_standard_comparisons(now, start, game, readiness):
+    checked=parsed(readiness.get("checked_at"))
+    if not checked or checked>=start or not dt.timedelta(0)<=now-checked<=COMPARISON_RECEIPT_MAX_AGE:
+        return 0
+    game_id=game.get("id")
+    if not game_id:
+        return 0
+    source=readiness.get("active_standard_source",{})
+    if not isinstance(source,dict):
+        return 0
+    rows=source.get("games",[])
+    if not isinstance(rows,list):
+        return 0
+    matches=[r for r in rows if isinstance(r,dict) and str(r.get("game_id"))==str(game_id)
+             and parsed(r.get("start"))==start]
+    if len(matches)!=1:
+        return 0
+    row=matches[0]
+    count=row.get("frozen_research_comparisons")
+    if row.get("original_pretip_archive_proof") is True and type(count) is int and count>0:
+        return count
+    return 0
+
+
+def check(now,schedule,forecast,archive,quick,readiness=None):
     if now.tzinfo is None:
         raise ValueError("Aware time required")
     now=now.astimezone(UTC)
@@ -30,6 +55,7 @@ def check(now,schedule,forecast,archive,quick):
     f=[p for p in forecast.get("predictions",[]) if isinstance(p,dict)]
     frozen=[p for p in archive.get("predictions",[]) if isinstance(p,dict)]
     counts=quick.get("matched_by_game",{}) if isinstance(quick.get("matched_by_game"),dict) else {}
+    readiness=readiness if isinstance(readiness,dict) else {}
     rows=[]
     for g in games:
         name=g.get("game")
@@ -48,7 +74,8 @@ def check(now,schedule,forecast,archive,quick):
             statuses.append("NO_CURRENT_PREGAME_FORECAST")
         if not saved:
             statuses.append("NO_IMMUTABLE_PRETIP_FORECAST_CAPTURE")
-        if upcoming and counts.get(name,0)<=0:
+        saved_count=saved_standard_comparisons(now,start,g,readiness) if upcoming else 0
+        if upcoming and counts.get(name,0)<=0 and not saved_count:
             statuses.append("NO_PUBLISHED_PRIZEPICKS_AI_COMPARISON")
         # Current comparisons may disappear after tipoff. This watchdog reads
         # only the no-line forecast archive, not immutable provider quotes.
@@ -61,11 +88,15 @@ def check(now,schedule,forecast,archive,quick):
             statuses.append("IMMINENT_TIPOFF_WITHOUT_FROZEN_AI")
         if secs<=0 and not saved:
             statuses.append("TIPOFF_WITHOUT_FROZEN_AI")
+        critical=(imminent and bool(statuses)) or (secs<=0 and not saved)
+        if upcoming and counts.get(name,0)<=0 and saved_count:
+            statuses.append("SAVED_STANDARD_COMPARISONS_PRESENT_PUBLICATION_NOT_VERIFIED")
         rows.append({"game":name,"start":start.isoformat(),
                      "minutes_to_tipoff":round(secs/60,1),
                      "current_forecasts":len(model),"frozen_forecasts":len(saved),
                      "published_prizepicks_matches":counts.get(name,0),
-                     "state":"AT_RISK" if (imminent and statuses) or (secs<=0 and not saved)
+                     "saved_standard_comparisons":saved_count,
+                     "state":"AT_RISK" if critical
                         else "FORECAST_ONLY" if not upcoming and saved
                         else "WATCH" if statuses else "COVERED",
                      "reasons":statuses})
@@ -91,7 +122,8 @@ def main():
     result=check(dt.datetime.now(UTC),read("nba_schedule.json"),
                  read("ai_projection_fallback.json"),
                  read("ai_no_line_pregame_archive.json"),
-                 read("ai_prizepicks_quick_join_health.json"))
+                 read("ai_prizepicks_quick_join_health.json"),
+                 read("production_readiness.json"))
     (ROOT/"docs/pregame_coverage_watchdog.json").write_text(json.dumps(result,indent=2)+"\n")
     print("PREGAME COVERAGE:",json.dumps({k:result[k] for k in
           ("status","scheduled_games","games_with_forecasts",
@@ -101,3 +133,4 @@ def main():
 
 if __name__=="__main__":
     main()
+
