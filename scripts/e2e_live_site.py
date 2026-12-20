@@ -194,7 +194,7 @@ def settle_after_locator_timeout(page, wait=time.sleep, clock=time.monotonic):
 
 
 def delivered_pagination_tap(snapshot, page_number, before):
-    """A WebKit protocol timeout is not a failed touch if the page proved it worked."""
+    """A browser timeout is not a failed touch if exact input and new cards are proven."""
     if not isinstance(snapshot, dict):
         return False
     counts, events, after = (snapshot.get(key) for key in ("counts", "events", "cards"))
@@ -244,7 +244,7 @@ def paginate_today(page, max_pages=200, recovered=None):
             except Exception:
                 pass
             error.pagination_evidence = evidence
-            if (phase == "touch_dispatch" and type(error).__name__ == "TimeoutError"
+            if (phase in {"touch_dispatch", "wait_for_cards"} and type(error).__name__ == "TimeoutError"
                     and delivered_pagination_tap(evidence.get("browser"), page_index + 1, before)):
                 if recovered is not None:
                     recovered.append(evidence)
