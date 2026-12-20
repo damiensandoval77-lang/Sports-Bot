@@ -87,6 +87,33 @@ def main():
                 expect(game_cards).to_have_count(len(published))
             else:
                 expect(old.locator("#cards")).to_contain_text("No NBA game snapshots published")
+            # A score tile routes directly into matching player tracking.
+            start=page.evaluate("""() => {
+                const start=new Date().toISOString();
+                window.__savedRouteSource=window.DS5DashboardSource;
+                window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[
+                  {id:'test-outer-nba',start,state:'live',away_code:'UTA',home_code:'CLE',awayScore:51,homeScore:53}
+                ]});
+                document.dispatchEvent(new Event('ds5:data-updated'));
+                return start;
+            }""")
+            old.evaluate("""start => state.liveGames.push({
+                sport:'NBA',gameId:'test-inner-nba',game:'Live route fixture',start,state:'in',
+                statusText:'Live',away:'Utah',home:'Cleveland',awayCode:'UTAH',homeCode:'CLE',
+                awayScore:51,homeScore:53,fresh:true,players:[{player:'Sample player',team:'UTA',stats:{PTS:11}}]
+            })""",start)
+            tile=page.locator('#app-live-board [data-ds5-game-id="test-outer-nba"]')
+            expect(tile).to_contain_text("51–53")
+            tile.click()
+            expect(old.locator("#player")).to_have_text("Live route fixture")
+            expect(old.locator("#detail-content")).to_contain_text("Sample player")
+            expect(old.locator("#detail-content")).to_contain_text("PTS 11")
+            old.get_by_role("button",name="Back",exact=True).click()
+            old.evaluate("state.liveGames=state.liveGames.filter(g=>g.gameId!=='test-inner-nba')")
+            page.evaluate("""() => {
+                window.DS5DashboardSource=window.__savedRouteSource;
+                document.dispatchEvent(new Event('ds5:data-updated'));
+            }""")
             # Synthetic DOM-only examples; no quotes, predictions, or grades are published.
             # An uncalibrated preview never becomes a percentage in either sport.
             tile_report=old.locator("#cards").evaluate("""host => {

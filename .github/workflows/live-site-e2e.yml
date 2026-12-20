@@ -3,6 +3,12 @@ on:
   # Validate verifier changes on PRs; only main is compared with production.
   pull_request:
     paths:
+      - 'docs/dames-picks/simple-app.js'
+      - 'docs/dames-picks/classic.html'
+      - 'docs/dames-picks/feeds.js'
+      - 'docs/dames-picks/simple-today.js'
+      - 'tests/test_simple_today_data.js'
+      - 'tests/test_dames_unified_site.py'
       - 'scripts/e2e_live_site.py'
       - 'scripts/simple_app_contract.py'
       - 'tests/test_e2e_source_scope.py'
@@ -58,6 +64,10 @@ jobs:
         run: DAMES_SCOPE_BROWSER_TEST=1 python -m unittest discover -s tests -p test_mobile_card_scope.py -v
       - name: Verify synthetic timeout settles its route before teardown
         run: python -m unittest discover -s tests -p 'test_stalled_feed_probe.py' -v
+      - name: Test Live score routing with isolated fixtures
+        run: |
+          node tests/test_simple_today_data.js
+          python tests/test_dames_unified_site.py
   deployed-iphone:
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target'))
     strategy:
