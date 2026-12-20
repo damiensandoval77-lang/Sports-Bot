@@ -332,16 +332,15 @@ function install(){
  recentToggle.setAttribute("role","group");recentToggle.setAttribute("aria-label","Recent hit-rate period");
  const recentValue=h("p");recentValue.className="recent-results-value";
  recentValue.setAttribute("aria-live","polite");recentValue.setAttribute("aria-atomic","true");
- let recentDays=30,recentRows=null,recentResearchRows=[],recentStat="";
+ let recentDays=30,recentRows=null,recentSport="",recentStat="";
  const dayButtons=new Map();
  function renderRecent(){
-  if(!recentRows)return;
-  const now=Date.now(),official=recentSummary(recentRows,recentDays,now,recentStat);
-  const forecasts=official.decisions?null:recentSummary(recentResearchRows,recentDays,now,recentStat);
-  const usingForecasts=!!forecasts?.decisions,r=usingForecasts?forecasts:official;
+  if(!recentSport)return;
+  // The two windows must use the same population, even after the first official grade.
+  const usingForecasts=recentSport==="NBA",r=recentSummary(recentRows||[],recentDays,Date.now(),recentStat);
   recentValue.dataset.recordScope=usingForecasts?"nba-forecasts":"standard";
   for(const [days,button] of dayButtons)button.setAttribute("aria-pressed",String(days===recentDays));
-  const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+(usingForecasts?" graded forecasts":" decisions"):"No graded decisions");
+  const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+(usingForecasts?" graded forecasts":" decisions"):(recentRows===null?"Graded forecasts unavailable":usingForecasts?"No graded forecasts":"No graded decisions"));
   recentValue.replaceChildren(...(r.rate===null?[span]:[h("strong",r.rate.toFixed(1)+"%"),span]));
   recentValue.dataset.from=r.from;recentValue.dataset.to=r.to;
   recentValue.title="Game dates "+r.from+" through "+r.to+" (ET)"+(recentStat?" · "+recentStat:"");
@@ -376,9 +375,9 @@ function install(){
    if(sport==="NBA"&&withDetails){
     data={...data,...await loadNBAEvidence(force)};if(id!==generation||!active())return;
    }
-   let researchRows=[];
-   if(simple&&sport==="NBA"&&(!recentSummary(data.rows,15).decisions||!recentSummary(data.rows,30).decisions||market.value)){
-    researchRows=await loadNBARecentResearch(force).catch(()=>[]);
+   let researchRows=null;
+   if(simple&&sport==="NBA"){
+    researchRows=await loadNBARecentResearch(force).catch(()=>null);
     if(id!==generation||!active())return;
    }
    paintedSport=sport;paintedDetails=withDetails;
@@ -386,10 +385,10 @@ function install(){
    scope.replaceChildren(...(simple?notes.slice(0,1):notes).map(text=>h("p",text)));
    detailBody.replaceChildren(...(simple?notes.slice(1):[]).map(text=>h("p",text)));
    const requestedStat=resetMarket?"":market.value;
-   market.replaceChildren(...select([["","All stats"],...[...new Set([...rows,...researchRows].map(r=>r.stat))].sort().map(s=>[s,s])]).children);
+   market.replaceChildren(...select([["","All stats"],...[...new Set([...rows,...(researchRows||[])].map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=[...market.options].some(option=>option.value===requestedStat)?requestedStat:"";
    const stat=market.value;
-   if(simple){recentRows=rows;recentResearchRows=researchRows;recentStat=stat;renderRecent();}
+   if(simple){recentSport=sport;recentRows=sport==="NBA"?researchRows:rows;recentStat=stat;renderRecent();}
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";

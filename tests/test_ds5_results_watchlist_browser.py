@@ -58,8 +58,9 @@ def main():
             now=datetime.now(timezone.utc)
             previous=(now.date()-timedelta(days=1)).isoformat()
             old_day=(now.date()-timedelta(days=20)).isoformat()
+            official_rows = []
             page.route("**/lagged_matchup_all_market_ledger.json", lambda route: route.fulfill(json={
-                "status":"FROZEN_NEW_AI_ALL_MARKET","records":[]
+                "status":"FROZEN_NEW_AI_ALL_MARKET","records":official_rows
             }))
             current_wins = [3]
             page.route("**/nba_research_recent_results.json", lambda route: route.fulfill(json={
@@ -114,6 +115,25 @@ def main():
             thirty.click()
             expect(thirty).to_have_attribute("aria-pressed","true")
             expect(recent.locator(".recent-results-value strong")).to_have_text("57.1%")
+
+            # One official win in days 16–30 updates the headline but cannot switch
+            # that button to a different population than the 15-day button.
+            official_rows.append({
+                "pickem_tier":"standard","standard_line_two_sided_verified":True,"research_only":True,
+                "player_id":"1","game":"A @ B","team":"B","stat":"AST","line":3.5,
+                "start":old_day+"T18:00:00Z","captured_at":old_day+"T16:00:00Z",
+                "market_updated":old_day+"T15:00:00Z","source_game_id":"fixture-nba-official",
+                "estimated_hit_chance":{"modeled_direction":"More"},"grade":"GRADED",
+                "actual":5,"direction_hit":True,"final_source":"NBA_CDN_FINAL"
+            })
+            with page.expect_request("**/lagged_matchup_all_market_ledger.json"):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            expect(results.locator(".simple-results-headline strong")).to_have_text("100.00%")
+            expect(recent.locator(".recent-results-value strong")).to_have_text("57.1%")
+            expect(recent.locator(".recent-results-value")).to_contain_text("7 graded forecasts")
+            fifteen.click()
+            expect(recent.locator(".recent-results-value strong")).to_have_text("80.0%")
+            thirty.click()
             save_screenshot(page,"results")
             with page.expect_request("**/nba_prospective_comparison_audit.json"):
                 details.locator(":scope > summary").click()
