@@ -74,6 +74,24 @@ class ProspectiveComparisonsTests(unittest.TestCase):
         return pc.audit(archive or self.frozen(), [final()] if rows is None else rows,
                         INDEX if index is None else index, now, previous)
 
+    def test_recent_counts_exact_research_decisions_by_eastern_fixture_day(self):
+        report = self.audit()
+        recent = pc.recent_results_report(report)
+        self.assertEqual(recent, {
+            "schema": "NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1", "research_only": True,
+            "generated_at": AFTER.isoformat(),
+            "rows": [{"day": "2026-12-13", "stat": "PTS", "result": "win", "count": 1}],
+        })
+        loss = self.audit([{**final(), "PTS": 8}])
+        self.assertEqual(pc.recent_results_report(loss)["rows"],
+                         [{"day": "2026-12-13", "stat": "PTS", "result": "loss", "count": 1}])
+        for rows in ([], [{**final(), "PTS": 10}], complete_absence()):
+            self.assertEqual(pc.recent_results_report(self.audit(rows))["rows"], [])
+        later = {**report, "generated_at": (AFTER+dt.timedelta(hours=1)).isoformat()}
+        self.assertIs(pc.recent_results_report(later, recent), recent)
+        with self.assertRaises(ValueError):
+            pc.recent_results_report({**report, "research_only": False})
+
     def test_first_durable_capture_preserves_exact_source_and_survives_board_rollover(self):
         q = quote(); original = copy.deepcopy(q)
         archive = self.frozen(q)
