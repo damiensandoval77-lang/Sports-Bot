@@ -70,6 +70,22 @@ class ExplicitFinalTests(unittest.TestCase):
         self.assertFalse(any(r["player_id"] == "00-0000002" for r in receipt["actuals"]))
         self.assertFalse(any(r["player_id"] == "00-0040727" for r in receipt["actuals"]))
 
+    def test_scheduled_signed_explicit_zero_can_be_used_before_cached_summary(self):
+        _, reference = fixture()
+        reference["players"] = [dict(team="SF", player_id="00-0000002", espn_id="101",
+                                     targets=1, receptions=0, carries=None)]
+        resign(reference)
+        games = {GAME["game_id"]: GAME}
+        with patch.object(finals, "read", return_value={"games": [reference]}):
+            self.assertEqual(finals.final_no_play({}, games, NOW),
+                             {("NFL", GAME["game_id"], stamp(GAME["kickoff_utc"]),
+                               "SF", "00-0000002", "Longest Reception")})
+        with patch.object(finals, "read", return_value={"games": [reference, reference]}):
+            self.assertFalse(finals.final_no_play({}, games, NOW))
+        reference["players"][0]["receptions"] = 1
+        with patch.object(finals, "read", return_value={"games": [reference]}):
+            self.assertFalse(finals.final_no_play({}, games, NOW))  # bad digest
+
     def test_active_player_omitted_from_complete_category_has_no_longest_play(self):
         payload, reference = fixture()
         reference["players"] = [dict(team="SF", player_id="00-0000001", espn_id="100", carries=2)]
