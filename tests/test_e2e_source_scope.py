@@ -84,6 +84,15 @@ class PhonePaginationTests(unittest.TestCase):
                 with self.assertRaises(TimeoutError):
                     paginate_today(page, recovered=[])
 
+    def test_unsettled_or_covered_button_is_not_tapped_or_counted(self):
+        page, more = self.setup_page([True])
+        more.evaluate.return_value = False
+        with self.assertRaisesRegex(RuntimeError,"did not settle") as failure:
+            paginate_today(page)
+        self.assertEqual(failure.exception.pagination_evidence["phase"],"settle_target")
+        more.tap.assert_not_called()
+        page.wait_for_function.assert_not_called()
+
     def test_stalled_or_nonfinishing_pagination_fails_visibly(self):
         page, more = self.setup_page([True])
         page.wait_for_function.side_effect = TimeoutError("card count never increased")
