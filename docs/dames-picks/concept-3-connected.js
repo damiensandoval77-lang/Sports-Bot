@@ -193,9 +193,9 @@ function renderGames(){
   const gameId=String(g.id||""),league=state.league;
   box.dataset.ds5GameId=gameId;box.dataset.ds5League=league;
   if(sameSlate&&gameId&&gameId===focusedId)refocus=box;
-  box.setAttribute("aria-haspopup","dialog");
-  box.setAttribute("aria-description","Open standard player lines for this game");
-  box.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{gameId,league}})));
+  if(g.state!=="live")box.setAttribute("aria-haspopup","dialog");
+  box.setAttribute("aria-description",g.state==="live"?"Open live score and player stats":"Open standard player lines for this game");
+  box.addEventListener("click",()=>document.dispatchEvent(new CustomEvent(g.state==="live"?"ds5:open-live-score":"ds5:open-game-lines",{detail:{gameId,league}})));
   const label=document.createElement("span");label.className="status";
   const tip=validDate(g.start);
   label.textContent=g.state==="live"?"LIVE · verified":g.state==="final"?"Final · verified":new Date(tip).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET";
@@ -803,7 +803,7 @@ async function refreshDirectScores(){
   if(state.league==="NBA"){
    const observed=await live.fetchNBA({timeoutMs:7000});
    const merged=live.mergeScores(state.scores,observed?.board||null);
-   if(observed)state.nbaMoneylines=observed.pregameMoneylines||[];
+   if(observed){state.nbaMoneylines=observed.pregameMoneylines||[];if(observed.feed)state.nbaLiveDirect=observed.feed;}
    if(merged?.is_live_score_source===true)state.scores=merged;
    if(state.league==="NBA"){renderGames();refreshLabComparison();if(merged?.is_live_score_source===true)document.dispatchEvent(new Event("ds5:data-updated"));}
   }else if(state.league==="NFL"&&state.nflSchedule){
@@ -851,6 +851,14 @@ window.DS5DashboardSource=()=>({
  nflGrading:state.nflGrading||null,nflGradingStatus:state.nflGradingStatus||"unavailable",
  picks:state.league==="NBA"?state.picks:state.nflPicks,
  games:gameRows(),selectedPick:chosenPick(),matchEvent:matchesEvent,selectPlayer:choose,
+ liveGame:(request,fallback,now)=>{
+  const m=window.DamesPicksModel,live=window.DamesPicksLive;
+  if(!m||!live||request?.league!==state.league)return null;
+  const nba=state.league==="NBA"?m.preferredNBALiveFeed(state.nbaLiveDirect,fallback,now):null;
+  const nfl=state.league==="NFL"?live.mergeNFL(fallback,state.nflLive,now):null;
+  const games=m.gameCatalog(nba,nfl,state.schedule,state.nflSchedule,now,state.scores);
+  return m.matchLiveFixture(games,request);
+ },
  setPlayerSearchQuery:value=>playerSearch?.setQuery(value),
  playerLookup:state.playerLookup||null,
  formPlayers:state.league==="NBA"?state.form?.players||[]:[],

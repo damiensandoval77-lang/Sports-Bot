@@ -87,33 +87,40 @@ def main():
                 expect(game_cards).to_have_count(len(published))
             else:
                 expect(old.locator("#cards")).to_contain_text("No NBA game snapshots published")
-            # A score tile routes directly into matching player tracking.
-            start=page.evaluate("""() => {
+            # Live score taps keep the modern screen and do not load classic.
+            expect(page.locator("#app-live-tracker summary")).to_be_visible()
+            page.locator("#app-live-tracker summary").click()
+            expect(page.locator("#unified-frame")).not_to_have_attribute("src",re.compile("classic"))
+            page.evaluate("""() => {
                 const start=new Date().toISOString();
                 window.__savedRouteSource=window.DS5DashboardSource;
                 window.DS5DashboardSource=()=>({league:'NBA',status:'complete',games:[
                   {id:'test-outer-nba',start,state:'live',away_code:'UTA',home_code:'CLE',awayScore:51,homeScore:53}
-                ]});
+                ],picks:[{sport:'NBA',player:'Sample player',team:'UTA',stat:'PTS',line:17.5,
+                  gameId:'test-outer-nba',playerId:'111',start,captured:new Date(Date.now()-60000).toISOString()}],
+                matchEvent:()=>true,
+                liveGame:()=>({observedAt:new Date().toISOString(),fresh:true,state:'in',
+                  players:[{player:'Sample player',team:'UTA',stats:{PTS:11}}]})});
                 document.dispatchEvent(new Event('ds5:data-updated'));
-                return start;
             }""")
-            old.evaluate("""start => state.liveGames.push({
-                sport:'NBA',gameId:'test-inner-nba',game:'Live route fixture',start,state:'in',
-                statusText:'Live',away:'Utah',home:'Cleveland',awayCode:'UTAH',homeCode:'CLE',
-                awayScore:51,homeScore:53,fresh:true,players:[{player:'Sample player',team:'UTA',stats:{PTS:11}}]
-            })""",start)
             tile=page.locator('#app-live-board [data-ds5-game-id="test-outer-nba"]')
             expect(tile).to_contain_text("51–53")
             tile.click()
-            expect(old.locator("#player")).to_have_text("Live route fixture")
-            expect(old.locator("#detail-content")).to_contain_text("Sample player")
-            expect(old.locator("#detail-content")).to_contain_text("PTS 11")
-            old.get_by_role("button",name="Back",exact=True).click()
-            old.evaluate("state.liveGames=state.liveGames.filter(g=>g.gameId!=='test-inner-nba')")
+            native=page.locator("#app-live-game-detail")
+            expect(native).to_be_visible()
+            expect(native).to_contain_text("UTA 51 · CLE 53")
+            expect(native).to_contain_text("Sample player")
+            expect(native).to_contain_text("PTS 11 / 17.5 saved line")
+            expect(page.locator("#unified-frame")).not_to_have_attribute("src",re.compile("classic"))
+            native.get_by_role("button",name="All games",exact=True).click()
+            expect(native).to_be_hidden()
+            expect(tile).to_be_focused()
             page.evaluate("""() => {
                 window.DS5DashboardSource=window.__savedRouteSource;
                 document.dispatchEvent(new Event('ds5:data-updated'));
             }""")
+            old=open_live_frame(page)
+            old.wait_for_function("() => typeof state!=='undefined' && state.mode==='live'",timeout=35000)
             # Synthetic DOM-only examples; no quotes, predictions, or grades are published.
             # An uncalibrated preview never becomes a percentage in either sport.
             tile_report=old.locator("#cards").evaluate("""host => {
