@@ -6,6 +6,7 @@ misreported as proof that absent player markets do not exist.
 """
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -112,6 +113,23 @@ def check(now,schedule,forecast,archive,quick,readiness=None):
             "provider_board_partial":quick.get("partial_provider_board") is True,
             "note":"A snapshot coverage audit, not proof of live browser rendering or of quote completeness. FORECAST_ONLY verifies no-line pretip forecasts, not saved provider quotes or gradeable picks. Current comparison counts cannot establish historical quote capture. Missing offers on a partial board are not assumed unavailable."}
 
+def collector_followup_needed(now, schedule, previous):
+    """Only repeat a read-only check for unchecked imminent fixtures."""
+    today=now.astimezone(ET).date().isoformat()
+    checked=parsed(previous.get("checked_at"))
+    covered=set()
+    if checked and dt.timedelta(0)<=now-checked<dt.timedelta(minutes=10):
+        for row in previous.get("games",[]):
+            if isinstance(row,dict) and (start:=parsed(row.get("start"))) and 0<(start-checked).total_seconds()<=1800:
+                covered.add((row.get("game"),start))
+    for row in schedule.get("games",[]):
+        if not isinstance(row,dict) or row.get("date_eastern")!=today:
+            continue
+        start=parsed(row.get("start"))
+        if start and 0<(start-now).total_seconds()<=1800 and (row.get("game"),start) not in covered:
+            return True
+    return False
+
 def main():
     def read(filename):
         try:
@@ -119,7 +137,14 @@ def main():
             return data if isinstance(data,dict) else {}
         except (OSError,ValueError):
             return {}
-    result=check(dt.datetime.now(UTC),read("nba_schedule.json"),
+    now=dt.datetime.now(UTC)
+    schedule=read("nba_schedule.json")
+    if sys.argv[1:]==["--collector-followup"] and not collector_followup_needed(
+        now,schedule,read("pregame_coverage_watchdog.json")
+    ):
+        print("No imminent fixtures need another watchdog check.")
+        return
+    result=check(now,schedule,
                  read("ai_projection_fallback.json"),
                  read("ai_no_line_pregame_archive.json"),
                  read("ai_prizepicks_quick_join_health.json"),
@@ -133,4 +158,5 @@ def main():
 
 if __name__=="__main__":
     main()
+
 
