@@ -82,10 +82,10 @@ class ProspectiveComparisonsTests(unittest.TestCase):
             "generated_at": AFTER.isoformat(),
             "rows": [{"day": "2026-12-13", "stat": "PTS", "result": "win", "count": 1}],
         })
-        loss = self.audit([{**final(), "PTS": 8}])
+        loss = self.audit([{**final(), "PTS": 8, "PRA": 16}])
         self.assertEqual(pc.recent_results_report(loss)["rows"],
                          [{"day": "2026-12-13", "stat": "PTS", "result": "loss", "count": 1}])
-        for rows in ([], [{**final(), "PTS": 10}], complete_absence()):
+        for rows in ([], [{**final(), "PTS": 10, "PRA": 18}], complete_absence()):
             self.assertEqual(pc.recent_results_report(self.audit(rows))["rows"], [])
         later = {**report, "generated_at": (AFTER+dt.timedelta(hours=1)).isoformat()}
         self.assertIs(pc.recent_results_report(later, recent), recent)
