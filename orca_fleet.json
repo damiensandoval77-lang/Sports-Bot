@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 13.24,
-      "observed_at": "2026-12-20T15:02:22.381068+00:00",
+      "age_minutes": 11.93,
+      "observed_at": "2026-12-20T15:32:17.232919+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "5e22824f30e4b9156c032ce1d81fefd4c4b9ff9b03e86daec3930ab1645a2254",
+      "sha256": "25304187c90faba904acaba9c8530dd4f8d8af118f67a4e03847c6aa896b5aed",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 9.12,
+      "age_minutes": 37.72,
       "observed_at": "2026-12-20T15:06:29.739669+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
@@ -33,33 +33,33 @@
     },
     "intelligence": {
       "age_minutes": 0.02,
-      "observed_at": "2026-12-20T15:15:35.887132+00:00",
+      "observed_at": "2026-12-20T15:44:11.698161+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "05d843ec4ea53a02cb7ad6310f98355c205bbbe9c3864af3465b53bd5311546a",
+      "sha256": "feabeecfdbda200ee20f08f307ee1cd65a293141659c61626bca498e47666699",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 2.25,
-      "observed_at": "2026-12-20T15:13:22.020414+00:00",
+      "age_minutes": 3.24,
+      "observed_at": "2026-12-20T15:40:58.646681+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "b95904f8b738e8f38d529529aca6b57b222de363f975c938ba2507a3e321b589",
+      "sha256": "d31cc81e0ce2c1eb50a1946052ef2a9619f8ffec2500148fbd1551bd11bb751b",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 2.25,
-      "observed_at": "2026-12-20T15:13:22.020414+00:00",
+      "age_minutes": 3.24,
+      "observed_at": "2026-12-20T15:40:58.646681+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "a68329210818fc4ec1a9f734c15d086d30105a7c5d65591f2af0c725199952cb",
+      "sha256": "a98b979ae044568b2a30177aab2b0a8568f625b3e14bca03caffa0f8bb4daef6",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-20T15:15:36.993849+00:00",
+  "generated_at": "2026-12-20T15:44:12.930014+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,10 +75,10 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 287,
+        "No matching saved two-sided sportsbook prices": 289,
         "availability_hold": 1215,
         "invalid_line_or_direction": 1602,
-        "line_absent_from_latest_verified_response": 60,
+        "line_absent_from_latest_verified_response": 57,
         "missing_identity_or_provenance": 1599,
         "missing_original_probability": 1948,
         "model_direction_mismatch": 1602,
@@ -92,15 +92,15 @@
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 287
+        "pass": 289
       },
       "validated_cohorts": 0
     },
     "prop_counts": {
-      "excluded": 690,
-      "overdue": 3,
+      "excluded": 692,
+      "overdue": 1,
       "settled": 2981,
-      "unresolved": 3,
+      "unresolved": 1,
       "upcoming": 3107
     },
     "prop_validation": {
@@ -137,42 +137,12 @@
           {
             "action": "Inspect exact player/game/market identity and the authoritative final publisher",
             "code": "overdue_verified_finals",
-            "count": 3,
+            "count": 1,
             "examples": [
               {
                 "fixture": null,
                 "game": "2026_15_CHI_BUF",
-                "hours_since_start": 13.89,
-                "market": "Longest Reception",
-                "overdue": true,
-                "player": "Dawson Knox",
-                "player_id": "00-0035689",
-                "reason": "awaiting_verified_final",
-                "record_id": "10dbda952ece6554b7c2f7501c259021",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-20T01:20:00+00:00",
-                "team": "BUF"
-              },
-              {
-                "fixture": null,
-                "game": "2026_15_SEA_PHI",
-                "hours_since_start": 17.22,
-                "market": "Longest Reception",
-                "overdue": true,
-                "player": "Rashid Shaheed",
-                "player_id": "00-0037545",
-                "reason": "awaiting_verified_final",
-                "record_id": "1f233d2a0807fdad24776ef5a77c6e4c",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-19T22:00:00+00:00",
-                "team": "SEA"
-              },
-              {
-                "fixture": null,
-                "game": "2026_15_CHI_BUF",
-                "hours_since_start": 13.89,
+                "hours_since_start": 14.35,
                 "market": "Longest Rush",
                 "overdue": true,
                 "player": "Ty Johnson",
@@ -363,7 +333,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-20T15:02:22.063260+00:00",
+        "collection_checked_at": "2026-12-20T15:32:16.674213+00:00",
         "collection_reason": "ready",
         "collection_status": "ready",
         "coverage": {
