@@ -9,6 +9,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import re
 from .feeds import DOCS, dt, read, stamp
 
@@ -254,6 +255,13 @@ def cached_actuals(entry, scheduled, now):
     return result
 
 
+def source_volume(value):
+    """The signed stats publisher serializes whole counts as JSON floats."""
+    if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 100 or int(value) != value:
+        return None
+    return int(value)
+
+
 def verified_no_play(receipt):
     """Compute research-only exclusions from a previously verified final receipt.
 
@@ -322,10 +330,10 @@ def verified_no_play(receipt):
                 identity = registry.get(str(row["espn_id"]))
                 if identity is not None and identity["gsis_id"] != pid:
                     continue
-                active = any(type(row.get(key)) is int and row[key] > 0
+                active = any((source_volume(row.get(key)) or 0) > 0
                              for key in ("carries", "targets", "receptions", "attempts"))
                 observed = row.get(reference_field)
-                if not active or (observed is not None and (type(observed) is not int or observed != 0)):
+                if not active or (observed is not None and source_volume(observed) != 0):
                     continue
                 # Neither a missing athlete nor mismatching totals override a
                 # positive observation. An explicit independent zero is sufficient.
@@ -470,11 +478,11 @@ def confirmed_reference_no_play(games, now):
             esids[eid] = pid
             rows[pid] = r
         for pid, r in rows.items():
-            if pid in duplicates or not any(type(r.get(k)) is int and r[k] > 0
+            if pid in duplicates or not any((source_volume(r.get(k)) or 0) > 0
                                             for k in ("carries", "targets", "receptions", "attempts")):
                 continue
             for field, market in (("carries", "Longest Rush"), ("receptions", "Longest Reception")):
-                if type(r.get(field)) is int and r[field] == 0:
+                if source_volume(r.get(field)) == 0:
                     result.add(("NFL", gid, stamp(game["kickoff_utc"]), r["team"], pid, market))
     return result
 

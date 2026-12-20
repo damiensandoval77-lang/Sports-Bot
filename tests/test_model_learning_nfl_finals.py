@@ -73,7 +73,7 @@ class ExplicitFinalTests(unittest.TestCase):
     def test_scheduled_signed_explicit_zero_can_be_used_before_cached_summary(self):
         _, reference = fixture()
         reference["players"] = [dict(team="SF", player_id="00-0000002", espn_id="101",
-                                     targets=1, receptions=0, carries=None)]
+                                     targets=1.0, receptions=0.0, carries=None)]
         resign(reference)
         games = {GAME["game_id"]: GAME}
         with patch.object(finals, "read", return_value={"games": [reference]}):
@@ -82,6 +82,11 @@ class ExplicitFinalTests(unittest.TestCase):
                                "SF", "00-0000002", "Longest Reception")})
         with patch.object(finals, "read", return_value={"games": [reference, reference]}):
             self.assertFalse(finals.final_no_play({}, games, NOW))
+        for malformed in (False, "0", None, 0.5):
+            reference["players"][0]["receptions"] = malformed
+            resign(reference)
+            with patch.object(finals, "read", return_value={"games": [reference]}):
+                self.assertFalse(finals.final_no_play({}, games, NOW))
         reference["players"][0]["receptions"] = 1
         with patch.object(finals, "read", return_value={"games": [reference]}):
             self.assertFalse(finals.final_no_play({}, games, NOW))  # bad digest
@@ -128,11 +133,15 @@ class ExplicitFinalTests(unittest.TestCase):
         key = pipeline.key(row)
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "pp_graded_2026.csv").write_text("game_id\n")
-            with patch.object(pipeline.nfl, "NFLDIR", Path(tmp)), patch.object(pipeline, "read", return_value={"records": []}):
+            with (patch.object(pipeline.nfl, "NFLDIR", Path(tmp)),
+                  patch.object(pipeline, "read", return_value={"records": []}),
+                  patch.object(finals, "read", return_value={"games": []})):
                 result, _, _, _ = pipeline.labels({GAME["game_id"]: GAME}, {}, NOW, final_market_state=state)
             def read_source(path, default=None):
                 return {"games": [GAME]} if path.name == "schedule_2026.json" else {"records": []}
-            with patch.object(pipeline.nfl, "NFLDIR", Path(tmp)), patch.object(evidence_audit, "read", side_effect=read_source):
+            with (patch.object(pipeline.nfl, "NFLDIR", Path(tmp)),
+                  patch.object(evidence_audit, "read", side_effect=read_source),
+                  patch.object(finals, "read", return_value={"games": []})):
                 audit = evidence_audit.from_repository(NOW, {"example": {"first": row}}, result,
                                                        final_market_state=state)
         self.assertEqual(result[key], "excluded")
@@ -183,7 +192,9 @@ class ExplicitFinalTests(unittest.TestCase):
         state = {"football_final_markets": {"games": {GAME["game_id"]: {"receipts": [self.receipt()]}}}}
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "pp_graded_2026.csv").write_text("game_id\n")
-            with patch.object(pipeline.nfl, "NFLDIR", Path(tmp)), patch.object(pipeline, "read", return_value={"records": []}):
+            with (patch.object(pipeline.nfl, "NFLDIR", Path(tmp)),
+                  patch.object(pipeline, "read", return_value={"records": []}),
+                  patch.object(finals, "read", return_value={"games": []})):
                 result, _, _, _ = pipeline.labels({GAME["game_id"]: GAME}, {}, NOW, final_market_state=state)
         self.assertEqual(len(result), 4)
         self.assertEqual(result[("NFL", GAME["game_id"], stamp(GAME["kickoff_utc"]), "SF", "00-0000001", "Longest Rush")], -1)
