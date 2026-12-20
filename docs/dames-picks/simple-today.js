@@ -328,6 +328,27 @@
   ordered.sort((a,b)=>Math.max(...b.records.map(score))-Math.max(...a.records.map(score)));
   return {...slate,records:rows,groups:ordered};
  }
+ // Preserve the publisher's order; the main board's per-player order is
+ // presentation only. A row is usable here only after the exact board join.
+ function compactTopPicks(records,ranked,now=Date.now()){
+  const byPick=new Map(),ambiguous=new Set(),players=new Set(),out=[];
+  for(const r of records){
+   const p=r.combinedPrediction;
+   if(!p?.id||!r.playerId||r.kind!=="quote"||r.sourceVerified!==true||r.paused||
+    r.game?.state!=="scheduled"||!(now<stamp(r.game.start))||
+    !finite(r.line)||!finite(p.projection)||!["More","Less"].includes(p.side))continue;
+   if(byPick.has(p.id))ambiguous.add(p.id);
+   else byPick.set(p.id,r);
+  }
+  for(const prediction of ranked){
+   const r=byPick.get(prediction.id);
+   if(!r||r.combinedPrediction!==prediction||ambiguous.has(prediction.id)||players.has(String(r.playerId)))continue;
+   players.add(String(r.playerId));
+   out.push(r);
+   if(out.length===5)break;
+  }
+  return out;
+ }
  function filterGroups(groups,{search="",stat="",game="",linesOnly=false}={}){
   const query=norm(search);
   return groups.filter(g=>(!game||String(g.game.id)===game)&&(!query||norm(g.player).includes(query)))
@@ -363,7 +384,7 @@
    previous.groups.length<next.groups.length&&previous.groups.every((group,i)=>
     group===next.groups[i]&&previous.reusable?.[i]===true&&next.reusable?.[i]===true);
  }
- const api={appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ const api={appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -386,6 +407,8 @@
   title.id="app-today-title";title.tabIndex=-1;
   const daySelect=node("select");daySelect.id="app-day";daySelect.setAttribute("aria-label","Choose slate day");dayLabel.append(daySelect);heading.append(title,dayLabel);
   const games=node("div","simple-games");games.setAttribute("aria-label","Games for selected day");
+  const topPicks=node("details","simple-top-picks"),topSummary=node("summary","","Top Picks"),topBody=node("div","simple-top-picks-body");
+  topPicks.id="app-top-picks";topPicks.hidden=true;topPicks.append(topSummary,topBody);
   const toolbar=node("div","simple-browse-toolbar"),filterPanel=node("details","simple-filter-panel"),filterSummary=node("summary","","Filters");
   const filters=node("div","simple-filters");filterPanel.append(filterSummary,filters);
   const search=node("input");search.id="app-prop-search";search.type="search";search.placeholder="Find a player";search.autocomplete="off";
@@ -416,9 +439,35 @@
   coverage.append(coverageSummary,coverageText);coverage.hidden=true;
   const statusRow=node("div","simple-browse-status");statusRow.append(status,reset);
   coverage.append(legend);
-  host.append(heading,games,toolbar,statusRow,slipNotice,list,more,coverage);
+  host.append(heading,games,topPicks,toolbar,statusRow,slipNotice,list,more,coverage);
   let limit=12,lastLeague="",lastCards="",lastCardList=null,lastGames="",lastGamesScope="",queued=false,includeForecasts=false;
-  let slipControls=[],lastPlayerLines="";
+  let slipControls=[],lastPlayerLines="",lastTopPicks="";
+  function renderTopPicks(enabled,rows){
+   topPicks.hidden=!enabled;
+   if(!enabled){topPicks.open=false;topBody.replaceChildren();lastTopPicks="";return;}
+   const signature=JSON.stringify(rows.map(r=>[r.combinedPrediction.id,r.player,r.game.id,r.stat,r.line,
+    r.combinedPrediction.side,r.combinedPrediction.projection,r.marketTier,r.team]));
+   if(signature===lastTopPicks)return;
+   lastTopPicks=signature;
+   topSummary.textContent=rows.length?"Top Picks · "+rows.length:"Top Picks";
+   const focused=topBody.contains(doc.activeElement)?doc.activeElement.dataset.topPick:null;
+   if(!rows.length){topBody.replaceChildren(node("p","simple-top-picks-note","No eligible combined-model picks right now."));if(focused)topSummary.focus();return;}
+   const picks=node("ol","simple-top-picks-list");
+   rows.forEach((r,index)=>{
+    const p=r.combinedPrediction,item=node("li"),button=node("button","simple-top-pick"),label=node("span","simple-top-pick-copy");
+    button.type="button";button.dataset.topPick=p.id;
+    label.append(node("strong","",r.player),node("span","",displayMarket(r.stat,r.market)+" · "+p.side+" "+r.line+
+     (p.tier==="goblin"?" · Goblin":"")));
+    button.append(node("span","simple-top-pick-rank",String(index+1)),label,node("span","simple-top-pick-proj","Proj. "+p.projection.toFixed(1)));
+    button.addEventListener("click",()=>{
+     if(!(Date.now()<stamp(r.game.start)))return;
+     root.DamesSimpleApp?.selectPlayer(r.player,r.stat,r.playerId,r.team,String(r.game.id));
+    });
+    item.append(button);picks.append(item);
+   });
+   topBody.replaceChildren(node("p","simple-top-picks-note","Combined NBA model · not yet validated"),picks);
+   if(focused)([...topBody.querySelectorAll("button")].find(button=>button.dataset.topPick===focused)||topSummary).focus({preventScroll:true});
+  }
   function updateSlipControls(){
    const builder=root.DamesSlipBuilder,now=Date.now();
    for(const {button,record,league} of slipControls){
@@ -588,6 +637,8 @@
    const alternateRows=source.league==="NBA"?alternates?.records(report,source,{day,now})||[]:[];
    const ranked=source.league==="NBA"?alternates?.combinedRows(report,source,{day,now,availability:root.DS5OfficialAvailability})||[]:[];
    const slate=source.league==="NBA"?unifySlate(standardSlate,alternateRows,ranked):standardSlate;
+   const showTop=source.league==="NBA"&&day===today;
+   renderTopPicks(showTop,showTop?compactTopPicks(slate.records,ranked,now):[]);
    options(game,[["","All games"],...slate.games.map(g=>[String(g.id),matchup(g)])]);
    options(stat,[["","All stats"],...[...new Set(slate.records.map(r=>r.stat))].sort((a,b)=>statRank(a)-statRank(b)||a.localeCompare(b)).map(s=>[s,displayMarket(s)])]);
    const counts=new Map();

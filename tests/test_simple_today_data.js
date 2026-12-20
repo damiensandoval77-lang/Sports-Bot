@@ -412,3 +412,22 @@ console.log("simple-today data checks passed: exact source drafts, scoped reconc
   assert.equal(allocated,0,"alternate market date checks do not allocate new formatters");
  } finally {Intl.DateTimeFormat=original;}
 }
+
+{
+ const now=Date.parse("2026-12-20T21:00:00Z"),start="2026-12-20T22:00:00Z";
+ const make=(id,playerId=id,over={})=>{
+  const p={id,projection:12,side:"More"};
+  return {playerId,kind:"quote",sourceVerified:true,game:{start,state:"scheduled"},
+          line:10.5,combinedPrediction:p,...over};
+ };
+ const a=make("a"),samePlayer=make("same-a","a"),b=make("b"),c=make("c"),d=make("d"),e=make("e"),f=make("f");
+ const expired=make("expired","expired",{game:{start:"2026-12-20T21:00:00Z",state:"scheduled"}});
+ const paused=make("paused","paused",{paused:true}),nonquote=make("forecast","forecast",{kind:"forecast"});
+ const duplicate=make("ambiguous"),unmatched={id:"unmatched",projection:15,side:"More"};
+ const ranked=[unmatched,expired,paused,nonquote,duplicate,c,a,samePlayer,d,b,e,f].map(r=>r.combinedPrediction||r);
+ const rows=[a,b,c,d,e,f,samePlayer,expired,paused,nonquote,duplicate,{...duplicate}];
+ assert.deepEqual(today.compactTopPicks(rows,ranked,now).map(r=>r.combinedPrediction.id),
+                  ["c","a","d","b","e"],"use verified publisher order; no duplicates, holds, or guesses");
+ assert.equal(today.compactTopPicks([c],[{...c.combinedPrediction}],now).length,0,"require exact matched forecast");
+ assert.equal(today.compactTopPicks(rows,ranked,Date.parse(start)).length,0,"never show a pick at or after kickoff");
+}
