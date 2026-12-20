@@ -73,7 +73,7 @@ class ExplicitFinalTests(unittest.TestCase):
     def test_scheduled_signed_explicit_zero_can_be_used_before_cached_summary(self):
         _, reference = fixture()
         reference["players"] = [dict(team="SF", player_id="00-0000002", espn_id="101",
-                                     targets=1, receptions=0, carries=None)]
+                                     targets=1.0, receptions=0.0, carries=None)]
         resign(reference)
         games = {GAME["game_id"]: GAME}
         with patch.object(finals, "read", return_value={"games": [reference]}):
@@ -82,6 +82,11 @@ class ExplicitFinalTests(unittest.TestCase):
                                "SF", "00-0000002", "Longest Reception")})
         with patch.object(finals, "read", return_value={"games": [reference, reference]}):
             self.assertFalse(finals.final_no_play({}, games, NOW))
+        for malformed in (False, "0", None, 0.5):
+            reference["players"][0]["receptions"] = malformed
+            resign(reference)
+            with patch.object(finals, "read", return_value={"games": [reference]}):
+                self.assertFalse(finals.final_no_play({}, games, NOW))
         reference["players"][0]["receptions"] = 1
         with patch.object(finals, "read", return_value={"games": [reference]}):
             self.assertFalse(finals.final_no_play({}, games, NOW))  # bad digest
