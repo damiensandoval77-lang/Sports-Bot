@@ -71,6 +71,36 @@ class PagesVerificationTests(unittest.TestCase):
         self.assertNotEqual(checker.git_blob_sha(data),hashlib.sha1(data).hexdigest())
 
 class PublicationDataTests(unittest.TestCase):
+    def test_actions_deployment_rejects_stale_public_nfl_manifest(self):
+        import json
+        path=ROOT/"scripts/verify_public_dames_release.py"
+        release_spec=importlib.util.spec_from_file_location("actions_pages_checker",path)
+        actions_checker=importlib.util.module_from_spec(release_spec)
+        release_spec.loader.exec_module(actions_checker)
+        manifest_path="../nfl/data/latest_2026.json"
+        fixtures={name:b"test payload" for name in actions_checker.FILES}
+        fixtures["classic.html"]=b"dp-test-r1 Hit estimate Not calibrated"
+        fixtures["release.json"]=json.dumps({
+            "release_id":"dp-test-r1","runtime_bundle_id":"dp-test-r1",
+            "asset_blob_sha1":{name:actions_checker.git_blob_digest(fixtures[name])
+                              for name in actions_checker.PINNED_FILES}}).encode()
+        fixtures[manifest_path]=b'{"captured_at":"2026-12-20T20:30:50Z","rows":1716}'
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)/"docs"/"dames-picks"
+            root.mkdir(parents=True)
+            for name,data in fixtures.items():
+                file=root/name
+                file.parent.mkdir(parents=True,exist_ok=True)
+                file.write_bytes(data)
+            for observed, result in ((b'{"captured_at":"2026-12-20T20:19:32Z","rows":1714}',2),
+                                     (fixtures[manifest_path],0)):
+                with self.subTest(observed=observed):
+                    def pull(_base,_now,files):
+                        self.assertIn(manifest_path,files)
+                        return {**fixtures,manifest_path:observed,"folder-root.html":fixtures["index.html"]}
+                    with patch.object(actions_checker,"fetch_public",side_effect=pull), patch("builtins.print"):
+                        self.assertEqual(actions_checker.run(root,"https://example.test/",0,include_market_data=True),result)
+
     def test_stale_data_cannot_pass_with_current_frontend(self):
         assets={name:name.encode() for name in
                 ("feeds.js","live_direct.js","dames_take.js","provisional.js","short_history.js","classic.html")}

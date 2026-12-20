@@ -27,7 +27,8 @@ SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js","sl
              "slate-context.js","slate-context.css","nba-free-backup.js",
              "live-odds-bridge.js")
 FILES=(*SHELL_FILES,*PINNED_FILES,"release.json")
-MARKET_DATA_FILES=("../market_intelligence.json", "../market_quote_collection.json", "../game_predictions.json", "../goblin_candidates.json")
+MARKET_DATA_FILES=("../market_intelligence.json", "../market_quote_collection.json", "../game_predictions.json",
+                   "../goblin_candidates.json", "../nfl/data/latest_2026.json")
 
 
 def digest(data):
