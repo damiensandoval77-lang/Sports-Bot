@@ -170,6 +170,28 @@ test("pending private work blocks relay, and recent relay failures wait until a 
   created_at:iso(NOW-5*MINUTE),updated_at:iso(NOW-MINUTE),conclusion:"failure"})]}});
  const r=await wake(recent);assert.equal(r.workflows.relay.reason,"workflow_recent");
 });
+test("a recent older relay does not hold an uncovered completed source past the last pregame slot",async()=>{
+ const source=run({id:1,updated_at:iso(NOW-2*MINUTE)});
+ const earlier=run({id:2,created_at:iso(NOW-10*MINUTE),run_started_at:iso(NOW-9*MINUTE),
+  updated_at:iso(NOW-7*MINUTE)});
+ const cases=[
+  [15*MINUTE,earlier,"dispatch_accepted"],
+  [31*MINUTE,earlier,"workflow_recent"],
+  [0,earlier,"workflow_recent"],
+  [15*MINUTE,{...earlier,updated_at:iso(NOW-3*MINUTE)},"workflow_recent"],
+  [15*MINUTE,{...earlier,conclusion:"failure"},"workflow_recent"],
+  [15*MINUTE,{...earlier,status:"in_progress",conclusion:null},"workflow_active"],
+  [15*MINUTE,{...earlier,run_started_at:iso(NOW-MINUTE),updated_at:iso(NOW)},"private_completion_already_relayed"],
+  [15*MINUTE,{...earlier,display_title:"Relay — cloudflare-cron:"+iso(NOW)},"wake_slot_already_seen"]
+ ];
+ for(const [remaining,previous,expected] of cases){
+  const f=fake({schedule:fixture(NOW,remaining),runs:{nfl:[source],relay:[previous]}});
+  const r=await wake(f);
+  assert.equal(r.workflows.relay.reason||r.workflows.relay.status,expected);
+  assert.equal(f.posts().filter(p=>p.target==="relay").length,expected==="dispatch_accepted"?1:0);
+  assert.equal(f.posts().some(p=>p.target==="nfl"),false);
+ }
+});
 test("missing token, disabled switch, altered budgets or provider configuration fail closed before any request",async()=>{
  for(const change of [{GITHUB_ACTIONS_WAKE_TOKEN:undefined},{GITHUB_ACTIONS_WAKE:"disabled"},
   {ODDS_API_MONTHLY_CREDIT_CAP:"500"},{ODDS_API_DAILY_CREDIT_CAP:"13"},
