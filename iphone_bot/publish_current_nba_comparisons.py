@@ -177,7 +177,8 @@ def publish(root=ROOT, now=None):
         reports = {name: read(root/"docs"/name, {}) for name in ("ai_projection_fallback.json",
                 "ai_no_line_pregame_archive.json", "verified_nba_roster_departures.json")}
         history_inputs = dict(reports)
-        days = {tip.astimezone(ET).date().isoformat() for q in source.get("quotes", [])
+        rows = source.get("quotes") if isinstance(source, dict) else None
+        days = {tip.astimezone(ET).date().isoformat() for q in (rows if isinstance(rows, list) else [])
                 if isinstance(q, dict) and not q.get("model_attachment")
                 and (tip := join.when(q.get("event_start"))) and tip > now}
         if days:
