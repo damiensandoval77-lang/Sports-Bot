@@ -9,7 +9,7 @@ from datetime import datetime,timezone,timedelta
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from reconcile_nfl_picks import (
-    historic_snapshot,collect_history,closing,grade_finals,read_published_snapshot,read_csv,verified_boxscores,verified_inactives,verified_zero_snaps,verified_full_game_scoring,exact_fantasy_score,pending_counts,run)
+    historic_snapshot,collect_history,closing,grade_finals,read_published_snapshot,read_csv,verified_boxscores,verified_inactives,verified_zero_snaps,verified_full_game_scoring,exact_fantasy_score,pending_counts,run,standard_pregame_archive_coverage)
 
 def schedule():
     kickoff="2026-11-15T18:00:00+00:00"
@@ -33,6 +33,29 @@ def box():
              "rushing_tds":0,"receiving_tds":1}}}
 
 class PublicNFLGradeTests(unittest.TestCase):
+
+    def test_pregame_coverage_counts_only_durable_standard_versions_by_model(self):
+        now=datetime(2026,11,15,12,tzinfo=timezone.utc)
+        games=schedule()
+        games["g2"]={**games["g2"],"kickoff_utc":"2026-11-16T18:00:00+00:00"}
+        first=bet()
+        tagged={**first,"matchup_evidence":json.dumps({"model_id":"NFL_A"})}
+        second={**first,"captured_at":"2026-11-15T11:00:00+00:00",
+                "matchup_evidence":json.dumps({"model_id":"NFL_B"})}
+        legacy={**first,"target":"REC","line":"4.5"}
+        alt={**first,"odds_type":"goblin"}
+        future={**first,"captured_at":"2026-11-15T13:00:00+00:00"}
+        after={**first,"captured_at":"2026-11-15T19:00:00+00:00"}
+        history,_=collect_history([], [tagged,tagged,second,legacy,alt,future,after],games)
+        result=standard_pregame_archive_coverage(history,games,now)
+        row=result["games"]["g1"]
+        self.assertEqual(row["archive_versions"],3)
+        self.assertEqual(row["standard_contracts"],2)
+        self.assertEqual(row["by_model"],{"NFL_A":1,"NFL_B":1})
+        self.assertEqual(row["unattributed_versions"],1)
+        self.assertEqual(row["latest_capture_at"],"2026-11-15T11:00:00+00:00")
+        self.assertEqual(result["games"]["g2"]["archive_versions"],0)
+
     def test_scoped_receiving_repair_requires_full_totals_and_exact_standard_line(self):
         fixture=Path(__file__).resolve().parents[1]/"docs/nfl/data/verified_zero_snap_stats_2026.json"
         with tempfile.TemporaryDirectory() as td:
