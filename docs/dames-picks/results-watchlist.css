@@ -8,3 +8,23 @@
 .ds5-extra-panel button{margin:3px}.ds5-extra-panel dt{color:#d7bce5}.ds5-extra-panel dd{margin:0;font-weight:700}
 .ds5-extra-panel ul{padding-inline-start:20px}
 @media(max-width:720px){.ds5-extra-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep recent form next to the main entry without another large headline. */
+#ds5-official-results .recent-results{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;
+ align-items:center;margin:12px 0;padding:8px 0;border-block:1px solid #333
+}
+#ds5-official-results .recent-results[hidden]{display:none}
+#ds5-official-results .recent-results-label{font-size:14px;font-weight:700;color:#f5f5f5}
+#ds5-official-results .recent-results-toggle{display:flex;gap:4px}
+#ds5-official-results .recent-results-toggle button{
+ min-height:44px;margin:0;padding:4px 9px;font-size:12px;white-space:nowrap;border-radius:7px
+}
+#ds5-official-results .recent-results-toggle button[aria-pressed=true]{
+ background:#102b0a;border-color:#547d25;color:#84ff6a;font-weight:750
+}
+#ds5-official-results .recent-results-value{
+ display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;
+ grid-column:1/-1;margin:0;color:#c9c9c9;font-size:13px;font-variant-numeric:tabular-nums
+}
+#ds5-official-results .recent-results-value strong{font-size:21px;color:#f5f5f5}
