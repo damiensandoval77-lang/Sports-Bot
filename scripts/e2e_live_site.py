@@ -73,25 +73,30 @@ PAGER_FAILURE_SNAPSHOT = """() => {
 
 
 PAGER_SCROLL_AND_SETTLE = """button => {
-    // Model a user scrolling to the control and waiting for it to settle before a touch.
+    // Safari can defer rendering callbacks even when hit testing is available.
+    // Sample actual geometry over time instead of depending on animation frames.
     button.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
     return new Promise(resolve => {
-        let last = null, stable = 0, done = false;
-        const finish = value => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
-        const timer = setTimeout(() => finish(false), 3000);
-        function frame() {
-            if (done) return;
+        let anchor = null, stableSince = 0;
+        const started = performance.now();
+        function sample() {
+            const now = performance.now();
+            if (!button.isConnected || now - started >= 3000) { resolve(false); return; }
             const rect = button.getBoundingClientRect();
             const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
             const current = [rect.top, rect.left, rect.width, rect.height, scrollY];
-            stable = hit?.closest('#app-today .simple-more') === button &&
-                     last && current.every((value, i) => Math.abs(value - last[i]) < .5)
-                     ? stable + 1 : 0;
-            if (stable >= 2) { finish(true); return; }
-            last = current;
-            requestAnimationFrame(frame);
+            if (!(rect.width > 0 && rect.height > 0 && hit?.closest('#app-today .simple-more') === button)) {
+                anchor = null;
+            } else if (!anchor || !current.every((value, i) => Math.abs(value - anchor[i]) < .5)) {
+                anchor = current;
+                stableSince = now;
+            } else if (now - stableSince >= 100) {
+                resolve(true);
+                return;
+            }
+            setTimeout(sample, 50);
         }
-        requestAnimationFrame(frame);
+        sample();
     });
 }"""
 
