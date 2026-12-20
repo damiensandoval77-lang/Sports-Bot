@@ -33,7 +33,43 @@ def browser_error_summary(error):
     detail = str(error)
     if len(detail) > 1600:
         detail = detail[:760] + "\n…\n" + detail[-760:]
+    evidence = getattr(error, "pagination_evidence", None)
+    if evidence:
+        detail += "\nPagination evidence: " + json.dumps(evidence, separators=(",", ":"))
     return type(error).__name__ + ":" + detail
+
+
+PAGER_TOUCH_TRACE = """() => {
+    const key = '__damesPagerTouchTrace';
+    window[key]?.cleanup();
+    const events = [], counts = {pointerdown: 0, pointerup: 0, click: 0}, controller = new AbortController();
+    const types = ['pointerdown', 'pointerup', 'click'];
+    for (const type of types) document.addEventListener(type, event => {
+        const button = event.target.closest?.('#app-today .simple-more');
+        if (!button) return;
+        counts[type]++;
+        events.push({type, ms: Math.round(performance.now()), scroll: Math.round(scrollY)});
+        if (events.length > 9) events.shift();
+    }, {capture: true, signal: controller.signal});
+    window[key] = {events, counts, cleanup: () => controller.abort()};
+}"""
+
+PAGER_FAILURE_SNAPSHOT = """() => {
+    const button = document.querySelector('#app-today .simple-more');
+    const rectangle = button?.getBoundingClientRect();
+    const hit = rectangle && document.elementFromPoint(
+        rectangle.left + rectangle.width / 2, rectangle.top + rectangle.height / 2);
+    return {
+        events: window.__damesPagerTouchTrace?.events || [],
+        counts: window.__damesPagerTouchTrace?.counts || {},
+        cards: document.querySelectorAll('#app-props-list .simple-player-card').length,
+        tiles: document.querySelectorAll('#app-props-list [data-record-kind]').length,
+        scrollY: Math.round(scrollY), height: innerHeight,
+        button: rectangle ? [rectangle.top, rectangle.bottom].map(Math.round) : null,
+        hit: hit?.closest('#app-today .simple-more') ? 'pager' :
+             hit?.closest('.simple-bottom-nav') ? 'bottom-nav' : hit?.tagName || null
+    };
+}"""
 
 
 def paginate_today(page, max_pages=200):
@@ -41,15 +77,29 @@ def paginate_today(page, max_pages=200):
     more = page.locator("#app-today .simple-more")
     selector = "#app-props-list .simple-player-card"
     cards = page.locator(selector)
-    for _ in range(max_pages):
+    page.evaluate(PAGER_TOUCH_TRACE)
+    for page_index in range(max_pages):
         if not more.is_visible():
             return
         before = cards.count()
-        more.tap(timeout=8000)
-        page.wait_for_function(
-            "([selector, before]) => document.querySelectorAll(selector).length > before",
-            arg=[selector, before], timeout=5000,
-        )
+        phase = "touch_dispatch"
+        try:
+            more.tap(timeout=8000)
+            phase = "wait_for_cards"
+            page.wait_for_function(
+                "([selector, before]) => document.querySelectorAll(selector).length > before",
+                arg=[selector, before], timeout=5000,
+            )
+        except Exception as error:
+            evidence = {"phase": phase, "page": page_index + 1, "before": before}
+            try:
+                snapshot = page.evaluate(PAGER_FAILURE_SNAPSHOT)
+                if isinstance(snapshot, dict):
+                    evidence["browser"] = snapshot
+            except Exception:
+                pass
+            error.pagination_evidence = evidence
+            raise
     if more.is_visible():
         raise RuntimeError("Today pagination did not finish")
 
