@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 6.82,
-      "observed_at": "2026-12-20T12:02:27.440247+00:00",
+      "age_minutes": 2.47,
+      "observed_at": "2026-12-20T12:32:20.778674+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "40d204986d86872cb63c3ad129e35b1890e1829e9d1aa8fb6cc2a75fc58fc0ed",
+      "sha256": "3ddd9403d0d4b566eea9add69ca8e979c4d8ad920a3032371418612188ea57e9",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 0.79,
+      "age_minutes": 26.33,
       "observed_at": "2026-12-20T12:08:29.580154+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
@@ -32,34 +32,34 @@
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.05,
-      "observed_at": "2026-12-20T12:09:13.871796+00:00",
+      "age_minutes": 0.04,
+      "observed_at": "2026-12-20T12:34:46.595901+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "45ba7d9c8ec0684f275236618ae2e69d0911bb53bf7cd8049a3adee96ca5998e",
+      "sha256": "22f61658ae4096a6f000546a3ee321ed1567347f963935daadfefbe4af562864",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 3.09,
-      "observed_at": "2026-12-20T12:06:11.427105+00:00",
+      "age_minutes": 4.6,
+      "observed_at": "2026-12-20T12:30:13.177304+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "c0100eb558862656e6dd46c414db3fd5c3823a581bf91a7ab9f9465833bcb57b",
+      "sha256": "b004c747f74c7ea2d9d1b24519fd0cdbbae24345f57310df447e588bca0d5275",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 3.09,
-      "observed_at": "2026-12-20T12:06:11.427105+00:00",
+      "age_minutes": 4.6,
+      "observed_at": "2026-12-20T12:30:13.177304+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "dacf1b7bfcf3ac7b44eed3d1b7003f7ed778aa2848d9801644412dd08c95385a",
+      "sha256": "16037fc29b8d740335bcb2d9c4c603c3be0669bbb77f674199ae9193014c0933",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-20T12:09:16.922813+00:00",
+  "generated_at": "2026-12-20T12:34:49.199519+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -97,9 +97,9 @@
     },
     "prop_counts": {
       "excluded": 690,
-      "overdue": 2,
-      "settled": 2980,
-      "unresolved": 4,
+      "overdue": 1,
+      "settled": 2981,
+      "unresolved": 3,
       "upcoming": 3107
     },
     "prop_validation": {
@@ -136,7 +136,7 @@
           {
             "action": "Inspect exact player/game/market identity and the authoritative final publisher",
             "code": "overdue_verified_finals",
-            "count": 2,
+            "count": 1,
             "severity": "error"
           }
         ],
@@ -315,7 +315,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-20T12:02:27.199679+00:00",
+        "collection_checked_at": "2026-12-20T12:32:20.454369+00:00",
         "collection_reason": "ready",
         "collection_status": "ready",
         "coverage": {
@@ -791,7 +791,7 @@
       "title": "Calibration: NFL RUSH_REC_YDS|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 176 more verified training predictions and 16 more distinct training games.",
+      "action": "Collect at least 175 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -800,7 +800,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 176,
+          "train_examples_needed": 175,
           "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
