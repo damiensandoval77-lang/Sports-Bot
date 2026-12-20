@@ -222,6 +222,31 @@ class CoverageWatchdogTests(unittest.TestCase):
         r = goblin_watch(NOW,SCHEDULE,{},report)["sports"]["NBA"]
         self.assertEqual(r["games"][0]["status"],"PREGAME_EVIDENCE_UNVERIFIED")
 
+
+    def test_full_game_coverage_checks_each_model_and_only_prices_that_were_frozen(self):
+        from iphone_bot.pregame_coverage_watchdog import full_game_model_watch
+        now=dt.datetime(2026,11,10,6,30,tzinfo=dt.timezone.utc)
+        kickoff="2026-11-10T00:00:00+00:00"
+        schedule={"games":[{"game_id":"A","kickoff_utc":kickoff,"home":"TEN","away":"IND","status":"final"},
+                           {"game_id":"B","kickoff_utc":"2026-11-10T06:45:00+00:00","home":"NYG","away":"BAL","status":"scheduled"}]}
+        old=dict(sport="NFL",game_id="A",start=kickoff,home="TEN",away="IND",model="NFL_GAME_V1",
+                 id="original",captured_at="2026-11-09T23:20:00Z",first_recorded_at="2026-11-09T23:25:00Z",
+                 invalidated=False,status="settled",winner_grade={"outcome":"win"},markets={},grades={})
+        current={**old,"model":"NFL_GAME_V2","id":"new","markets":{"spread":{},"total":{}},
+                 "grades":{"spread":{"first":{"outcome":"loss"}}}}
+        late={**current,"id":"post-start","first_recorded_at":"2026-11-10T00:02:00Z"}
+        report={"evidence":{"schema":"DAMES_GAME_EVIDENCE_REPORT_V1","research_only":True,
+                            "generated":now.isoformat(),"current":[],"results":[old,current,late]}}
+        r=full_game_model_watch(now,{},schedule,report)
+        self.assertEqual([(x["game_id"],x["model"],x["status"]) for x in r["by_sport"]["NFL"]],[
+            ("A","NFL_GAME_V1","GRADED"),("A","NFL_GAME_V2","UNRESOLVED_FINAL_GRADES"),
+            ("B","NFL_GAME_V2","NO_FROZEN_MODEL_BEFORE_START")])
+        self.assertEqual(r["by_sport"]["NFL"][1]["graded_markets"],["spread"])
+        self.assertEqual(len(r["attention"]),2)
+        report["evidence"]["results"]=[old,late]
+        r=full_game_model_watch(now,{},schedule,report)
+        self.assertEqual(r["by_sport"]["NFL"][1]["status"],"MISSED_PREGAME_MODEL_FREEZE")
+
 if __name__=="__main__":unittest.main()
 
 
