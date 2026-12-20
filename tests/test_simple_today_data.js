@@ -385,3 +385,16 @@ console.log("simple-today data checks passed: exact source drafts, scoped reconc
  require("node:assert/strict").equal(original.records.length,3);
  require("node:assert/strict").equal(gob.combinedPrediction,undefined);
 }
+
+// Keep only the exact already-visible prefix on an expansion.
+{
+ const rows=(...groups)=>({scope:"NBA:today",groups,reusable:groups.map(()=>true)});
+ const old=rows("A","B"),expanded=rows("A","B","C");
+ assert.equal(today.appendableCardPrefix(old,expanded),true);
+ for(const next of [rows("A"),rows("A","B"),rows("B","A","C"),rows("A","B moved","C"),
+   {...expanded,scope:"NBA:tomorrow"},{...expanded,reusable:[true,false,true]}])
+  assert.equal(today.appendableCardPrefix(old,next),false);
+ assert.equal(today.appendableCardPrefix(null,expanded),false);
+ assert.equal(today.appendableCardPrefix({...old,reusable:[false,true]},expanded),false,
+  "an expired learner attachment cannot leave an old badge on a reused card");
+}
