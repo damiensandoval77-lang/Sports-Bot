@@ -22,9 +22,28 @@ class CoverageWatchdogTests(unittest.TestCase):
         self.assertEqual(r["status"],"COVERED")
         self.assertEqual(r["games_with_published_comparisons"],1)
         self.assertEqual(r["games_with_official_standard_locks"],0)
-        self.assertEqual(r["official_lock_attention"],[{"game":GAME,"start":START.replace("Z","+00:00"),
+        self.assertEqual(r["games"][0]["official_standard_locks"],0)
+        self.assertEqual(r["official_lock_attention"],[])
+        self.assertEqual(r["research_only_lock_observations"],[{"game":GAME,"start":START.replace("Z","+00:00"),
             "status":"NO_OFFICIAL_LOCKS_BEFORE_TIP","count":0,
             "primary_certification":"NOT_CERTIFIED_SHARED_RESEARCH"}])
+
+    def test_verified_zero_raises_attention_without_current_research_only_mode(self):
+        empty={"status":"FROZEN_NEW_AI_ALL_MARKET","records":[]}
+        for day, mode in (("2026-11-09","LEGACY_PRIMARY_GATES_APPLY"),
+                          ("2026-11-08","NOT_CERTIFIED_SHARED_RESEARCH")):
+            with self.subTest(day=day, mode=mode):
+                r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK,
+                        {"game_date_eastern":day,"primary_pick_certification":mode},empty)
+                self.assertEqual(r["official_lock_attention"][0]["count"],0)
+                self.assertEqual(r["research_only_lock_observations"],[])
+
+    def test_unverified_ledger_still_raises_attention_in_research_only_mode(self):
+        r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK,
+                {"game_date_eastern":"2026-11-09","primary_pick_certification":"NOT_CERTIFIED_SHARED_RESEARCH"})
+        self.assertIsNone(r["official_lock_attention"][0]["count"])
+        self.assertEqual(r["official_lock_attention"][0]["status"],"LOCK_LEDGER_UNVERIFIED")
+        self.assertEqual(r["research_only_lock_observations"],[])
 
     def test_missing_ledger_is_unverified_not_an_empty_ledger(self):
         r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK)
