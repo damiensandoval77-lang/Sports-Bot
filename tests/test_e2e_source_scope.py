@@ -142,7 +142,7 @@ class PhonePaginationTests(unittest.TestCase):
                     job.fn();
                     await Promise.resolve();
                 }
-                console.log(JSON.stringify({result, time, samples}));
+                console.log(JSON.stringify({result, time, samples, trace: globalThis.__damesPagerSettleTrace}));
             })();
         """
         for scenario, expected in (
@@ -156,6 +156,13 @@ class PhonePaginationTests(unittest.TestCase):
                 )
                 outcome = json.loads(result.stdout)
                 self.assertEqual(outcome["result"], expected)
+                trace = outcome["trace"]
+                self.assertEqual(trace["samples"], outcome["samples"])
+                self.assertEqual(trace["result"], "settled" if expected else "detached" if scenario == "detached" else "deadline")
+                if scenario == "covered":
+                    self.assertEqual(trace["misses"], outcome["samples"])
+                if scenario == "drift":
+                    self.assertGreater(trace["geometryResets"], 0)
                 if expected:
                     self.assertGreaterEqual(outcome["time"], 100)
                     self.assertGreaterEqual(outcome["samples"], 3)
