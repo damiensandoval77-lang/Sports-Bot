@@ -33,6 +33,21 @@ def name(value):
     return re.sub("[^a-z0-9]", "", unicodedata.normalize("NFKD", str(value)).encode("ascii", "ignore").decode().lower())
 
 
+def exact_player_name(identity, athlete):
+    if not identity:
+        return False
+    aliases = {name(identity.get("display_name", ""))}
+    aliases.update(name(identity[k] + " " + identity["last_name"])
+                   for k in ("first_name", "football_name")
+                   if identity.get(k) and identity.get("last_name"))
+    # ESPN/Buffalo use the suffix; the GSIS crosswalk also lists James Cook.
+    # Do not strip suffixes globally or use a name in place of an ID.
+    if (str(athlete.get("id", "")), identity.get("gsis_id")) == ("4379399", "00-0037248") and aliases.intersection({"jamescook", "jamescookiii"}):
+        aliases.update({"jamescook", "jamescookiii"})
+    observed = name(athlete.get("displayName") or "")
+    return bool(observed) and observed in aliases
+
+
 def integer(value, low=0, high=10000):
     if isinstance(value, bool) or not re.fullmatch(r"-?\d+", str(value)):
         raise ValueError("Noninteger final component")
@@ -161,12 +176,7 @@ def extract(payload, scheduled, registry, event):
                     raise ValueError("Incomplete final row")
                 values = dict(zip(keys, values))
                 identity = registry.get(eid)
-                if not identity:
-                    continue
-                aliases = {name(identity.get("display_name"))}
-                aliases.update(name(identity.get(k, "") + " " + identity.get("last_name", ""))
-                               for k in ("first_name", "football_name") if identity.get(k) and identity.get("last_name"))
-                if not name(athlete.get("displayName")) or name(athlete.get("displayName")) not in aliases:
+                if not exact_player_name(identity, athlete):
                     continue
                 pid = identity["gsis_id"]
                 if pid in identities and identities[pid] != club:
@@ -289,35 +299,35 @@ def verified_no_play(receipt):
             keys = group.get("keys") or []
             category = {}
             complete = False
-            if field in keys:
-                index = keys.index(field)
-                observed_total = 0
+            yard_field = "rushingYards" if kind == "rushing" else "receivingYards"
+            if field in keys and yard_field in keys:
+                index, yard_index = keys.index(field), keys.index(yard_field)
+                observed_total = observed_yards = 0
                 identified = True
                 for row in group.get("athletes", []):
                     athlete = row["athlete"]
                     identity = registry.get(str(athlete.get("id", "")))
                     try:
                         volume = integer(row["stats"][index], high=100)
+                        yards = integer(row["stats"][yard_index], low=-200, high=1000)
                     except (ValueError, TypeError, KeyError, IndexError):
                         identified = False
                         continue
                     observed_total += volume
-                    if not identity:
+                    observed_yards += yards
+                    if not exact_player_name(identity, athlete):
                         identified = False
                         continue
-                    name_aliases = {name(identity.get("display_name"))}
-                    name_aliases.update(name(identity[k] + " " + identity["last_name"])
-                                        for k in ("first_name", "football_name")
-                                        if identity.get(k) and identity.get("last_name"))
                     pid = identity["gsis_id"]
-                    if name(athlete.get("displayName", "")) not in name_aliases or pid in category:
+                    if pid in category:
                         identified = False
                         continue
                     category[pid] = volume
                 totals = group.get("totals")
                 try:
                     complete = (identified and isinstance(totals, list) and len(totals) == len(keys)
-                                and integer(totals[index], high=100) == observed_total)
+                                and integer(totals[index], high=100) == observed_total
+                                and integer(totals[yard_index], low=-200, high=1000) == observed_yards)
                 except ValueError:
                     complete = False
             for (row_team, pid), row in source_rows.items():

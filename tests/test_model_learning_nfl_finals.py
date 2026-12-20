@@ -70,6 +70,34 @@ class ExplicitFinalTests(unittest.TestCase):
         self.assertFalse(any(r["player_id"] == "00-0000002" for r in receipt["actuals"]))
         self.assertFalse(any(r["player_id"] == "00-0040727" for r in receipt["actuals"]))
 
+    def test_cook_suffix_alias_requires_exact_identity_and_complete_team_rushing(self):
+        payload, reference = fixture()
+        reference["players"] = [dict(team="SF", player_id="00-0035537", espn_id="3915411", receptions=2.0)]
+        resign(reference)
+        group = payload["boxscore"]["players"][0]["statistics"][0]
+        group["athletes"] = [
+            {"athlete": {"id": eid, "displayName": player}, "stats": vals}
+            for eid, player, vals in [
+                ("4379399", "James Cook III", ["20", "115", "19"]),
+                ("100", "Runner One", ["7", "47", "12"]),
+                ("103", "Runner Three", ["1", "10", "10"]),
+                ("104", "Runner Four", ["1", "-3", "-3"]),
+            ]
+        ]
+        group["totals"] = ["29", "169", "19"]
+        registry = REGISTRY + ("4379399,00-0037248,James Cook,James,James,Cook,RB\n"
+                               "103,00-0000004,Runner Three,Runner,Runner,Three,WR\n"
+                               "104,00-0000005,Runner Four,Runner,Runner,Four,RB\n")
+        key = ("SF", "00-0035537", "Longest Rush")
+        def outcomes(registry_text):
+            receipt = finals.build(payload, reference, GAME, registry_text, NOW)
+            return finals.cached_no_play({"receipts": [receipt]}, GAME, NOW)
+        self.assertIn(key, outcomes(registry))
+        self.assertNotIn(key, outcomes(registry.replace("00-0037248", "00-0999999")))
+        self.assertNotIn(key, outcomes(registry.replace("4379399,", "4379398,")))
+        group["totals"][1] = "170"
+        self.assertNotIn(key, outcomes(registry))
+
     def test_scheduled_signed_explicit_zero_can_be_used_before_cached_summary(self):
         _, reference = fixture()
         reference["players"] = [dict(team="SF", player_id="00-0000002", espn_id="101",
