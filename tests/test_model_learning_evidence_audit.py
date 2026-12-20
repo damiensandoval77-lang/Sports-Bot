@@ -75,6 +75,24 @@ class EvidenceReconciliationTests(unittest.TestCase):
         self.assertEqual(result["pending"]["oldest_start"], overdue["start"])
         self.assertEqual(result["status"], "action_required")
 
+    def test_overdue_alert_samples_are_not_crowded_out_by_recent_pending(self):
+        recent = decision("recent", hours=-2)
+        overdue = decision("overdue", hours=-13)
+        overdue_two = decision("overdue-two", hours=-14)
+        first = {"a": {"first": recent}, "b": {"first": overdue},
+                 "c": {"first": overdue_two}}
+        result = audit.build(NOW, first, {}, sample_limit=1,
+                             sources={audit._key(overdue): {"statuses": ["GRADED"]}})
+        self.assertEqual(result["pending"]["examples"][0]["player_id"], "recent")
+        alert = next(a for a in result["alerts"] if a["code"] == "overdue_verified_finals")
+        self.assertEqual(alert["count"], 2)
+        self.assertEqual(len(alert["examples"]), 1)
+        example = alert["examples"][0]
+        self.assertEqual((example["game"], example["player_id"], example["market"]),
+                         (overdue["game"], "overdue", "AST"))
+        self.assertEqual(example["reason"], "source_final_not_accepted")
+        self.assertEqual(example["source_statuses"], ["GRADED"])
+
     def test_bad_final_is_pending_and_zero_is_a_real_outcome(self):
         for bad in (float("nan"), float("inf"), True, "0", None):
             with self.subTest(value=bad):

@@ -130,7 +130,7 @@ def build(now, store, finals, *, sources=None, report_counts=None, coverage=None
     games = defaultdict(lambda: defaultdict(set))
     cohorts = defaultdict(Counter)
     excluded_reasons, pending_reasons = Counter(), Counter()
-    excluded_examples, pending_examples, alerts = [], [], []
+    excluded_examples, pending_examples, overdue_examples, alerts = [], [], [], []
     exclusion_by_market = defaultdict(Counter)
     pending_by_market = defaultdict(Counter)
     canonical = set()
@@ -165,10 +165,16 @@ def build(now, store, finals, *, sources=None, report_counts=None, coverage=None
             overdue = now - key[2] > dt.timedelta(hours=OVERDUE_HOURS)
             group["overdue"] += overdue
             oldest_pending = min(oldest_pending, key[2]) if oldest_pending else key[2]
-            if len(pending_examples) < sample_limit:
-                pending_examples.append(dict(_example(uid, first, reason), overdue=overdue,
-                                             hours_since_start=round((now - key[2]).total_seconds()/3600, 2),
-                                             source_statuses=source.get("statuses", [])))
+            include_pending = len(pending_examples) < sample_limit
+            include_overdue = overdue and len(overdue_examples) < sample_limit
+            if include_pending or include_overdue:
+                example = dict(_example(uid, first, reason), overdue=overdue,
+                               hours_since_start=round((now - key[2]).total_seconds()/3600, 2),
+                               source_statuses=source.get("statuses", []))
+                if include_pending:
+                    pending_examples.append(example)
+                if include_overdue:
+                    overdue_examples.append(example)
         elif finals[key] == "excluded":
             state = "excluded"
             reasons = sources.get(key, {}).get("exclusion_reasons", [])
@@ -210,6 +216,7 @@ def build(now, store, finals, *, sources=None, report_counts=None, coverage=None
                            action="Rebuild the report from the same frozen ledger and final snapshot"))
     if totals["overdue"]:
         alerts.append(dict(code="overdue_verified_finals", severity="error", count=totals["overdue"],
+                           examples=overdue_examples,
                            action="Inspect exact player/game/market identity and the authoritative final publisher"))
     if pending_reasons["invalid_verified_final_value"]:
         alerts.append(dict(code="invalid_verified_final_value", severity="error",
