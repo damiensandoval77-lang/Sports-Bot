@@ -1,6 +1,6 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-20T00:20:22.100862+00:00",
+  "generated_at": "2026-12-20T00:33:27.617395+00:00",
   "status": "OBSERVED_CAPTURE_RECEIPT",
   "scope": {
     "from_date_eastern": "2026-12-18",
@@ -25,49 +25,39 @@
     "nfl_published_season_games": 272
   },
   "scheduled_games": 51,
-  "games_with_capture_proof": 35,
-  "capture_due_games": 15,
+  "games_with_capture_proof": 36,
+  "capture_due_games": 16,
   "capture_due_games_missing": 0,
   "all_scheduled_games_captured": false,
   "all_players_and_lines_verified": false,
   "provider_coverage": {
     "NBA": {
       "provider_board_complete": false,
-      "collector_status": "no_eligible_pregame_event",
+      "collector_status": "internal_budget_blocked",
       "partner_returned_scope": {
         "status": "OBSERVED_PARTIAL",
         "returned_scope_complete": false,
         "provider_board_complete": false,
         "source_scope": "NBA league 7, single_stat=true, standard full-game single-player two-sided offers",
         "declared_count_verified": false,
-        "checked_at": "2026-12-20T00:16:56.646073+00:00",
-        "returned_rows": 2020,
-        "standard_rows": 595,
-        "standard_quotes_verified": 490,
+        "checked_at": "2026-12-20T00:32:00.876422+00:00",
+        "returned_rows": 2103,
+        "standard_rows": 672,
+        "standard_quotes_verified": 396,
         "quote_only_or_supported_by_stat": {
-          "Pts+Rebs+Asts": 80,
-          "Pts+Asts": 71,
-          "Pts+Rebs": 77,
-          "Points": 80,
-          "Two Pointers Attempted": 3,
-          "Rebs+Asts": 58,
-          "FG Attempted": 3,
-          "Two Pointers Made": 4,
-          "Assists": 7,
-          "Free Throws Attempted": 7,
-          "Rebounds": 52,
-          "FG Made": 5,
-          "Blocked Shots": 3,
-          "3-PT Made": 25,
-          "Free Throws Made": 2,
-          "Steals": 3,
-          "Turnovers": 4,
-          "3-PT Attempted": 1,
-          "Personal Fouls": 1,
-          "Blks+Stls": 4
+          "Pts+Rebs+Asts": 67,
+          "Pts+Rebs": 65,
+          "Pts+Asts": 61,
+          "Points": 66,
+          "Rebs+Asts": 56,
+          "Rebounds": 50,
+          "3-PT Made": 28,
+          "Blks+Stls": 2,
+          "Blocked Shots": 1
         },
         "excluded_standard_by_reason": {
-          "ineligible_offer": 105
+          "ineligible_offer": 106,
+          "fixture_or_team": 170
         },
         "unclassified_rows": 0
       },
@@ -75,8 +65,8 @@
       "credit_upper_bounds": {
         "month_utc": "2026-12",
         "day_utc": "2026-12-20",
-        "monthly": 170,
-        "daily": 4,
+        "monthly": 178,
+        "daily": 12,
         "monthly_cap": 450,
         "daily_cap": 12
       }
@@ -991,20 +981,45 @@
       "start": "2026-12-20T01:00:00+00:00",
       "date_eastern": "2026-12-19",
       "started": false,
-      "capture_due": false,
+      "capture_due": true,
       "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 77,
+      "collector_attempts": [
+        {
+          "claimed_at": "2026-12-20T00:32:12.605519+00:00",
+          "outcome": "verified",
+          "rows": 36,
+          "requested_markets": [
+            "player_points",
+            "player_rebounds",
+            "player_assists",
+            "player_points_rebounds_assists"
+          ],
+          "unrequested_markets": [],
+          "market_outcomes": {
+            "player_points": "source_sample_verified",
+            "player_rebounds": "source_sample_verified",
+            "player_assists": "source_sample_verified",
+            "player_points_rebounds_assists": "source_sample_verified"
+          },
+          "verified_rows_by_market": {
+            "player_points": 13,
+            "player_rebounds": 7,
+            "player_assists": 4,
+            "player_points_rebounds_assists": 12
+          }
+        }
+      ],
+      "provider_quotes_observed": 78,
       "source_player_labels": 14,
       "markets": {
         "player_assists": 7,
         "player_points": 28,
         "player_points_rebounds_assists": 29,
-        "player_rebounds": 13
+        "player_rebounds": 14
       },
-      "current_fresh_quotes": 35,
-      "originally_saved_pretip_quotes": 77,
-      "quotes_with_model_projection": 77,
+      "current_fresh_quotes": 36,
+      "originally_saved_pretip_quotes": 78,
+      "quotes_with_model_projection": 78,
       "quotes_without_model_projection": 0,
       "game_has_capture_proof": true,
       "missing_reasons": [],
@@ -1013,7 +1028,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-19T05:47:04.427007+00:00",
-      "last_source_capture": "2026-12-20T00:16:56.646073+00:00",
+      "last_source_capture": "2026-12-20T00:32:15.770534+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -1093,19 +1108,44 @@
       "started": false,
       "capture_due": false,
       "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 86,
+      "collector_attempts": [
+        {
+          "claimed_at": "2026-12-20T00:32:26.129529+00:00",
+          "outcome": "verified",
+          "rows": 37,
+          "requested_markets": [
+            "player_points",
+            "player_rebounds",
+            "player_assists",
+            "player_points_rebounds_assists"
+          ],
+          "unrequested_markets": [],
+          "market_outcomes": {
+            "player_points": "source_sample_verified",
+            "player_rebounds": "source_sample_verified",
+            "player_assists": "source_sample_verified",
+            "player_points_rebounds_assists": "source_sample_verified"
+          },
+          "verified_rows_by_market": {
+            "player_points": 14,
+            "player_rebounds": 7,
+            "player_assists": 3,
+            "player_points_rebounds_assists": 13
+          }
+        }
+      ],
+      "provider_quotes_observed": 89,
       "source_player_labels": 15,
       "markets": {
         "player_assists": 9,
         "player_points": 29,
-        "player_points_rebounds_assists": 35,
-        "player_rebounds": 13
+        "player_points_rebounds_assists": 37,
+        "player_rebounds": 14
       },
       "current_fresh_quotes": 45,
-      "originally_saved_pretip_quotes": 86,
-      "quotes_with_model_projection": 76,
-      "quotes_without_model_projection": 10,
+      "originally_saved_pretip_quotes": 89,
+      "quotes_with_model_projection": 78,
+      "quotes_without_model_projection": 11,
       "game_has_capture_proof": true,
       "missing_reasons": [
         "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
@@ -1115,7 +1155,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-19T05:47:04.427007+00:00",
-      "last_source_capture": "2026-12-20T00:16:56.646073+00:00",
+      "last_source_capture": "2026-12-20T00:32:29.137356+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -1954,7 +1994,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-19T22:46:43.300760+00:00",
-      "last_source_capture": "2026-12-20T00:02:24.384314+00:00",
+      "last_source_capture": "2026-12-20T00:32:00.876422+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -2019,7 +2059,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-19T23:17:00.387882+00:00",
-      "last_source_capture": "2026-12-20T00:16:56.646073+00:00",
+      "last_source_capture": "2026-12-20T00:32:00.876422+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -2034,22 +2074,27 @@
       "capture_due": false,
       "exclusions": {},
       "collector_attempts": [],
-      "provider_quotes_observed": 0,
-      "source_player_labels": 0,
-      "markets": {},
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
-      "quotes_with_model_projection": 0,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": false,
+      "provider_quotes_observed": 34,
+      "source_player_labels": 14,
+      "markets": {
+        "player_points": 12,
+        "player_points_rebounds_assists": 12,
+        "player_rebounds": 10
+      },
+      "current_fresh_quotes": 34,
+      "originally_saved_pretip_quotes": 34,
+      "quotes_with_model_projection": 31,
+      "quotes_without_model_projection": 3,
+      "game_has_capture_proof": true,
       "missing_reasons": [
-        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
-        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
-        "NO_FRESH_CURRENT_QUOTES"
+        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
       ],
-      "evidence_kinds": [],
-      "first_source_capture": null,
-      "last_source_capture": null,
+      "evidence_kinds": [
+        "original_pretip_archive",
+        "shared_board"
+      ],
+      "first_source_capture": "2026-12-20T00:32:00.876422+00:00",
+      "last_source_capture": "2026-12-20T00:32:00.876422+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
