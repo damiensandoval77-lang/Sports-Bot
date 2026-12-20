@@ -8,6 +8,7 @@ import unittest
 
 PUBLISHER=Path(__file__).resolve().parents[2]/"scripts/publish_nba_prospective_audit.sh"
 REPORT="docs/nba_prospective_comparison_audit.json"
+RECENT="docs/nba_research_recent_results.json"
 
 
 def git(cwd,*args):
@@ -27,7 +28,8 @@ class AuditPublicationRaceTests(unittest.TestCase):
             (other/"iphone_bot").mkdir()
             (other/"iphone_bot/nba_prospective_comparisons.py").write_text(
                 'from pathlib import Path\n'
-                'Path("docs/nba_prospective_comparison_audit.json").write_text(Path("receipt.txt").read_text())\n')
+                'Path("docs/nba_prospective_comparison_audit.json").write_text(Path("receipt.txt").read_text())\n'
+                'Path("docs/nba_research_recent_results.json").write_text(Path("receipt.txt").read_text())\n')
             (other/"receipt.txt").write_text("initial")
             (other/REPORT).write_text("prior audit")
             git(other,"add",".")
@@ -57,6 +59,7 @@ class AuditPublicationRaceTests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertEqual(result.stderr.count("failed to push some refs"),3)
             self.assertEqual(git(remote,"show","main:"+REPORT),"verified cached final 3")
+            self.assertEqual(git(remote,"show","main:"+RECENT),"verified cached final 3")
             self.assertEqual(git(remote,"show","main:receipt.txt"),"verified cached final 3")
             before=git(remote,"rev-parse","main")
             again=subprocess.run(["bash",str(PUBLISHER)],cwd=audit,env=env,
