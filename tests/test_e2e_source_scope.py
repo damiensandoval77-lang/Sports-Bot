@@ -59,6 +59,31 @@ class PhonePaginationTests(unittest.TestCase):
         page.wait_for_function.assert_not_called()
         more.click.assert_not_called()
 
+    def test_timeout_can_be_acknowledged_by_exact_touch_trace_and_new_cards(self):
+        page, more = self.setup_page([True, False])
+        events = [{"type": kind} for kind in ("pointerdown", "pointerup", "click")]
+        snapshot = {"cards": 24, "events": events, "counts": {e["type"]: 1 for e in events}}
+        page.evaluate.side_effect = [None, snapshot]
+        more.tap.side_effect = TimeoutError("WebKit stopped waiting for the touch acknowledgement")
+        recovered = []
+        paginate_today(page, recovered=recovered)
+        self.assertEqual(recovered, [{"phase": "touch_dispatch", "page": 1, "before": 12, "browser": snapshot}])
+        more.tap.assert_called_once()
+        more.click.assert_not_called()
+
+    def test_timeout_still_fails_when_pointer_or_exact_card_progress_is_missing(self):
+        events = [{"type": kind} for kind in ("pointerdown", "pointerup", "click")]
+        snapshot = {"cards": 24, "events": events, "counts": {e["type"]: 1 for e in events}}
+        for change in ({"cards": 12}, {"cards": 25}, {"events": events[:-1]},
+                       {"counts": {"pointerdown": 1, "pointerup": 1, "click": 0}},
+                       {"counts": {e["type"]: 2 for e in events}}):
+            with self.subTest(change=change):
+                page, more = self.setup_page([True])
+                page.evaluate.side_effect = [None, {**snapshot, **change}]
+                more.tap.side_effect = TimeoutError("touch did not complete")
+                with self.assertRaises(TimeoutError):
+                    paginate_today(page, recovered=[])
+
     def test_stalled_or_nonfinishing_pagination_fails_visibly(self):
         page, more = self.setup_page([True])
         page.wait_for_function.side_effect = TimeoutError("card count never increased")

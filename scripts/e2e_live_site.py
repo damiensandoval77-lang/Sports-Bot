@@ -72,7 +72,19 @@ PAGER_FAILURE_SNAPSHOT = """() => {
 }"""
 
 
-def paginate_today(page, max_pages=200):
+def delivered_pagination_tap(snapshot, page_number, before):
+    """A WebKit protocol timeout is not a failed touch if the page proved it worked."""
+    if not isinstance(snapshot, dict):
+        return False
+    counts, events, after = (snapshot.get(key) for key in ("counts", "events", "cards"))
+    sequence = ["pointerdown", "pointerup", "click"]
+    return (isinstance(counts, dict) and all(counts.get(kind) == page_number for kind in sequence)
+            and isinstance(events, list) and len(events) >= 3
+            and [event.get("type") if isinstance(event, dict) else None for event in events[-3:]] == sequence
+            and type(after) is int and before < after <= before + 12)
+
+
+def paginate_today(page, max_pages=200, recovered=None):
     """Expand the phone board with real touch input and require progress after each tap."""
     more = page.locator("#app-today .simple-more")
     selector = "#app-props-list .simple-player-card"
@@ -99,6 +111,11 @@ def paginate_today(page, max_pages=200):
             except Exception:
                 pass
             error.pagination_evidence = evidence
+            if (phase == "touch_dispatch" and type(error).__name__ == "TimeoutError"
+                    and delivered_pagination_tap(evidence.get("browser"), page_index + 1, before)):
+                if recovered is not None:
+                    recovered.append(evidence)
+                continue
             raise
     if more.is_visible():
         raise RuntimeError("Today pagination did not finish")
@@ -262,6 +279,7 @@ def main():
         host=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2,
                               is_mobile=True,has_touch=True,timezone_id="America/New_York")
         parent_errors=[]
+        recovered_pagination=[]
         host.on("pageerror",lambda error:parent_errors.append(str(error)))
         host.goto(f"{BASE}/dames-picks/?e2e={int(now.timestamp())}",wait_until="domcontentloaded",timeout=60000)
         host.locator("#simple-app").wait_for(timeout=45000)
@@ -291,7 +309,7 @@ def main():
                     pass
             host.wait_for_function("() => !!window.DamesToday?.unifySlate && window.DamesGoblinLines?.version()>0",timeout=20000)
             host.evaluate("() => window.DamesToday.refresh()")
-            paginate_today(host)
+            paginate_today(host,recovered=recovered_pagination)
             display=host.evaluate("""()=>{
               const el=document.querySelector('#app-props-status');
               const cards=[...document.querySelectorAll('#app-props-list [data-record-kind]')].filter(n=>n.getClientRects().length);
@@ -363,7 +381,7 @@ def main():
             parent_ok=False
             parent_errors.append(browser_error_summary(error))
         check("ds5_public_homepage_and_unified_workspace",parent_ok,
-              {"title":host.title(),"errors":parent_errors[:6]})
+              {"title":host.title(),"errors":parent_errors[:6],"recovered_pagination":recovered_pagination})
         host.close()
         page=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2,is_mobile=True,has_touch=True,timezone_id="America/New_York")
         errors=[]
