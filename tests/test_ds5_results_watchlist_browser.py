@@ -1,4 +1,5 @@
 """Phone-width browser check using only checked-in files and an isolated game fixture."""
+from datetime import datetime, timedelta, timezone
 from functools import partial
 import os
 import sys
@@ -44,6 +45,19 @@ def main():
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true")
             page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
+
+            now=datetime.now(timezone.utc)
+            previous=(now.date()-timedelta(days=1)).isoformat()
+            old_day=(now.date()-timedelta(days=20)).isoformat()
+            page.route("**/lagged_matchup_all_market_ledger.json", lambda route: route.fulfill(json={
+                "status":"FROZEN_NEW_AI_ALL_MARKET","records":[]
+            }))
+            page.route("**/nba_research_recent_results.json", lambda route: route.fulfill(json={
+                "schema":"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1","research_only":True,"generated_at":now.isoformat(),
+                "rows":[{"day":previous,"stat":"AST","result":"win","count":3},
+                        {"day":previous,"stat":"AST","result":"loss","count":1},
+                        {"day":old_day,"stat":"AST","result":"loss","count":2}]
+            }))
             page.goto(base+"/dames-picks/", wait_until="domcontentloaded")
             open_view(page,"results")
             results=page.locator("#app-results #ds5-official-results")
@@ -68,9 +82,13 @@ def main():
             thirty=recent.get_by_role("button",name="30 days",exact=True)
             fifteen=recent.get_by_role("button",name="15 days",exact=True)
             expect(thirty).to_have_attribute("aria-pressed","true")
+            expect(recent.locator(".recent-results-value")).to_contain_text("graded forecasts")
+            expect(recent.locator(".recent-results-value strong")).to_have_text("50.0%")
+            expect(results.locator(".simple-results-headline")).to_have_count(0)
             older=recent.locator(".recent-results-value").get_attribute("data-from")
             fifteen.click()
             expect(fifteen).to_have_attribute("aria-pressed","true")
+            expect(recent.locator(".recent-results-value strong")).to_have_text("75.0%")
             assert recent.locator(".recent-results-value").get_attribute("data-from") > older
             thirty.click()
             expect(thirty).to_have_attribute("aria-pressed","true")

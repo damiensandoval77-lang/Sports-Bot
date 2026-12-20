@@ -163,3 +163,20 @@ test("recent outcomes use ET game dates, stat filters and decisions only",()=>{
  assert.equal(recentSummary(rows,15,now,"PRA").rate,null);
  assert.equal(recentSummary([],15,Date.parse("2026-03-09T02:00:00Z")).from,"2026-02-22");
 });
+
+test("NBA graded forecast buckets remain independent of official picks",()=>{
+ const {nbaRecentResearchRows,recentSummary}=require("../docs/dames-picks/results-watchlist.js");
+ const now=Date.parse("2026-12-20T12:00:00Z");
+ const fixture={schema:"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1",research_only:true,generated_at:new Date(now).toISOString(),rows:[
+  {day:"2026-12-02",stat:"AST",result:"loss",count:2},{day:"2026-12-19",stat:"AST",result:"win",count:3},
+  {day:"2026-12-19",stat:"AST",result:"loss",count:1}
+ ]};
+ const rows=nbaRecentResearchRows(fixture);
+ assert.equal(recentSummary(rows,30,now).rate,50);
+ assert.equal(recentSummary(rows,15,now).rate,75);
+ assert.equal(recentSummary([],15,now).rate,null);
+ assert.throws(()=>nbaRecentResearchRows({...fixture,research_only:false}));
+ const r=fixture.rows[0];
+ for(const row of [r,{...r,day:"2026-02-30"},{...r,day:"2026-12-21"},{...r,result:"pending"},{...r,count:0}])
+  assert.throws(()=>nbaRecentResearchRows({...fixture,rows:[...fixture.rows,row]}));
+});
