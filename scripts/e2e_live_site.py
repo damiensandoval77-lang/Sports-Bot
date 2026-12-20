@@ -72,6 +72,30 @@ PAGER_FAILURE_SNAPSHOT = """() => {
 }"""
 
 
+PAGER_SCROLL_AND_SETTLE = """button => {
+    // Model a user scrolling to the control and waiting for it to settle before a touch.
+    button.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
+    return new Promise(resolve => {
+        let last = null, stable = 0, done = false;
+        const finish = value => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
+        const timer = setTimeout(() => finish(false), 3000);
+        function frame() {
+            if (done) return;
+            const rect = button.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            const current = [rect.top, rect.left, rect.width, rect.height, scrollY];
+            stable = hit?.closest('#app-today .simple-more') === button &&
+                     last && current.every((value, i) => Math.abs(value - last[i]) < .5)
+                     ? stable + 1 : 0;
+            if (stable >= 2) { finish(true); return; }
+            last = current;
+            requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    });
+}"""
+
+
 def delivered_pagination_tap(snapshot, page_number, before):
     """A WebKit protocol timeout is not a failed touch if the page proved it worked."""
     if not isinstance(snapshot, dict):
@@ -94,8 +118,11 @@ def paginate_today(page, max_pages=200, recovered=None):
         if not more.is_visible():
             return
         before = cards.count()
-        phase = "touch_dispatch"
+        phase = "settle_target"
         try:
+            if not more.evaluate(PAGER_SCROLL_AND_SETTLE,timeout=4000):
+                raise RuntimeError("Today pagination button did not settle at a tappable position")
+            phase = "touch_dispatch"
             more.tap(timeout=8000)
             phase = "wait_for_cards"
             page.wait_for_function(
