@@ -198,6 +198,10 @@ class CoverageWatchdogTests(unittest.TestCase):
         r = goblin_watch(NOW, {}, schedule, {})["sports"]["NFL"]
         self.assertEqual(r["games"][0]["status"],"PREGAME_EVIDENCE_UNVERIFIED")
         self.assertIsNone(r["games"][0]["frozen"])
+        # A report from before kickoff cannot prove the deadline was missed.
+        report["generated_at"] = "2026-11-09T17:50:00Z"
+        r = goblin_watch(NOW, {}, schedule, report)["sports"]["NFL"]
+        self.assertEqual(r["games"][0]["status"],"PREGAME_EVIDENCE_UNVERIFIED")
 
     def test_frozen_goblin_and_current_market_are_independent(self):
         from iphone_bot.pregame_coverage_watchdog import goblin_watch
