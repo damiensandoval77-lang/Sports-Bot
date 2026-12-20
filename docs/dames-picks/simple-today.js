@@ -14,9 +14,10 @@
  const stamp=x=>Date.parse(x||"");
  const clean=x=>typeof x==="string"?x.trim():"";
  const norm=x=>clean(x).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const slateDayFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
  const etDay=x=>{
   if(!Number.isFinite(Number(x)))return "";
-  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Number(x)));
+  const parts=slateDayFormatter.formatToParts(new Date(Number(x)));
   const value=type=>parts.find(p=>p.type===type)?.value;
   return value("year")+"-"+value("month")+"-"+value("day");
  };
@@ -361,9 +362,13 @@
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
  const node=(tag,className,text)=>{const el=doc.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
+ // One formatter per fixed display style, not one per line on every tap.
+ const timeOptions={timeZone:zone,hour:"numeric",minute:"2-digit"};
+ const gameTimeFormatter=new Intl.DateTimeFormat("en-US",timeOptions);
+ const captureTimeFormatter=new Intl.DateTimeFormat("en-US",{...timeOptions,month:"short",day:"numeric"});
  const time=(value,full=false)=>{
   const t=stamp(value);if(!Number.isFinite(t))return "Time unavailable";
-  return new Intl.DateTimeFormat("en-US",{timeZone:zone,...(full?{month:"short",day:"numeric"}:{}),hour:"numeric",minute:"2-digit"}).format(t)+" ET";
+  return (full?captureTimeFormatter:gameTimeFormatter).format(t)+" ET";
  };
  const shortStatus=r=>r.status==="Current standard lines"?"Current line":r.status==="Saved pregame lines"?"Saved before game":
   r.status==="Archived pregame lines"?"Archived pregame line":r.status;
