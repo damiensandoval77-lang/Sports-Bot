@@ -475,10 +475,13 @@ def read(path, default=None):
     return json.loads(path.read_text())
 
 
-def write(path, value):
+def write(path, value, *, compact=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False)+"\n")
+    options = {"separators": (",", ":")} if compact else {"indent": 2}
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(value, handle, ensure_ascii=False, allow_nan=False, **options)
+        handle.write("\n")
     temporary.replace(path)
 
 
@@ -501,7 +504,8 @@ def publish(root=ROOT, now=None):
     from iphone_bot import nfl_goblin_evaluation
     report["coverage"]["NFL"],report["nfl_evaluation"]=nfl_goblin_evaluation.build(root,now,ledger)
     # Persist immutable inputs before the public view that cites them.
-    write(root/LEDGER, ledger)
+    # Only storage formatting changes; each saved record and receipt stays exact.
+    write(root/LEDGER, ledger, compact=True)
     write(root/REPORT, report)
     return report
 

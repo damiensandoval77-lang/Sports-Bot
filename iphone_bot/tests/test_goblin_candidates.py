@@ -14,6 +14,21 @@ from iphone_bot.tests import test_nba_partner_board as partner_fixtures
 
 
 class GoblinTests(unittest.TestCase):
+    def test_compact_frozen_ledger_preserves_every_record_and_receipt(self):
+        fixture = {"schema": publish.LEDGER_SCHEMA, "records": [
+            {"id":str(i), "player":"José", "frozen_at":"2026-12-20T22:46:57Z",
+             "evidence":{"seal":"abcdef123", "projections":[18.5,None,0.0]}}
+            for i in range(50)]}
+        with tempfile.TemporaryDirectory() as folder:
+            compact=Path(folder)/"compact.json"
+            pretty=Path(folder)/"pretty.json"
+            publish.write(pretty,fixture)
+            publish.write(compact,fixture,compact=True)
+            self.assertEqual(publish.read(compact),publish.read(pretty))
+            self.assertEqual(publish.read(compact),fixture)
+            self.assertLess(compact.stat().st_size,pretty.stat().st_size)
+            self.assertFalse(compact.with_suffix(".tmp").exists())
+
     def setUp(self):
         self.fixture = partner_fixtures.Partner()
         self.fixture.setUp()
