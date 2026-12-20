@@ -255,6 +255,7 @@ def primary_predictions(current,records,report,now):
             game_id=row["game"],team=row["team"],fixture=c["fixture"],start=row["start"],
             stat=row["stat"],tier=row["tier"],line=row["line"],side=row["side"].capitalize(),
             source=c["source"],provider_projection_id=str(c["provider_projection_id"]),
+            display_version_id=record.get("display_version_id"),
             captured_at=c["captured_at"],observed_at=c["observed_at"],
             projection=row["models"]["E"],source_projection=row["projection"],
             original_forecast_at=e["forecast_captured_at"],
