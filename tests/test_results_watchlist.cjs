@@ -141,3 +141,25 @@ test("native Live uses the shared scores without relabeling pregame or missing s
   ["later","upcoming",null,null],["past","final",101,98]
  ]);
 });
+
+test("recent outcomes use ET game dates, stat filters and decisions only",()=>{
+ const {recentSummary}=require("../docs/dames-picks/results-watchlist.js");
+ // 02:00 UTC on December 20 is still December 19 Eastern.
+ const now=Date.parse("2026-12-20T02:00:00Z"), rows=[
+  {day:"2026-11-19",stat:"AST",result:"loss",count:100},
+  {day:"2026-11-20",stat:"AST",result:"win",count:2},
+  {day:"2026-12-04",stat:"AST",result:"loss",count:3},
+  {day:"2026-12-05",stat:"AST",result:"win"},
+  {day:"2026-12-19",stat:"AST",result:"loss"},
+  {day:"2026-12-19",stat:"AST",result:"void",count:8},
+  {day:"2026-12-19",stat:"AST",result:"push"},
+  {day:"2026-12-19",stat:"AST",result:"pending",count:50},
+  {day:"2026-12-19",stat:"PTS",result:"win",count:20},
+  {day:"2026-12-20",stat:"AST",result:"win",count:100}
+ ];
+ const wide=recentSummary(rows,30,now,"AST"), short=recentSummary(rows,15,now,"AST");
+ assert.deepEqual([wide.from,wide.to,wide.win,wide.loss,wide.decisions],["2026-11-20","2026-12-19",3,4,7]);
+ assert.deepEqual([short.from,short.to,short.win,short.loss,short.decisions,short.rate],["2026-12-05","2026-12-19",1,1,2,50]);
+ assert.equal(recentSummary(rows,15,now,"PRA").rate,null);
+ assert.equal(recentSummary([],15,Date.parse("2026-03-09T02:00:00Z")).from,"2026-02-22");
+});
