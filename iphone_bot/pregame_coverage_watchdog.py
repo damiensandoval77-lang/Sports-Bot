@@ -186,6 +186,81 @@ def collector_followup_needed(now, schedule, previous):
             return True
     return False
 
+def goblin_watch(now, nba_schedule, nfl_schedule, report):
+    """Audit published evidence against fixtures, including games with zero rows."""
+    report_time = parsed(report.get("generated_at"))
+    fresh_report = report_time is not None and dt.timedelta(0) <= now - report_time <= dt.timedelta(minutes=15)
+    coverage = report.get("coverage") or {}
+    today = now.astimezone(ET).date()
+    sports = {}
+    for sport, schedule, result, current, id_key, start_key in (
+        ("NBA", nba_schedule, report.get("results") or {}, report.get("candidates"), "id", "start"),
+        ("NFL", nfl_schedule, report.get("nfl_evaluation") or {}, (report.get("nfl_evaluation") or {}).get("predictions"), "game_id", "kickoff_utc"),
+    ):
+        source = coverage.get(sport) or {}
+        source_stamp = parsed(source.get("checked_at"))
+        source_fresh = source_stamp is not None and dt.timedelta(0) <= now - source_stamp <= COMPARISON_RECEIPT_MAX_AGE
+        evidence = result.get("outcomes")
+        readable = report_time is not None and report_time <= now and isinstance(evidence, list)
+        records, visible = defaultdict(dict), defaultdict(set)
+        for row in evidence if readable else ():
+            if not isinstance(row, dict):
+                continue
+            fixture, start, freeze, offer_id = (row.get("game_id"), parsed(row.get("start")), parsed(row.get("frozen_at")), row.get("id"))
+            if isinstance(fixture, str) and start and freeze and freeze < start and freeze <= report_time and isinstance(offer_id, str) and offer_id:
+                records[(fixture, start)][offer_id] = row
+        for row in current if fresh_report and source_fresh and isinstance(current, list) else ():
+            if not isinstance(row, dict) or not isinstance(row.get("game_id"), str):
+                continue
+            if sport == "NBA" and row.get("status") != "eligible":
+                continue
+            start, observed, offer_id = parsed(row.get("start")), parsed(row.get("observed_at")), row.get("id")
+            if start and observed and observed <= report_time and observed <= now < start and now - observed <= COMPARISON_RECEIPT_MAX_AGE and isinstance(offer_id, str) and offer_id:
+                visible[(row["game_id"], start)].add(offer_id)
+        games, attention = [], []
+        for game in schedule.get("games", []):
+            if not isinstance(game, dict) or not game.get(id_key):
+                continue
+            start = parsed(game.get(start_key))
+            if start is None or not today - dt.timedelta(days=1) <= start.astimezone(ET).date() <= today:
+                continue
+            if str(game.get("status", "")).lower() in {"postponed", "canceled", "cancelled"}:
+                continue
+            gid = str(game[id_key])
+            frozen = list(records[(gid, start)].values())
+            current_count = len(visible[(gid, start)])
+            decided = sum(row.get("status") in {"win", "loss"} for row in frozen)
+            unresolved = sum(row.get("status") in {"overdue", "conflicting"} for row in frozen)
+            seconds = (start - now).total_seconds()
+            if seconds <= 0:
+                state = ("PREGAME_EVIDENCE_UNVERIFIED" if not readable or (not frozen and report_time < start) else
+                         "MISSED_PREGAME_FREEZE" if not frozen else
+                         "GRADING_NEEDS_REVIEW" if unresolved else
+                         "GRADED" if decided else "FROZEN_NO_WIN_LOSS_YET")
+            elif seconds > 1800:
+                state = "FROZEN" if frozen else "WAITING_FOR_KICKOFF_WINDOW"
+            elif not fresh_report or not readable:
+                state = "PREGAME_EVIDENCE_UNVERIFIED"
+            elif not frozen:
+                state = "NO_FROZEN_GOBLIN_BEFORE_START"
+            else:
+                state = ("FROZEN_AND_CURRENT_LINES" if current_count else
+                         "FROZEN_BUT_NO_CURRENT_LINES")
+            item = dict(game_id=gid, start=start.isoformat(),
+                        game=game.get("game") or f"{game.get('away')} @ {game.get('home')}",
+                        status=state, frozen=len(frozen) if readable else None,
+                        current=current_count, decided=decided, unresolved=unresolved)
+            games.append(item)
+            if 0 < seconds <= 1800 and state != "FROZEN_AND_CURRENT_LINES":
+                attention.append(item)
+        sports[sport] = dict(source_status=source.get("status", "unverified"), source_fresh=source_fresh,
+                            outcomes_readable=readable, checked_games=len(games), games=games,
+                            games_with_frozen=sum(bool(g["frozen"]) for g in games),
+                            games_with_decisions=sum(g["decided"] > 0 for g in games),
+                            imminent_attention=attention)
+    return dict(research_only=True, publisher_report_fresh=fresh_report, sports=sports,
+                note="Missed freeze means no verified pregame research record; it does not prove the provider offered no line. Past records cannot be backfilled as forecasts.")
+
 def main():
     def read(filename):
         try:
@@ -206,11 +281,16 @@ def main():
                  read("ai_prizepicks_quick_join_health.json"),
                  read("production_readiness.json"),
                  read("lagged_matchup_all_market_ledger.json"))
+    result["goblin_coverage"] = goblin_watch(now, schedule, read("nfl/data/schedule_2026.json"),
+                                              read("goblin_candidates.json"))
     (ROOT/"docs/pregame_coverage_watchdog.json").write_text(json.dumps(result,indent=2)+"\n")
     print("PREGAME COVERAGE:",json.dumps({k:result[k] for k in
           ("status","scheduled_games","games_with_forecasts",
            "games_with_frozen_forecasts","games_with_published_comparisons","critical_games",
            "games_with_official_standard_locks","official_lock_attention")}))
+    for sport, summary in result["goblin_coverage"]["sports"].items():
+        for game in summary["imminent_attention"]:
+            print(f"::warning::{sport} Goblin {game['game_id']}: {game['status']}")
     if result["official_lock_attention"]:
         print("::warning::NBA games within 30 minutes of tip have no verified official locks; "
               "see official_lock_attention in the watchdog report.")
