@@ -93,6 +93,16 @@ class ExplicitFinalTests(unittest.TestCase):
             receipt = finals.build(payload, reference, GAME, registry_text, NOW)
             return finals.cached_no_play({"receipts": [receipt]}, GAME, NOW)
         self.assertIn(key, outcomes(registry))
+        # Replay a previously signed payload whose numeric projection-era
+        # receipt correctly omitted the unmatched Cook row at publication.
+        old = finals.build(payload, reference, GAME, registry, NOW)
+        old.pop("identity_revision")
+        old["actuals"] = finals.extract(old["payload"], GAME, old["registry"], "999", allow_cook_alias=False)
+        resign(old)
+        self.assertNotIn("00-0037248", {r["player_id"] for r in finals.verify(old, GAME, NOW)})
+        self.assertIn(key, finals.cached_no_play({"receipts": [old]}, GAME, NOW))
+        self.assertNotIn(("SF", "00-0037248", "Longest Rush"),
+                         finals.cached_actuals({"receipts": [old]}, GAME, NOW))
         self.assertNotIn(key, outcomes(registry.replace("00-0037248", "00-0999999")))
         self.assertNotIn(key, outcomes(registry.replace("4379399,", "4379398,")))
         group["totals"][1] = "170"

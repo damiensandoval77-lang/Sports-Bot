@@ -14,6 +14,7 @@ import re
 from .feeds import DOCS, dt, read, stamp
 
 SCHEMA = "NFL_EXPLICIT_EXTENDED_FINAL_V1"
+IDENTITY_REVISION = "verified_cook_alias_v1"
 SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={}"
 REGISTRY = "https://github.com/nflverse/nflverse-data/releases/download/players/players.csv"
 MARKETS = {"Longest Reception", "Longest Rush", "Kicking Points", "FG Made"}
@@ -33,7 +34,7 @@ def name(value):
     return re.sub("[^a-z0-9]", "", unicodedata.normalize("NFKD", str(value)).encode("ascii", "ignore").decode().lower())
 
 
-def exact_player_name(identity, athlete):
+def exact_player_name(identity, athlete, *, allow_cook_alias=True):
     if not identity:
         return False
     aliases = {name(identity.get("display_name", ""))}
@@ -42,7 +43,9 @@ def exact_player_name(identity, athlete):
                    if identity.get(k) and identity.get("last_name"))
     # ESPN/Buffalo use the suffix; the GSIS crosswalk also lists James Cook.
     # Do not strip suffixes globally or use a name in place of an ID.
-    if (str(athlete.get("id", "")), identity.get("gsis_id")) == ("4379399", "00-0037248") and aliases.intersection({"jamescook", "jamescookiii"}):
+    if (allow_cook_alias
+            and (str(athlete.get("id", "")), identity.get("gsis_id")) == ("4379399", "00-0037248")
+            and aliases.intersection({"jamescook", "jamescookiii"})):
         aliases.update({"jamescook", "jamescookiii"})
     observed = name(athlete.get("displayName") or "")
     return bool(observed) and observed in aliases
@@ -118,7 +121,7 @@ def compact_payload(payload):
         for side in payload.get("boxscore", {}).get("players", [])]}}
 
 
-def extract(payload, scheduled, registry, event):
+def extract(payload, scheduled, registry, event, *, allow_cook_alias=True):
     header = payload.get("header") or {}
     competitions = header.get("competitions") or []
     week = header.get("week")
@@ -176,7 +179,7 @@ def extract(payload, scheduled, registry, event):
                     raise ValueError("Incomplete final row")
                 values = dict(zip(keys, values))
                 identity = registry.get(eid)
-                if not exact_player_name(identity, athlete):
+                if not exact_player_name(identity, athlete, allow_cook_alias=allow_cook_alias):
                     continue
                 pid = identity["gsis_id"]
                 if pid in identities and identities[pid] != club:
@@ -221,7 +224,8 @@ def build(payload, reference, scheduled, registry_text, observed):
     receipt = dict(schema=SCHEMA, game_id=scheduled["game_id"], observed_at=observed.isoformat(),
                    source_url=SUMMARY.format(event), registry_source=REGISTRY,
                    registry_sha256=hashlib.sha256(registry_text.encode()).hexdigest(), registry=registry,
-                   reference=copy.deepcopy(reference), payload=compact, actuals=actuals)
+                   reference=copy.deepcopy(reference), payload=compact, actuals=actuals,
+                   identity_revision=IDENTITY_REVISION)
     receipt["integrity_sha256"] = digest(receipt)
     return receipt
 
@@ -245,7 +249,11 @@ def verify(receipt, scheduled, now):
         raise ValueError("Invalid retained identity registry")
     if len({r["gsis_id"] for r in registry.values()}) != len(registry):
         raise ValueError("Ambiguous retained GSIS identity")
-    actuals = extract(receipt.get("payload") or {}, scheduled, registry, event)
+    revision = receipt.get("identity_revision")
+    if revision not in (None, IDENTITY_REVISION):
+        raise ValueError("Unknown final identity revision")
+    actuals = extract(receipt.get("payload") or {}, scheduled, registry, event,
+                      allow_cook_alias=revision == IDENTITY_REVISION)
     if actuals != receipt.get("actuals"):
         raise ValueError("Extended final components changed")
     return actuals
