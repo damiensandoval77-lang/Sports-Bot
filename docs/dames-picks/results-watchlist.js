@@ -162,11 +162,15 @@ function summarize(rows,{stat="",from="",to=""}={}){
  const decisions=win+loss;
  return {win,loss,push,voided,pending,decisions,rate:decisions?100*win/decisions:null};
 }
-function nbaSummary(ledger,now=Date.now()){
+function recentSummary(rows,days=30,now=Date.now(),stat=""){
+ if(days!==15&&days!==30)throw Error("Unsupported recent-results window");
  const to=eastern.format(now);
- // Add/subtract explicit calendar dates so UTC offset changes do not skip a day.
- const from=new Date(Date.parse(to+"T00:00:00Z")-29*86400000).toISOString().slice(0,10);
- return {...summarize(nbaRows(ledger),{from,to}),from,to};
+ // Shift calendar dates, not New York wall-clock milliseconds (DST can alter a day).
+ const from=new Date(Date.parse(to+"T00:00:00Z")-(days-1)*86400000).toISOString().slice(0,10);
+ return {...summarize(rows,{stat,from,to}),from,to};
+}
+function nbaSummary(ledger,now=Date.now()){
+ return recentSummary(nbaRows(ledger),30,now);
 }
 function exactGameProjections(source,game){
  return (source.picks||[]).filter(p=>p && (p.sport||source.league)===source.league && validNumber(p.projection) &&
@@ -198,7 +202,7 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -301,6 +305,31 @@ function install(){
  const filters=h("div");filters.className="ds5-extra-filters";
  filters.append(field("Sport",league),field("Stat",market),field("From (ET)",from),field("To (ET)",to));
  const count=h("div");count.setAttribute("aria-live","polite");
+
+ const recent=h("div");recent.className="recent-results";recent.hidden=true;
+ recent.setAttribute("aria-label","Recent hit rate");
+ const recentLabel=h("span","Recent hit rate");recentLabel.className="recent-results-label";
+ const recentToggle=h("div");recentToggle.className="recent-results-toggle";
+ recentToggle.setAttribute("role","group");recentToggle.setAttribute("aria-label","Recent hit-rate period");
+ const recentValue=h("p");recentValue.className="recent-results-value";
+ recentValue.setAttribute("aria-live","polite");recentValue.setAttribute("aria-atomic","true");
+ let recentDays=30,recentRows=null,recentStat="";
+ const dayButtons=new Map();
+ function renderRecent(){
+  if(!recentRows)return;
+  const r=recentSummary(recentRows,recentDays,Date.now(),recentStat);
+  for(const [days,button] of dayButtons)button.setAttribute("aria-pressed",String(days===recentDays));
+  const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+" decisions":"No graded decisions");
+  recentValue.replaceChildren(...(r.rate===null?[span]:[h("strong",r.rate.toFixed(1)+"%"),span]));
+  recentValue.dataset.from=r.from;recentValue.dataset.to=r.to;
+  recentValue.title="Game dates "+r.from+" through "+r.to+" (ET)"+(recentStat?" · "+recentStat:"");
+  recent.hidden=false;
+ }
+ for(const days of [15,30]){
+  const button=btn(days+" days",()=>{recentDays=days;renderRecent();});
+  button.setAttribute("aria-pressed",String(recentDays===days));dayButtons.set(days,button);recentToggle.append(button);
+ }
+ recent.append(recentLabel,recentToggle,recentValue);
  const resultsDisclosure=h("details");
  const definition=h("p","Standard lines saved before the game. Hit rate = wins ÷ (wins + losses). Pushes, verified inactive voids and pending grades are not decisions.");definition.className="results-definition";
  const scope=h("div");scope.className="simple-card-meta";scope.id="ds5-results-scope";
@@ -309,7 +338,7 @@ function install(){
  diagnostics.append(h("summary","Details"),definition,detailBody);
  filterPanel.className="simple-result-filters";filterPanel.append(h("summary","Filter results"),filters);
  resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
- if(simple)resultsDisclosure.append(diagnostics);else resultsDisclosure.insertBefore(definition,scope);
+ if(simple)resultsDisclosure.append(recent,diagnostics);else resultsDisclosure.insertBefore(definition,scope);
  results.append(resultsDisclosure);
  const historyLink=h("a","Saved pick history & alternate replay");
  historyLink.href="saved-history-audit.html";historyLink.className="simple-card-meta";
@@ -319,7 +348,7 @@ function install(){
  async function drawResults(resetMarket=false,force=false){
   if(!active())return;
   const id=++generation, sport=league.value,withDetails=!simple||diagnostics.open;
-  if(paintedSport!==sport)count.textContent="Loading published "+sport+" results…";
+  if(paintedSport!==sport){count.textContent="Loading published "+sport+" results…";recent.hidden=true;recentRows=null;}
   try {
    let data=await load(sport,force);if(id!==generation||!active())return;
    if(sport==="NBA"&&withDetails){
@@ -333,6 +362,7 @@ function install(){
    market.replaceChildren(...select([["","All stats"],...[...new Set(rows.map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=[...market.options].some(option=>option.value===requestedStat)?requestedStat:"";
    const stat=market.value;
+   if(simple){recentRows=rows;recentStat=stat;renderRecent();}
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
@@ -395,7 +425,7 @@ function install(){
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    extra.append(dl);
    if(simple&&a.pending)count.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
-  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
+  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open&&paintedSport!==league.value)drawResults();});
  diagnostics.addEventListener("toggle",()=>{if(diagnostics.open&&!paintedDetails)drawResults();});
