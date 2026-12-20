@@ -160,6 +160,39 @@ def settle_after_timer_starvation(button, wait=time.sleep, clock=time.monotonic)
     return .1 <= elapsed < 3
 
 
+def settle_after_locator_timeout(page, wait=time.sleep, clock=time.monotonic):
+    """Reacquire the exact current pager without a long browser-side promise."""
+    selector = "#app-today .simple-more"
+    started = clock()
+    scrolled = page.evaluate("""selector => {
+        const nodes = document.querySelectorAll(selector);
+        if (nodes.length !== 1 || !nodes[0].getClientRects().length) return false;
+        nodes[0].scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
+        return true;
+    }""", selector)
+    if scrolled is not True:
+        return False
+    sample_geometry = "selector => { const nodes = document.querySelectorAll(selector); " \
+        "return nodes.length === 1 ? (" + PAGER_HIT_GEOMETRY + ")(nodes[0]) : null; }"
+    anchor = None
+    for sample in range(3):
+        if sample:
+            wait(.05)
+        if clock() - started >= 3:
+            return False
+        current = page.evaluate(sample_geometry, selector)
+        if (not isinstance(current, list) or len(current) != 5
+                or not all(type(x) in (int, float) and math.isfinite(x) for x in current)
+                or current[2] <= 0 or current[3] <= 0):
+            return False
+        if anchor is None:
+            anchor = current
+            first_hit = clock()
+        elif any(abs(x - y) >= .5 for x, y in zip(anchor, current)):
+            return False
+    return clock() - first_hit >= .1 and clock() - started < 3
+
+
 def delivered_pagination_tap(snapshot, page_number, before):
     """A WebKit protocol timeout is not a failed touch if the page proved it worked."""
     if not isinstance(snapshot, dict):
@@ -184,8 +217,16 @@ def paginate_today(page, max_pages=200, recovered=None):
         before = cards.count()
         phase = "settle_target"
         try:
-            if (not more.evaluate(PAGER_SCROLL_AND_SETTLE,timeout=4500)
-                    and not settle_after_timer_starvation(more)):
+            try:
+                settled = (more.evaluate(PAGER_SCROLL_AND_SETTLE, timeout=4500)
+                           or settle_after_timer_starvation(more))
+            except Exception as error:
+                # In WebKit the locator operation itself can time out before the
+                # browser even starts the sampler. No touch was dispatched.
+                if type(error).__name__ != "TimeoutError" or not settle_after_locator_timeout(page):
+                    raise
+                settled = True
+            if not settled:
                 raise RuntimeError("Today pagination button did not settle at a tappable position")
             phase = "touch_dispatch"
             more.tap(timeout=8000)
