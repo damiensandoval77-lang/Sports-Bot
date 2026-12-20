@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from iphone_bot import nba_market_projection_join as join
 from iphone_bot import nba_prospective_comparisons as prospective
 from iphone_bot.nba_standard_quote_archive import valid_quote
+from iphone_bot.nba_model_eligibility import short_history
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = Path("docs/nba_odds_github_board.json")
@@ -108,7 +109,7 @@ def current_state(board, schedule, now):
             if not g["capture_window_open"]), None)}
 
 
-def build(board, schedule, reports, injuries, previous, now):
+def build(board, schedule, reports, injuries, previous, now, *, history_inputs=None):
     prospective.validate_archive(previous)
     # Check every existing row and attachment before adding optional evidence.
     current_state(board, schedule, now)
@@ -121,6 +122,7 @@ def build(board, schedule, reports, injuries, previous, now):
     # Every unmodeled upcoming source quote gets an exact exclusion receipt.
     # The receipt is diagnostic only; it cannot create a price, forecast or grade.
     quote_only=[]
+    fixtures = {str(game["id"]): game for game in schedule["games"]}
     for quote in result["quotes"]:
         if join.when(quote["event_start"])<=now or quote.get("model_attachment"):continue
         reason={}
@@ -130,11 +132,18 @@ def build(board, schedule, reports, injuries, previous, now):
                 reason["reason"]="ELIGIBLE_ATTACHMENT_NOT_PERSISTED"
         except (TypeError,ValueError,KeyError,IndexError,AttributeError,OverflowError) as exc:
             reason={"reason":"LOCAL_MODEL_METADATA_INVALID","error_type":type(exc).__name__}
+        if (history_inputs and reason.get("reason") == "NO_EXACT_PLAYER_STAT_FORECAST"):
+            proof = short_history(quote, fixtures[quote["canonical_game_id"]], history_inputs, now)
+            if proof:
+                reason.update(reason=proof["reason"], verified_model_pass=proof)
         quote_only.append({"canonical_game_id":quote["canonical_game_id"],"player":quote["player"],
                            "market_key":quote["market_key"],"line":quote["line"],
                            "quote_captured_at":quote["captured_at"],**reason})
     state["quote_only_diagnostics"]=quote_only
     state["quote_only_by_reason"]=dict(sorted(Counter(row.get("reason","UNKNOWN") for row in quote_only).items()))
+    passes = sum("verified_model_pass" in row for row in quote_only)
+    state["verified_history_exclusions"] = passes
+    state["unresolved_quote_only_rows"] = len(quote_only)-passes
     report = {"schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1", "checked_at": now.isoformat(),
         "source_file": str(BOARD), "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
         "research_only": True, "calibrated": False, "eligible_for_top_picks": False,
@@ -164,11 +173,27 @@ def write_if_changed(path, value):
 def publish(root=ROOT, now=None):
     now = now or dt.datetime.now(UTC)
     try:
-        board, archive, report = build(read(root/BOARD), read(root/SCHEDULE),
-            [read(root/"docs"/name, {}) for name in ("ai_projection_fallback.json",
-                "ai_no_line_pregame_archive.json", "verified_nba_roster_departures.json")],
+        source, schedule = read(root/BOARD), read(root/SCHEDULE)
+        reports = {name: read(root/"docs"/name, {}) for name in ("ai_projection_fallback.json",
+                "ai_no_line_pregame_archive.json", "verified_nba_roster_departures.json")}
+        history_inputs = dict(reports)
+        days = {tip.astimezone(ET).date().isoformat() for q in source.get("quotes", [])
+                if isinstance(q, dict) and not q.get("model_attachment")
+                and (tip := join.when(q.get("event_start"))) and tip > now}
+        if days:
+            for name in ("current_form.json", "ai_projection_form_evidence.json",
+                    "verified_final_player_cache.json", "nba_season_schedule_2026_27.json",
+                    "official_nba_game_ids.json", "nba/verified_historical_start_revisions.json",
+                    *(f"nba/standard-quotes/{day}.json" for day in sorted(days))):
+                try:
+                    history_inputs[name] = read(root/"docs"/name, {})
+                except (ValueError, OSError):
+                    # Missing diagnostic proof must not block authentic comparisons.
+                    history_inputs[name] = {}
+        board, archive, report = build(source, schedule, list(reports.values()),
             read(root/"docs/injury_context.json", {}),
-            read(root/prospective.ARCHIVE, {"schema": prospective.SCHEMA, "records": []}), now)
+            read(root/prospective.ARCHIVE, {"schema": prospective.SCHEMA, "records": []}), now,
+            history_inputs=history_inputs)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         report = {"schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1", "checked_at": now.isoformat(),
             "status": "BLOCKED", "reason": str(exc), "provider_requests": 0,
