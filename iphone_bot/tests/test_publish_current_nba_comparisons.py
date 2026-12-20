@@ -64,6 +64,55 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertEqual(self.build()[2]["quote_only_by_reason"],{"FORECAST_FIXTURE_OR_TEAM_MISMATCH":1})
         self.reports[0]["predictions"]=[]
         self.assertEqual(self.build()[2]["quote_only_by_reason"],{"NO_EXACT_PLAYER_STAT_FORECAST":1})
+    def test_history_pass_requires_independent_proof_and_does_not_create_forecast(self):
+        from iphone_bot.nba_standard_quote_archive import freeze
+        from iphone_bot.tests.test_current_standard_source_health import source_fixture, NOW
+        board, schedule, _ = source_fixture()
+        board["generated_at"] = NOW.isoformat()
+        schedule.update(generated_at=NOW.isoformat(), dates_eastern=["2026-12-14"])
+        schedule["games"][0].update(game_state="pre", away_abbreviation="BOS", home_abbreviation="BKN")
+        q = board["quotes"][0]
+        player = dict(player=q["player"], player_id="111", team="BOS", games=1,
+                      latest_game="2026-12-12", log=[["2026-12-12", "SAS", 4, 3, 2, 9, 18]])
+        final = dict(player=q["player"], team="BOS", opponent="SAS", date="2026-12-12",
+                     source="NBA_CDN_FINAL", source_game_id="0022600123", nba_person_id="111",
+                     final_confirmed=True, PTS=4, REB=3, AST=2, PRA=9, MIN=18)
+        other = dict(player="Other", player_id="222", start=q["event_start"])
+        proof = {"current_form.json": dict(players=[player], season="2026-27", updated_at=NOW.isoformat(),
+                     source_version="2026-12-14", player_count=1, failed_game_count=0,
+                     log_fields=["date", "opponent", "PTS", "REB", "AST", "PRA", "MIN"]),
+                 "verified_final_player_cache.json": dict(rows=[final]),
+                 "nba/standard-quotes/2026-12-14.json": freeze([q], "2026-12-14", NOW),
+                 "verified_nba_roster_departures.json": dict(status="OFFICIAL_NBA_ROSTER_DEPARTURES_VERIFIED",
+                                                           roster_departures=[]),
+                 "ai_projection_fallback.json": dict(status="PREGAME_PROJECTIONS_NO_LINES", predictions=[other]),
+                 "ai_no_line_pregame_archive.json": dict(status="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
+                                                      predictions=[other], prediction_versions=[])}
+        def evaluate():
+            new, archive, report = publisher.build(board, schedule, [], {}, self.archive, NOW, history_inputs=proof)
+            self.assertEqual((new, archive), (board, self.archive))
+            self.assertEqual(report["quote_only_rows"], 1)
+            self.assertEqual(report["current_comparisons"], 0)
+            self.assertEqual(report["new_prospective_records"], 0)
+            self.assertFalse(report["eligible_for_top_picks"])
+            return report
+        report = evaluate()
+        self.assertEqual(report["verified_history_exclusions"], 1)
+        self.assertEqual(report["unresolved_quote_only_rows"], 0)
+        self.assertEqual(report["quote_only_by_reason"], {"INSUFFICIENT_SAME_TEAM_HISTORY": 1})
+        self.assertEqual(report["quote_only_diagnostics"][0]["verified_model_pass"]["appearances"], 1)
+        for field, bad in (("nba_person_id", "333"), ("final_confirmed", False)):
+            with self.subTest(field=field):
+                original = final[field]
+                final[field] = bad
+                rejected = evaluate()
+                self.assertEqual(rejected["verified_history_exclusions"], 0)
+                self.assertEqual(rejected["unresolved_quote_only_rows"], 1)
+                self.assertEqual(rejected["quote_only_by_reason"], {"NO_EXACT_PLAYER_STAT_FORECAST": 1})
+                final[field] = original
+        del proof["nba/standard-quotes/2026-12-14.json"]
+        self.assertEqual(evaluate()["unresolved_quote_only_rows"], 1)
+
     def test_after_tip_run_never_creates_a_backdated_comparison(self):
         self.now += dt.timedelta(hours=1)
         board, archive, report = self.build()
