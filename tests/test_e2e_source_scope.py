@@ -3,10 +3,12 @@ import copy
 import datetime as dt
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import unittest
 from unittest.mock import Mock
 
-from scripts.e2e_live_site import browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, today_counts_match
+from scripts.e2e_live_site import PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
@@ -92,6 +94,71 @@ class PhonePaginationTests(unittest.TestCase):
         self.assertEqual(failure.exception.pagination_evidence["phase"],"settle_target")
         more.tap.assert_not_called()
         page.wait_for_function.assert_not_called()
+
+    @unittest.skipUnless(shutil.which("node"), "JavaScript fixture requires Node")
+    def test_settle_samples_actual_hit_even_without_animation_frames(self):
+        script = """
+            const settle = eval(process.argv[1]);
+            const scenario = process.argv[2];
+            let time = 0, clockID = 0, samples = 0, targetAttempts = 0;
+            const work = new Map();
+            globalThis.performance = { now: () => time };
+            globalThis.scrollY = 100;
+            globalThis.requestAnimationFrame = () => {}; // rendering callbacks never run
+            globalThis.setTimeout = (fn, delay) => {
+                work.set(++clockID, {fn, at: time + delay});
+                return clockID;
+            };
+            globalThis.clearTimeout = id => work.delete(id);
+            const button = {
+                isConnected: scenario !== "detached",
+                scrollIntoView() {},
+                getBoundingClientRect() {
+                    samples++;
+                    const top = scenario === "drift" ? 400 + time * .007 : 400;
+                    return {left: 10, top, width: 100, height: 44};
+                }
+            };
+            globalThis.document = {
+                elementFromPoint() {
+                    targetAttempts++;
+                    if (scenario === "covered" ||
+                        (scenario === "one-hit" && targetAttempts > 1))
+                        return {closest: () => null};
+                    if (scenario === "late-hit" && time < 2950)
+                        return {closest: () => null};
+                    return {closest: () => button};
+                }
+            };
+            (async () => {
+                let done = false;
+                let result = null;
+                settle(button).then(value => { result = value; done = true; });
+                await Promise.resolve();
+                while (!done && work.size > 0) {
+                    const [id, job] = [...work].sort((a, b) => a[1].at - b[1].at)[0];
+                    work.delete(id);
+                    time = job.at;
+                    job.fn();
+                    await Promise.resolve();
+                }
+                console.log(JSON.stringify({result, time, samples}));
+            })();
+        """
+        for scenario, expected in (
+            ("stable", True), ("covered", False), ("one-hit", False),
+            ("late-hit", False), ("drift", False), ("detached", False),
+        ):
+            with self.subTest(scenario=scenario):
+                result = subprocess.run(
+                    ["node", "-e", script, PAGER_SCROLL_AND_SETTLE, scenario],
+                    check=True, capture_output=True, text=True, timeout=5,
+                )
+                outcome = json.loads(result.stdout)
+                self.assertEqual(outcome["result"], expected)
+                if expected:
+                    self.assertGreaterEqual(outcome["time"], 100)
+                    self.assertGreaterEqual(outcome["samples"], 3)
 
     def test_stalled_or_nonfinishing_pagination_fails_visibly(self):
         page, more = self.setup_page([True])
