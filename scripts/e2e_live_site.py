@@ -62,6 +62,7 @@ PAGER_FAILURE_SNAPSHOT = """() => {
     return {
         events: window.__damesPagerTouchTrace?.events || [],
         counts: window.__damesPagerTouchTrace?.counts || {},
+        settle: window.__damesPagerSettleTrace || null,
         cards: document.querySelectorAll('#app-props-list .simple-player-card').length,
         tiles: document.querySelectorAll('#app-props-list [data-record-kind]').length,
         scrollY: Math.round(scrollY), height: innerHeight,
@@ -75,22 +76,41 @@ PAGER_FAILURE_SNAPSHOT = """() => {
 PAGER_SCROLL_AND_SETTLE = """button => {
     // Safari can defer rendering callbacks even when hit testing is available.
     // Sample actual geometry over time instead of depending on animation frames.
+    const trace = {samples: 0, misses: 0, geometryResets: 0, scrollOnlyResets: 0,
+        longestSampleGapMs: 0, elapsedMs: 0, result: 'sampling'};
+    globalThis.__damesPagerSettleTrace = trace;
     button.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
     return new Promise(resolve => {
         let anchor = null, stableSince = 0;
         const started = performance.now();
+        let previous = started;
         function sample() {
             const now = performance.now();
-            if (!button.isConnected || now - started >= 3000) { resolve(false); return; }
+            trace.elapsedMs = Math.round(now - started);
+            trace.longestSampleGapMs = Math.max(trace.longestSampleGapMs, Math.round(now - previous));
+            previous = now;
+            if (!button.isConnected || now - started >= 3000) {
+                trace.result = !button.isConnected ? 'detached' : 'deadline';
+                resolve(false);
+                return;
+            }
+            trace.samples++;
             const rect = button.getBoundingClientRect();
             const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
             const current = [rect.top, rect.left, rect.width, rect.height, scrollY];
             if (!(rect.width > 0 && rect.height > 0 && hit?.closest('#app-today .simple-more') === button)) {
+                trace.misses++;
                 anchor = null;
             } else if (!anchor || !current.every((value, i) => Math.abs(value - anchor[i]) < .5)) {
+                if (anchor) {
+                    if (current.slice(0, 4).every((value, i) => Math.abs(value - anchor[i]) < .5))
+                        trace.scrollOnlyResets++;
+                    else trace.geometryResets++;
+                }
                 anchor = current;
                 stableSince = now;
             } else if (now - stableSince >= 100) {
+                trace.result = 'settled';
                 resolve(true);
                 return;
             }
