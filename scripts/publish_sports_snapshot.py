@@ -7,7 +7,7 @@ from pathlib import Path
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
 OUTPUTS = {"nightly_grades": ("docs/nightly_grade_health.json",),
-           "learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json",
+           "learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json", "docs/nba_model_persistence.json",
                          "data/model_lab/calibration_trials.json",
                          "data/model_lab/slips.json", "docs/slip_value.json",
                          "data/model_lab/market_learning.json", "docs/market_intelligence.json",
