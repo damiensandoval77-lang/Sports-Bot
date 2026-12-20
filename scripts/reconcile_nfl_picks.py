@@ -128,6 +128,52 @@ def collect_history(existing,snapshot,schedule):
     ordered=sorted(rows.values(),key=lambda r:(r["captured_at"],r["game_id"],r["player_id"],r["target"],r["odds_type"],float(r["line"])))
     return ordered,rejected
 
+def standard_pregame_archive_coverage(history, schedule, now):
+    """Count original archived Standard projections directly, not rendered tiles.
+
+    A capture version is one unique ledger row. Contracts may recur across
+    versions; the closing-grade policy is unchanged. Missing model metadata
+    is counted separately and never guessed from a current model version.
+    """
+    fixtures = {}
+    for game_id, game in schedule.items():
+        kickoff = utc(game.get("kickoff_utc"))
+        if kickoff is None or not -48*3600 <= (kickoff-now).total_seconds() <= 72*3600:
+            continue
+        fixtures[game_id] = {"kickoff_utc": kickoff.isoformat(),
+                             "game_status": game.get("status"),
+                             "archive_versions": 0, "latest_capture_at": None,
+                             "unattributed_versions": 0, "by_model": {},
+                             "standard_contracts": 0}
+    keys = {gid: set() for gid in fixtures}
+    for row in history:
+        gid = row["game_id"]
+        if gid not in fixtures or row.get("odds_type") != "standard":
+            continue
+        captured = utc(row.get("captured_at"))
+        if not captured or captured > now or captured >= utc(fixtures[gid]["kickoff_utc"]):
+            continue
+        # The history input has already been reconciled and deduplicated.
+        out = fixtures[gid]
+        out["archive_versions"] += 1
+        keys[gid].add((row["player_id"], row["team"], row["target"], number(row["line"])))
+        if out["latest_capture_at"] is None or captured > utc(out["latest_capture_at"]):
+            out["latest_capture_at"] = captured.isoformat()
+        try:
+            evidence = json.loads(row.get("matchup_evidence") or "{}")
+        except (ValueError, TypeError):
+            evidence = {}
+        name = evidence.get("model_id") if isinstance(evidence, dict) else None
+        if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", name):
+            out["by_model"][name] = out["by_model"].get(name, 0) + 1
+        else:
+            out["unattributed_versions"] += 1
+    for gid, out in fixtures.items():
+        out["standard_contracts"] = len(keys[gid])
+    return {"scope": "DURABLE_STANDARD_PREGAME_ARCHIVE", "lookback_hours": 48,
+            "lookahead_hours": 72, "games": fixtures}
+
+
 def dashboard_archive_game_ids(schedule, now):
     """Keep started games plus today's completed games on the same ET slate."""
     eastern = ZoneInfo("America/New_York")
@@ -714,6 +760,7 @@ def run(root=ROOT,recovery_ref=None):
              "standard_invalid_fixtures":len(exclusions),
              "standard_unresolved_excluding_invalid":len(std_pending)-len(exclusions),
              "season":2026,"archived_pregame_lines":len(history),
+             "standard_pregame_archive_coverage":standard_pregame_archive_coverage(history,schedule,now),
              "standard_expected_final_picks":len(official_standard)+std_void+len(std_pending),
              "standard_void_picks":std_void,
              "standard_final_pick_game_ids":sorted({r["game_id"] for r in graded+pending if r["odds_type"]=="standard"}),
