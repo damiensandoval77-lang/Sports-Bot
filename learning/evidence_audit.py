@@ -264,13 +264,19 @@ def build(now, store, finals, *, sources=None, report_counts=None, coverage=None
         interpretation="Settled forecasts, first quoted decisions and calibration examples are separate evidence pools")
 
 
-def from_repository(now, store, finals, **kwargs):
+def from_repository(now, store, finals, *, final_market_state=None, **kwargs):
     """Read existing local source receipts only; never call a provider or alter data."""
     from .nfl import NFLDIR
     games = {row["game_id"]: row for row in read(NFLDIR / "schedule_2026.json")["games"]}
     with (NFLDIR / "pp_graded_2026.csv").open() as stream:
         sources = source_statuses(read(DOCS / "ai_forecast_actual_ledger.json")["records"],
                                   csv.DictReader(stream), games)
+    from .nfl_final_markets import final_no_play
+    for key in final_no_play(final_market_state or {}, games, now):
+        if finals.get(key) == "excluded":
+            entry = sources.setdefault(key, {"statuses": [], "exclusion_reasons": []})
+            if not entry["exclusion_reasons"]:
+                entry["exclusion_reasons"] = ["VERIFIED_NO_QUALIFYING_PLAY"]
     return build(now, store, finals, sources=sources,
                  capture_report=read(DOCS / "production_readiness.json", {}), **kwargs)
 
@@ -292,7 +298,7 @@ def main():
     finals, _, _, _ = pipeline.labels(games, (history or ({}, {}, {}))[0], now, final_market_state=state)
     audit = from_repository(now, pipeline.restore(now, CACHE / "frozen_v2"), finals,
                             report_counts=report["counts"], coverage=report["coverage"],
-                            validation_report=report["prediction_validation"])
+                            validation_report=report["prediction_validation"], final_market_state=state)
     shown = audit if args.json else {key: audit[key] for key in
                                     ("generated", "status", "counts", "reconciliation", "exclusions", "pending", "alerts")}
     print(json.dumps(shown, indent=2, sort_keys=True))

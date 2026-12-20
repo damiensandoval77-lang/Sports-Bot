@@ -254,6 +254,97 @@ def cached_actuals(entry, scheduled, now):
     return result
 
 
+def verified_no_play(receipt):
+    """Compute research-only exclusions from a previously verified final receipt.
+
+    A blank entry is not zero. If the athlete is omitted, the complete category
+    must reconcile to its team total and have no unresolved player identities.
+    """
+    reference = receipt["reference"]
+    registry = receipt["registry"]
+    source_rows = {}
+    source_duplicates = set()
+    for row in reference.get("players", []):
+        key = (row.get("team"), row.get("player_id"))
+        if key in source_rows:
+            source_duplicates.add(key)
+        source_rows[key] = row
+    result = set()
+    for side in receipt["payload"]["boxscore"]["players"]:
+        club = team(side["team"]["abbreviation"])
+        groups = {g["name"]: g for g in side["statistics"]}
+        for kind, field, reference_field, market in (
+            ("rushing", "rushingAttempts", "carries", "Longest Rush"),
+            ("receiving", "receptions", "receptions", "Longest Reception"),
+        ):
+            group = groups.get(kind, {})
+            keys = group.get("keys") or []
+            category = {}
+            complete = False
+            if field in keys:
+                index = keys.index(field)
+                observed_total = 0
+                identified = True
+                for row in group.get("athletes", []):
+                    athlete = row["athlete"]
+                    identity = registry.get(str(athlete.get("id", "")))
+                    try:
+                        volume = integer(row["stats"][index], high=100)
+                    except (ValueError, TypeError, KeyError, IndexError):
+                        identified = False
+                        continue
+                    observed_total += volume
+                    if not identity:
+                        identified = False
+                        continue
+                    name_aliases = {name(identity.get("display_name"))}
+                    name_aliases.update(name(identity[k] + " " + identity["last_name"])
+                                        for k in ("first_name", "football_name")
+                                        if identity.get(k) and identity.get("last_name"))
+                    pid = identity["gsis_id"]
+                    if name(athlete.get("displayName", "")) not in name_aliases or pid in category:
+                        identified = False
+                        continue
+                    category[pid] = volume
+                totals = group.get("totals")
+                try:
+                    complete = (identified and isinstance(totals, list) and len(totals) == len(keys)
+                                and integer(totals[index], high=100) == observed_total)
+                except ValueError:
+                    complete = False
+            for (row_team, pid), row in source_rows.items():
+                if row_team != club or (row_team, pid) in source_duplicates:
+                    continue
+                # The independent final ties the canonical identity to this team
+                # and proves actual offensive usage, not just appearing on a roster.
+                if not re.fullmatch(r"00-\d+", str(pid)) or not str(row.get("espn_id", "")).isdigit():
+                    continue
+                identity = registry.get(str(row["espn_id"]))
+                if identity is not None and identity["gsis_id"] != pid:
+                    continue
+                active = any(type(row.get(key)) is int and row[key] > 0
+                             for key in ("carries", "targets", "receptions", "attempts"))
+                observed = row.get(reference_field)
+                if not active or (observed is not None and (type(observed) is not int or observed != 0)):
+                    continue
+                # Neither a missing athlete nor mismatching totals override a
+                # positive observation. An explicit independent zero is sufficient.
+                if category.get(pid, 0) > 0:
+                    continue
+                if observed == 0 or category.get(pid) == 0 or (complete and pid not in category):
+                    result.add((club, pid, market))
+    return result
+
+
+def cached_no_play(entry, scheduled, now):
+    # Reuse the same provenance and exact-box validation as numeric actuals.
+    numeric = cached_actuals(entry, scheduled, now)
+    excluded = set()
+    for receipt in entry["receipts"]:
+        excluded.update(verified_no_play(receipt))
+    return excluded.difference(numeric)
+
+
 def note(state, gid, reason):
     message = "NFL extended final " + str(gid) + ":" + reason
     errors = state.setdefault("errors", [])
@@ -268,6 +359,7 @@ def refresh(state, games, now, fetch, clock=None):
     for gid, entry in list(cache["games"].items()):
         try:
             available[gid] = cached_actuals(entry, games.get(gid), now)
+            available[gid].update(dict.fromkeys(cached_no_play(entry, games.get(gid), now), "excluded"))
         except (ValueError, TypeError, KeyError, AttributeError) as exc:
             cache.setdefault("quarantined", {})[gid] = {"reason": str(exc), "checked_at": now.isoformat()}
             cache["games"].pop(gid)
@@ -315,8 +407,10 @@ def refresh(state, games, now, fetch, clock=None):
             receipt = build(payload, refs[gid], games[gid], registry, observed)
             rows = verify(receipt, games[gid], observed)
             current = {(r["team"], r["player_id"], r["stat"]): r["actual"] for r in rows}
+            current.update(dict.fromkeys(verified_no_play(receipt).difference(current), "excluded"))
             previous = available.get(gid, {})
-            if any(k in current and current[k] != v for k, v in previous.items()):
+            if any(k in current and current[k] != v and v != "excluded" and current[k] != "excluded"
+                   for k, v in previous.items()):
                 raise ValueError("New final observation conflicts with retained actual")
             if needed[gid] & set(current):
                 cache["games"].setdefault(gid, {"receipts": []})["receipts"].append(receipt)
@@ -341,4 +435,20 @@ def final_actuals(state, games, now):
         for (club, pid, market), value in rows.items():
             key = ("NFL", gid, stamp(scheduled["kickoff_utc"]), club, pid, market)
             result[key] = value
+    return result
+
+
+def final_no_play(state, games, now):
+    """Research-only exact keys; never usable as numerical results or DNPs."""
+    result = set()
+    for gid, entry in state.get("football_final_markets", {}).get("games", {}).items():
+        scheduled = games.get(gid)
+        if not scheduled:
+            continue
+        try:
+            rows = cached_no_play(entry, scheduled, now)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            continue
+        for club, pid, market in rows:
+            result.add(("NFL", gid, stamp(scheduled["kickoff_utc"]), club, pid, market))
     return result
