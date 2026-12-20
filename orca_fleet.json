@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 8.95,
-      "observed_at": "2026-12-20T05:17:07.498401+00:00",
+      "age_minutes": 2.23,
+      "observed_at": "2026-12-20T05:47:05.993208+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "2599286c4b9fad1dfcf76b4a634356b4ab1a0e5d24afc584e28f7db0a7f538d1",
+      "sha256": "127cd093773d6bb6d1fd545da79d88aed6f387fde460b05ba846e9d99fd51af4",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 1.83,
-      "observed_at": "2026-12-20T05:24:14.524758+00:00",
+      "age_minutes": 10.03,
+      "observed_at": "2026-12-20T05:39:18.177861+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "a373e57eb5eb51c94fcabaca44b172da330f063ce85668466c9d65edbfa1401b",
+      "sha256": "3206cd6315118d3b760f73a83c6b873f40f172578d02ccb02d275641e1b1d3df",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-20T05:26:01.903990+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-20T05:49:19.065046+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "bbe92aa63bf1aaeec48d74b1d8c7b9fbe2d3b3ee1ad8f71ab73df1a48397c87e",
+      "sha256": "aa60e97744b6b9906c113967a146a709e3034299b61ccbb50f489ab4a18e9aac",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 3.72,
-      "observed_at": "2026-12-20T05:22:20.810122+00:00",
+      "age_minutes": 7.81,
+      "observed_at": "2026-12-20T05:41:31.274345+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "407376ca3337254c0547219e2a5c9ef7db76dcdd7a6df76284237d15de39f870",
+      "sha256": "40a78af8c3932b5b5bb839a713eb3e3c561fb956d39c77c6527d6fcde149703c",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 3.72,
-      "observed_at": "2026-12-20T05:22:20.810122+00:00",
+      "age_minutes": 7.81,
+      "observed_at": "2026-12-20T05:41:31.274345+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "70934ce095e84905fc9b8b31071b1b9f70452f061a6fe9a04feec61c88cdad57",
+      "sha256": "7e51e7e1cf05881fe20ce9de2565d820e7ef023c1483b8e65c2efdd88371340e",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-20T05:26:04.289597+00:00",
+  "generated_at": "2026-12-20T05:49:20.007408+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -77,15 +77,15 @@
       "blocked_inputs": {
         "No matching saved two-sided sportsbook prices": 850,
         "availability_hold": 191,
-        "invalid_line_or_direction": 624,
-        "line_absent_from_latest_verified_response": 36,
-        "missing_identity_or_provenance": 621,
-        "missing_original_probability": 970,
-        "model_direction_mismatch": 624,
-        "not_exact_standard_full_game_line": 621,
-        "not_fresh_pregame_evidence": 621,
-        "probability_identity_mismatch": 621,
-        "unknown_or_inconsistent_push_probability": 623
+        "invalid_line_or_direction": 618,
+        "line_absent_from_latest_verified_response": 38,
+        "missing_identity_or_provenance": 615,
+        "missing_original_probability": 964,
+        "model_direction_mismatch": 618,
+        "not_exact_standard_full_game_line": 615,
+        "not_fresh_pregame_evidence": 615,
+        "probability_identity_mismatch": 615,
+        "unknown_or_inconsistent_push_probability": 617
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
@@ -97,8 +97,8 @@
     },
     "prop_counts": {
       "excluded": 681,
-      "settled": 2946,
-      "unresolved": 47,
+      "settled": 2980,
+      "unresolved": 13,
       "upcoming": 2083
     },
     "prop_validation": {
@@ -108,8 +108,8 @@
         "collect_future_decisions": 1,
         "collect_training": 24
       },
-      "active_without_history": 6,
-      "historical_cohorts": 36,
+      "active_without_history": 5,
+      "historical_cohorts": 37,
       "historical_only": 14,
       "overdue_selected_finals": 0,
       "status_counts": {
@@ -217,49 +217,6 @@
       "automatic_dispatch": false,
       "department": "Production Automation",
       "details": {
-        "episodes": 16,
-        "incident_state": "OPEN",
-        "owner": "website_agent"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-20b6658512b136843dda",
-      "key": "incident:release:public_unified_browser",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: release:public_unified_browser"
-    },
-    {
-      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
         "episodes": 1,
         "incident_state": "OPEN",
         "owner": "website_agent"
@@ -299,7 +256,7 @@
       "title": "Existing incident: release:unified_artifacts"
     },
     {
-      "action": "Collect at least 198 more verified training predictions and 18 more distinct training games.",
+      "action": "Collect at least 197 more verified training predictions and 17 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -308,8 +265,8 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 198,
-          "train_games_needed": 18
+          "train_examples_needed": 197,
+          "train_games_needed": 17
         },
         "status": "awaiting_training_evidence"
       },
@@ -334,7 +291,7 @@
       "title": "Calibration: NFL ANY_TD|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 178 more verified training predictions and 18 more distinct training games.",
+      "action": "Collect at least 156 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -343,8 +300,8 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 178,
-          "train_games_needed": 18
+          "train_examples_needed": 156,
+          "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
       },
@@ -616,7 +573,7 @@
       "title": "Calibration: NFL REC_YDS|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 170 more verified training predictions and 16 more distinct training games.",
+      "action": "Collect at least 169 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -625,7 +582,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 170,
+          "train_examples_needed": 169,
           "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
@@ -651,7 +608,7 @@
       "title": "Calibration: NFL REC|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 182 more verified training predictions and 16 more distinct training games.",
+      "action": "Collect at least 181 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -660,7 +617,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 182,
+          "train_examples_needed": 181,
           "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
@@ -686,7 +643,7 @@
       "title": "Calibration: NFL RUSH_ATT|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 188 more verified training predictions and 16 more distinct training games.",
+      "action": "Collect at least 185 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -695,7 +652,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 188,
+          "train_examples_needed": 185,
           "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
@@ -721,7 +678,7 @@
       "title": "Calibration: NFL RUSH_REC_YDS|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 177 more verified training predictions and 16 more distinct training games.",
+      "action": "Collect at least 176 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -730,7 +687,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 177,
+          "train_examples_needed": 176,
           "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
@@ -757,7 +714,7 @@
       "title": "Calibration: NFL RUSH_YDS|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 159 more verified training predictions and 16 more distinct training games.",
+      "action": "Collect at least 158 more verified training predictions and 16 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -766,7 +723,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 159,
+          "train_examples_needed": 158,
           "train_games_needed": 16
         },
         "status": "awaiting_training_evidence"
@@ -792,14 +749,14 @@
       "title": "Calibration: NFL TGT|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 24 more eligible pregame decisions.",
+      "action": "Collect at least 23 more eligible pregame decisions.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
         "blocking_games": [],
         "next_action": "collect_future_decisions",
         "requirements": {
-          "holdout_examples_needed": 24,
+          "holdout_examples_needed": 23,
           "holdout_games_needed": 0,
           "train_examples_needed": 0,
           "train_games_needed": 0
@@ -1023,7 +980,7 @@
       "title": "Calibration: v1|NBA REB|A"
     },
     {
-      "action": "Collect at least 200 more verified training predictions and 20 more distinct training games.",
+      "action": "Collect at least 199 more verified training predictions and 19 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -1032,8 +989,8 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 200,
-          "train_games_needed": 20
+          "train_examples_needed": 199,
+          "train_games_needed": 19
         },
         "status": "awaiting_training_evidence"
       },
@@ -1199,7 +1156,7 @@
       "title": "Calibration: v1|NFL PASS_YDS|A"
     },
     {
-      "action": "Collect at least 196 more verified training predictions and 18 more distinct training games.",
+      "action": "Collect at least 195 more verified training predictions and 17 more distinct training games.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -1208,8 +1165,8 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 196,
-          "train_games_needed": 18
+          "train_examples_needed": 195,
+          "train_games_needed": 17
         },
         "status": "awaiting_training_evidence"
       },
@@ -1812,7 +1769,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-20T05:17:07.134244+00:00",
+        "collection_checked_at": "2026-12-20T05:47:05.804683+00:00",
         "collection_reason": "reference_not_due",
         "collection_status": "skipped",
         "coverage": {
@@ -1867,7 +1824,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 4,
+    "ready": 3,
     "waiting_for_evidence": 40
   },
   "readiness": {
