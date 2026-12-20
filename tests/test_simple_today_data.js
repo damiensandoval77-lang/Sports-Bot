@@ -398,3 +398,17 @@ console.log("simple-today data checks passed: exact source drafts, scoped reconc
  assert.equal(today.appendableCardPrefix({...old,reusable:[false,true]},expanded),false,
   "an expired learner attachment cannot leave an old badge on a reused card");
 }
+
+// A board with hundreds of alternate offers reuses the Eastern slate formatter.
+{
+ const dates=require("../docs/dames-picks/goblin-lines.js");
+ const original=Intl.DateTimeFormat;
+ let allocated=0;
+ Intl.DateTimeFormat=function(...args){allocated++;return new original(...args);};
+ try {
+  for(let i=0;i<544;i++)assert.equal(dates.etDay(Date.parse("2026-12-20T04:59:59Z")),"2026-12-19");
+  assert.equal(dates.etDay(Date.parse("2026-12-20T05:00:00Z")),"2026-12-20");
+  assert.equal(dates.etDay(Date.parse("2026-03-08T05:00:00Z")),"2026-03-08");
+  assert.equal(allocated,0,"alternate market date checks do not allocate new formatters");
+ } finally {Intl.DateTimeFormat=original;}
+}
