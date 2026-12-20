@@ -100,6 +100,7 @@ def check(now,schedule,forecast,archive,quick,readiness=None,locked=None):
     primary_certification=(readiness.get("primary_pick_certification")
                            if readiness.get("game_date_eastern")==day else None)
     official_lock_attention=[]
+    research_only_lock_observations=[]
     rows=[]
     for g in games:
         name=g.get("game")
@@ -138,9 +139,13 @@ def check(now,schedule,forecast,archive,quick,readiness=None,locked=None):
         lock_count=None if lock_index is None else len(lock_index.get((name,start), ()))
         lock_status=official_lock_status(secs,lock_count)
         if imminent and lock_status in ("LOCK_LEDGER_UNVERIFIED","NO_OFFICIAL_LOCKS_BEFORE_TIP"):
-            official_lock_attention.append({"game":name,"start":start.isoformat(),
-                                            "status":lock_status,"count":lock_count,
-                                            "primary_certification":primary_certification})
+            observation={"game":name,"start":start.isoformat(),
+                         "status":lock_status,"count":lock_count,
+                         "primary_certification":primary_certification}
+            if lock_status=="NO_OFFICIAL_LOCKS_BEFORE_TIP" and primary_certification=="NOT_CERTIFIED_SHARED_RESEARCH":
+                research_only_lock_observations.append(observation)
+            else:
+                official_lock_attention.append(observation)
         rows.append({"game":name,"start":start.isoformat(),
                      "official_standard_locks":lock_count,
                      "official_lock_status":lock_status,
@@ -166,6 +171,7 @@ def check(now,schedule,forecast,archive,quick,readiness=None,locked=None):
             "games_with_official_standard_locks":(sum((r["official_standard_locks"] or 0)>0 for r in rows)
                                                   if lock_index is not None else None),
             "official_lock_attention":official_lock_attention,
+            "research_only_lock_observations":research_only_lock_observations,
             "provider_board_partial":quick.get("partial_provider_board") is True,
             "note":"A snapshot coverage audit, not proof of live browser rendering or of quote completeness. FORECAST_ONLY verifies no-line pretip forecasts, not saved provider quotes or gradeable picks. Current comparison counts cannot establish historical quote capture. Missing offers on a partial board are not assumed unavailable. Official lock coverage is separate; zero never promotes a research comparison."}
 
@@ -375,9 +381,15 @@ def main():
             print(f"::warning::{sport} Goblin {game['game_id']}: {game['status']}")
     for gap in result["full_game_model_coverage"]["attention"]:
         print(f"::warning::{gap['model']} {gap['game_id']}: {gap['status']}")
-    if result["official_lock_attention"]:
-        print("::warning::NBA games within 30 minutes of tip have no verified official locks; "
-              "see official_lock_attention in the watchdog report.")
+    attention = result["official_lock_attention"]
+    if any(row["status"]=="LOCK_LEDGER_UNVERIFIED" for row in attention):
+        print("::warning::NBA official lock ledger unavailable for imminent games; counts are unverified.")
+    if any(row["status"]=="NO_OFFICIAL_LOCKS_BEFORE_TIP" for row in attention):
+        print("::warning::NBA imminent games have zero official locks outside confirmed research-only mode; "
+              "check primary certification and official_lock_attention.")
+    if result["research_only_lock_observations"]:
+        print("NBA research-only mode: zero official locks for "
+              f"{len(result['research_only_lock_observations'])} imminent game(s); original research evidence is separate.")
     if result["status"]=="AT_RISK":
         raise SystemExit(2)
 
