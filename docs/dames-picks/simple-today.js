@@ -357,7 +357,13 @@
   return {sides,footer,prices:!!(available?.away&&available?.home),book:available?.book||"",
    state:g.state==="live"?"LIVE":g.state==="final"?"Final":startedGame?"Awaiting score":""};
  }
- const api={gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ // An explicit expansion may keep existing cards only when the whole old prefix is unchanged.
+ function appendableCardPrefix(previous,next){
+  return !!previous&&previous.scope===next.scope&&previous.groups.length>0&&
+   previous.groups.length<next.groups.length&&previous.groups.every((group,i)=>
+    group===next.groups[i]&&previous.reusable?.[i]===true&&next.reusable?.[i]===true);
+ }
+ const api={appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -411,7 +417,7 @@
   const statusRow=node("div","simple-browse-status");statusRow.append(status,reset);
   coverage.append(legend);
   host.append(heading,games,toolbar,statusRow,slipNotice,list,more,coverage);
-  let limit=12,lastLeague="",lastCards="",lastGames="",lastGamesScope="",queued=false,includeForecasts=false;
+  let limit=12,lastLeague="",lastCards="",lastCardList=null,lastGames="",lastGamesScope="",queued=false,includeForecasts=false;
   let slipControls=[],lastPlayerLines="";
   function updateSlipControls(){
    const builder=root.DamesSlipBuilder,now=Date.now();
@@ -560,12 +566,12 @@
    actions.append(details);el.append(actions);
    root.DS5Learning?.attach(el,{...group,records:group.records.filter(r=>!r.paused&&r.marketTier!=="goblin")},league);return el;
   }
-  function render(){
+  function render(appendPage=false){
    queued=false;
    const now=Date.now(),today=etDay(now),tomorrow=nextDay(today),source=root.DS5DashboardSource?.();
    options(daySelect,[[today,"Today"],[tomorrow,"Tomorrow"]]);
    if(!leagues.has(source?.league)){status.textContent="Loading the published slate…";return;}
-   if(lastLeague!==source.league){lastLeague=source.league;limit=12;search.value="";stat.value="";game.value="";lastCards="";includeForecasts=false;}
+   if(lastLeague!==source.league){lastLeague=source.league;limit=12;search.value="";stat.value="";game.value="";lastCards="";lastCardList=null;includeForecasts=false;}
    const day=daySelect.value||today;
    title.textContent=day===today?"Today":"Tomorrow";
    const frozen=source.league==="NFL"?root.DS5CurrentSlate?.frozenNFLBoard(source,now,{includeStarted:true,day}):null;
@@ -669,15 +675,29 @@
     source.status==="loading"?"Loading published props…":waitingForGame?"Awaiting verified lines for this game":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(essential.length?" · "+essential.join(" "):"");
    coverage.hidden=!notes.some(text=>!essential.includes(text));coverageText.textContent=notes.join(" ");
    const reason=waitingForGame?root.DS5GameLines?.pendingReason?.(waitingGames[0],market.NBA,now):"";
-   const signature=JSON.stringify([source.league,day,waitingForGame,reason,visible,source.status,root.DS5Learning?.version(),reset.hidden,typeof root.DS5PlayerMarketCard]);
+   const cardList={scope:JSON.stringify([source.league,day,waitingForGame,reason,source.status,root.DS5Learning?.version(),
+    reset.hidden,loading,linesOnly,typeof root.DS5PlayerMarketCard]),groups:visible.map(group=>JSON.stringify(group))};
+   const signature=JSON.stringify(cardList);
    if(signature!==lastCards){
+    const alreadyRendered=lastCardList?.groups.length||0;
+    // A live learner badge can expire without a version change. Reuse only cards
+    // that had no learner attachment when rendered and still have none now.
+    const reusable=source.league==="NBA"?visible.map(group=>group.records.every(r=>r.paused||r.marketTier==="goblin"||
+     !root.DS5Learning?.resolve(r,source.league))):[];
+    const nextCardList={...cardList,reusable};
+    const stablePrefix=appendPage&&appendableCardPrefix(lastCardList,nextCardList)&&
+     list.childElementCount===alreadyRendered&&typeof root.DS5PlayerMarketCard==="function";
     lastCards=signature;
-    slipControls=slipControls.filter(({button})=>!list.contains(button)&&button.isConnected);
-    if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
-    else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":waitingForGame?(reason?reason+" ":"")+"The bot will check again before tipoff. Select All projections to view forecasts.":linesOnly&&matches.length?
-     "No saved line matches. Select All projections to see forecasts for this selection.":reset.hidden?
-     "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
-    else list.replaceChildren(...visible.map(group=>card(group,source.league)));
+    lastCardList=nextCardList;
+    if(stablePrefix)list.append(...visible.slice(alreadyRendered).map(group=>card(group,source.league)));
+    else {
+     slipControls=slipControls.filter(({button})=>!list.contains(button)&&button.isConnected);
+     if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
+     else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":waitingForGame?(reason?reason+" ":"")+"The bot will check again before tipoff. Select All projections to view forecasts.":linesOnly&&matches.length?
+      "No saved line matches. Select All projections to see forecasts for this selection.":reset.hidden?
+      "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
+     else list.replaceChildren(...visible.map(group=>card(group,source.league)));
+    }
    }
    // The player detail uses the same mixed-market card, not a second
    // Goblin browser. Only a unique verified selected player is attached.
@@ -707,7 +727,7 @@
    limit=12;if(control===daySelect){game.value="";stat.value="";includeForecasts=false;}render();
   });
   reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
-  more.addEventListener("click",()=>{const previous=limit;limit+=12;render();const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
+  more.addEventListener("click",()=>{const previous=limit;limit+=12;render(true);const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
   for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:game-predictions-updated","ds5:alternate-lines-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
   doc.addEventListener("dames:slip-changed",()=>{
    // Add emits this before announcing its result; later draft edits invalidate that notice.
