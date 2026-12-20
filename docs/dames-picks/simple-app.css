@@ -231,3 +231,52 @@ body[data-app-shell="simple"] #slip-builder-mount .slip-builder-sides button[ari
 body[data-app-shell="simple"] .simple-player-detail .hero{background:linear-gradient(120deg,#102b0a,#111111);border-color:#547d25}
 body[data-app-shell="simple"] .simple-player-detail .panel{background:#0b0b0b;border-color:#222222}
 body[data-app-shell="simple"] .simple-disclosure a{color:#39ff14}
+
+/* Today: player is the card; each market is a simple row, not another card.
+   Keep visible availability/validation warnings and the existing Details disclosure. */
+#app-today .simple-games{gap:8px;margin-bottom:10px}
+#app-today .simple-game{background:#111;border-color:#303030;box-shadow:none}
+#app-today .simple-game[data-state=live]{border-color:#547d25;background:#101710}
+#app-today .simple-game:hover{border-color:#39ff14;background:#141b14}
+#app-today .simple-prop-grid .simple-player-card{
+ background:#111;border:1px solid #303030;box-shadow:none
+}
+#app-today .simple-prop-grid .simple-player-card:focus-within{border-color:#547d25;box-shadow:none}
+#app-today .simple-player-card .simple-player-team{
+ border:0;background:transparent;color:#aeb6ad;padding:3px 0 3px 6px;font-size:11px
+}
+#app-today .simple-player-card .simple-player-identity>span{color:#b9b9b9}
+#app-today .simple-player-card .ds5-nfl-market-grid{gap:0;margin-top:8px}
+#app-today .simple-player-card .ds5-nfl-market-tile{
+ border:0;border-top:1px solid #343434;border-radius:0;background:transparent;padding:8px 0;box-shadow:none
+}
+#app-today .simple-player-card .ds5-nfl-market-heading h5{color:#f5f5f5;font-size:14px}
+#app-today .simple-player-card .ds5-nfl-market-values dt,
+#app-today .simple-player-card .ds5-nfl-market-values>div:last-child dt{color:#b9b9b9}
+#app-today .simple-player-card .ds5-nfl-market-values dd,
+#app-today .simple-player-card .ds5-nfl-market-values>div:last-child dd{
+ color:#f5f5f5;font-size:19px;margin-top:1px
+}
+#app-today .simple-player-card .ds5-nfl-hit-estimate,
+#app-today .simple-player-card .ds5-nfl-hit-estimate strong{color:#c5c5c5}
+#app-today .simple-player-card .simple-slip-add:not([aria-pressed=true]){
+ border-color:#3b4a36;background:#161c14;color:#d6f5cf
+}
+#app-today .simple-player-card .simple-slip-add:not(:disabled):hover{border-color:#39ff14}
+#app-today .simple-player-card .simple-card-actions{
+ display:flex;flex-wrap:wrap;gap:4px 14px;align-items:start;margin-top:0;border-top:1px solid #343434
+}
+#app-today .simple-player-card .simple-card-actions>button{
+ background:transparent;border:0;border-radius:6px;color:#d9f4d4;padding:6px 5px;min-height:44px;font-size:13px
+}
+#app-today .simple-player-card .simple-card-actions>button:hover{background:#202920;color:#fff}
+#app-today .simple-player-card .simple-card-actions>button::after{font-size:14px}
+#app-today .simple-player-card .simple-card-details{flex:1 1 auto}
+#app-today .simple-player-card .simple-card-details>summary{
+ color:#c6c6c6;text-align:right;padding:12px 5px;min-height:44px
+}
+#app-today .simple-player-card .simple-card-details[open]{flex-basis:100%}
+#app-today .simple-player-card .simple-card-details[open]>summary{text-align:left}
+#app-today .simple-player-card .unified-tier-label:not(.unified-goblin-label){
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
