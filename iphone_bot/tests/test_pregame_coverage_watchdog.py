@@ -174,6 +174,50 @@ class CoverageWatchdogTests(unittest.TestCase):
         self.assertEqual(r["status"],"AT_RISK")
         self.assertIn("TIPOFF_WITHOUT_FROZEN_AI",r["games"][0]["reasons"])
 
+
+    def test_goblin_coverage_separates_missed_freeze_and_started_grades(self):
+        from iphone_bot.pregame_coverage_watchdog import goblin_watch
+        def game(gid, start):
+            return dict(game_id=gid, away="AA", home="BB", kickoff_utc=start)
+        missed, decided, imminent = "2026-11-09T18:00:00Z", "2026-11-09T19:00:00Z", START
+        schedule = {"games":[game("SEA", missed), game("CHI", decided), game("NEXT", imminent)]}
+        good = dict(id="verified", game_id="CHI", start=decided,
+                    frozen_at="2026-11-09T18:50:00Z", status="win")
+        late = dict(id="late", game_id="SEA", start=missed,
+                    frozen_at="2026-11-09T18:00:01Z", status="win")
+        report = {"generated_at":NOW.isoformat(),
+                  "coverage":{"NFL":{"checked_at":"2026-11-09T22:59:00Z","status":"stale"}},
+                  "nfl_evaluation":{"outcomes":[good,late],"predictions":[]}}
+        r = goblin_watch(NOW, {}, schedule, report)["sports"]["NFL"]
+        self.assertEqual(r["games_with_frozen"],1)
+        self.assertEqual(r["games_with_decisions"],1)
+        self.assertEqual([x["status"] for x in r["games"]],
+            ["MISSED_PREGAME_FREEZE","GRADED","NO_FROZEN_GOBLIN_BEFORE_START"])
+        self.assertEqual([x["game_id"] for x in r["imminent_attention"]],["NEXT"])
+        self.assertFalse(r["source_fresh"])
+        r = goblin_watch(NOW, {}, schedule, {})["sports"]["NFL"]
+        self.assertEqual(r["games"][0]["status"],"PREGAME_EVIDENCE_UNVERIFIED")
+        self.assertIsNone(r["games"][0]["frozen"])
+
+    def test_frozen_goblin_and_current_market_are_independent(self):
+        from iphone_bot.pregame_coverage_watchdog import goblin_watch
+        row = dict(id="verified", game_id="41", start=START, frozen_at="2026-11-09T23:30:00Z",
+                   observed_at="2026-11-09T23:29:00Z", status="pending")
+        report = {"generated_at":NOW.isoformat(), "results":{"outcomes":[row]},
+                  "coverage":{"NBA":{"checked_at":"2026-11-09T23:35:00Z","status":"observed"}},
+                  "candidates":[{**row,"status":"eligible"}]}
+        r = goblin_watch(NOW,SCHEDULE,{},report)["sports"]["NBA"]
+        self.assertEqual(r["games"][0]["status"],"FROZEN_AND_CURRENT_LINES")
+        self.assertFalse(r["imminent_attention"])
+        report["candidates"][0]["observed_at"] = "2026-11-09T23:00:00Z"
+        r = goblin_watch(NOW,SCHEDULE,{},report)["sports"]["NBA"]
+        self.assertEqual(r["games"][0]["status"],"FROZEN_BUT_NO_CURRENT_LINES")
+        self.assertEqual(r["games"][0]["frozen"],1)
+        self.assertEqual(len(r["imminent_attention"]),1)
+        report["generated_at"] = "2026-11-09T23:20:00Z"
+        r = goblin_watch(NOW,SCHEDULE,{},report)["sports"]["NBA"]
+        self.assertEqual(r["games"][0]["status"],"PREGAME_EVIDENCE_UNVERIFIED")
+
 if __name__=="__main__":unittest.main()
 
 
