@@ -195,7 +195,10 @@ function renderGames(){
   if(sameSlate&&gameId&&gameId===focusedId)refocus=box;
   if(g.state!=="live")box.setAttribute("aria-haspopup","dialog");
   box.setAttribute("aria-description",g.state==="live"?"Open live score and player stats":"Open standard player lines for this game");
-  box.addEventListener("click",()=>document.dispatchEvent(new CustomEvent(g.state==="live"?"ds5:open-live-score":"ds5:open-game-lines",{detail:{gameId,league}})));
+  box.addEventListener("click",()=>{
+   if(g.state==="live")document.dispatchEvent(new CustomEvent("ds5:open-live-score",{detail:{gameId,league}}));
+   else document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{gameId,league}}));
+  });
   const label=document.createElement("span");label.className="status";
   const tip=validDate(g.start);
   label.textContent=g.state==="live"?"LIVE · verified":g.state==="final"?"Final · verified":new Date(tip).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET";
