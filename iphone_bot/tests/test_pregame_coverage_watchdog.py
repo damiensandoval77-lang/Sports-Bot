@@ -7,7 +7,7 @@ START="2026-11-10T00:00:00+00:00"
 GAME="Cleveland Cavaliers @ Charlotte Hornets"
 SCHEDULE={"coverage_complete":True,
  "official_fixture_reconciliation":{"verified_daily_counts":{"2026-11-09":{"complete":True}}},
- "games":[{"game":GAME,"date_eastern":"2026-11-09","start":START}]}
+ "games":[{"id":"41","game":GAME,"date_eastern":"2026-11-09","start":START}]}
 PRED={"game":GAME,"start":START,"player":"Test","player_id":"1","is_pregame_prediction":True,"line":None,"direction":None}
 FORECAST={"predictions":[PRED]}
 ARCHIVE={"predictions":[{**PRED,"captured_at":"2026-11-09T23:31:00+00:00"}]}
@@ -50,6 +50,33 @@ class CoverageWatchdogTests(unittest.TestCase):
         self.assertEqual(r["games"][0]["published_prizepicks_matches"],0)
         self.assertIn("NO_PUBLISHED_PRIZEPICKS_AI_COMPARISON",r["games"][0]["reasons"])
 
+    def test_saved_standard_receipt_distinguishes_capture_from_publication(self):
+        proof={"checked_at":"2026-11-09T23:37:00Z", "active_standard_source":{"games":[
+            {"game_id":"41","start":START,"frozen_research_comparisons":43,
+             "original_pretip_archive_proof":True}]}}
+        r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,{},proof)
+        self.assertEqual(r["status"],"MONITORING")
+        self.assertEqual(r["games"][0]["published_prizepicks_matches"],0)
+        self.assertEqual(r["games"][0]["saved_standard_comparisons"],43)
+        self.assertEqual(r["games"][0]["reasons"],["SAVED_STANDARD_COMPARISONS_PRESENT_PUBLICATION_NOT_VERIFIED"])
+        self.assertEqual(check(NOW,SCHEDULE,FORECAST,{}, {}, proof)["status"],"AT_RISK")
+
+    def test_stale_or_wrong_game_receipt_cannot_clear_alert(self):
+        row={"game_id":"41","start":START,"frozen_research_comparisons":43,
+             "original_pretip_archive_proof":True}
+        fresh="2026-11-09T23:37:00Z"
+        for stamp, candidate in [
+            ("2026-11-09T23:00:00Z",row), ("2026-11-10T00:01:00Z",row),
+            (fresh,{**row,"game_id":"99"}), (fresh,{**row,"start":"2026-11-10T00:01:00Z"}),
+            (fresh,{**row,"original_pretip_archive_proof":False}),
+            (fresh,{**row,"frozen_research_comparisons":True}),
+        ]:
+            with self.subTest(stamp=stamp,candidate=candidate):
+                proof={"checked_at":stamp,"active_standard_source":{"games":[candidate]}}
+                r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,{},proof)
+                self.assertEqual(r["status"],"AT_RISK")
+                self.assertEqual(r["games"][0]["saved_standard_comparisons"],0)
+
     def test_hours_before_tipoff_missing_frozen_snapshot_is_watch(self):
         early=NOW-dt.timedelta(hours=2)
         r=check(early,SCHEDULE,FORECAST,{},QUICK)
@@ -83,3 +110,4 @@ class CoverageWatchdogTests(unittest.TestCase):
         self.assertIn("TIPOFF_WITHOUT_FROZEN_AI",r["games"][0]["reasons"])
 
 if __name__=="__main__":unittest.main()
+
