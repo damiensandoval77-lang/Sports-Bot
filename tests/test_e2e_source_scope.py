@@ -73,6 +73,26 @@ class PhonePaginationTests(unittest.TestCase):
         more.tap.assert_called_once()
         more.click.assert_not_called()
 
+    def test_wait_timeout_recovers_only_with_exact_completed_tap_and_new_cards(self):
+        events = [{"type": kind} for kind in ("pointerdown", "pointerup", "click")]
+        snapshot = {"cards": 132, "events": events, "counts": {e["type"]: 1 for e in events}}
+        for change, accepted in (({}, True), ({"cards": 120}, False), ({"cards": 133}, False),
+                ({"events": events[::-1]}, False), ({"counts": {e["type"]: 2 for e in events}}, False)):
+            with self.subTest(change=change):
+                page, more = self.setup_page([True, False], counts=(120,))
+                page.evaluate.side_effect = [None, {**snapshot, **change}]
+                page.wait_for_function.side_effect = TimeoutError("cards waiter expired")
+                recovered = []
+                if accepted:
+                    paginate_today(page, recovered=recovered)
+                    self.assertEqual(recovered[0]["phase"], "wait_for_cards")
+                else:
+                    with self.assertRaises(TimeoutError):
+                        paginate_today(page, recovered=recovered)
+                    self.assertEqual(recovered, [])
+                more.tap.assert_called_once()
+                more.click.assert_not_called()
+
     def test_timeout_still_fails_when_pointer_or_exact_card_progress_is_missing(self):
         events = [{"type": kind} for kind in ("pointerdown", "pointerup", "click")]
         snapshot = {"cards": 24, "events": events, "counts": {e["type"]: 1 for e in events}}
