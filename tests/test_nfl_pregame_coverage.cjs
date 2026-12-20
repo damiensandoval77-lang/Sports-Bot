@@ -64,3 +64,17 @@ test("previous week needs corroborating depth at capture and cannot attest parti
  p.depth_confirmed_asof=f.m.captured_at;f.r.injury="Out";
  assert.equal(currentCheck(f).status,"FAILED");
 });
+
+
+test('the final half-hour waits for a new snapshot instead of passing old metadata',()=>{
+ const f=fixture(), imminent=Date.parse(kick)-25*60000;
+ assert.equal(check([f.r],f.s,f.m,now).status,'HEALTHY');
+ const waiting=check([f.r],f.s,f.m,imminent);
+ assert.equal(waiting.imminent_kickoff_games,1);
+ assert.equal(waiting.status,'FAILED');
+ assert(waiting.problems.some(p=>p.includes('final half-hour')));
+ const next=new Date(imminent-5*60000).toISOString();
+ f.r.captured_at=f.e.captured_at=f.e.observed_at=f.m.captured_at=next;
+ f.r.matchup_evidence=JSON.stringify(f.e);
+ assert.equal(check([f.r],f.s,f.m,imminent).status,'HEALTHY');
+});

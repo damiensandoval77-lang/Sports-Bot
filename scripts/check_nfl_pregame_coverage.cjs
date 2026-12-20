@@ -27,11 +27,14 @@ function rosterVerified(r,g,e){
 }
 function check(rows,schedule,manifest,now=Date.now()){
  const games=new Map((schedule.games||[]).map(g=>[g.game_id,g]));
- const problems=[], upcoming=new Map(), weeklyTeams=new Map();let available=0,verified=0,integers=0;
+ const problems=[], upcoming=new Map(), weeklyTeams=new Map();let available=0,verified=0,integers=0,imminent=0;
  let exactRoster=0,priorRoster=0;
  for(const g of games.values()){
   const t=Date.parse(g.kickoff_utc),until=t-now;
-  if(g.status!=='final'&&until>0&&until<=2*3600000)upcoming.set(g.game_id,0);
+  if(g.status!=='final'&&until>0&&until<=2*3600000){
+   upcoming.set(g.game_id,0);
+   if(until<=30*60000)imminent++;
+  }
  }
  for(const r of rows){
   if(r.odds_type!=='standard')continue;
@@ -71,7 +74,10 @@ function check(rows,schedule,manifest,now=Date.now()){
  const age=now-Date.parse(manifest.captured_at);
  if(!Number.isFinite(age)||age < -15*60000)problems.push('Invalid/future capture timestamp');
  if(upcoming.size&&age>90*60000)problems.push('Capture older than 90 minutes within 2 hours of kickoff');
- return {status:problems.length?'FAILED':'HEALTHY',captured_at:manifest.captured_at,available_standard_lines:available,verified_standard_lines:verified,integer_lines:integers,near_kickoff_games:upcoming.size,exact_week_roster_lines:exactRoster,previous_week_with_depth_lines:priorRoster,problems};
+ // Match the NFL Goblin feed freshness window near kickoff. The relay's
+ // existing retries can then pick up a capture that was still publishing.
+ if(imminent&&age>30*60000)problems.push('Capture older than 30 minutes in the final half-hour before kickoff');
+ return {status:problems.length?'FAILED':'HEALTHY',captured_at:manifest.captured_at,available_standard_lines:available,verified_standard_lines:verified,integer_lines:integers,near_kickoff_games:upcoming.size,imminent_kickoff_games:imminent,exact_week_roster_lines:exactRoster,previous_week_with_depth_lines:priorRoster,problems};
 }
 function main(){
  const root=process.argv[2]||'docs/nfl/data',read=f=>fs.readFileSync(path.join(root,f),'utf8');
