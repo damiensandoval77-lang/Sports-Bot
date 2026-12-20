@@ -62,6 +62,18 @@ def main():
             expect(details.locator("#app-results-research")).to_have_count(1)
             assert not any("nba_prospective_comparison_audit.json" in url for url in requests), requests
             assert not any("nba_forecast_accountability.json" in url for url in requests), requests
+
+            recent=results.locator(".recent-results")
+            expect(recent).to_be_visible()
+            thirty=recent.get_by_role("button",name="30 days",exact=True)
+            fifteen=recent.get_by_role("button",name="15 days",exact=True)
+            expect(thirty).to_have_attribute("aria-pressed","true")
+            older=recent.locator(".recent-results-value").get_attribute("data-from")
+            fifteen.click()
+            expect(fifteen).to_have_attribute("aria-pressed","true")
+            assert recent.locator(".recent-results-value").get_attribute("data-from") > older
+            thirty.click()
+            expect(thirty).to_have_attribute("aria-pressed","true")
             save_screenshot(page,"results")
             with page.expect_request("**/nba_prospective_comparison_audit.json"):
                 details.locator(":scope > summary").click()
@@ -84,6 +96,8 @@ def main():
             results.get_by_label("From (ET)").fill("")
             expect(results.locator(".simple-results-headline")).to_be_visible(timeout=25000)
             expect(results.locator(".simple-results-headline span")).to_have_text("Full ledger hit rate")
+            expect(recent).to_be_visible()
+            expect(thirty).to_have_attribute("aria-pressed","true")
             expect(results.locator("#nfl-results-qualification")).to_be_visible()
             expect(results.locator("#nfl-decision-scope")).to_contain_text("provider and training evidence")
             assert_accounting(results)
