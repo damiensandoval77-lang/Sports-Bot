@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from iphone_bot.refresh_independent_scoreboard import snapshot, nba_live_scoreboard, NBA_LIVE_URLS, started_games_missing_scores
+from iphone_bot.refresh_independent_scoreboard import snapshot, nba_live_scoreboard, NBA_LIVE_URLS, started_games_missing_scores, observation_day
 
 UTC=dt.timezone.utc
 NOW=dt.datetime(2026,11,9,12,tzinfo=UTC)
@@ -326,3 +326,33 @@ class PartialCurrentScoreTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+class LiveDayRolloverTests(unittest.TestCase):
+    def test_keeps_active_indiana_clippers_on_the_verified_prior_slate(self):
+        # Original score/status from the 23:52 receipt; matchup ID remains exact.
+        now = dt.datetime.fromisoformat("2026-12-21T05:04:20+00:00")
+        observed = "2026-12-21T04:52:22+00:00"
+        row = {"game": "Indiana Pacers @ LA Clippers", "id": "0022600409",
+               "start": "2026-12-21T03:00:00+00:00", "date_eastern": "2026-12-20",
+               "away_score": 105, "home_score": 98, "game_state": "in"}
+        scoreboard = {"status": "OBSERVED_NBA_LIVE_SCOREBOARD",
+                      "generated_at": observed, "games": [row]}
+        self.assertEqual(observation_day(scoreboard, now), dt.date(2026, 12, 20))
+        box = {k:v for k,v in row.items() if k not in ("game_state", "start")}
+        box.update(state="in", game_start=row["start"], observed_at=observed)
+        player = {"status": "OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES",
+                  "captured_at": observed, "games": [box]}
+        self.assertEqual(observation_day(player, now), dt.date(2026, 12, 20))
+
+    def test_does_not_hold_new_day_for_final_stale_or_unverified_rows(self):
+        today = dt.date(2026, 12, 21)
+        now = dt.datetime.fromisoformat("2026-12-21T05:04:20+00:00")
+        row = {"game": "Indiana Pacers @ LA Clippers", "id": "0022600409",
+               "start": "2026-12-21T03:00:00+00:00", "away_score": 105, "home_score": 98}
+        verified = {"status": "OBSERVED_NBA_LIVE_SCOREBOARD",
+                    "generated_at": "2026-12-21T04:52:22+00:00"}
+        self.assertEqual(observation_day({**verified, "games":[{**row, "game_state":"post"}]}, now), today)
+        self.assertEqual(observation_day({**verified, "games":[{**row, "game_state":"in",
+            "observed_at":"2026-12-21T04:30:00+00:00"}]}, now), today)
+        self.assertEqual(observation_day({**verified, "status":"NBA_CDN_SCHEDULE_FALLBACK_NOT_CONFIRMED_LIVE",
+            "games":[{**row, "game_state":"in"}]}, now), today)

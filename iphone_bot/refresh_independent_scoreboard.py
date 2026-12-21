@@ -22,6 +22,37 @@ NBA_LIVE_URLS = (
     "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json",
 )
 
+def observation_day(previous, now):
+    """Finish a verified in-progress Eastern slate before starting the new one."""
+    today = now.astimezone(EASTERN).date()
+    yesterday = today - dt.timedelta(days=1)
+    if not isinstance(previous, dict) or previous.get("status") not in {
+        "OBSERVED_NBA_LIVE_SCOREBOARD", "OBSERVED_THIRD_PARTY_SCHEDULE_AND_SCORES",
+        "OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES", "PARTIAL_NBA_PLAYER_BOXSCORES",
+    }:
+        return today
+    for game in previous.get("games") or ():
+        if not isinstance(game, dict) or game.get("game_state", game.get("state")) != "in":
+            continue
+        if not game.get("id") or not game.get("game"):
+            continue
+        if any(type(game.get(side)) is not int or game[side] < 0 for side in ("away_score", "home_score")):
+            continue
+        try:
+            start = dt.datetime.fromisoformat(str(game.get("start") or game["game_start"]).replace("Z", "+00:00"))
+            observed_at = dt.datetime.fromisoformat(str(game.get("observed_at") or
+                previous.get("generated_at") or previous["captured_at"]).replace("Z", "+00:00"))
+            if (start.tzinfo is not None and observed_at.tzinfo is not None
+                    and start.astimezone(EASTERN).date() == yesterday
+                    and start <= observed_at <= now
+                    and now - start <= dt.timedelta(hours=5)
+                    and now - observed_at <= dt.timedelta(minutes=25)):
+                return yesterday
+        except (KeyError, TypeError, ValueError):
+            continue
+    return today
+
+
 def lagging_start(raw, parsed, now):
     """A scheduled start can trigger a lookup. Only an official box proves play."""
     tip = dt.datetime.fromisoformat(parsed["start"])
@@ -278,14 +309,14 @@ def snapshot(days, reader=read_schedule, now=None, previous=None, schedule=None,
         }
 
 def main():
-    day=dt.datetime.now(EASTERN).date()
-    days=[day]
+    now=dt.datetime.now(dt.timezone.utc)
     previous = None
     if OUTPUT.exists():
         try:
             previous=json.loads(OUTPUT.read_text())
         except (OSError,ValueError):
             pass
+    days=[observation_day(previous, now)]
     baseline = None
     baseline_path = ROOT / "docs/nba_schedule.json"
     if baseline_path.exists():
@@ -335,7 +366,7 @@ def main():
                         "source": "Previously verified NBA schedule cache (NOT live scores)",
                         "rejected": 0}
             raise
-    result=snapshot(days,previous=previous,schedule=baseline,fallback=alternative)
+    result=snapshot(days,now=now,previous=previous,schedule=baseline,fallback=alternative)
     OUTPUT.write_text(json.dumps(result,indent=2)+"\n")
     # Game IDs come only from observed official NBA liveData, not ESPN IDs or
     # third-party schedule guesses. Preserve them across daily rollover.
