@@ -27,3 +27,27 @@ test('native score and status come from the same freshest verified observation',
  assert.equal(L.newestGameScore([row],now+21*60000),null);
  assert.equal(L.newestGameScore([newer,{state:'final',awayScore:31,homeScore:24,verifiedScheduleFinal:true}],now).state,'final');
 });
+
+test('Advanced Live readiness does not wait on optional NBA matchup fetches',async()=>{
+ const classic=fs.readFileSync('docs/dames-picks/classic.html','utf8');
+ const start=classic.indexOf('let matchupResearchRequest=null;');
+ const source=classic.slice(start,classic.indexOf('function nbaCaptureSummary(',start));
+ const refresh=classic.slice(classic.indexOf('async function refresh(){'),classic.indexOf('function rows(){'));
+ assert.doesNotMatch(refresh,/getMatchupResearch\(\)/);
+ assert.match(refresh,/state\.loading=false;render\(\);[\s\S]*applyOptionalMatchupResearch\(state\.updated\)/);
+ let resolveEvidence,requests=0,paints=0;
+ const state={updated:{},loading:false,nba:[1],league:'NFL'};
+ const getMatchupResearch=()=>{requests++;return new Promise(resolve=>{resolveEvidence=resolve;});};
+ const apply=new Function('state','m','render','getMatchupResearch',source+';return applyOptionalMatchupResearch')(
+  state,{attachMatchupPreview:(rows,feed)=>[...rows,feed.count]},()=>paints++,getMatchupResearch);
+ const obsolete=apply(state.updated);
+ state.updated={};
+ const current=apply(state.updated);
+ assert.equal(requests,1);
+ assert.deepEqual(state.nba,[1]);
+ assert.equal(state.loading,false);
+ resolveEvidence({count:2});
+ await Promise.all([obsolete,current]);
+ assert.deepEqual(state.nba,[1,2]);
+ assert.equal(paints,0);
+});
