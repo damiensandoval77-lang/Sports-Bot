@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from iphone_bot.current_standard_source_health import check
-from iphone_bot.production_readiness import check as readiness
+from iphone_bot.production_readiness import check as readiness, deferred_standard_comparisons
 from iphone_bot.pipeline_heartbeat import evaluate as heartbeat
 from iphone_bot.tests.test_automatic_line_coverage import fixtures, NOW, TIP
 from iphone_bot.tests.test_production_readiness import fixtures as readiness_fixtures, NOW as READY_NOW
@@ -371,3 +371,23 @@ class CurrentStandardSourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class DeferredComparisonWindowTests(unittest.TestCase):
+    def test_early_unmatched_quotes_wait_without_disappearing(self):
+        now = dt.datetime.fromisoformat("2026-12-21T05:58:30+00:00")
+        row = {"unresolved_quotes": 2, "status": "WAITING_FOR_CAPTURE_WINDOW",
+               "capture_window_open": False, "capture_due": False,
+               "capture_window_opens_at": "2026-12-21T18:30:00+00:00"}
+        self.assertEqual(deferred_standard_comparisons([row], 2, now), 2)
+        self.assertEqual(deferred_standard_comparisons([row], 3, now), 0)
+        self.assertEqual(deferred_standard_comparisons([row], 2,
+            dt.datetime.fromisoformat(row["capture_window_opens_at"])), 0)
+
+    def test_ambiguous_or_missed_window_never_defers_unmatched_rows(self):
+        now = dt.datetime.fromisoformat("2026-12-21T05:58:30+00:00")
+        valid = {"unresolved_quotes": 2, "status": "WAITING_FOR_CAPTURE_WINDOW",
+                 "capture_window_open": False, "capture_due": False,
+                 "capture_window_opens_at": "2026-12-21T18:30:00+00:00"}
+        due = {**valid, "status": "MISSING_DUE_CAPTURE", "capture_due": True}
+        self.assertEqual(deferred_standard_comparisons([valid, due], 4, now), 2)
+        self.assertEqual(deferred_standard_comparisons([{**valid, "capture_window_open": None}], 2, now), 0)
