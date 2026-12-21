@@ -17,7 +17,8 @@
    const showScore=["live","final"].includes(state)&&scoreValue(g.awayScore)&&scoreValue(g.homeScore);
    return {id:String(g.id),start,state,away:g.away_code||g.away||g.away_name||"Away",
     home:g.home_code||g.home||g.home_name||"Home",awayScore:showScore?g.awayScore:null,
-    homeScore:showScore?g.homeScore:null};
+    homeScore:showScore?g.homeScore:null,observedAt:g.observedAt??null,
+    verifiedScheduleFinal:g.verifiedScheduleFinal===true};
   }).sort((a,b)=>{
    const rank={live:0,waiting:1,upcoming:2,final:3},order=rank[a.state]-rank[b.state];
    return order||(a.state==="final"?b.start-a.start:a.start-b.start)||a.id.localeCompare(b.id);
@@ -214,9 +215,11 @@
    }).filter(p=>p.name&&(p.stats.length||p.markets.length))
     .sort((l,r)=>Number(Boolean(r.markets.length))-Number(Boolean(l.markets.length))||String(l.team).localeCompare(String(r.team))||String(l.name).localeCompare(String(r.name)));
    const display=list.slice(0,nativeLimit);
-   const score=row?.awayScore!=null&&row?.homeScore!=null?row:
+   const nfl=route.league==="NFL";
+   const score=nfl?window.DamesPicksLive?.newestGameScore?.([row,fresh?observed:null],now):
+    row?.awayScore!=null&&row?.homeScore!=null?row:
     (observed?.state==="in"||observed?.state==="final")&&validActual(observed.awayScore)&&validActual(observed.homeScore)?observed:null;
-   const label=row?.state==="final"||observed?.state==="final"?"Final":"Live";
+   const label=(nfl?score?.state==="final":row?.state==="final"||observed?.state==="final")?"Final":"Live";
    const scoreText=score?route.away+" "+score.awayScore+" · "+route.home+" "+score.homeScore:"Score pending";
    const hasActual=list.some(p=>p.stats.length>0);
    const signature=JSON.stringify([label,scoreText,display,list.length,nativeLimit,hasActual]);
