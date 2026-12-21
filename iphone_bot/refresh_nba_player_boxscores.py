@@ -12,7 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from iphone_bot.fetch_nba_schedule import parse_nba_game, request_json
-from iphone_bot.refresh_independent_scoreboard import NBA_LIVE_URLS, lagging_start
+from iphone_bot.refresh_independent_scoreboard import NBA_LIVE_URLS, lagging_start, observation_day
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/nba_player_tracking_independent.json"
@@ -222,7 +222,12 @@ def verified_started(schedule,day,now,grace_minutes=5):
     return False
 
 def main():
-    day = dt.datetime.now(EASTERN).date()
+    now = dt.datetime.now(dt.timezone.utc)
+    try:
+        previous = json.loads(OUTPUT.read_text())
+    except (OSError, ValueError):
+        previous = None
+    day = observation_day(previous, now)
     schedule = None
     schedule_path = ROOT / "docs/nba_schedule.json"
     if schedule_path.exists():
@@ -230,10 +235,10 @@ def main():
             schedule = json.loads(schedule_path.read_text())
         except (ValueError, OSError):
             schedule = None
-    report = waiting_for_tipoff(schedule, day)
+    report = waiting_for_tipoff(schedule, day, now=now)
     if report is None:
      try:
-        report = collect_boxscores(day)
+        report = collect_boxscores(day, now=now)
      except (OSError, RuntimeError, ValueError, KeyError, TypeError) as err:
         report = {"status":"NBA_PLAYER_BOXSCORES_UNAVAILABLE",
                   "captured_at":None, "last_attempt_at":dt.datetime.now(dt.timezone.utc).isoformat(),
