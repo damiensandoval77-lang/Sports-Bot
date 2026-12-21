@@ -31,6 +31,34 @@ def launch_browser(playwright):
             executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or None)
     return getattr(playwright,engine).launch(**options)
 
+def verify_player_theme(page):
+    # Computed styles catch the old purple rule winning through specificity or
+    # the app loading a stale stylesheet URL, not just literal CSS edits.
+    palette=page.evaluate("""() => {
+        const css=(s,p,pseudo)=>getComputedStyle(document.querySelector(s),pseudo).getPropertyValue(p);
+        return {
+            header:css('#intelligence','background-image'),
+            panel:css('#lab','background-image'),
+            selector:css('#stat','background-color'),
+            projection:css('#lab .detail-projection','background-image'),
+            projectionNumber:css('#model-proj','color'),
+            recent:css('[aria-label="Recent game performance"]','background-color'),
+            axis:css('#bars','border-bottom-color'),
+            chart:document.querySelector('#bars .bar:not(.bar-negative)') ?
+                css('#bars .bar:not(.bar-negative)','background-image') : null
+        };
+    }""")
+    assert "rgb(20, 24, 20)" in palette["header"],palette
+    assert "rgb(16, 16, 16)" in palette["panel"],palette
+    assert palette["selector"]=="rgb(23, 23, 23)",palette
+    assert "rgb(25, 53, 21)" in palette["projection"],palette
+    assert palette["projectionNumber"]=="rgb(139, 255, 114)",palette
+    assert palette["recent"]=="rgb(11, 11, 11)",palette
+    assert palette["axis"]=="rgb(80, 80, 80)",palette
+    if palette["chart"] is not None:
+        assert "rgb(102, 222, 82)" in palette["chart"],palette
+
+
 def save_screenshot(page,name):
     out=Path(os.environ.get("DS5_SCREENSHOT_DIR","/tmp/ds5-first-concept"))
     out.mkdir(parents=True,exist_ok=True)
@@ -198,6 +226,7 @@ def verify_nba_lab_comparison(browser, viewport, url):
         expect(proof.locator("#app-player-ai")).to_have_count(1)
         expect(proof.locator("#app-player-ai")).to_be_hidden()
         expect(proof.locator("#splits")).to_have_count(1)
+        verify_player_theme(page)
         save_screenshot(page,"player-nba")
         proof.locator(":scope > summary").focus();proof.locator(":scope > summary").press("Enter")
         expect(proof.locator("#detail-evidence-note")).to_be_visible()
@@ -429,7 +458,8 @@ def verify_public_prediction_lab(browser, viewport, url, name):
                 assert "Current line availability is unverified" in evidence["text"],evidence
         else:
             assert result["estimate"]=="—",result
-        print(f"PASS public {name}: Players / Zion Williamson / Assists: {result}",flush=True)
+        verify_player_theme(page)
+        print(f"PASS public {name}: Players / Zion Williamson / Assists and black/green theme: {result}",flush=True)
     finally:
         page.close()
 
