@@ -866,6 +866,13 @@ function attachNBAFinals(games,cache){
 }
 /* Game catalog is schedule-first, then updated with genuine scoreboard observations.
    Schedule-only data is never promoted to a live score or fabricated final. */
+function nflScheduleFinalScore(game,now=Date.now()){
+ const tip=stamp(game?.kickoff_utc),home=nflTeamCode(game?.home),away=nflTeamCode(game?.away);
+ const valid=n=>Number.isInteger(n)&&n>=0&&n<=150;
+ return game?.status==="final"&&Number.isFinite(tip)&&tip<=now&&away&&home&&away!==home&&
+  valid(game.away_score)&&valid(game.home_score)
+  ?{awayScore:game.away_score,homeScore:game.home_score}:null;
+}
 function gameCatalog(nbaFeed,nflFeed,nbaSchedule,nflSchedule,now=Date.now(),nbaScoreFeed=null){
  const observed=liveGames(nbaFeed,nflFeed,now);
  const result=new Map();
@@ -922,23 +929,27 @@ function gameCatalog(nbaFeed,nflFeed,nbaSchedule,nflSchedule,now=Date.now(),nbaS
    // Only show practical recent and upcoming games; do not crowd Live with 272 fixtures.
    if(start<now-48*3600000||start>now+8*86400000)continue;
    const id="NFL|"+g.game_id;
-   const existing=result.get(id);
+   const existing=result.get(id),verifiedFinal=nflScheduleFinalScore(g,now);
    if(existing){
     // ESPN's compact player snapshot intentionally has no kickoff field.
     // Attach the schedule time only for the exact same fixture; otherwise an
     // observed Monday game sorts behind every schedule-only future game.
     if(sameTeam("NFL",existing.away,g.away)&&sameTeam("NFL",existing.home,g.home)){
       existing.start=g.kickoff_utc;
+      if(verifiedFinal&&(existing.state!=="final"||existing.awayScore===null||existing.homeScore===null)){
+       // A verified schedule final outranks a lingering in-game observation.
+       // Never present its earlier player totals as the final box score.
+       Object.assign(existing,verifiedFinal,{state:"final",sourceState:"schedule",fresh:false,observedAt:null,
+        players:[],statusText:"Final · schedule-verified score"});
+      }
       continue;
     }
     // Contradictory feed sides cannot override the verified schedule.
     result.delete(id);
    }
-   const verifiedFinal=g.status==="final"&&
-     numberOrNull(g.away_score)!==null&&numberOrNull(g.home_score)!==null;
    result.set(id,{sport:"NFL",gameId:g.game_id,game:(g.away||"Away")+" @ "+(g.home||"Home"),
-    away:g.away||"",home:g.home||"",awayScore:verifiedFinal?numberOrNull(g.away_score):null,
-    homeScore:verifiedFinal?numberOrNull(g.home_score):null,
+    away:g.away||"",home:g.home||"",awayScore:verifiedFinal?.awayScore??null,
+    homeScore:verifiedFinal?.homeScore??null,
     start:g.kickoff_utc,observedAt:null,players:[],sourceState:"schedule",fresh:false,
     state:verifiedFinal?"final":start>now?"scheduled":"unknown",
     statusText:verifiedFinal?"Final · schedule-verified score":
@@ -1000,7 +1011,7 @@ function gradingAuditSummary(payload,now=Date.now()){
   pending:d.pending,voided:d.void_dnp+d.excluded_nonparticipant,
   stale:now-checked>4*3600000||now-checked< -120000,checkedAt:payload.checked_at};
 }
-root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,sortLiveGames,currentSlateGames,matchLiveFixture,gradingAuditSummary};
+root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,nflScheduleFinalScore,sortLiveGames,currentSlateGames,matchLiveFixture,gradingAuditSummary};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
