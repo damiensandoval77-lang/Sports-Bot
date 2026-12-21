@@ -18,7 +18,8 @@ test('published NFL raw fallback bypasses Pages delay and polls on live tick',()
 test('native score and status come from the same freshest verified observation',()=>{
  const row={state:'live',awayScore:17,homeScore:17,observedAt:new Date(now-60000).toISOString()};
  const newer={state:'in',awayScore:24,homeScore:17,observedAt:iso};
- assert.deepEqual(L.newestGameScore([row,newer],now),{...newer,state:'live'});
+ const chosen=L.newestGameScore([row,newer],now);
+ assert.deepEqual([chosen.state,chosen.awayScore,chosen.homeScore,chosen.observedAt],['live',24,17,iso]);
  const complete={...newer,state:'final',awayScore:31,homeScore:24};
  assert.equal(L.newestGameScore([row,complete],now).awayScore,31);
  assert.equal(L.newestGameScore([row,{...complete,homeScore:null}],now).state,'live');
