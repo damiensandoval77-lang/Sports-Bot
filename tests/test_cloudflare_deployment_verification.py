@@ -115,6 +115,7 @@ class DeploymentSourceGuard(unittest.TestCase):
                                   'data/model_lab/calibration_trials.json',
                                   'data/model_lab/frozen_v2/2026-12-18.json',
                                   'data/goblin/frozen_evidence.json',
+                                  'data/goblin/combined_vectors/2026-12-21.json',
                                   'docs/goblin_candidates.json',
                                   'docs/model_learning.json',
                                   'docs/nfl/data/current.csv'])
@@ -197,7 +198,8 @@ class DeploymentSourceGuard(unittest.TestCase):
             path = 'cloudflare/dames-picks/static/' + name
             self.write(path, (root / path).read_text())
         ledgers = ('data/nba/research/exact_line_model_comparisons.json',
-                   'data/game_predictions/observations.json', 'data/game_predictions/evidence.json')
+                   'data/game_predictions/observations.json', 'data/game_predictions/evidence.json',
+                   'data/goblin/combined_vectors/2026-12-21.json')
         # The public report is a build input, while private receipts are not.
         self.write('docs/game_predictions.json', '{"research_only":true}\n')
         output = self.repo / 'cloudflare/dames-picks/dist'
@@ -246,7 +248,11 @@ class DeploymentSourceGuard(unittest.TestCase):
                    'data/model_lab/market_quote_receipts/2026-12-18/nested/' + 'a' * 64 + '.json',
                    'data/model_lab/frozen_v2/config.json',
                    'data/model_lab/frozen_v2/2026-12-18.js',
-                   'data/model_lab/frozen_v2/nested/2026-12-18.json']
+                   'data/model_lab/frozen_v2/nested/2026-12-18.json',
+                   'data/goblin/combined_vectors/config.json',
+                   'data/goblin/combined_vectors/2026-12-21.js',
+                   'data/goblin/combined_vectors/2026-12-21.json.bak',
+                   'data/goblin/combined_vectors/nested/2026-12-21.json']
         for path in blocked:
             with self.subTest(path=path):
                 self.publish([path, 'docs/model_learning.json'])
