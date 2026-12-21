@@ -14,3 +14,15 @@ test('newest observation wins and stale game is not freshened by another',()=>{c
 test('NFL-only live slate activates existing30second tick',()=>{const s=fs.readFileSync('docs/dames-picks/classic.html','utf8');assert.ok(s.includes('["NBA","NFL"].includes(g.sport)'));assert.ok(s.includes('L.fetchNFL(state.raw?.nflSchedule)'));assert.ok(s.includes('L.mergeNFL(state.raw.nflLive,state.directNFL)'))});
 
 test('published NFL raw fallback bypasses Pages delay and polls on live tick',()=>{const s=fs.readFileSync('docs/dames-picks/classic.html','utf8');assert.ok(s.includes('new Set(["nfl/data/live_2026.json"'));assert.ok(s.includes('const fields=["nbaLive","nbaScores","independentPlayers","nflLive"]'));assert.ok(s.includes('o?.checked_at'));});
+
+test('native score and status come from the same freshest verified observation',()=>{
+ const row={state:'live',awayScore:17,homeScore:17,observedAt:new Date(now-60000).toISOString()};
+ const newer={state:'in',awayScore:24,homeScore:17,observedAt:iso};
+ assert.deepEqual(L.newestGameScore([row,newer],now),{...newer,state:'live'});
+ const complete={...newer,state:'final',awayScore:31,homeScore:24};
+ assert.equal(L.newestGameScore([row,complete],now).awayScore,31);
+ assert.equal(L.newestGameScore([row,{...complete,homeScore:null}],now).state,'live');
+ assert.equal(L.newestGameScore([row,{...complete,observedAt:new Date(now+180000).toISOString()}],now).state,'live');
+ assert.equal(L.newestGameScore([row],now+21*60000),null);
+ assert.equal(L.newestGameScore([newer,{state:'final',awayScore:31,homeScore:24,verifiedScheduleFinal:true}],now).state,'final');
+});
