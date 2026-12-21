@@ -24,11 +24,11 @@ def assert_accounting(results):
     assert all(isinstance(value,int) and value>=0 for value in cells.values()),cells
     decisions=cells["Wins"]+cells["Losses"]
     if decisions:
-        displayed=float(results.locator(".simple-results-headline strong").inner_text().removesuffix("%"))
+        displayed=float(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline strong").inner_text().removesuffix("%"))
         assert abs(displayed-100*cells["Wins"]/decisions)<=.00501,(displayed,cells)
     else:
-        expect(results.locator(".simple-results-headline")).to_have_count(0)
-        expect(results.get_by_text("No decisions for these filters.",exact=True)).to_be_visible()
+        expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline")).to_have_count(0)
+        expect(results.get_by_text("No graded picks for these filters",exact=True)).to_be_visible()
     # Pushes, voids and pending rows remain separate from the decision denominator.
     assert {"Wins","Losses","Pushes","Voids"}<=cells.keys(),cells
 
@@ -69,10 +69,19 @@ def main():
                         {"day":previous,"stat":"AST","result":"loss","count":1},
                         {"day":old_day,"stat":"AST","result":"loss","count":2}]
             }))
+            page.route("**/nba_goblin_results.json",lambda route: route.fulfill(json={
+                "schema":"DAMES_NBA_GOBLIN_RESULTS_V1","generated_at":now.isoformat(),"days":[
+                    {"day":previous,"games":10,"offers":535,"win":439,"loss":92,"push":0,"void":4,"unresolved":0},
+                    {"day":now.date().isoformat(),"games":3,"offers":20,"win":1,"loss":0,"push":0,"void":0,"unresolved":19}]
+            }))
             page.goto(base+"/dames-picks/", wait_until="domcontentloaded")
             open_view(page,"results")
             results=page.locator("#app-results #ds5-official-results")
             expect(results).to_be_visible()
+            goblin=results.locator("#ds5-goblin-scorecard")
+            expect(goblin.locator("strong")).to_have_text("82.7%")
+            expect(goblin).to_contain_text("439–92")
+            expect(goblin).to_contain_text("10 games")
             outer=results.locator(":scope > details")
             if not outer.evaluate("el=>el.open"):
                 outer.locator(":scope > summary").click()
@@ -95,7 +104,7 @@ def main():
             expect(thirty).to_have_attribute("aria-pressed","true")
             expect(recent.locator(".recent-results-value")).to_contain_text("graded forecasts")
             expect(recent.locator(".recent-results-value strong")).to_have_text("50.0%")
-            expect(results.locator(".simple-results-headline")).to_have_count(0)
+            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline")).to_have_count(0)
             older=recent.locator(".recent-results-value").get_attribute("data-from")
             fifteen.click()
             expect(fifteen).to_have_attribute("aria-pressed","true")
@@ -128,7 +137,7 @@ def main():
             })
             with page.expect_request("**/lagged_matchup_all_market_ledger.json"):
                 page.evaluate("() => window.__resultsRefreshTicks[0]()")
-            expect(results.locator(".simple-results-headline strong")).to_have_text("100.00%")
+            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline strong")).to_have_text("100.00%")
             expect(recent.locator(".recent-results-value strong")).to_have_text("57.1%")
             expect(recent.locator(".recent-results-value")).to_contain_text("7 graded forecasts")
             fifteen.click()
@@ -149,13 +158,14 @@ def main():
             results.get_by_label("Stat").select_option("AST")
             expect(grade_counts).to_be_visible()
             results.get_by_label("From (ET)").fill("2099-01-01")
-            expect(results.get_by_text("No decisions for these filters.")).to_be_visible()
+            expect(results.get_by_text("No graded picks for these filters")).to_be_visible()
             page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
-            expect(results.get_by_text("No decisions for these filters.")).to_be_visible(timeout=25000)
+            expect(results.get_by_text("No graded picks for these filters")).to_be_visible(timeout=25000)
             expect(results.get_by_label("Stat").locator('option[value="FPTS"]')).to_have_count(1)
             results.get_by_label("From (ET)").fill("")
-            expect(results.locator(".simple-results-headline")).to_be_visible(timeout=25000)
-            expect(results.locator(".simple-results-headline span")).to_have_text("Full ledger hit rate")
+            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline")).to_be_visible(timeout=25000)
+            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) h3")).to_have_text("Standard")
+            expect(results.locator("#ds5-goblin-scorecard")).to_be_hidden()
             expect(recent).to_be_visible()
             expect(thirty).to_have_attribute("aria-pressed","true")
             expect(results.locator("#nfl-results-qualification")).to_be_visible()

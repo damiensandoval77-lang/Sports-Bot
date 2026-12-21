@@ -507,6 +507,8 @@ def publish(root=ROOT, now=None):
     # Only storage formatting changes; each saved record and receipt stays exact.
     write(root/LEDGER, ledger, compact=True)
     write(root/REPORT, report)
+    write(documents/"nba_goblin_results.json",
+          nba_combined_goblin_archive.results_snapshot(council["all_published_goblin"], now))
     return report
 
 

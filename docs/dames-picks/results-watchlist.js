@@ -218,7 +218,23 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-if(typeof module==="object"&&module.exports){module.exports={invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+function latestSettledGoblinDay(snapshot){
+ if(snapshot?.schema!=="DAMES_NBA_GOBLIN_RESULTS_V1"||!Number.isFinite(date(snapshot.generated_at))||
+    !Array.isArray(snapshot.days)||snapshot.days.length>35)throw Error("Goblin results unavailable");
+ const seen=new Set(),keys=["games","offers","win","loss","push","void","unresolved"];
+ let latest=null;
+ for(const r of snapshot.days){
+  if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!Number.isFinite(date(r.day))||seen.has(r.day)||
+      !keys.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||
+      r.games<1||r.games>r.offers||r.offers!==r.win+r.loss+r.push+r.void+r.unresolved)throw Error("Invalid Goblin result receipt");
+  seen.add(r.day);
+  const decisions=r.win+r.loss;
+  if(!r.unresolved&&decisions&&r.day<=dateET(snapshot.generated_at)&&(!latest||r.day>latest.day))
+   latest={...r,rate:100*r.win/decisions};
+ }
+ return latest;
+}
+if(typeof module==="object"&&module.exports){module.exports={latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -324,6 +340,30 @@ function install(){
  const filters=h("div");filters.className="ds5-extra-filters";
  filters.append(field("Sport",league),field("Stat",market),field("From (ET)",from),field("To (ET)",to));
  const count=h("div");count.setAttribute("aria-live","polite");
+ const goblin=h("div"),scorecards=h("div");
+ goblin.className="results-scorecard";goblin.id="ds5-goblin-scorecard";goblin.hidden=true;
+ goblin.setAttribute("aria-live","polite");
+ count.className=simple?"results-scorecard":"";
+ scorecards.className="results-scorecards";scorecards.append(count,goblin);
+ let goblinRequest=0, goblinLoaded=false;
+ async function drawGoblin(sport,force){
+  const request=++goblinRequest;
+  goblin.hidden=!simple||sport!=="NBA";
+  if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();return;}
+  if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Loading results…"));
+  try {
+   const r=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(latestSettledGoblinDay));
+   if(request!==goblinRequest||!active()||league.value!==sport)return;
+   if(!r){goblin.replaceChildren(h("h3","Combined Goblins"),h("p","No fully graded slate yet"));return;}
+   const when=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(r.day));
+   const headline=h("p");headline.className="simple-results-headline";
+   headline.append(h("strong",r.rate.toFixed(1)+"%"));
+   goblin.replaceChildren(h("h3","Combined Goblins"),headline,h("p",
+    r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+when+" · "+r.games+(r.games===1?" game":" games")));
+   goblinLoaded=true;
+  }catch{if(request===goblinRequest&&active()&&!goblinLoaded)
+   goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Results unavailable"));}
+ }
 
  const recent=h("div");recent.className="recent-results";recent.hidden=true;
  recent.setAttribute("aria-label","Recent hit rate");
@@ -358,18 +398,23 @@ function install(){
  diagnostics.id="app-results-details";diagnostics.className="simple-result-details";
  diagnostics.append(h("summary","Details"),definition,detailBody);
  filterPanel.className="simple-result-filters";filterPanel.append(h("summary","Filter results"),filters);
- resultsDisclosure.append(h("summary","Explore published results"),scope,simple?filterPanel:filters,count);
- if(simple)resultsDisclosure.append(recent,diagnostics);else resultsDisclosure.insertBefore(definition,scope);
- results.append(resultsDisclosure);
- const historyLink=h("a","Saved pick history & alternate replay");
+ const historyLink=h("a","Saved pick history");
  historyLink.href="saved-history-audit.html";historyLink.className="simple-card-meta";
- results.append(historyLink);
+ resultsDisclosure.append(h("summary","Explore published results"));
+ if(simple){
+  diagnostics.append(scope,filterPanel,historyLink);
+  resultsDisclosure.append(scorecards,recent,diagnostics);
+ }else {
+  resultsDisclosure.append(definition,scope,filters,count,historyLink);
+ }
+ results.append(resultsDisclosure);
  let generation=0,paintedSport="",paintedDetails=false;
  const active=()=>!document.hidden&&(!simple||document.body.dataset.appView==="results");
  async function drawResults(resetMarket=false,force=false){
   if(!active())return;
   const id=++generation, sport=league.value,withDetails=!simple||diagnostics.open;
-  if(paintedSport!==sport){count.textContent="Loading published "+sport+" results…";recent.hidden=true;recentRows=null;}
+  void drawGoblin(sport,force);
+  if(paintedSport!==sport){count.textContent="Loading "+sport+" results…";recent.hidden=true;recentRows=null;}
   try {
    let data=await load(sport,force);if(id!==generation||!active())return;
    if(sport==="NBA"&&withDetails){
@@ -393,10 +438,11 @@ function install(){
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
    if(simple&&a.rate!==null){
-    headline.append(h("strong",a.rate.toFixed(2)+"%"),h("span",sport==="NFL"?"Full ledger hit rate":"Hit rate"));
-    count.replaceChildren(headline,h("p",a.win.toLocaleString()+" wins · "+a.loss.toLocaleString()+" losses"));
+    headline.append(h("strong",a.rate.toFixed(2)+"%"));
+    count.replaceChildren(h("h3","Standard"),headline,h("p",a.win.toLocaleString()+"–"+a.loss.toLocaleString()+(stat||from.value||to.value?" · Filtered":" · Full record")));
     if(from.value||to.value||stat)scope.append(h("p",[stat,from.value?"From "+from.value:"",to.value?"Through "+to.value:""].filter(Boolean).join(" · ")));
-   }else count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
+   }else if(simple)count.replaceChildren(h("h3","Standard"),h("p","No graded picks for these filters"));
+   else count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
    const extra=simple?detailBody:count;
    if(sport==="NFL"&&a.decisions){
     const split=nflDecisionScope(rows,filters),note=h("p");
@@ -411,7 +457,7 @@ function install(){
     if(simple){
      const caveat=h("p");caveat.id="nfl-results-qualification";
      caveat.textContent=!split?"Evidence quality is unavailable. See Details.":split.withheld.decisions||split.legacy.decisions?"Includes decisions with incomplete or older evidence. See Details.":"Provider and training evidence verified.";
-     count.append(caveat);
+     extra.append(caveat);
     }
     extra.append(note);
     if(split){
@@ -450,7 +496,7 @@ function install(){
    const dl=h("dl");
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    extra.append(dl);
-   if(simple&&a.pending)count.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
+   if(simple&&a.pending)extra.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
   }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open&&paintedSport!==league.value)drawResults();});

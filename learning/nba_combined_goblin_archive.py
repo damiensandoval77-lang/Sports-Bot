@@ -144,3 +144,17 @@ def publish(root, write, council, ledger, now):
                        key=lambda r:r["id"])
         write(path/(day+".json"),dict(schema=SCHEMA,records=records))
     return report
+
+def results_snapshot(report, now):
+    """Compact, verified display-side totals; one observation per frozen offer."""
+    days = {}
+    for game in report["games"]:
+        day = moment(game["start"]).astimezone(ET).date().isoformat()
+        row = days.setdefault(day, Counter())
+        grades = game["displayed_side_grades"]
+        row.update(games=1, offers=game["offers"], win=grades.get("win", 0),
+                   loss=grades.get("loss", 0), push=grades.get("push", 0),
+                   void=grades.get("void", 0))
+        row["unresolved"] += game["offers"] - sum(grades.get(k, 0) for k in ("win", "loss", "push", "void"))
+    return dict(schema="DAMES_NBA_GOBLIN_RESULTS_V1", generated_at=now.isoformat(),
+                days=[dict(day=day, **days[day]) for day in sorted(days)[-35:]])
