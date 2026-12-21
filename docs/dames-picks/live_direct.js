@@ -95,6 +95,8 @@ function build(nowMs,events,summaries){
    const score=scoresOf(competitors);
    if(score.away!==null&&score.home!==null)
     board.games.push({id,game,away_score:score.away,home_score:score.home,
+      start:e.date,away_abbreviation:competitors.find(c=>c.homeAway==="away")?.team?.abbreviation,
+      home_abbreviation:competitors.find(c=>c.homeAway==="home")?.team?.abbreviation,
       game_state:st,period:e.status?.period??null,short_detail:e.status?.type?.shortDetail||null});
   }
   // A fresh provider pregame observation remains authoritative even after
@@ -269,6 +271,31 @@ async function fetchNFL(schedule,opts={}){
  const found=out.filter(Boolean);
  return scoreboard.length?{season:2026,status:'ok',source:'espn_browser_direct',checked_at:iso,games:found,scoreboard}:null;
 }
+function nbaScheduleWithScoreCarry(schedule,board,now=Date.now()){
+ const games=Array.isArray(schedule?.games)?schedule.games:[];
+ if(board?.is_live_score_source!==true||!Array.isArray(board.games))return schedule;
+ const today=etDate(now).iso, prior=etDate(now-24*3600000).iso;
+ const seen=new Map();
+ for(const row of board.games){
+  const id=String(row?.id??"");if(id)seen.set(id,(seen.get(id)||0)+1);
+ }
+ const carried=[];
+ for(const row of board.games){
+  const id=String(row?.id??""),start=stamp(row?.start),observed=stamp(row?.observed_at??board.generated_at);
+  if(!/^\d+$/.test(id)||seen.get(id)!==1||!["in","post"].includes(row.game_state)||
+   !Number.isFinite(start)||start>now||now-start>5*3600000||!Number.isFinite(observed)||
+   observed<start||observed<=now-20*60000||observed>now+120000||etDate(start).iso!==prior||prior===today||
+   ![row.away_score,row.home_score].every(v=>Number.isInteger(v)&&v>=0&&v<=300))continue;
+  const sides=String(row.game??"").split(" @ ");
+  const team=root.DamesPicksModel?.nbaTeam??(x=>String(x??"").toUpperCase());
+  const away=team(row.away_abbreviation),home=team(row.home_abbreviation);
+  if(sides.length!==2||sides.some(x=>!x)||!away||!home||away===home||
+   games.some(g=>String(g.id)===id||g.game===row.game&&stamp(g.start)===start))continue;
+  carried.push({id,game:row.game,start:row.start,date_eastern:prior,
+   away:sides[0],home:sides[1],away_abbreviation:away,home_abbreviation:home});
+ }
+ return carried.length?{...schedule,dates_eastern:[...new Set([...(schedule?.dates_eastern??[]),prior])],games:[...games,...carried]}:schedule;
+}
 function newestGameScore(observations,now=Date.now()){
  const normalized=observations.filter(Boolean).map(o=>({...o,state:o.state==="in"?"live":o.state==="post"?"final":o.state}));
  const valid=normalized.filter(o=>["live","final"].includes(o.state)&&
@@ -291,7 +318,7 @@ function mergeNFL(snapshot,direct,now=Date.now()){
  return {status:'ok',season:2026,source:'newest_verified_nfl_observations',checked_at:new Date(Math.max(...[...games.values()].map(g=>stamp(g.observed_at)))).toISOString(),games:[...games.values()]};
 }
 
-root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
+root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nbaScheduleWithScoreCarry,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
