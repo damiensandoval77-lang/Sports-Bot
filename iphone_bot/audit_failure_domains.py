@@ -73,7 +73,7 @@ def grading_coverage_result(audit):
     return "ok", "GRADE_AUDIT_STATUS", expected
 
 
-def active_source_result(active):
+def active_source_result(active, now=None):
     """Report the current shared source without promoting research to primary picks."""
     if not isinstance(active, dict) or active.get("errors") != []:
         return "critical", "SHARED_SOURCE_INVALID", str((active or {}).get("errors") if isinstance(active,dict) else active)
@@ -85,11 +85,15 @@ def active_source_result(active):
     games=active.get("games")
     if not isinstance(games,list) or any(not isinstance(g,dict) for g in games):
         return "critical","SHARED_GAMES_INVALID","Missing fixture receipts"
-    if active["missing_due_games"] or active["unresolved_quotes"] or any(g.get("source_quotes") and (not g.get("original_pretip_archive_proof") or not g.get("frozen_research_comparisons")) for g in games):
+    from iphone_bot.production_readiness import deferred_standard_comparisons
+    deferred = deferred_standard_comparisons(games, active["unresolved_quotes"], now or dt.datetime.now(dt.timezone.utc))
+    if active["missing_due_games"] or active["unresolved_quotes"] != deferred or any(g.get("source_quotes") and (not g.get("original_pretip_archive_proof") or not g.get("frozen_research_comparisons")) for g in games):
         return "critical","SHARED_CAPTURE_OR_MODEL_GAP","Missing due capture, original receipt or frozen comparison"
     status=active.get("status")
     if status=="WAITING_FOR_CAPTURE" and active["waiting_games"]>0:
-        return "warning","SCHEDULED_CAPTURE_WAIT","Future capture still pending; no overdue game or unresolved observed quote"
+        return "warning","SCHEDULED_CAPTURE_WAIT",("Future capture still pending; "
+            + (f"{deferred} unresolved quotes remain visible before their capture window" if deferred
+               else "no overdue game or unresolved observed quote"))
     if status=="OBSERVED_STANDARD_QUOTES" and active["source_quotes"]>0 and games:
         return "ok","SHARED_RESEARCH_OBSERVED",f"{active['frozen_research_comparisons']} frozen research comparisons; no primary certification"
     if status=="NO_UPCOMING_GAMES" and not games and not any(active[k] for k in fields):
@@ -194,7 +198,7 @@ def check_artifacts(now=None):
     freshness("NBA readiness", readiness, "checked_at", 120)
     shared = readiness.get("active_standard_source") is not None
     active = recompute_active_source(now) if shared else None
-    active_result = active_source_result(active) if shared else None
+    active_result = active_source_result(active, now) if shared else None
     if readiness.get("_read_error"):
         record("NBA readiness", "critical", "READINESS_REPORT_UNAVAILABLE", readiness["_read_error"])
     elif (shared and readiness.get("status")=="WAITING_FOR_CAPTURE"
