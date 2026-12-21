@@ -124,9 +124,12 @@ async function remote(url,timeout=8000){
  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw Error("Roster "+r.status);return await r.json()}
  finally{clearTimeout(timer)}
 }
+function nbaScheduleForLive(now){
+ return window.DamesPicksLive?.nbaScheduleWithScoreCarry?.(state.schedule,state.scores,now)??state.schedule;
+}
 function gameRows(){
  const now=Date.now();
- const ss=state.league==="NBA"?state.schedule:state.nflSchedule;
+ const ss=state.league==="NBA"?nbaScheduleForLive(now):state.nflSchedule;
  if(state.league==="NFL")return (ss?.games||[]).filter(g=>Number.isFinite(validDate(g.kickoff_utc))).map(g=>{
   const model=window.DamesPicksModel,helper=window.DamesPicksLive;
   const observations=[state.nflLive,state.nflScoreboard,state.nflPublishedLive].flatMap(feed=>
@@ -884,7 +887,7 @@ window.DS5DashboardSource=()=>({
   if(!m||!live||request?.league!==state.league)return null;
   const nba=state.league==="NBA"?m.preferredNBALiveFeed(state.nbaLiveDirect,fallback,now):null;
   const nfl=state.league==="NFL"?live.mergeNFL(fallback,state.nflLive,now):null;
-  const games=m.gameCatalog(nba,nfl,state.schedule,state.nflSchedule,now,state.scores);
+  const games=m.gameCatalog(nba,nfl,nbaScheduleForLive(now),state.nflSchedule,now,state.scores);
   return m.matchLiveFixture(games,request);
  },
  setPlayerSearchQuery:value=>playerSearch?.setQuery(value),
