@@ -2,6 +2,8 @@
 import re
 
 ROOT_SHA="f198889a939b8bb4aedc1bea517b1b67aa737302"
+LEGACY_REPORTS=frozenset({"latest.json","memory.json"})
+CURRENT_REPORTS=LEGACY_REPORTS|{"orca_fleet.json"}
 
 def verify_memory_branch(get,sha):
     if not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{40}",sha):
@@ -22,11 +24,12 @@ def verify_memory_branch(get,sha):
     tree=get("/git/trees/"+tree_sha)
     entries=tree.get("tree")
     if (tree.get("sha")!=tree_sha or tree.get("truncated") is not False
-            or not isinstance(entries,list) or len(entries)!=2
-            or {entry["path"] for entry in entries}!={"latest.json","memory.json"}
+            or not isinstance(entries,list) or len(entries) not in (2,3)
+            or frozenset(entry.get("path") for entry in entries) not in (LEGACY_REPORTS,CURRENT_REPORTS)
+            or len({entry.get("path") for entry in entries})!=len(entries)
             or any(entry.get("mode")!="100644" or entry.get("type")!="blob"
                    or not re.fullmatch(r"[a-f0-9]{40}",entry.get("sha",""))
                    for entry in entries)):
         raise ValueError("Unexpected memory branch content")
     return {"divergence":"VERIFIED_ISOLATED_DATA_BRANCH","memory_root":ROOT_SHA,
-            "memory_tree":tree_sha,"scope":"Pinned orphan root and exact two-file data tree; no main divergence count"}
+            "memory_tree":tree_sha,"scope":"Pinned orphan root and exact allowed JSON report tree; no main divergence count"}

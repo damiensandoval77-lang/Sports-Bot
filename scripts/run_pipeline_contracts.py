@@ -14,6 +14,7 @@ EXTRA=[
     "node --test tests/test_nfl_home_grading.cjs",
     "node --test iphone_bot/tests/test_game_detail_actual.cjs",
     "python -m unittest discover -s tests -p test_verify_legacy_pages_release.py -v",
+    "python -m unittest discover -s tests -p test_memory_branch_evidence.py -v",
     "node --test iphone_bot/tests/test_coverage_banner.cjs",
     "python -m unittest iphone_bot.tests.test_pipeline_heartbeat -v",
     "python -m unittest iphone_bot.tests.test_espn_injury_void -v",
