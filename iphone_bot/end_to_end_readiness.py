@@ -153,6 +153,23 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
     # holds when both independent receipts agree and every other check passed.
     waiting_holds = {"PRODUCTION_OPERATIONS_DEGRADED", "PUBLISHED_PICK_BOARD_NOT_READY"}
     shared_games = shared.get("games", {}) if shared is not None else {}
+    waiting_components = set(production.get("waiting_components") or ())
+    base_waiting = {"prizepicks_lines", "pregame_capture"}
+    comparisons = production.get("components", {}).get("current_standard_model_comparisons", {})
+    early_counts = [row.get("unresolved_quotes") for row in shared_games.values()]
+    counts_valid = all(type(n) is int and n >= 0 for n in early_counts)
+    unresolved = sum(early_counts) if counts_valid else None
+    # Production can defer comparisons only until capture. Require both
+    # snapshots to account for the same withheld count, without hiding it.
+    comparison_wait = bool(
+        waiting_components == base_waiting | {"current_standard_model_comparisons"}
+        and comparisons.get("state") == "WAITING"
+        and comparisons.get("reasons") == ["WAITING_FOR_COMPARISON_CAPTURE_WINDOW"]
+        and type(comparisons.get("unresolved_quotes")) is int
+        and type(comparisons.get("deferred_unresolved_quotes")) is int
+        and unresolved is not None and unresolved > 0
+        and comparisons.get("unresolved_quotes") == comparisons.get("deferred_unresolved_quotes") == unresolved
+    )
     scheduled_wait = bool(
         names and upcoming == names
         and all(parse_time(g.get("start")) and parse_time(g["start"]) > now for g in games)
@@ -160,10 +177,10 @@ def evaluate(schedule, health, production, grades, now=None, season=None, captur
         and production.get("status") == "WAITING_FOR_CAPTURE"
         and production.get("blocking_components") == []
         and production.get("degraded_components") == []
-        and set(production.get("waiting_components") or ()) == {"prizepicks_lines", "pregame_capture"}
+        and ((waiting_components == base_waiting and unresolved == 0) or comparison_wait)
         and set(shared_games) == names and shared.get("waiting_games") == len(names)
         and all(row.get("status") == "WAITING_FOR_CAPTURE_WINDOW"
-                and row.get("capture_due") is False and row.get("unresolved_quotes") == 0
+                and row.get("capture_due") is False
                 for row in shared_games.values())
     )
     return {
