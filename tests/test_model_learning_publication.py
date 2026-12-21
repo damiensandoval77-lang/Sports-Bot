@@ -96,6 +96,7 @@ class ValidationStateWorkflow(unittest.TestCase):
             assert sys.argv[1:] == ["--publish"]
             state = json.loads(Path("data/goblin/frozen_evidence.json").read_text())
             Path("docs/goblin_candidates.json").write_text(json.dumps({"evidence": state}))
+            Path("docs/nba_goblin_results.json").write_text(json.dumps({"evidence": state}))
             shard = Path("data/goblin/combined_vectors/2026-12-20.json")
             shard.parent.mkdir(parents=True, exist_ok=True)
             shard.write_text(json.dumps({"source": state}))
@@ -169,6 +170,8 @@ class ValidationStateWorkflow(unittest.TestCase):
         goblin_report = json.loads(self.git(self.root / "origin", "show", "main:docs/goblin_candidates.json"))
         self.assertEqual(goblin_state, self.goblin_frozen)
         self.assertEqual(goblin_report["evidence"], goblin_state)
+        goblin_results = json.loads(self.git(self.root / "origin", "show", "main:docs/nba_goblin_results.json"))
+        self.assertEqual(goblin_results["evidence"], goblin_state)
         shard = json.loads(self.git(self.root / "origin", "show", "main:data/goblin/combined_vectors/2026-12-20.json"))
         self.assertEqual(shard["source"], goblin_state)
         observations = [json.loads(line) for line in (temp / "observed-states.jsonl").read_text().splitlines()]
