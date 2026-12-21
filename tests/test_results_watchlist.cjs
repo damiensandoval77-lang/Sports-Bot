@@ -180,3 +180,16 @@ test("NBA graded forecast buckets remain independent of official picks",()=>{
  for(const row of [r,{...r,day:"2026-02-30"},{...r,day:"2026-12-21"},{...r,result:"pending"},{...r,count:0}])
   assert.throws(()=>nbaRecentResearchRows({...fixture,rows:[...fixture.rows,row]}));
 });
+
+test("Combined Goblin headline uses one fully graded Eastern slate and never Standard",()=>{
+ const {latestSettledGoblinDay}=require("../docs/dames-picks/results-watchlist.js");
+ const complete={day:"2026-12-20",games:10,offers:535,win:439,loss:92,push:0,void:4,unresolved:0};
+ const unresolved={day:"2026-12-21",games:3,offers:20,win:1,loss:0,push:0,void:0,unresolved:19};
+ const future={...complete,day:"2026-12-23"};
+ const payload={schema:"DAMES_NBA_GOBLIN_RESULTS_V1",generated_at:"2026-12-21T12:00:00Z",days:[complete,unresolved,future]};
+ assert.equal(latestSettledGoblinDay(payload).rate.toFixed(1),"82.7");
+ assert.equal(latestSettledGoblinDay({...payload,days:[unresolved]}),null);
+ assert.throws(()=>latestSettledGoblinDay({...payload,days:[{...complete,win:440}]}));
+ assert.throws(()=>latestSettledGoblinDay({...payload,days:[complete,complete]}));
+ assert.throws(()=>latestSettledGoblinDay({...payload,schema:"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1"}));
+});
