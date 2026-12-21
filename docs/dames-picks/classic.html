@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <button data-view="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 17V9m7 8V4m7 13v-6"/></svg>Tracker</button>
 <button data-view="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-7-4-7 4z"/></svg>Saved</button>
 </nav>
-<script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59&amp;live-route=20261220a&amp;nfl-final-score=20261220a"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
+<script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59&amp;live-route=20261220a&amp;nfl-final-score=20261220a"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59&amp;late-nba=20261221a"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
 "use strict";
 const $=id=>document.getElementById(id),m=window.DamesPicksModel,L=window.DamesPicksLive;
 // Diagnostic view is deliberately opt-in and not advertised on public board.
@@ -386,7 +386,7 @@ async function refresh(){
   nbaScores:nbaScores.status==="fulfilled"?nbaScores.value:null};
  const nb=L.mergeFeeds(m.preferredNBALiveFeed(state.raw.nbaLive,state.raw.independentPlayers),state.direct?.feed);
  const nf=L.mergeNFL(state.raw.nflLive,state.directNFL);
- state.liveGames=m.gameCatalog(nb,nf,state.raw.nbaSchedule,state.raw.nflSchedule,Date.now(),L.mergeScores(state.raw.nbaScores,state.direct?.board));
+ state.liveGames=m.gameCatalog(nb,nf,L.nbaScheduleWithScoreCarry?.(state.raw.nbaSchedule,L.mergeScores(state.raw.nbaScores,state.direct?.board))??state.raw.nbaSchedule,state.raw.nflSchedule,Date.now(),L.mergeScores(state.raw.nbaScores,state.direct?.board));
  state.liveGames=m.attachNBAFinals(state.liveGames,state.raw.finalPlayers);
  state.nba=m.attachLive(state.nba,nb,nf);
  state.nbaScheduleData=nbaSchedule.status==="fulfilled"?nbaSchedule.value:null;
@@ -673,7 +673,7 @@ function applyLive(){
  const now=Date.now();
  const nb=L.mergeFeeds(m.preferredNBALiveFeed(state.raw.nbaLive,state.raw.independentPlayers,now),state.direct?.feed,now);
  const nf=L.mergeNFL(state.raw.nflLive,state.directNFL);
- state.liveGames=m.gameCatalog(nb,nf,state.raw.nbaSchedule,state.raw.nflSchedule,now,
+ state.liveGames=m.gameCatalog(nb,nf,L.nbaScheduleWithScoreCarry?.(state.raw.nbaSchedule,L.mergeScores(state.raw.nbaScores,state.direct?.board,now),now)??state.raw.nbaSchedule,state.raw.nflSchedule,now,
    L.mergeScores(state.raw.nbaScores,state.direct?.board,now));
  state.liveGames=m.attachNBAFinals(state.liveGames,state.raw.finalPlayers);
  state.nba=m.attachLive(state.nba,nb,nf,now);
