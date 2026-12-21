@@ -156,3 +156,24 @@ class SharedSourceResultTests(unittest.TestCase):
             self.assertEqual(active_source_result({**active,**change})[0],"critical")
         active.update(status="OBSERVED_STANDARD_QUOTES",waiting_games=0)
         self.assertEqual(active_source_result(active)[:2],("ok","SHARED_RESEARCH_OBSERVED"))
+
+class SharedQuoteWindowParityTests(unittest.TestCase):
+    def test_early_visible_quotes_are_waiting_not_a_provider_outage(self):
+        import datetime as dt
+        from iphone_bot.audit_failure_domains import active_source_result
+        now = dt.datetime.fromisoformat("2026-12-21T07:55:00+00:00")
+        game = {"source_quotes": 39, "frozen_research_comparisons": 37,
+                "original_pretip_archive_proof": True, "unresolved_quotes": 2,
+                "status": "WAITING_FOR_CAPTURE_WINDOW", "capture_window_open": False,
+                "capture_due": False, "capture_window_opens_at": "2026-12-21T18:30:00+00:00"}
+        active = {"errors": [], "source_quotes": 39, "frozen_research_comparisons": 37,
+                 "verified_history_exclusions": 0, "unresolved_quotes": 2,
+                 "missing_due_games": 0, "waiting_games": 1,
+                 "games": [game], "status": "WAITING_FOR_CAPTURE"}
+        result = active_source_result(active, now)
+        self.assertEqual(result[:2], ("warning", "SCHEDULED_CAPTURE_WAIT"))
+        self.assertIn("2 unresolved quotes", result[2])
+        self.assertEqual(active_source_result(active,
+            dt.datetime.fromisoformat(game["capture_window_opens_at"]))[:2],
+            ("critical", "SHARED_CAPTURE_OR_MODEL_GAP"))
+        self.assertEqual(active_source_result({**active, "missing_due_games": 1}, now)[0], "critical")
