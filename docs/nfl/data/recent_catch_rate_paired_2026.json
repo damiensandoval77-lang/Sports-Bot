@@ -4,30 +4,30 @@
   "scope": "NEW_SOURCE_CAPTURE_ONLY",
   "cohort": "new_rollout_not_original_steelers_jaguars_shadow",
   "calibrated": false,
-  "checked_at": "2026-12-21T01:08:24.073484+00:00",
+  "checked_at": "2026-12-21T01:23:09.431609+00:00",
   "counts": {
-    "graded": 308,
-    "pending_verified_actual": 3,
-    "pending_not_final": 40,
-    "void": 4
+    "graded": 310,
+    "pending_not_final": 41,
+    "void": 4,
+    "pending_verified_actual": 1
   },
   "fallback_capture_rows": {
-    "INCOMPLETE_MEASURED_OPPORTUNITIES": 230,
+    "INCOMPLETE_MEASURED_OPPORTUNITIES": 232,
     "INSUFFICIENT_PRIOR_APPEARANCES": 17,
-    "OUTSIDE_PINNED_PREGAME_WINDOW": 2267
+    "OUTSIDE_PINNED_PREGAME_WINDOW": 2295
   },
   "arms": {
     "baseline": {
       "loss": 155,
-      "win": 153
+      "win": 155
     },
     "long": {
       "win": 170,
-      "loss": 138
+      "loss": 140
     },
     "recent": {
       "win": 164,
-      "loss": 144
+      "loss": 146
     }
   },
   "records": [
@@ -3925,23 +3925,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-20T21:08:34.663964+00:00",
       "line": 5.5,
-      "actual": null,
-      "status": "pending_verified_actual",
+      "actual": 0.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 4.296379618130628,
           "pick": "Less",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 9.30921052631579,
           "pick": "More",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 7.86111111111111,
           "pick": "More",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "eab85e6be95759420e2d4950f38848679f16149367f555d6d74ddf8ad100a14f"
@@ -3954,23 +3954,23 @@
       "target": "REC_YDS",
       "captured_at": "2026-12-20T20:30:50.714833+00:00",
       "line": 6.5,
-      "actual": null,
-      "status": "pending_verified_actual",
+      "actual": 0.0,
+      "status": "graded",
       "arms": {
         "baseline": {
           "projection": 4.296379618130628,
           "pick": "Less",
-          "result": null
+          "result": "win"
         },
         "long": {
           "projection": 9.30921052631579,
           "pick": "More",
-          "result": null
+          "result": "loss"
         },
         "recent": {
           "projection": 7.86111111111111,
           "pick": "More",
-          "result": null
+          "result": "loss"
         }
       },
       "frozen_receipt_sha256": "a9ba0651fd6c0b4a9757067c16af1266169aaa5a4d1212de864278ba654153bc"
@@ -5221,6 +5221,35 @@
         }
       },
       "frozen_receipt_sha256": "7fcfcead74cb2ae4a1bbe93a34b2fd1427f5ac01a5bb0b742237eb9276b14b7c"
+    },
+    {
+      "game_id": "2026_15_DET_MIN",
+      "player_id": "00-0038994",
+      "team": "MIN",
+      "opponent": "DET",
+      "target": "REC_YDS",
+      "captured_at": "2026-12-21T00:53:20.076694+00:00",
+      "line": 46.5,
+      "actual": null,
+      "status": "pending_not_final",
+      "arms": {
+        "baseline": {
+          "projection": 34.995943959164684,
+          "pick": "Less",
+          "result": null
+        },
+        "long": {
+          "projection": 47.78087649402391,
+          "pick": "More",
+          "result": null
+        },
+        "recent": {
+          "projection": 56.7069743005998,
+          "pick": "More",
+          "result": null
+        }
+      },
+      "frozen_receipt_sha256": "a837e147c98eae46f97c4b276c017f9cbed744280a5186d4fd8ff429e9eaf13c"
     },
     {
       "game_id": "2026_15_DET_MIN",
