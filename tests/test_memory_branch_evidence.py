@@ -13,8 +13,22 @@ class MemoryBranchTests(unittest.TestCase):
                 for name in ("latest.json","memory.json")]}}
         get=lambda path,**kwargs:data[path]
         self.assertEqual(verify_memory_branch(get,head)["divergence"],"VERIFIED_ISOLATED_DATA_BRANCH")
-        data["/git/trees/"+tree]["tree"].append({"path":"code.py","mode":"100644","type":"blob","sha":"d"*40})
+        entries=data["/git/trees/"+tree]["tree"]
+        orca={"path":"orca_fleet.json","mode":"100644","type":"blob","sha":"d"*40}
+        entries.append(orca)
+        self.assertEqual(verify_memory_branch(get,head)["divergence"],"VERIFIED_ISOLATED_DATA_BRANCH")
+        for unexpected in ("code.py","unapproved.json","orca_fleet.json"):
+            with self.subTest(path=unexpected):
+                entries.append({"path":unexpected,"mode":"100644","type":"blob","sha":"d"*40})
+                with self.assertRaises(ValueError): verify_memory_branch(get,head)
+                entries.pop()
+        for mode in ("120000","100755"):
+            with self.subTest(mode=mode):
+                orca["mode"]=mode
+                with self.assertRaises(ValueError): verify_memory_branch(get,head)
+        orca["mode"]="100644"
+        entries[2]={"path":"latest.json","mode":"100644","type":"blob","sha":"d"*40}
         with self.assertRaises(ValueError): verify_memory_branch(get,head)
-        data["/git/trees/"+tree]["tree"].pop()
+        entries.pop()
         data["/git/commits/"+ROOT_SHA]["parents"]=[{"sha":"d"*40}]
         with self.assertRaises(ValueError): verify_memory_branch(get,head)
