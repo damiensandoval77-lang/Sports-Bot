@@ -405,3 +405,14 @@ const assert=require("node:assert/strict");
                        text=True,check=True,capture_output=True)
 
 if __name__=="__main__":unittest.main()
+
+class BrowserInstallContractTests(unittest.TestCase):
+    def test_hosted_chrome_must_launch_before_dependency_install_is_skipped(self):
+        root = Path(__file__).resolve().parents[2]
+        step = (root / ".github/workflows/verify_unified_dames_browser.yml").read_text().split(
+            "- name: Install Chromium for public merged app canary", 1)[1].split(
+            "- name: Wait for matching public assets", 1)[0]
+        self.assertIn('chromium.launch(executable_path="/usr/bin/google-chrome"', step)
+        self.assertIn('assert page.title() == "Canary browser ready"', step)
+        self.assertLess(step.index('assert page.title()'), step.index('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'))
+        self.assertLess(step.index('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'), step.index('playwright install --with-deps chromium'))
