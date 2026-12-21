@@ -94,6 +94,27 @@ class ReadinessTests(unittest.TestCase):
         a[3]["ungraded"] = 1
         self.assertEqual(evaluate(*a, now=NOW, shared=shared)["status"], "DEGRADED")
 
+    def test_explicit_deferred_quotes_wait_only_when_both_receipts_agree(self):
+        a = fixtures()
+        a[0]["games"][0]["start"] = "2026-11-10T00:00:00Z"
+        comparisons = dict(state="WAITING", reasons=["WAITING_FOR_COMPARISON_CAPTURE_WINDOW"],
+                           unresolved_quotes=3, deferred_unresolved_quotes=3)
+        a[2].update(status="WAITING_FOR_CAPTURE", operationally_ready=False,
+                    ready_for_trustworthy_picks=False, blocking_components=[], degraded_components=[],
+                    waiting_components=["pregame_capture", "prizepicks_lines", "current_standard_model_comparisons"],
+                    components={"current_standard_model_comparisons":comparisons})
+        row = {"status":"WAITING_FOR_CAPTURE_WINDOW", "capture_due":False, "unresolved_quotes":3}
+        shared = {"games":{GAME:row}, "waiting_games":1, "errors":[]}
+        result = evaluate(*a, now=NOW, shared=shared)
+        self.assertEqual(result["status"], "WAITING_FOR_CAPTURE")
+        self.assertFalse(result["pick_certified"])
+        self.assertEqual(result["shared_evidence"]["games"][GAME]["unresolved_quotes"], 3)
+        for changed in (dict(unresolved_quotes=2), dict(capture_due=True), dict(unresolved_quotes=True),
+                        dict(status="CAPTURE_OPEN")):
+            self.assertEqual(evaluate(*a, now=NOW, shared=dict(shared, games={GAME:dict(row, **changed)}))["status"], "DEGRADED")
+        comparisons["deferred_unresolved_quotes"] = 2
+        self.assertEqual(evaluate(*a, now=NOW, shared=shared)["status"], "DEGRADED")
+
     def test_missing_schedule_fails_closed(self):
         self.assertIn("INCOMPLETE_VERIFIED_SLATE",evaluate({}, {}, {}, {}, now=NOW)["failures"])
 
