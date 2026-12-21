@@ -19,6 +19,27 @@ def site(start=None,snapshot=None,ledger=None,model=None):
             "nba_scoreboard_independent.json":{},"nba_player_tracking_independent.json":{}}
 def stage(r,name):return next(x for x in r["stages"] if x["stage"]==name)
 class Heartbeat(unittest.TestCase):
+    def test_early_unmodeled_quotes_become_a_gap_only_when_capture_window_opens(self):
+        s=site()
+        s["nba_odds_github_board.json"]={}
+        game=dict(game_id="401910162",capture_window_open=False,source_quotes=2,
+                  frozen_research_comparisons=0,unresolved_quotes=2)
+        shared=dict(errors=[],observed_at=NOW.isoformat(),missing_due_games=0,
+                    waiting_games=1,status="WAITING_FOR_CAPTURE",games=[game],
+                    source_quotes=2,frozen_research_comparisons=0,verified_history_exclusions=0)
+        with patch("iphone_bot.current_standard_source_health.check",return_value=shared):
+            early=stage(evaluate(NOW,s),"picks_frozen")
+            self.assertEqual(early["status"],"WARN")
+            self.assertIsNone(early["recovery_workflow"])
+            self.assertEqual(early["evidence"]["unresolved_quotes"],2)
+            self.assertEqual(early["evidence"]["deferred_unresolved_quotes"],2)
+            game["capture_window_open"]=True
+            shared["waiting_games"]=0
+            active=stage(evaluate(NOW,s),"picks_frozen")
+            self.assertEqual(active["status"],"FAIL")
+            self.assertEqual(active["recovery_workflow"],"nba-current-exact-line-comparisons.yml")
+            self.assertEqual(active["evidence"]["active_unresolved_quotes"],2)
+
     def test_live_fetch_passes_complete_nba_history_evidence_to_heartbeat(self):
         # The exact comparison evaluator cannot clear a new-team history hold
         # without the season, official fixture IDs and legitimate revisions.
