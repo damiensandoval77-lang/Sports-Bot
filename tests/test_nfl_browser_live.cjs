@@ -51,3 +51,19 @@ test('Advanced Live readiness does not wait on optional NBA matchup fetches',asy
  assert.deepEqual(state.nba,[1,2]);
  assert.equal(paints,0);
 });
+
+test('carry a prior-day live NBA fixture only with an exact fresh score and start',()=>{
+ const at=Date.parse('2026-12-21T05:19:08Z'), start='2026-12-21T03:00:00Z';
+ const row={id:'401910158',game:'Indiana Pacers @ LA Clippers',start,game_state:'in',
+  away_abbreviation:'IND',home_abbreviation:'LAC',away_score:122,home_score:114,observed_at:'2026-12-21T05:18:00Z'};
+ const schedule={dates_eastern:['2026-12-21','2026-12-22'],games:[]};
+ const board={is_live_score_source:true,games:[row]};
+ const updated=L.nbaScheduleWithScoreCarry(schedule,board,at);
+ assert.deepEqual([updated.games[0].id,updated.games[0].start,updated.games[0].date_eastern],
+  ['401910158',start,'2026-12-20']);
+ assert.equal(L.nbaScheduleWithScoreCarry(schedule,{...board,is_live_score_source:false},at),schedule);
+ assert.equal(L.nbaScheduleWithScoreCarry(schedule,board,at+21*60000),schedule);
+ assert.equal(L.nbaScheduleWithScoreCarry(schedule,{...board,games:[row,{...row}]},at),schedule);
+ assert.equal(L.nbaScheduleWithScoreCarry(schedule,{...board,games:[{...row,start:null}]},at),schedule);
+ assert.equal(L.nbaScheduleWithScoreCarry(updated,board,at),updated);
+});

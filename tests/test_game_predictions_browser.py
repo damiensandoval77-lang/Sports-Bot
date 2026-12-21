@@ -109,13 +109,24 @@ def verify(browser, viewport, base, report, output):
         expect(nba).to_be_focused()
 
         select_sport(page, "NFL")
-        # Published Friday reports include Saturday games on Tomorrow's slate.
-        matching = page.locator('#app-today .simple-game[data-ds5-league="NFL"]').filter(has=current_badge)
-        if not matching.count():
-            tomorrow = page.locator("#app-day option").nth(1).get_attribute("value")
-            page.locator("#app-day").select_option(tomorrow)
-        expect(matching.first).to_be_visible(timeout=30000)
-        nfl_id = matching.first.get_attribute("data-ds5-game-id")
+        # League selection changes before the NFL archive and dates finish loading.
+        # Choose the day from a real ready fixture, not an early empty DOM.
+        fixture = page.wait_for_function("""() => {
+            const source=window.DS5DashboardSource?.();
+            if(source?.league!=='NFL'||source.status!=='complete')return null;
+            const available=[...document.querySelectorAll('#app-day option')].map(o=>o.value);
+            const eastern=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',
+                year:'numeric',month:'2-digit',day:'2-digit'});
+            for(const g of source.games){
+                const start=Date.parse(g.start);
+                if(!Number.isFinite(start))continue;
+                const date=eastern.format(start),value=window.DS5GamePredictions?.resolve(g,'NFL');
+                if(available.includes(date)&&value?.status==='ready'&&!value.started)return {id:String(g.id),date};
+            }
+            return null;
+        }""",timeout=30000).json_value()
+        page.locator("#app-day").select_option(fixture["date"])
+        nfl_id = fixture["id"]
         nfl = page.locator('#app-today .simple-game[data-ds5-league="NFL"][data-ds5-game-id=' + json.dumps(nfl_id) + ']')
         nfl.click(trial=True, timeout=15000)
         expect(nfl.locator(".game-prediction-compact")).to_contain_text("Model")
