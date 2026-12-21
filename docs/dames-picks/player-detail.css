@@ -19,9 +19,9 @@ body.player-detail-simple #intelligence {
  padding:20px!important;
  margin:0!important;
  align-items:center;
- border:1px solid #73568e;
- background:linear-gradient(115deg,#32233f,#241d31 55%,#1c1927);
- box-shadow:0 10px 28px #08050f38,inset 0 1px 0 #ffffff12;
+ border:1px solid #35402f;
+ background:linear-gradient(115deg,#141814,#111411 55%,#101010);
+ box-shadow:0 10px 28px #00000038,inset 0 1px 0 #ffffff12;
 }
 body.player-detail-simple #intelligence .portrait {
  width:64px!important;
@@ -30,15 +30,16 @@ body.player-detail-simple #intelligence .portrait {
  grid-row:auto!important;
  border-radius:18px;
  overflow:hidden;
- border:1px solid #d0afff;
- box-shadow:0 0 0 4px #b888f31a,0 5px 16px #08040e55;
+ background:#142810;
+ border:1px solid #547d25;
+ box-shadow:0 0 0 4px #39ff141a,0 5px 16px #00000055;
 }
 body.player-detail-simple #intelligence .portrait-fallback {
  font-size:27px!important;
  font-weight:900;
  letter-spacing:.3px;
- background:linear-gradient(145deg,#9066c8,#5c3888);
- color:#fff;
+ background:linear-gradient(145deg,#24451b,#142810);
+ color:#d9f7d4;
 }
 body.player-detail-simple #intelligence .player-name {
  padding:0!important;
@@ -49,7 +50,7 @@ body.player-detail-simple #intelligence h1 {
  font-size:clamp(25px,3.2vw,34px)!important;
  line-height:1.15!important;
  font-weight:850;
- color:#fcf8ff;
+ color:#f5f5f5;
  letter-spacing:-.65px;
  overflow-wrap:anywhere;
 }
@@ -57,18 +58,18 @@ body.player-detail-simple #intelligence .subline {
  font-size:12px!important;
  white-space:normal!important;
  line-height:1.5;
- color:#b7afc7;
+ color:#b6b6b6;
 }
 body.player-detail-simple #intelligence .player-name > small {
  font-size:12px!important;
  font-weight:650;
- color:#ddcdea;
+ color:#d5d5d5;
 }
 body.player-detail-simple #lab {
  margin:0;
- border-color:#665078;
- background:linear-gradient(150deg,#251c32,#191522 65%);
- box-shadow:0 8px 24px #08050f2e,inset 0 1px 0 #ffffff0a;
+ border-color:#333333;
+ background:linear-gradient(150deg,#151515,#101010 65%);
+ box-shadow:0 8px 24px #0000002e,inset 0 1px 0 #ffffff0a;
 }
 body.player-detail-simple #lab > .panelhead {
  padding:17px 20px 0!important;
@@ -97,7 +98,7 @@ body.player-detail-simple #lab .labform {
  font-size:13px;
 }
 body.player-detail-simple #lab .labform label {
- color:#b9b0c8;
+ color:#b6b6b6;
 }
 body.player-detail-simple #stat {
  flex:1;
@@ -107,14 +108,20 @@ body.player-detail-simple #stat {
  border-radius:10px;
  padding:10px 12px;
  font-size:14px;
- background:#191321;
- border:1px solid #51425f;
+ background:#171717;
+ border:1px solid #585858;
+ color:#f5f5f5;
+ color-scheme:dark;
+}
+body.player-detail-simple #stat:focus-visible {
+ outline:2px solid #39ff14;
+ outline-offset:3px;
 }
 body.player-detail-simple .detail-fixture {
  font-size:14px;
  line-height:1.5;
  font-weight:650;
- color:#e9e4ee;
+ color:#f0f0f0;
 }
 body.player-detail-simple .detail-meta {
  display:flex;
@@ -122,28 +129,28 @@ body.player-detail-simple .detail-meta {
  align-items:center;
  gap:8px 14px;
  margin:8px 0 17px;
- color:#b8afc5;
+ color:#b6b6b6;
  font-size:12px;
  line-height:1.5;
 }
 body.player-detail-simple .detail-lean {
  display:inline-flex;
- border:1px solid #51445e;
+ border:1px solid #555555;
  border-radius:20px;
  padding:3px 9px;
- color:#d4cbdc;
+ color:#d4d4d4;
  font-size:11px;
  font-weight:700;
 }
 body.player-detail-simple .detail-lean[data-side="MORE"] {
- color:#72d7b1;
- border-color:#315b4e;
- background:#183129;
+ color:#a2f78f;
+ border-color:#547d25;
+ background:#102b0a;
 }
 body.player-detail-simple .detail-lean[data-side="LESS"] {
- color:#eda9b2;
- border-color:#794750;
- background:#382128;
+ color:#ffb2ba;
+ border-color:#9d4e58;
+ background:#351b21;
 }
 body.player-detail-simple #lab.detail-no-record .detail-meta,
 body.player-detail-simple #lab.detail-no-record .metricboxes {display:none!important}
@@ -158,8 +165,8 @@ body.player-detail-simple #lab .metricboxes {
 }
 body.player-detail-simple #lab .metricbox {
  padding:16px 10px!important;
- background:#21192e;
- border:1px solid #58446a;
+ background:#181818;
+ border:1px solid #3a3a3a;
  border-radius:12px;
  text-align:left;
  min-width:0;
@@ -168,51 +175,51 @@ body.player-detail-simple #lab .detail-line {order:0}
 body.player-detail-simple #lab .detail-projection {order:1}
 body.player-detail-simple #lab .detail-estimate {order:2}
 body.player-detail-simple #lab .metricbox.detail-projection {
- background:linear-gradient(140deg,#50316e,#352447);
- border-color:#b78bfb;
- box-shadow:inset 0 1px 0 #f0deff1f,0 3px 12px #09030f33;
+ background:linear-gradient(140deg,#193515,#10240d);
+ border-color:#547d25;
+ box-shadow:inset 0 1px 0 #39ff141a,0 3px 12px #00000033;
 }
 body.player-detail-simple #lab .metricbox small {
  font-size:11px!important;
  line-height:1.4;
  white-space:normal!important;
- color:#b8afc5;
+ color:#b6b6b6;
 }
 body.player-detail-simple #lab .metricbox b {
  margin-top:9px;
  font-size:clamp(24px,4vw,32px)!important;
  line-height:1.15;
  letter-spacing:-.6px;
- color:#f7f2ff!important;
+ color:#f5f5f5!important;
  font-variant-numeric:tabular-nums;
 }
 body.player-detail-simple #lab .metricbox.detail-projection small {
- color:#f0e3ff;
+ color:#d9f7d4;
  font-weight:750;
 }
 body.player-detail-simple #lab .metricbox.detail-projection b {
  font-size:clamp(30px,4.2vw,38px)!important;
  font-weight:850;
- color:#fff!important;
+ color:#8bff72!important;
 }
 body.player-detail-simple .detail-estimate-context {
  margin:14px 0 0;
- color:#beb4cd;
+ color:#bdbdbd;
  font-size:12px;
  line-height:1.6;
 }
 body.player-detail-simple .detail-push {
  display:block;
  margin-top:5px;
- color:#beb4cd;
+ color:#bdbdbd;
  font-size:12px;
  line-height:1.6;
 }
 body.player-detail-simple [hidden] {display:none!important}
 body.player-detail-simple .player-details {
  margin-top:18px;
- border-top:1px solid #392e45;
- color:#d5cedf;
+ border-top:1px solid #343434;
+ color:#d5d5d5;
  font-size:13px;
 }
 body.player-detail-simple .player-details > summary {
@@ -222,9 +229,9 @@ body.player-detail-simple .player-details > summary {
  font-weight:600;
  line-height:1.5;
 }
-body.player-detail-simple .player-details > summary::marker {color:#bd91ef}
+body.player-detail-simple .player-details > summary::marker {color:#39ff14}
 body.player-detail-simple .player-details > summary:focus-visible {
- outline:2px solid #bc8ce7;
+ outline:2px solid #39ff14;
  outline-offset:2px;
  border-radius:4px;
 }
@@ -232,7 +239,7 @@ body.player-detail-simple #detail-evidence-note {
  margin:0 0 4px!important;
  font-size:12px!important;
  line-height:1.7;
- color:#b8afc5;
+ color:#b6b6b6;
  max-width:80ch;
 }
 body.player-detail-simple #player-past-predictions .grading {
@@ -244,7 +251,7 @@ body.player-detail-simple .grading-head {
  line-height:1.6;
  margin:0 0 10px;
 }
-body.player-detail-simple .grading-head small {display:block}
+body.player-detail-simple .grading-head small {display:block;color:#b6b6b6}
 body.player-detail-simple #splits > .panelhead {display:none}
 body.player-detail-simple #player-more-stats {
  border-top:0;
@@ -260,9 +267,13 @@ body.player-detail-simple #player-more-stats .panelbody {
 }
 body.player-detail-simple .detail-history-note {
  margin:12px 0 0;
- color:#b8afc5;
+ color:#b6b6b6;
  font-size:12px;
  line-height:1.6;
+}
+body.player-detail-simple :is(#splits,[aria-label="Recent game performance"]) {
+ background:#0b0b0b;
+ border-color:#333333;
 }
 body.player-detail-simple [aria-label="Recent game performance"] > .panelhead {
  padding:17px 20px 0!important;
@@ -280,15 +291,19 @@ body.player-detail-simple [aria-label="Recent game performance"] .charttitle {
  flex-wrap:wrap;
  font-size:12px;
  line-height:1.6;
+ color:#d5d5d5;
 }
+body.player-detail-simple [aria-label="Recent game performance"] .charttitle strong,
+body.player-detail-simple [aria-label="Recent game performance"] .charttitle b {color:#8bff72}
 body.player-detail-simple [aria-label="Recent game performance"] .headright {
  font-size:12px;
 }
 body.player-detail-simple #bars {
  --detail-chart-height:120px;
  height:160px!important;
+ border-bottom-color:#505050;
  padding:30px 4px 0 30px!important;
- background:repeating-linear-gradient(to top,transparent 0,transparent 29px,#55446244 29px,#55446244 30px);
+ background:repeating-linear-gradient(to top,transparent 0,transparent 29px,#4d4d4d66 29px,#4d4d4d66 30px);
  gap:10px;
 }
 body.player-detail-simple #bars .axislabel {
@@ -296,6 +311,7 @@ body.player-detail-simple #bars .axislabel {
  bottom:calc(var(--axis-position) * var(--detail-chart-height));
  font-size:10px;
  left:0;
+ color:#b7b7b7;
 }
 body.player-detail-simple #bars .bar {
  height:calc(var(--bar-height) * var(--detail-chart-height))!important;
@@ -304,21 +320,22 @@ body.player-detail-simple #bars .bar {
  margin-left:auto;
  margin-right:auto;
  min-height:1px;
- background:linear-gradient(#c188ef,#8253b5);
- border-top:1px solid #dfb6ff;
+ background:linear-gradient(#66de52,#2e892a);
+ border-top:1px solid #a7f298;
  box-shadow:none;
 }
 body.player-detail-simple #bars .bar-negative {
- background:#a56d8f;
- border-color:#db9dc0;
+ background:#b96067;
+ border-color:#ffadb5;
 }
-body.player-detail-simple #bars .bar::before {font-size:11px}
+body.player-detail-simple #bars .bar::before {font-size:11px;color:#f5f5f5}
 body.player-detail-simple #bars .tooltip:hover::after {display:none}
 body.player-detail-simple #barlabels {
  padding-left:30px;
  gap:10px;
  font-size:10px;
  margin-top:7px;
+ color:#b7b7b7;
 }
 body.player-detail-simple #player-game-log {margin-top:14px}
 body.player-detail-simple .player-table-scroll {overflow-x:auto}
@@ -329,11 +346,13 @@ body.player-detail-simple .player-details .table {
 body.player-detail-simple .player-details .table th {
  font-size:11px;
  white-space:normal;
+ color:#b6b6b6;
  padding:9px 6px;
 }
 body.player-detail-simple .player-details .table td {
  font-size:12px!important;
  padding:10px 6px!important;
+ border-top-color:#343434;
 }
 body.player-detail-simple.ds5-no-selected-player #intelligence,
 body.player-detail-simple.ds5-no-selected-player #lab,
