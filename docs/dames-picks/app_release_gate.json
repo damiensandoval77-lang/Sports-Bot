@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-21T05:49:25.267311+00:00",
+  "checked_at": "2026-12-21T05:51:14.780274+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -8,19 +8,19 @@
   "required_consecutive_hours": 72,
   "maximum_check_gap_minutes": 50,
   "source_checks": {
-    "unified_artifacts": "2026-12-21T05:35:45.837190+00:00",
-    "public_unified_browser": "2026-12-21T05:37:34.748425+00:00",
-    "nba_production": "2026-12-21T05:49:23.479716+00:00",
-    "nba_capture": "2026-12-21T05:30:14.395110+00:00",
-    "nba_grading": "2026-12-21T05:28:35.141151+00:00",
-    "published_pick_settlement": "2026-12-21T05:29:34.148263+00:00"
+    "unified_artifacts": "2026-12-21T05:50:47.260907+00:00",
+    "public_unified_browser": "2026-12-21T05:49:27.185192+00:00",
+    "nba_production": "2026-12-21T05:51:13.286967+00:00",
+    "nba_capture": "2026-12-21T05:50:05.706850+00:00",
+    "nba_grading": "2026-12-21T05:50:38.305132+00:00",
+    "published_pick_settlement": "2026-12-21T05:50:34.968939+00:00"
   },
   "evidence": {
     "nba_operational": false,
     "nba_primary_certified": false,
     "nba_slate": "2026-12-21",
-    "nba_saved_lines": 207,
-    "nba_frozen_comparisons": 307,
+    "nba_saved_lines": 240,
+    "nba_frozen_comparisons": 352,
     "nba_verified_history_exclusions_upcoming": 0,
     "nba_missing_due_games": 0,
     "nba_waiting_games": 13,
@@ -38,9 +38,9 @@
   },
   "blocking_checks": [
     "unified_artifacts",
+    "public_unified_browser",
     "nba_production",
     "nba_capture",
-    "nba_grading",
     "nfl_grading"
   ],
   "checks": {
@@ -52,8 +52,10 @@
       ]
     },
     "public_unified_browser": {
-      "state": "READY",
-      "issues": []
+      "state": "DEGRADED",
+      "issues": [
+        "NBA_BROWSER_REPORTED_ISSUES"
+      ]
     },
     "nba_production": {
       "state": "DEGRADED",
@@ -73,10 +75,8 @@
       ]
     },
     "nba_grading": {
-      "state": "DEGRADED",
-      "issues": [
-        "GRADING_INCOMPLETE:2026-12-20"
-      ]
+      "state": "READY",
+      "issues": []
     },
     "published_pick_settlement": {
       "state": "READY",
