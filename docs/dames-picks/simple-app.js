@@ -127,8 +127,105 @@
   const liveStatus=make("p","simple-live-status");liveStatus.setAttribute("role","status");
   const liveBoard=make("div","simple-live-board");liveBoard.id="app-live-board";
   const tracker=make("details","simple-disclosure simple-live-tracker");
-  tracker.id="app-live-tracker";tracker.append(make("summary","","Live player tracker"));
-  panels.live.append(liveStatus,liveBoard,tracker);
+  tracker.id="app-live-tracker";tracker.append(make("summary","","Advanced tracker"));
+  const liveDetail=make("section","simple-native-live");liveDetail.id="app-live-game-detail";liveDetail.hidden=true;
+  const detailHead=make("div","simple-native-live-head"),detailTitle=make("h2","","Live game");
+  detailTitle.tabIndex=-1;
+  const detailBack=make("button","","All games");detailBack.type="button";
+  detailHead.append(detailTitle,detailBack);
+  const detailScore=make("p","simple-native-live-score"),detailNote=make("p","simple-live-status"),detailPlayers=make("div","simple-native-live-players");
+  detailNote.setAttribute("role","status");
+  const detailMore=make("button","simple-native-live-more");detailMore.type="button";detailMore.hidden=true;
+  liveDetail.append(detailHead,detailScore,detailNote,detailPlayers,detailMore);
+  panels.live.append(liveStatus,liveDetail,liveBoard,tracker);
+  let nativePick=null,liveBox=null,boxAt=0,boxBusy=null,nativeLimit=10,nativeSignature="",liveTrigger=null;
+  const normalizeName=value=>String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const validActual=value=>typeof value==="number"&&Number.isFinite(value);
+  function clearNativeLive(restore=false){
+   nativePick=null;liveBox=null;boxAt=0;nativeLimit=10;nativeSignature="";
+   liveDetail.hidden=true;liveBoard.hidden=false;tracker.hidden=false;
+   if(restore){
+    const button=[...liveBoard.querySelectorAll("button")].find(b=>b.dataset.ds5GameId===liveTrigger);
+    (button||$("#app-live-title"))?.focus({preventScroll:true});
+   }
+   liveTrigger=null;
+  }
+  detailBack.addEventListener("click",()=>clearNativeLive(true));
+  detailMore.addEventListener("click",()=>{nativeLimit+=12;paintNativeLive()});
+  function openNativeLive(league,gameId){
+   const source=window.DS5DashboardSource?.(),now=Date.now();
+   const row=source?.league===league&&liveScoreCards(source,now).find(g=>g.id===String(gameId)&&g.state==="live");
+   if(!row)return;
+   if(current!=="live")open("live",{focus:false});
+   tracker.open=false;closeTracker();
+   nativePick={league,id:row.id,start:row.start,away:row.away,home:row.home};
+   liveTrigger=row.id;liveBox=null;boxAt=0;nativeLimit=10;nativeSignature="";
+   liveBoard.hidden=true;tracker.hidden=true;liveDetail.hidden=false;
+   paintNativeLive();
+   detailTitle.focus({preventScroll:true});
+   liveDetail.scrollIntoView({block:"nearest"});
+   refreshNativeBox();
+  }
+  document.addEventListener("ds5:open-live-score",e=>openNativeLive(e.detail?.league,e.detail?.gameId));
+  async function refreshNativeBox(){
+   const route=nativePick;
+   if(current!=="live"||!route||document.hidden||boxBusy===route||Date.now()-boxAt<25000)return;
+   boxBusy=route;boxAt=Date.now();
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+   const file=route.league==="NBA"?"../nba_player_tracking_independent.json":"../nfl/data/live_2026.json";
+   try{
+    const r=await fetch(new URL(file,location.href),{cache:"no-store",signal:controller.signal});
+    if(r.ok){const data=await r.json();if(nativePick===route){liveBox=data;paintNativeLive();}}
+   }catch{/* A failed refresh never turns missing stats into zero. */}
+   finally{clearTimeout(timeout);if(boxBusy===route)boxBusy=null;}
+  }
+  setInterval(refreshNativeBox,30000);
+  function paintNativeLive(){
+   const route=nativePick,source=window.DS5DashboardSource?.(),now=Date.now(),m=window.DamesPicksModel;
+   if(!route||source?.league!==route.league||!m)return;
+   const fixture=source.games?.find(g=>String(g.id)===route.id&&Date.parse(g.start)===route.start);
+   const row=liveScoreCards(source,now).find(r=>r.id===route.id&&r.start===route.start);
+   const observed=source.liveGame?.(route,liveBox,now);
+   const fresh=observed?.fresh&&validActual(Date.parse(observed.observedAt))&&now-Date.parse(observed.observedAt)<20*60000&&now-Date.parse(observed.observedAt)>=-120000;
+   const players=fresh&&Array.isArray(observed.players)?observed.players:[];
+   const lines=fixture?m.displayCurrentPicks((source.picks||[]).filter(p=>p.sport===route.league&&
+    Date.parse(p.captured)<route.start&&validActual(p.line)&&source.matchEvent?.(p,fixture)===true),now):[];
+   const byPlayer=new Map();
+   for(const p of lines){
+    const key=(route.league==="NBA"?m.nbaTeam(p.team):m.nflTeam(p.team))+"|"+normalizeName(p.player);
+    const hits=byPlayer.get(key)||[];hits.push(p);byPlayer.set(key,hits);
+   }
+   const clean=players.map(p=>{
+    const key=(route.league==="NBA"?m.nbaTeam(p.team):m.nflTeam(p.team))+"|"+normalizeName(p.player);
+    const stats=Object.entries(p.stats||{}).filter(([,value])=>validActual(value));
+    const markets=(byPlayer.get(key)||[]).map(line=>({text:line.stat,line:line.line,actual:p.stats?.[route.league==="NFL"?line.target:line.stat]}));
+    return {name:p.player,team:p.team,stats,markets,key};
+   });
+   const occurrences=new Map();for(const p of clean)occurrences.set(p.key,(occurrences.get(p.key)||0)+1);
+   const list=clean.filter(p=>occurrences.get(p.key)===1&&p.stats.length)
+    .sort((l,r)=>Number(Boolean(r.markets.length))-Number(Boolean(l.markets.length))||String(l.team).localeCompare(String(r.team))||String(l.name).localeCompare(String(r.name)));
+   const display=list.slice(0,nativeLimit);
+   const score=row?.awayScore!=null&&row?.homeScore!=null?row:
+    (observed?.state==="in"||observed?.state==="final")&&validActual(observed.awayScore)&&validActual(observed.homeScore)?observed:null;
+   const label=row?.state==="final"||observed?.state==="final"?"Final":"Live";
+   const scoreText=score?route.away+" "+score.awayScore+" · "+route.home+" "+score.homeScore:"Score pending";
+   const signature=JSON.stringify([label,scoreText,display,list.length,nativeLimit]);
+   if(signature===nativeSignature)return;nativeSignature=signature;
+   detailTitle.textContent=route.away+" @ "+route.home;detailScore.textContent=label+" · "+scoreText;
+   detailNote.textContent=list.length?(label==="Final"?"Latest verified player totals":"Current player stats"):"Waiting for verified player stats";
+   detailPlayers.replaceChildren(...display.map(p=>{
+    const item=make("article","simple-native-live-player");
+    item.append(make("h3","",p.name),make("p","simple-native-live-team",p.team));
+    const bits=make("ul","");
+    for(const [name,value] of p.stats.slice(0,4))bits.append(make("li","",name+" "+value));
+    item.append(bits);
+    for(const line of p.markets.filter(x=>validActual(x.actual)).slice(0,4))
+     item.append(make("p","simple-native-live-market",line.text+" "+line.actual+" / "+line.line+" saved line"));
+    return item;
+   }));
+   detailMore.hidden=list.length<=nativeLimit;
+   detailMore.textContent="Show more players ("+(list.length-display.length)+")";
+  }
   const gameClock=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit"});
   let liveSignature="";
   function drawLive(){
@@ -152,10 +249,7 @@
     if(r.state==="live")button.setAttribute("aria-label",r.away+" at "+r.home+(score?", "+score:"")+", open live player tracker");
     button.addEventListener("click",()=>{
      if(r.state==="live"){
-      requestedLiveGame={league,id:r.id,start:r.start,away:r.away,home:r.home};
-      tracker.open=true;
-      loadLive();
-      tracker.scrollIntoView({block:"nearest"});
+      openNativeLive(league,r.id);
      }else document.dispatchEvent(new CustomEvent("ds5:open-game-lines",{detail:{league,gameId:r.id}}));
     });
     return button;
@@ -165,16 +259,11 @@
   const liveNotice=make("p","simple-live-status","Loading live games…");liveNotice.setAttribute("role","status");
   const frame=make("iframe");frame.id="unified-frame";frame.title="Live games and player tracking";frame.setAttribute("referrerpolicy","same-origin");
   stage.append(liveNotice,frame);tracker.append(stage);
-  let frameLoaded=false,frameReady=false,lastFrameSport="",frameResize,requestedLiveGame=null;
+  let frameLoaded=false,frameReady=false,lastFrameSport="",frameResize;
   function syncFrame(){
    if(!frameLoaded)return;
    if(frameReady&&lastFrameSport!==sport()){
     frame.contentWindow?.postMessage({type:"dames:select-view",view:"live",league:sport()},location.origin);lastFrameSport=sport();
-   }
-   if(frameReady&&requestedLiveGame){
-    if(requestedLiveGame.league===sport())
-     frame.contentWindow?.postMessage({type:"dames:open-live-game",...requestedLiveGame},location.origin);
-    requestedLiveGame=null;
    }
   }
   function sizeFrame(){
@@ -236,7 +325,7 @@
   }
   function closeTracker(){
    if(!frameLoaded)return;
-   frameLoaded=false;frameReady=false;lastFrameSport="";requestedLiveGame=null;
+   frameLoaded=false;frameReady=false;lastFrameSport="";
    frameResize?.disconnect();
    frame.removeAttribute("src");frame.style.removeProperty("height");
    liveNotice.hidden=false;liveNotice.textContent="Loading live player tracking…";
@@ -311,7 +400,10 @@
    for(const key of Object.keys(names)){panels[key].hidden=key!==view;navButtons[key].classList.toggle("selected",key===view);
     if(key===view)navButtons[key].setAttribute("aria-current","page");else navButtons[key].removeAttribute("aria-current");}
    if(view==="live"){drawLive();if(tracker.open)loadLive();}
-   else if(tracker.open){tracker.open=false;closeTracker();}
+   else{
+    if(nativePick)clearNativeLive();
+    if(tracker.open){tracker.open=false;closeTracker();}
+   }
    if(view==="results")window.DS5ResultsView?.open();
    if(view==="today")window.DamesToday?.refresh?.();
    if(view==="players")updatePlayer();
@@ -337,7 +429,7 @@
   window.DamesUnifiedUI={open:(view)=>open(normalize(view)),current:()=>current==="players"?"player":current==="live"?"live":current==="results"?"saved":current==="slip"?"slip":"board",version:"simple-20261218"};
   brand.addEventListener("click",e=>{e.preventDefault();open("today");});
   function sync(){
-   updatePlayer();if(current==="live"){drawLive();syncFrame();}updateSlipCount();
+   updatePlayer();if(current==="live"){if(nativePick&&nativePick.league!==sport())clearNativeLive();drawLive();paintNativeLive();syncFrame();}updateSlipCount();
    for(const button of leagueNav?.querySelectorAll("button")||[])button.setAttribute("aria-pressed",String(button.textContent.trim()===sport()));
    topDisclosure.hidden=!topCards?.querySelector(".ds5-top-card");
   }
