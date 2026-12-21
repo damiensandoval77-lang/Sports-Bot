@@ -187,13 +187,21 @@
  async function read(path){
   try{const out=await fetch(new URL(path,location.href),{cache:"no-store",signal:AbortSignal.timeout(7000)});return out.ok?await out.json():null;}catch{return null;}
  }
+ function applyVerifiedInjuries(injuries,now=Date.now()){
+  if(verifiedAt(injuries,now)<=verifiedAt(state.injuries,now))return;
+  state.injuries=injuries;
+  render();
+  document.dispatchEvent(new Event("ds5:data-updated"));
+ }
  async function refreshContext(){
   if(pullBusy)return;
   pullBusy=true;
-  const [backup,injuries,changes,native]=await Promise.all([read("nba-free-backup.json"),read("../injury_context.json"),read("../free_nba_injury_watch.json"),read("../prizepicks_refresh_health.json")]);
+  // A slow optional slate feed must not hold an already-verified injury report.
+  const [backup,,changes,native]=await Promise.all([read("nba-free-backup.json"),
+   read("../injury_context.json").then(injuries=>applyVerifiedInjuries(injuries)),
+   read("../free_nba_injury_watch.json"),read("../prizepicks_refresh_health.json")]);
   const next=publishedBackup(state.backup,backup,Date.now());
   if(next!==state.backup){state.backup=next;document.dispatchEvent(new CustomEvent("ds5:backup-snapshot-updated",{detail:next}));}
-  if(verifiedAt(injuries,Date.now())>verifiedAt(state.injuries,Date.now()))state.injuries=injuries;
   state.changes=changes??state.changes;state.native=native??state.native;
   cacheStamp=Date.now();pullBusy=false;render();
   document.dispatchEvent(new Event("ds5:data-updated"));
