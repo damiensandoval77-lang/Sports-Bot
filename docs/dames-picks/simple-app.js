@@ -190,37 +190,49 @@
    const players=fresh&&Array.isArray(observed.players)?observed.players:[];
    const lines=fixture?m.displayCurrentPicks((source.picks||[]).filter(p=>p.sport===route.league&&
     Date.parse(p.captured)<route.start&&validActual(p.line)&&source.matchEvent?.(p,fixture)===true),now):[];
-   const byPlayer=new Map();
+   const normalizeTeam=route.league==="NBA"?m.nbaTeam:m.nflTeam;
+   const sides=new Set([normalizeTeam(route.away),normalizeTeam(route.home)]);
+   const personKey=p=>sides.has(normalizeTeam(p.team))&&normalizeName(p.player)
+    ?normalizeTeam(p.team)+"|"+normalizeName(p.player):null;
+   const saved=new Map(),observations=new Map();
    for(const p of lines){
-    const key=(route.league==="NBA"?m.nbaTeam(p.team):m.nflTeam(p.team))+"|"+normalizeName(p.player);
-    const hits=byPlayer.get(key)||[];hits.push(p);byPlayer.set(key,hits);
+    const key=personKey(p);if(!key)continue;
+    const hits=saved.get(key)||[];hits.push(p);saved.set(key,hits);
    }
-   const clean=players.map(p=>{
-    const key=(route.league==="NBA"?m.nbaTeam(p.team):m.nflTeam(p.team))+"|"+normalizeName(p.player);
-    const stats=Object.entries(p.stats||{}).filter(([,value])=>validActual(value));
-    const markets=(byPlayer.get(key)||[]).map(line=>({text:line.stat,line:line.line,actual:p.stats?.[route.league==="NFL"?line.target:line.stat]}));
-    return {name:p.player,team:p.team,stats,markets,key};
-   });
-   const occurrences=new Map();for(const p of clean)occurrences.set(p.key,(occurrences.get(p.key)||0)+1);
-   const list=clean.filter(p=>occurrences.get(p.key)===1&&p.stats.length)
+   for(const p of players){
+    const key=personKey(p);if(!key)continue;
+    const hits=observations.get(key)||[];hits.push(p);observations.set(key,hits);
+   }
+   const list=[...new Set([...saved.keys(),...observations.keys()])].map(key=>{
+    const quotes=saved.get(key)||[],observed=observations.get(key)||[];
+    // An ambiguous player match cannot supply an actual, but the independently
+    // saved line remains valid and stays on screen as pending.
+    const player=observed.length===1?observed[0]:null;
+    const stats=Object.entries(player?.stats||{}).filter(([,value])=>validActual(value));
+    const markets=quotes.map(line=>({text:line.stat,line:line.line,actual:player?.stats?.[route.league==="NFL"?line.target:line.stat]}));
+    return {name:player?.player||quotes[0]?.player,team:player?.team||quotes[0]?.team,stats,markets};
+   }).filter(p=>p.name&&(p.stats.length||p.markets.length))
     .sort((l,r)=>Number(Boolean(r.markets.length))-Number(Boolean(l.markets.length))||String(l.team).localeCompare(String(r.team))||String(l.name).localeCompare(String(r.name)));
    const display=list.slice(0,nativeLimit);
    const score=row?.awayScore!=null&&row?.homeScore!=null?row:
     (observed?.state==="in"||observed?.state==="final")&&validActual(observed.awayScore)&&validActual(observed.homeScore)?observed:null;
    const label=row?.state==="final"||observed?.state==="final"?"Final":"Live";
    const scoreText=score?route.away+" "+score.awayScore+" · "+route.home+" "+score.homeScore:"Score pending";
-   const signature=JSON.stringify([label,scoreText,display,list.length,nativeLimit]);
+   const hasActual=list.some(p=>p.stats.length>0);
+   const signature=JSON.stringify([label,scoreText,display,list.length,nativeLimit,hasActual]);
    if(signature===nativeSignature)return;nativeSignature=signature;
    detailTitle.textContent=route.away+" @ "+route.home;detailScore.textContent=label+" · "+scoreText;
-   detailNote.textContent=list.length?(label==="Final"?"Latest verified player totals":"Current player stats"):"Waiting for verified player stats";
+   detailNote.textContent=hasActual?(label==="Final"?"Latest verified player totals":"Current player stats"):"Waiting for verified player stats";
    detailPlayers.replaceChildren(...display.map(p=>{
     const item=make("article","simple-native-live-player");
     item.append(make("h3","",p.name),make("p","simple-native-live-team",p.team));
     const bits=make("ul","");
     for(const [name,value] of p.stats.slice(0,4))bits.append(make("li","",name+" "+value));
     item.append(bits);
-    for(const line of p.markets.filter(x=>validActual(x.actual)).slice(0,4))
-     item.append(make("p","simple-native-live-market",line.text+" "+line.actual+" / "+line.line+" saved line"));
+    for(const line of p.markets){
+     const value=validActual(line.actual)?line.actual:"Pending";
+     item.append(make("p","simple-native-live-market",line.text+" "+value+" / "+line.line+" saved line"));
+    }
     return item;
    }));
    detailMore.hidden=list.length<=nativeLimit;

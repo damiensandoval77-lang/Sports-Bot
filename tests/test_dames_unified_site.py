@@ -119,6 +119,43 @@ def main():
                 window.DS5DashboardSource=window.__savedRouteSource;
                 document.dispatchEvent(new Event('ds5:data-updated'));
             }""")
+            # Replay the saved Detroit–Minnesota fixture with late stats.
+            page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
+            page.evaluate("""() => {
+                const start='2026-12-21T01:20:00Z', id='2026_15_DET_MIN';
+                window.__savedDelayedSource=window.DS5DashboardSource;
+                window.__delayedActuals=false;
+                const picks=[
+                  ['PASS_ATT','Pass attempts',35.5],['PASS_CMP','Pass completions',22.5],
+                  ['PASS_INT','Interceptions',0.5]
+                ].map(([target,stat,line])=>({sport:'NFL',gameId:id,player:'Kirk Cousins',playerId:'00-0029604',
+                  team:'MIN',opponent:'DET',target,stat,line,start,captured:'2026-12-21T00:53:20.076694Z'}));
+                window.DS5DashboardSource=()=>({league:'NFL',status:'complete',games:[
+                  {id,start,state:'live',away_code:'DET',home_code:'MIN',awayScore:3,homeScore:7}
+                ],picks,matchEvent:()=>true,liveGame:()=>window.__delayedActuals?({
+                  observedAt:new Date().toISOString(),fresh:true,state:'in',
+                  players:[{player:'Kirk Cousins',team:'MIN',stats:{PASS_ATT:5,PASS_CMP:4,PASS_INT:0}}]
+                }):null});
+                document.dispatchEvent(new Event('ds5:data-updated'));
+            }""")
+            page.locator('#app-live-board [data-ds5-game-id="2026_15_DET_MIN"]').click()
+            expect(native).to_contain_text("DET 3 · MIN 7")
+            expect(native).to_contain_text("Pass attempts Pending / 35.5 saved line")
+            expect(native).to_contain_text("Pass completions Pending / 22.5 saved line")
+            page.evaluate("""() => {
+                window.__delayedActuals=true;
+                document.dispatchEvent(new Event('ds5:data-updated'));
+            }""")
+            expect(native).to_contain_text("Pass attempts 5 / 35.5 saved line")
+            expect(native).to_contain_text("Pass completions 4 / 22.5 saved line")
+            expect(native).to_contain_text("Interceptions 0 / 0.5 saved line")
+            expect(page.locator("#unified-frame")).not_to_have_attribute("src",re.compile("classic"))
+            native.get_by_role("button",name="All games",exact=True).click()
+            page.evaluate("""() => {
+                window.DS5DashboardSource=window.__savedDelayedSource;
+                document.dispatchEvent(new Event('ds5:data-updated'));
+            }""")
+            page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
             old=open_live_frame(page)
             old.wait_for_function("() => typeof state!=='undefined' && state.mode==='live'",timeout=35000)
             # Synthetic DOM-only examples; no quotes, predictions, or grades are published.
