@@ -264,13 +264,20 @@ def evaluate(now,site,espn=None):
         count=shared["source_quotes"]
         models=shared["frozen_research_comparisons"]
         excluded=shared.get("verified_history_exclusions",0)
-        gap=count!=models+excluded or any(g["source_quotes"] and not g["frozen_research_comparisons"]
-                                         for g in shared["games"])
+        active=[g for g in shared["games"] if g.get("capture_window_open") is True]
+        deferred=[g for g in shared["games"] if g.get("capture_window_open") is False]
+        deferred_unresolved=sum(g["unresolved_quotes"] for g in deferred)
+        active_unresolved=count-models-excluded-deferred_unresolved
+        # A valid early line is visible evidence, but does not require a model
+        # forecast before the fixture's normal capture window opens.
+        gap=active_unresolved!=0 or any(g["source_quotes"] and not g["frozen_research_comparisons"]
+                                        for g in active)
         out.append(check("picks_frozen","FAIL" if shared["errors"] or gap else
                          "WARN" if shared["waiting_games"] else "OK",
             "Exact frozen research comparisons for observed quotes; not primary pick certification",
             recovery_workflow="nba-current-exact-line-comparisons.yml" if gap else None,
             verified_history_exclusions=excluded, unresolved_quotes=count-models-excluded,
+            active_unresolved_quotes=active_unresolved, deferred_unresolved_quotes=deferred_unresolved,
             source_quotes=count, frozen_research_comparisons=models, calibrated=False))
         past_gaps=[{"game":row.get("game"),"start":row.get("start"),
                     "missing_reasons":row.get("missing_reasons",[])}
