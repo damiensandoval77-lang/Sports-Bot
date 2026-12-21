@@ -46,6 +46,48 @@ class ProjectionJoinTests(unittest.TestCase):
     def attach(self):
         return join.attachment(self.quote,self.schedule,[self.report],self.injuries,self.now)
 
+    def test_standard_minutes_only_uses_pretip_candidate_without_old_probability(self):
+        from iphone_bot.nba_standard_minutes import MODEL, REFERENCE
+        for stat, key in (("PTS","player_points"),("AST","player_assists"),
+                          ("PRA","player_points_rebounds_assists"),("REB","player_rebounds")):
+            with self.subTest(stat=stat):
+                self.quote["market_key"] = key
+                self.prediction["stat"] = stat
+                self.prediction["nba_standard_candidate"] = {
+                    "model": MODEL, "projection": 12.3, "history_games": 10,
+                    "latest_history_date": "2026-12-12"}
+                a=self.attach()
+                if stat=="REB":
+                    self.assertEqual(a["projection"],10.0)
+                    self.assertEqual(a["model_reference"],"b"*64)
+                    self.assertNotIn("standard_model_receipt",a)
+                else:
+                    self.assertEqual(a["projection"],12.3)
+                    self.assertEqual(a["model_reference"],REFERENCE)
+                    self.assertEqual(a["standard_model_receipt"]["previous_projection"],10.0)
+                    self.assertIsNone(a["error_reference_id"])
+                    self.assertIsNone(a["probability"])
+                    self.assertEqual(a["forecast_captured_at"],"2026-12-14T00:45:00+00:00")
+                    self.assertEqual(self.prediction["projection"],10.0)
+
+    def test_minutes_rollout_preserves_prior_attachment_and_rejects_post_cutoff(self):
+        from iphone_bot.nba_standard_minutes import MODEL
+        frozen={**self.quote,"model_attachment":self.attach()}
+        self.prediction["nba_standard_candidate"]={
+            "model":MODEL,"projection":12.3,"history_games":8,"latest_history_date":"2026-12-12"}
+        self.assertEqual(join.attach_rows([frozen],self.schedule,[self.report],self.injuries,self.now),[frozen])
+        self.quote["is_standard"]=False
+        self.assertIsNone(self.attach())
+        self.quote["is_standard"]=True
+        after_tip=join.when("2026-12-14T02:15:00Z")
+        a=join.attachment(self.quote,self.schedule,[self.report],self.injuries,after_tip)
+        self.assertEqual(a["projection"],10.0)
+        self.prediction["nba_standard_candidate"]["latest_history_date"]="2026-12-13"
+        self.assertEqual(self.attach()["projection"],10.0)
+        self.prediction["captured_at"]="2026-12-14T01:35:00Z"
+        self.assertIsNone(join.attachment(self.quote,self.schedule,[self.report],self.injuries,
+                                         join.when("2026-12-14T01:45:00Z")))
+
     def test_exact_projection_and_original_quotes_unchanged(self):
         original=deepcopy(self.quote)
         rows=join.attach_rows([self.quote],self.schedule,[self.report],self.injuries,self.now)

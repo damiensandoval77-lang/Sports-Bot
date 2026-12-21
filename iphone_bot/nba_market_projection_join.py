@@ -15,6 +15,7 @@ from pathlib import Path
 from iphone_bot.nba_standard_quote_archive import PARTNER, valid_provider
 from zoneinfo import ZoneInfo
 from iphone_bot.verified_roster_departures import departed_before
+from iphone_bot import nba_standard_minutes
 
 UTC = dt.timezone.utc
 ROOT = Path(__file__).resolve().parents[1]
@@ -320,6 +321,20 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None, index=N
     if len({(p["projection"], p.get("model_reference"), p.get("error_reference_id")) for p, _, _ in latest_rows}) != 1:
         return withheld("CONFLICTING_FROZEN_FORECAST_VERSIONS")
     p, stamp, ref = latest_rows[0]
+    rollout = None
+    if not review and now < tip and p["stat"] in nba_standard_minutes.MARKETS:
+        # Only choose a value actually published with this original no-line
+        # forecast; a quote capture or a later re-run cannot create one.
+        cutoff = min(stamp, tip).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+        alternates = [nba_standard_minutes.selected_candidate(row, cutoff) for row, _, _ in latest_rows]
+        alternates = [a for a in alternates if a is not None]
+        if alternates and any(a != alternates[0] for a in alternates[1:]):
+            return withheld("CONFLICTING_STANDARD_MINUTES_VERSIONS")
+        if alternates:
+            rollout = {**alternates[0], "previous_projection": p["projection"]}
+            p = {**p, "projection": rollout["projection"],
+                 "model_reference": nba_standard_minutes.REFERENCE, "error_reference_id": None}
+            ref = None  # The earlier model's calibration must never transfer.
     injury = availability(injuries, p, tip, captured)
     if review:
         if any(p.get(k) != v for k,v in review[0].items()):
@@ -350,6 +365,7 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None, index=N
         "identity_method": "EXPLICIT_OFFICIAL_PLAYER_ALIAS" if uses_alias else "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
         "identity_alias": alias if uses_alias else None, "availability": injury,
         **({"prequote_review":review[2]} if review else {}),
+        **({"standard_model_receipt":rollout} if rollout else {}),
         "probability": chance}
 
 
