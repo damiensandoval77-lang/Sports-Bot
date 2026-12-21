@@ -447,3 +447,18 @@ assert.equal(liveFixture([nflGame],nflRequest),nflGame);
 assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
 
 }
+
+{
+ const model=globalThis.DamesPicksModel;
+ const checked=Date.parse("2026-12-21T00:48:00Z");
+ const fixture={game_id:"2026_15_DEN_LV",kickoff_utc:"2026-12-20T21:25:00Z",status:"final",away:"DEN",home:"LV",away_score:31,home_score:30};
+ const old={...fixture,status:"in",away_score:24,home_score:30,
+  observed_at:"2026-12-21T00:17:00Z",players:[{player:"A",team:"DEN",stats:{PASS_YDS:290}}]};
+ const make=game=>model.gameCatalog(null,{checked_at:old.observed_at,games:[old]},null,{games:[game]},checked);
+ const final=make(fixture)[0];
+ assert.equal(final.state,"final");
+ assert.deepEqual([final.awayScore,final.homeScore,final.players.length],[31,30,0]);
+ assert.equal(make({...fixture,status:"scheduled"})[0].state,"stale");
+ assert.equal(make({...fixture,away_score:31.5})[0].state,"stale");
+ assert.equal(model.nflScheduleFinalScore({...fixture,kickoff_utc:"2026-12-21T01:20:00Z"},checked),null);
+}
