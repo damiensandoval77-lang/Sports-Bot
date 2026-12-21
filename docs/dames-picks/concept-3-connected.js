@@ -742,7 +742,6 @@ function nflLoadedNotice(){return state.nflFrozenStatus==="complete"?
 let lastNFLLoad=0;
 async function loadNFL(force=false){
  refreshNFLGradeHealth();
- refreshPublishedNFLScore();
  if(state.nflLoading)return;
  if(!force&&state.nflReady&&Date.now()-lastNFLLoad<300000){if(state.league==="NFL"){changeNotice(nflLoadedNotice());wireNFLStat();render();}return}
  state.nflLoading=true;lastNFLLoad=Date.now();
