@@ -69,5 +69,6 @@ test('compact archived matchup evidence is preferred without loading the full ar
  assert.match(body,/\["matchup_card_estimates.json","matchup_shadow_estimates.json"\]/);
  assert.match(body,/production_approved===false/);assert.match(body,/calibrated===false/);
  assert.doesNotMatch(body,/matchup_shadow_archive.json/);
- assert.match(html,/state.nba=m.attachMatchupPreview\(state.nba,matchupResearch.value\)/);
+  assert.match(html,/state\.nba=m\.attachMatchupPreview\(state\.nba,evidence\)/);
+  assert.match(html,/if\(!evidence\|\|state\.updated!==checkpoint\|\|state\.loading\)return/);
 });

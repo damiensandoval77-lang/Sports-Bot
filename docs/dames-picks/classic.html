@@ -214,6 +214,21 @@ async function getMatchupResearch(){
  }
  throw Error("Matchup research estimates unavailable");
 }
+let matchupResearchRequest=null;
+function applyOptionalMatchupResearch(checkpoint){
+ if(!matchupResearchRequest)matchupResearchRequest=getMatchupResearch().catch(()=>null)
+  .finally(()=>{matchupResearchRequest=null});
+ return matchupResearchRequest.then(evidence=>{
+  if(!evidence||state.updated!==checkpoint||state.loading)return;
+  state.nba=m.attachMatchupPreview(state.nba,evidence);
+  if(state.league!=="NBA")return;
+  render();
+  if(state.picked){
+   const refreshed=rows().find(x=>m.key(x)===m.key(state.picked));
+   if(refreshed){state.picked=refreshed;renderDetail();}
+  }
+ });
+}
 function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  const failed={error:"NBA published capture incomplete",text:"NBA capture unverified"};
  if(!report)return {error:"NBA capture report unavailable",text:failed.text};
@@ -329,12 +344,12 @@ function refreshFailed(error){
 }
 async function refresh(){
  if(state.loading)return;state.loading=true;$("status").textContent="Loading actual NBA and NFL bot outputs…";
- const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,matchupResearch,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
+ const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
  getJSON("lagged_matchup_all_market_ledger.json"),getJSON("current_form.json"),
  retryNFLBootstrap(()=>getJSON("nfl/data/latest_2026.json")),retryNFLBootstrap(()=>getJSON("nfl/data/schedule_2026.json")),
  getJSON("nfl/data/grading_health_2026.json"),getJSON("live_player_tracking.json"),
  getJSON("nfl/data/live_2026.json"),retryNFLBootstrap(()=>getCSV("pp_graded_2026.csv")),retryNFLBootstrap(()=>getCSV("pp_grading_pending_2026.csv")),
- getJSON("tonight_capture_gradeability.json"),getJSON("ai_forecast_today_grade_status.json"),getJSON("injury_context.json"),getJSON("prizepicks_pregame_line_archive.json"),getJSON("nba_schedule.json"),getJSON("ai_forecast_coverage_audit.json"),getJSON("dames-picks/published_pick_settlement.json"),getJSON("nba_scoreboard_independent.json"),getJSON("nba_player_tracking_independent.json"),getMatchupResearch(),getJSON("provisional_short_history.json"),getJSON("short_history_model.json"),getJSON("nfl/data/active_frozen_2026.json"),getJSON("nba_confidence_calibration.json"),getJSON("prizepicks.json"),getJSON("verified_final_player_cache.json"),getJSON("nfl/data/standard_quote_only_2026.json"),getJSON("nba_odds_github_board.json")]);
+ getJSON("tonight_capture_gradeability.json"),getJSON("ai_forecast_today_grade_status.json"),getJSON("injury_context.json"),getJSON("prizepicks_pregame_line_archive.json"),getJSON("nba_schedule.json"),getJSON("ai_forecast_coverage_audit.json"),getJSON("dames-picks/published_pick_settlement.json"),getJSON("nba_scoreboard_independent.json"),getJSON("nba_player_tracking_independent.json"),getJSON("provisional_short_history.json"),getJSON("short_history_model.json"),getJSON("nfl/data/active_frozen_2026.json"),getJSON("nba_confidence_calibration.json"),getJSON("prizepicks.json"),getJSON("verified_final_player_cache.json"),getJSON("nfl/data/standard_quote_only_2026.json"),getJSON("nba_odds_github_board.json")]);
  state.nflQuotes=manifest.status==="fulfilled"?manifest.value:null;
  state.nbaQuotes=nbaQuotes.status==="fulfilled"?nbaQuotes.value:null;
 
@@ -382,7 +397,6 @@ async function refresh(){
  const sharedRows=nbaSharedQuotes.status==="fulfilled"&&nbaSchedule.status==="fulfilled"?
   m.nbaStandardQuotes(nbaSharedQuotes.value,nbaSchedule.value):null;
  if(sharedRows)state.nba=[...state.nba,...sharedRows];
- if(matchupResearch.status==="fulfilled")state.nba=m.attachMatchupPreview(state.nba,matchupResearch.value);
  if(nbaConfidence.status==="fulfilled")state.nba=m.attachNBAConfidence(state.nba,nbaConfidence.value);
  state.nfl=m.attachLive(state.nfl,nb,nf);
  state.health={capture:capture.status==="fulfilled"?capture.value:null,forecasts:forecastHealth.status==="fulfilled"?forecastHealth.value:null,
@@ -404,6 +418,9 @@ async function refresh(){
   state.health.nflHistoricalWarning=nflCoverageWarning;
  }else if(nflCoverageWarning)errors.push(nflCoverageWarning);
  state.errors=errors;state.updated=new Date();state.loading=false;render();
+ // Optional NBA research can spend multiple timeouts on fallback files. It
+ // must not delay verified NFL lines, scores, or the initial ready state.
+ applyOptionalMatchupResearch(state.updated).catch(()=>{});
  if(state.picked){const current=rows().find(x=>m.key(x)===m.key(state.picked));if(current){state.picked=current;renderDetail()}}
  if(state.gamePicked){const current=state.liveGames.find(x=>x.sport===state.gamePicked.sport&&x.gameId===state.gamePicked.gameId);if(current){state.gamePicked=current;renderGameDetail()}}
  if(!state.directAt||Date.now()-state.directAt>25000)liveTick().catch(()=>{});
