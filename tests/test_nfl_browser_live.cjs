@@ -67,3 +67,17 @@ test('carry a prior-day live NBA fixture only with an exact fresh score and star
  assert.equal(L.nbaScheduleWithScoreCarry(schedule,{...board,games:[{...row,start:null}]},at),schedule);
  assert.equal(L.nbaScheduleWithScoreCarry(updated,board,at),updated);
 });
+
+test('the published late NBA fallback carries its actual event and start without direct ESPN',()=>{
+ const now=Date.parse('2026-12-21T05:37:34Z'),start='2026-12-21T03:00:00+00:00',at='2026-12-21T05:25:38Z';
+ const row={event_id:'401910158',game:'Indiana Pacers @ LA Clippers',state:'in',away_score:126,home_score:116,
+   source_url:'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910158',
+   date_eastern:'2026-12-20',start,observed_at:at,player_rows:[{team:'IND'},{team:'LAC'}]};
+ const feed={status:'OBSERVED_ESPN_LIVE_BOX_SCORES_SERVER_FALLBACK',games:[row]};
+ const score=L.nbaScoreboardWithBoxCarry(null,feed,now);
+ const schedule=L.nbaScheduleWithScoreCarry({dates_eastern:['2026-12-21'],games:[]},score,now);
+ assert.deepEqual([schedule.games[0].id,schedule.games[0].start,schedule.games[0].home_abbreviation],['401910158',start,'LAC']);
+ assert.equal(L.nbaScoreboardWithBoxCarry(null,{...feed,games:[{...row,source_url:'https://example.com'}]},now),null);
+ assert.equal(L.nbaScoreboardWithBoxCarry(null,{...feed,games:[{...row,player_rows:[{team:'IND'},{team:'DEN'}]}]},now),null);
+ assert.equal(L.nbaScoreboardWithBoxCarry(null,feed,now+10*60000),null);
+});

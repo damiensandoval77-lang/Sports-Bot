@@ -271,6 +271,31 @@ async function fetchNFL(schedule,opts={}){
  const found=out.filter(Boolean);
  return scoreboard.length?{season:2026,status:'ok',source:'espn_browser_direct',checked_at:iso,games:found,scoreboard}:null;
 }
+const NBA_FULL_NAMES=Object.freeze({"Atlanta Hawks":"ATL","Boston Celtics":"BOS","Brooklyn Nets":"BKN","Charlotte Hornets":"CHA","Chicago Bulls":"CHI","Cleveland Cavaliers":"CLE","Dallas Mavericks":"DAL","Denver Nuggets":"DEN","Detroit Pistons":"DET","Golden State Warriors":"GSW","Houston Rockets":"HOU","Indiana Pacers":"IND","LA Clippers":"LAC","Los Angeles Clippers":"LAC","Los Angeles Lakers":"LAL","Memphis Grizzlies":"MEM","Miami Heat":"MIA","Milwaukee Bucks":"MIL","Minnesota Timberwolves":"MIN","New Orleans Pelicans":"NOP","New York Knicks":"NYK","Oklahoma City Thunder":"OKC","Orlando Magic":"ORL","Philadelphia 76ers":"PHI","Phoenix Suns":"PHX","Portland Trail Blazers":"POR","Sacramento Kings":"SAC","San Antonio Spurs":"SAS","Toronto Raptors":"TOR","Utah Jazz":"UTA","Washington Wizards":"WAS"});
+function nbaScoreboardWithBoxCarry(board,feed,now=Date.now()){
+ if(feed?.status!=="OBSERVED_ESPN_LIVE_BOX_SCORES_SERVER_FALLBACK"||!Array.isArray(feed.games))return board;
+ const counts=new Map(),prior=etDate(now-24*3600000).iso;
+ for(const g of feed.games){const id=String(g?.event_id??"");if(id)counts.set(id,(counts.get(id)||0)+1);}
+ const rows=[];
+ for(const g of feed.games){
+  const id=String(g?.event_id??""),start=stamp(g?.start),at=stamp(g?.observed_at),sides=String(g?.game??"").split(" @ ");
+  const away=NBA_FULL_NAMES[sides[0]],home=NBA_FULL_NAMES[sides[1]];
+  const roster=new Set((Array.isArray(g?.player_rows)?g.player_rows:[]).map(p=>p.team));
+  if(!/^\d+$/.test(id)||counts.get(id)!==1||g.stale===true||!["in","post"].includes(g.state)||
+   g.source_url!==BASE+"/summary?event="+id||!Number.isFinite(start)||start>now||now-start>5*3600000||
+   !Number.isFinite(at)||at<start||at<=now-20*60000||at>now+120000||etDate(start).iso!==prior||
+   g.date_eastern!==prior||sides.length!==2||!away||!home||away===home||roster.size!==2||
+   !roster.has(away)||!roster.has(home)||
+   ![g.away_score,g.home_score].every(v=>Number.isInteger(v)&&v>=0&&v<=300))continue;
+  rows.push({id,game:g.game,start:g.start,date_eastern:prior,away_abbreviation:away,home_abbreviation:home,
+   observed_at:g.observed_at,away_score:g.away_score,home_score:g.home_score,
+   game_state:g.state,period:g.period??null,short_detail:g.shortDetail??null});
+ }
+ if(!rows.length)return board;
+ const captured=rows.reduce((max,g)=>Math.max(max,stamp(g.observed_at)),0);
+ return mergeScores(board,{is_live_score_source:true,status:"OBSERVED_ESPN_NBA_SCORE_FROM_VERIFIED_BOX",
+  generated_at:new Date(captured).toISOString(),games:rows},now);
+}
 function nbaScheduleWithScoreCarry(schedule,board,now=Date.now()){
  const games=Array.isArray(schedule?.games)?schedule.games:[];
  if(board?.is_live_score_source!==true||!Array.isArray(board.games))return schedule;
@@ -318,7 +343,7 @@ function mergeNFL(snapshot,direct,now=Date.now()){
  return {status:'ok',season:2026,source:'newest_verified_nfl_observations',checked_at:new Date(Math.max(...[...games.values()].map(g=>stamp(g.observed_at)))).toISOString(),games:[...games.values()]};
 }
 
-root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nbaScheduleWithScoreCarry,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
+root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nbaScoreboardWithBoxCarry,nbaScheduleWithScoreCarry,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
