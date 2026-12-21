@@ -125,15 +125,18 @@ def main():
                 const start='2026-12-21T01:20:00Z', id='2026_15_DET_MIN';
                 window.__savedDelayedSource=window.DS5DashboardSource;
                 window.__delayedActuals=false;
+                window.__finishedScore=false;
                 const picks=[
                   ['PASS_ATT','Pass attempts',35.5],['PASS_CMP','Pass completions',22.5],
                   ['PASS_INT','Interceptions',0.5]
                 ].map(([target,stat,line])=>({sport:'NFL',gameId:id,player:'Kirk Cousins',playerId:'00-0029604',
                   team:'MIN',opponent:'DET',target,stat,line,start,captured:'2026-12-21T00:53:20.076694Z'}));
                 window.DS5DashboardSource=()=>({league:'NFL',status:'complete',games:[
-                  {id,start,state:'live',away_code:'DET',home_code:'MIN',awayScore:3,homeScore:7}
+                  {id,start,state:'live',away_code:'DET',home_code:'MIN',awayScore:3,homeScore:7,
+                   observedAt:new Date(Date.now()-60000).toISOString()}
                 ],picks,matchEvent:()=>true,liveGame:()=>window.__delayedActuals?({
-                  observedAt:new Date().toISOString(),fresh:true,state:'in',
+                  observedAt:new Date().toISOString(),fresh:true,state:window.__finishedScore?'final':'in',
+                  awayScore:window.__finishedScore?31:24,homeScore:window.__finishedScore?24:17,
                   players:[{player:'Kirk Cousins',team:'MIN',stats:{PASS_ATT:5,PASS_CMP:4,PASS_INT:0}}]
                 }):null});
                 document.dispatchEvent(new Event('ds5:data-updated'));
@@ -149,6 +152,13 @@ def main():
             expect(native).to_contain_text("Pass attempts 5 / 35.5 saved line")
             expect(native).to_contain_text("Pass completions 4 / 22.5 saved line")
             expect(native).to_contain_text("Interceptions 0 / 0.5 saved line")
+            expect(native).to_contain_text("Live · DET 24 · MIN 17")
+            page.evaluate("""() => {
+                window.__finishedScore=true;
+                document.dispatchEvent(new Event('ds5:data-updated'));
+            }""")
+            expect(native).to_contain_text("Final · DET 31 · MIN 24")
+            expect(native).to_contain_text("Pass attempts 5 / 35.5 saved line")
             expect(page.locator("#unified-frame")).not_to_have_attribute("src",re.compile("classic"))
             native.get_by_role("button",name="All games",exact=True).click()
             page.evaluate("""() => {
