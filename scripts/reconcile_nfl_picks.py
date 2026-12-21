@@ -7,6 +7,7 @@ No connection to private GitHub credentials or live PrizePicks is required.
 """
 import csv
 import gzip
+import hashlib
 import io
 import json
 import math
@@ -105,6 +106,46 @@ def normalize(row):
     if not out["odds_type"]:out["odds_type"]="standard"
     return out
 
+def verified_goblin_listing(row,game):
+    # Different provider listing IDs can describe the exact same model quote.
+    # Keep the original receipt itself unchanged; compare only its economics
+    # and model context. The pinned source chunks retain every provider listing.
+    if row.get("odds_type")!="goblin" or not game:
+        return None
+    try:
+        evidence=json.loads(row["matchup_evidence"])
+        receipt=evidence["goblin_source_receipt"]
+        body={k:v for k,v in receipt.items() if k!="sha256"}
+        digest=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(",",":"),
+            ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+        capture=utc(row["captured_at"])
+        updated=utc(receipt["provider_updated_at"])
+        observed=utc(receipt["observed_at"])
+        tip=utc(receipt["provider_start_time"])
+        listing=str(receipt["provider_projection_id"])
+        sides=receipt["sides"]
+        if (evidence.get("research_only") is not True or receipt.get("sha256")!=digest
+            or receipt.get("schema")!="NFL_GOBLIN_SOURCE_RECEIPT_V1"
+            or receipt.get("source")!="prizepicks_partner" or receipt.get("sport")!="NFL"
+            or receipt.get("period")!="full_game" or receipt.get("scope")!=dict(single_player=True,pre_game=True,full_game=True,promo=False)
+            or not re.fullmatch(r"[0-9]+",listing) or not receipt.get("provider_game_id")
+            or not receipt.get("provider_player_id") or receipt.get("provider_team")!=row.get("team")
+            or receipt.get("stat")!=row.get("stat") or number(receipt.get("line"))!=number(row.get("line"))
+            or not isinstance(sides,list) or not sides or any(s not in ("More","Less") for s in sides)
+            or not all((capture,updated,observed,tip)) or not updated<=observed<=capture<tip
+            or tip!=utc(game.get("kickoff_utc"))):
+            return None
+        return (listing,{**evidence,"goblin_source_receipt":{k:v for k,v in body.items()
+                            if k not in ("provider_projection_id","provider_updated_at")}})
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return None
+
+
+def is_equivalent_goblin_listing(prior,row,game):
+    a,b=verified_goblin_listing(prior,game),verified_goblin_listing(row,game)
+    return bool(a and b and a[0]!=b[0] and a[1]==b[1])
+
+
 def collect_history(existing,snapshot,schedule):
     rows={}
     rejected=0
@@ -122,7 +163,8 @@ def collect_history(existing,snapshot,schedule):
                 raise ValueError("NFL_FROZEN_FORECAST_CONFLICT")
             for field in EVIDENCE_FIELDS:
                 if prior[field] and r[field] and prior[field]!=r[field]:
-                    raise ValueError("NFL_FROZEN_EVIDENCE_CONFLICT")
+                    if field!="matchup_evidence" or not is_equivalent_goblin_listing(prior,r,schedule.get(r["game_id"])):
+                        raise ValueError("NFL_FROZEN_EVIDENCE_CONFLICT")
                 r[field]=prior[field] or r[field]
         rows[key]=r
     ordered=sorted(rows.values(),key=lambda r:(r["captured_at"],r["game_id"],r["player_id"],r["target"],r["odds_type"],float(r["line"])))

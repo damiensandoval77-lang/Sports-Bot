@@ -1,6 +1,7 @@
 """Public NFL prediction tracking must be repeatable and never retroactive."""
 import csv
 import json
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -33,6 +34,35 @@ def box():
              "rushing_tds":0,"receiving_tds":1}}}
 
 class PublicNFLGradeTests(unittest.TestCase):
+
+    def test_two_provider_listings_of_same_frozen_goblin_do_not_block_other_games(self):
+        base=bet(odds="goblin")
+        def listing(pid,updated,side="More",damage=False):
+            receipt=dict(schema="NFL_GOBLIN_SOURCE_RECEIPT_V1",source="prizepicks_partner",
+              sport="NFL",period="full_game",scope=dict(single_player=True,pre_game=True,full_game=True,promo=False),
+              provider_game_id="provider-game",provider_team="MIA",provider_player_id="123",
+              provider_projection_id=pid,provider_updated_at=updated,
+              provider_start_time="2026-11-15T18:00:00Z",observed_at="2026-11-14T16:59:00Z",
+              stat="Receiving Yards",line=55.5,sides=[side],source_proof={"allowed_wager_types":"over","odds_type":"goblin"})
+            receipt["sha256"]=hashlib.sha256(json.dumps(receipt,sort_keys=True,
+                separators=(",",":")).encode()).hexdigest()
+            if damage:receipt["sha256"]="invalid"
+            return {**base,"matchup_evidence":json.dumps(dict(research_only=True,goblin_source_receipt=receipt))}
+        a=listing("123","2026-11-14T16:55:00Z")
+        b=listing("124","2026-11-14T16:56:00Z")
+        normal=bet(target="REC",line="4.5")
+        history,_=collect_history([a],[a,b,normal],schedule())
+        self.assertEqual(len(history),2)
+        self.assertEqual(next(x for x in history if x["odds_type"]=="goblin")["matchup_evidence"],a["matchup_evidence"])
+        for different in (listing("124","2026-11-14T16:56:00Z","Less"),
+                          listing("124","2026-11-14T16:56:00Z",damage=True),
+                          {**b,"odds_type":"standard"}, {**b,"p_more":"0.6"}):
+            # A different tier is a distinct ledger row, never an alias.
+            original={**a,"odds_type":"standard"} if different["odds_type"]=="standard" else a
+            if different.get("p_more"):original={**original,"p_more":"0.5"}
+            with self.assertRaisesRegex(ValueError,"NFL_FROZEN_EVIDENCE_CONFLICT"):
+                collect_history([original],[different],schedule())
+
 
     def test_pregame_coverage_counts_only_durable_standard_versions_by_model(self):
         now=datetime(2026,11,15,12,tzinfo=timezone.utc)
