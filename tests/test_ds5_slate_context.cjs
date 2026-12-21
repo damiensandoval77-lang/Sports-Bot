@@ -170,3 +170,27 @@ test("current availability fails closed for stale, future or unverified reports"
  assert.equal(currentReport({...proof,players:[]},now),false);
  assert.equal(currentReport({...proof,source_pdf:""},now),false);
 });
+
+test("verified injuries apply while optional slate data is still pending",async()=>{
+ const fs=require("node:fs"),js=fs.readFileSync(require.resolve("../docs/dames-picks/slate-context.js"),"utf8");
+ const validation=js.slice(js.indexOf(" function verifiedAt"),js.indexOf(" function currentReport"));
+ const fixture=js.slice(js.indexOf(" function applyVerifiedInjuries"),js.indexOf(" function render(){"));
+ const stamp=Date.parse("2026-12-21T06:25:00Z"),report={
+  status:"OFFICIAL_NBA_REPORT_VERIFIED",injury_data_verified:true,players:[{player_id:"1628973",status:"Out"}],
+  source_pdf:"https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-21_01_15AM.pdf",
+  report_issued_at:"2026-12-21T06:15:00Z"
+ };
+ let release,done=false,updates=0;
+ const held=new Promise(r=>{release=r;}),state={injuries:null};
+ const refresh=new Function("state","read","render","document","Event","Date","publishedBackup","dateTime",
+  'let cacheStamp=0,pullBusy=false,recheckQueued=false;'+validation+fixture+';return refreshContext;')(
+  state,path=>path.includes("injury_context")?Promise.resolve(report):held,()=>{},
+  {dispatchEvent:()=>updates++},function(){},{now:()=>stamp},value=>value,Date.parse);
+ const promise=refresh().then(()=>{done=true;});
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(state.injuries,report);
+ assert.equal(updates,1);
+ assert.equal(done,false);
+ release(null);await promise;
+ assert.equal(done,true);
+});
