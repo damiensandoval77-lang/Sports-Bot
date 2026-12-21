@@ -253,7 +253,7 @@ async function fetchNFL(schedule,opts={}){
   const g=matches[0],scores=scoresOf(e.competitions?.[0]?.competitors);
   if(state!=="pre"&&(scores.away===null||scores.home===null))return null;
   const quote=state==="pre"?pregameMoneyline(e,now):null;
-  const game_id=g.game_id,baseRow={game_id,espn_event_id:String(e.id),status:state,status_text:e.status?.type?.shortDetail||state,period:e.status?.period,clock:e.status?.displayClock,away:sides.away,home:sides.home,
+  const game_id=g.game_id,baseRow={game_id,kickoff_utc:g.kickoff_utc,espn_event_id:String(e.id),status:state,status_text:e.status?.type?.shortDetail||state,period:e.status?.period,clock:e.status?.displayClock,away:sides.away,home:sides.home,
    away_score:state==="pre"?null:scores.away,home_score:state==="pre"?null:scores.home,observed_at:iso,
    moneyline:quote?{...quote,id:String(game_id),game:sides.away+" @ "+sides.home}:null};
   // A verified team score is independent of player-summary identity.
@@ -269,6 +269,15 @@ async function fetchNFL(schedule,opts={}){
  const found=out.filter(Boolean);
  return scoreboard.length?{season:2026,status:'ok',source:'espn_browser_direct',checked_at:iso,games:found,scoreboard}:null;
 }
+function newestGameScore(observations,now=Date.now()){
+ const normalized=observations.filter(Boolean).map(o=>({...o,state:o.state==="in"?"live":o.state==="post"?"final":o.state}));
+ const valid=normalized.filter(o=>["live","final"].includes(o.state)&&
+  Number.isInteger(o.awayScore)&&o.awayScore>=0&&Number.isInteger(o.homeScore)&&o.homeScore>=0&&
+  (o.state==="final"&&o.verifiedScheduleFinal===true||
+   stamp(o.observedAt)>now-20*60000&&stamp(o.observedAt)<=now+120000));
+ return valid.sort((a,b)=>Number(b.state==="final")-Number(a.state==="final")||
+  (stamp(b.observedAt)||0)-(stamp(a.observedAt)||0))[0]||null;
+}
 function mergeNFL(snapshot,direct,now=Date.now()){
  const games=new Map();
  for(const feed of [snapshot,direct]){
@@ -282,7 +291,7 @@ function mergeNFL(snapshot,direct,now=Date.now()){
  return {status:'ok',season:2026,source:'newest_verified_nfl_observations',checked_at:new Date(Math.max(...[...games.values()].map(g=>stamp(g.observed_at)))).toISOString(),games:[...games.values()]};
 }
 
-root.DamesPicksLive={fetchNFL,mergeNFL,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
+root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
