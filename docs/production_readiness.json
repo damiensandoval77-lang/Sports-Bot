@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-21T04:22:18.500328+00:00",
+  "checked_at": "2026-12-21T04:33:24.874901+00:00",
   "game_date_eastern": "2026-12-20",
-  "status": "DEGRADED",
+  "status": "BLOCKED",
   "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
@@ -12,24 +12,28 @@
   "next_tip_at": null,
   "components": {
     "schedule": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 119.4
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 130.5
     },
     "season_calendar": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 149.5
+      "age_minutes": 160.6
     },
     "ai_forecasts": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": false,
-      "reasons": [],
-      "age_minutes": 119.3,
+      "reasons": [
+        "STALE_SOURCE"
+      ],
+      "age_minutes": 130.4,
       "artifact_generated_at": "2026-12-21T02:22:58.782897+00:00",
-      "artifact_age_minutes": 119.3,
+      "artifact_age_minutes": 130.4,
       "oldest_upcoming_capture": null,
       "oldest_row_age_minutes": null,
       "verified_upcoming_rows": 0
@@ -38,31 +42,31 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.3
+      "age_minutes": 12.4
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.5
+      "age_minutes": 11.7
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.3
+      "age_minutes": 0.2
     },
     "live_player_stats": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.3
+      "age_minutes": 0.0
     },
     "nightly_grades": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 2.4,
+      "age_minutes": 13.5,
       "shared_evidence": {
         "date_eastern": "2026-12-19",
         "games": 4,
@@ -84,7 +88,7 @@
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 4.8,
+      "age_minutes": 0.9,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -448,7 +452,7 @@
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.4
+      "age_minutes": 11.5
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -469,7 +473,9 @@
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [],
+  "blocking_components": [
+    "schedule"
+  ],
   "degraded_components": [
     "player_market_capture"
   ],
@@ -477,7 +483,7 @@
   "active_standard_source": {
     "status": "NO_UPCOMING_GAMES",
     "errors": [],
-    "observed_at": "2026-12-21T04:17:29.001948+00:00",
+    "observed_at": "2026-12-21T04:32:32.620944+00:00",
     "games": [],
     "missing_due_games": 0,
     "waiting_games": 0,
@@ -495,32 +501,32 @@
       "provider_board_complete": false,
       "source_scope": "NBA league 7, single_stat=true, standard full-game single-player two-sided offers",
       "declared_count_verified": false,
-      "checked_at": "2026-12-21T04:17:09.619791+00:00",
-      "returned_rows": 1704,
-      "standard_rows": 422,
-      "standard_quotes_verified": 403,
+      "checked_at": "2026-12-21T04:32:07.227872+00:00",
+      "returned_rows": 2249,
+      "standard_rows": 479,
+      "standard_quotes_verified": 435,
       "quote_only_or_supported_by_stat": {
-        "Pts+Rebs+Asts": 68,
-        "Pts+Rebs": 68,
-        "Pts+Asts": 59,
-        "Points": 68,
-        "Rebs+Asts": 46,
-        "Assists": 9,
-        "Rebounds": 34,
-        "3-PT Made": 23,
-        "Turnovers": 10,
-        "Blks+Stls": 7,
-        "Steals": 8,
-        "Blocked Shots": 3
+        "Pts+Rebs+Asts": 72,
+        "Pts+Rebs": 72,
+        "Pts+Asts": 61,
+        "Points": 71,
+        "Rebs+Asts": 48,
+        "Assists": 12,
+        "Rebounds": 33,
+        "3-PT Made": 22,
+        "Turnovers": 11,
+        "Blks+Stls": 13,
+        "Blocked Shots": 8,
+        "Steals": 12
       },
       "excluded_standard_by_reason": {
-        "ineligible_offer": 19
+        "ineligible_offer": 44
       },
       "unclassified_rows": 0
     },
     "currentness_evidence": {
       "status": "VERIFIED_RETURNED_SCOPE",
-      "observed_at": "2026-12-21T04:17:09.619791+00:00",
+      "observed_at": "2026-12-21T04:32:07.227872+00:00",
       "basis": "OBSERVED_PAGE_SEQUENCE",
       "scope": "Latest verified endpoint response; saved records remain in their original archives."
     },
@@ -535,25 +541,25 @@
         "STALE_SOURCE",
         "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE"
       ],
-      "age_minutes": 50786.9
+      "age_minutes": 50798.1
     },
     "pregame_capture": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.4
+      "age_minutes": 11.5
     },
     "current_primary_model_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.4
+      "age_minutes": 11.5
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.4
+      "age_minutes": 11.5
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -563,7 +569,7 @@
         "PUBLISHED_PICK_BOARD_STALE",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 62190.1
+      "age_minutes": 62201.2
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -576,11 +582,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 9909.7
+      "age_minutes": 9920.8
     }
   },
   "required_checks": 8,
-  "passing_required_checks": 7,
+  "passing_required_checks": 6,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
