@@ -222,6 +222,21 @@ def player_line_coverage(board,games,forecasts,archive,injuries,now):
                 scope="Observed standard lines and verified player matches only. Missing projections or lines do not prove a provider omission.")
 
 
+def deferred_standard_comparisons(games, unresolved, now):
+    """Keep early quotes visible without calling them overdue before capture opens."""
+    counts = [g.get("unresolved_quotes") for g in games]
+    if type(unresolved) is not int or unresolved <= 0 or any(type(n) is not int or n < 0 for n in counts) or sum(counts) != unresolved:
+        return 0
+    deferred = 0
+    for g, count in zip(games, counts):
+        opening = parse_time(g.get("capture_window_opens_at"))
+        if (count and g.get("status") == "WAITING_FOR_CAPTURE_WINDOW"
+                and g.get("capture_window_open") is False and g.get("capture_due") is False
+                and opening is not None and now < opening):
+            deferred += count
+    return deferred
+
+
 def check(now,files):
     if now.tzinfo is None:raise ValueError("Timezone-aware current time required")
     now=now.astimezone(dt.timezone.utc)
@@ -708,12 +723,14 @@ def check(now,files):
                 proof_errors.append("CURRENT_COMPARISON_ARCHIVE_UNVERIFIED")
         # Verify a real frozen model for each covered fixture even when
         # every remaining quote has a documented minimum-history exclusion.
-        gap = unresolved != 0 or any(g["source_quotes"] and not g["frozen_research_comparisons"]
-                                     for g in shared["games"])
+        deferred_unresolved = deferred_standard_comparisons(shared["games"], unresolved, now)
+        gap = unresolved != deferred_unresolved or any(
+            g["source_quotes"] and not g["frozen_research_comparisons"] for g in shared["games"])
         model_state = ("BLOCKED" if shared["errors"] or proof_errors else "DEGRADED" if gap
-                       else "WAITING" if not count and shared["waiting_games"] else "READY")
+                       else "WAITING" if deferred_unresolved or (not count and shared["waiting_games"]) else "READY")
         add("current_standard_model_comparisons", model_state,
             shared["errors"] + proof_errors + (["STANDARD_QUOTES_WITHOUT_FROZEN_MODEL_COMPARISON"] if gap else
+                                ["WAITING_FOR_COMPARISON_CAPTURE_WINDOW"] if deferred_unresolved else
                                 ["WAITING_FOR_SOURCE_QUOTES"] if model_state == "WAITING" else []),
             required=bool(upcoming))
         components["current_standard_model_comparisons"].update(
@@ -724,6 +741,7 @@ def check(now,files):
             reviewed_after_capture=shared.get("reviewed_after_capture",0),
             quotes_without_forecast=count-modeled, verified_history_exclusions=excluded,
             eligible_quotes=count-excluded, unresolved_quotes=unresolved,
+            deferred_unresolved_quotes=deferred_unresolved,
             calibrated_probability_verified=False, scope="Exact saved research comparisons; not certified primary picks.")
     blocked=[name for name,x in components.items() if x["required"] and x["state"]=="BLOCKED"]
     degraded=[name for name,x in components.items() if x["required"] and x["state"]=="DEGRADED"]
