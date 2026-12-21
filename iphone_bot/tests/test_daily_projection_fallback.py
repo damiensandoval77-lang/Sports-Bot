@@ -31,6 +31,21 @@ class ModelFallbackTests(unittest.TestCase):
   self.assertIsNone(report["predictions"][0]["line"])
   self.assertIsNone(report["predictions"][0]["direction"])
   self.assertFalse(report["has_calibrated_hit_percentages"])
+ def test_standard_candidate_is_captured_without_changing_any_baseline(self):
+  from iphone_bot.nba_standard_minutes import index_history
+  games=history(self.now)
+  official=[{**r,"nba_person_id":"1","player":"Test Player","opponent":"MIA",
+    "source":"NBA_CDN_FINAL","source_game_id":str(i),
+    "final_confirmed":True,"PRA":32} for i,r in enumerate(games)]
+  base=build(schedule(self.now),form(self.now),games,self.models,self.now)
+  candidate=build(schedule(self.now),form(self.now),games,self.models,self.now,
+                  standard_history=index_history(official))
+  by_stat={p["stat"]:p for p in candidate["predictions"]}
+  self.assertNotIn("nba_standard_candidate",by_stat["REB"])
+  for market, expected in (("PTS",20),("AST",7),("PRA",32)):
+   self.assertEqual(by_stat[market]["nba_standard_candidate"]["projection"],expected)
+  self.assertEqual([{k:v for k,v in p.items() if k!="nba_standard_candidate"}
+                    for p in candidate["predictions"]],base["predictions"])
  def test_only_real_history_holds_get_dated_reasons(self):
   games=history(self.now)
   g=schedule(self.now)

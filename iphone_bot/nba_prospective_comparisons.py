@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from iphone_bot.official_game_id_index import merge_entries
 from iphone_bot.paper_pick_pipeline import TEAM_ABBREVIATIONS, strict_player_name
 from iphone_bot.verified_final_cache import verified_row
+from iphone_bot import nba_standard_minutes
 from iphone_bot.projection_uncertainty import CONDITIONAL_METHOD,valid_conditioning
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,6 +127,16 @@ def valid_comparison(quote, frozen_at):
             or captured-seen > dt.timedelta(minutes=30)
             or not tip <= forecast_start <= tip+dt.timedelta(minutes=15)):
         return False
+    if "standard_model_receipt" in x:
+        receipt=x.get("standard_model_receipt")
+        cutoff=forecast.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+        if (not nba_standard_minutes.selected_candidate({
+                "stat":x.get("stat"), "nba_standard_candidate":receipt},cutoff)
+                or receipt["projection"]!=x["projection"]
+                or not finite(receipt.get("previous_projection"))
+                or x.get("model_reference")!=nba_standard_minutes.REFERENCE
+                or x.get("error_reference_id") is not None or x.get("probability") is not None):
+            return False
     if any(x.get(k) != quote.get(k) for k in (
             "event_id", "canonical_game_id", "event_start", "matchup", "player", "market_key", "line")):
         return False

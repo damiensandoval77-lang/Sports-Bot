@@ -29,6 +29,10 @@ except ImportError:
  from nba_advanced_features import SCHEMA as ADVANCED_SCHEMA,TeamContext,canonical_games,advanced_predict_features
  from nba_model_context import model_input
 ROOT=Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+ sys.path.insert(0,str(ROOT))
+from iphone_bot import nba_standard_minutes
+from iphone_bot.verified_final_cache import read_cache
 FORM=ROOT/"docs/current_form.json"
 GAMES=ROOT/"data/nba/current/current_games.json"
 SCHEDULE=ROOT/"docs/nba_schedule.json"
@@ -43,8 +47,10 @@ def parsed(value):
   x=datetime.fromisoformat(str(value).replace("Z","+00:00"))
   return x.astimezone(timezone.utc) if x.tzinfo else None
  except (ValueError,TypeError):return None
-def build(schedule,form,games,models,now=None):
+def build(schedule,form,games,models,now=None,*,standard_history=None):
  now=now or datetime.now(timezone.utc)
+ standard_history=standard_history or {}
+ standard_cutoff=now.astimezone(ET).date()
  output={"generated_at":now.isoformat(),
    "status":"NO_UPCOMING_VERIFIED_SCHEDULE",
    "is_live_sportsbook_or_prizepicks":False,
@@ -119,6 +125,10 @@ def build(schedule,form,games,models,now=None):
        "latest_prior_game":prior[-1]["date"],
        "is_pregame_prediction":True,"line":None,"direction":None,"captured_at":now.isoformat(),
        "calibrated_probability":None,"model_context":model_context}
+     alternate=nba_standard_minutes.forecast(standard_history,pid,team,stat,
+         min(standard_cutoff,local_day).isoformat())
+     if alternate:
+      prediction["nba_standard_candidate"]=alternate
      reference=select_reference(references.get(stat,[]),prediction["projection"])
      if reference:
       prediction.update({"model_reference":reference["model_reference"],
@@ -253,7 +263,9 @@ def main():
   past=json.loads(archived.read_text()) if archived.exists() else {}
   fixture_schedule=recovered_fixture_schedule(official,past,now)
   status=build(fixture_schedule,json.loads(FORM.read_text()),
-               json.loads(GAMES.read_text()),models,now)
+               json.loads(GAMES.read_text()),models,now,
+               standard_history=nba_standard_minutes.index_history(
+                   read_cache(ROOT/"docs/verified_final_player_cache.json")))
   status["fixture_source_status"]=fixture_schedule.get("status")
   status["fixture_source_complete"]=fixture_schedule.get("coverage_complete") is True
   status["fixture_last_observed_at"]=fixture_schedule.get("fixture_observed_at") or fixture_schedule.get("generated_at")
