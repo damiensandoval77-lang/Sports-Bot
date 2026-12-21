@@ -29,6 +29,9 @@ class StalledFeedProbeTest(unittest.TestCase):
                 self.assertEqual(evidence["error"], "Feed request timed out")
                 self.assertGreaterEqual(evidence["elapsed_ms"], 80)
                 self.assertLess(evidence["elapsed_ms"], 3000)
+                self.assertGreaterEqual(evidence["control_timer_ms"], 80)
+                self.assertIsInstance(evidence["page_hidden"], bool)
+                self.assertIsInstance(evidence["long_tasks"], list)
                 browser.close()
                 self.assertEqual(errors, [], "Unhandled Playwright callback during teardown")
             finally:
