@@ -13,6 +13,7 @@ on:
       - 'tests/test_simple_today_data.js'
       - 'tests/test_dames_unified_site.py'
       - 'scripts/e2e_live_site.py'
+      - 'scripts/install_live_e2e_browser.sh'
       - 'scripts/simple_app_contract.py'
       - 'tests/test_e2e_source_scope.py'
       - 'scripts/mobile_card_scope.py'
@@ -25,6 +26,7 @@ on:
     paths:
       - 'docs/dames-picks/**'
       - 'scripts/e2e_live_site.py'
+      - 'scripts/install_live_e2e_browser.sh'
       - 'scripts/simple_app_contract.py'
       - 'tests/test_e2e_source_scope.py'
       - 'scripts/mobile_card_scope.py'
@@ -62,7 +64,7 @@ jobs:
       - name: Install isolated browser regression dependencies
         run: |
           pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
+          bash scripts/install_live_e2e_browser.sh chromium
       - name: Verify hidden prior-sport cards cannot hijack the visible board selector
         run: DAMES_SCOPE_BROWSER_TEST=1 python -m unittest discover -s tests -p test_mobile_card_scope.py -v
       - name: Verify synthetic timeout settles its route before teardown
@@ -91,7 +93,7 @@ jobs:
       - name: Install browser dependencies
         run: |
           pip install playwright==1.56.0
-          python -m playwright install --with-deps ${{ matrix.browser }}
+          bash scripts/install_live_e2e_browser.sh "${{ matrix.browser }}"
       - name: Wait for exact native Pages release before phone verification
         id: deployment
         run: |
