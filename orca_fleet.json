@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.66,
-      "observed_at": "2026-12-22T00:03:01.771917+00:00",
+      "age_minutes": 3.03,
+      "observed_at": "2026-12-22T00:32:28.155228+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "7efb197692bb6c398593bc18c1dc8b70879234d5c7afcba6eb3ea50e86a15ca5",
+      "sha256": "22e793a6b1f757a8c97c6204e43734b8eff60c963293594d07dfed3b02848b07",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 322.61,
+      "age_minutes": 352.41,
       "observed_at": "2026-12-21T18:43:04.964980+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -33,15 +33,15 @@
     },
     "intelligence": {
       "age_minutes": 0.04,
-      "observed_at": "2026-12-22T00:05:38.948867+00:00",
+      "observed_at": "2026-12-22T00:35:27.488836+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "8212c69a95f2407f29f9e8ca43c0088ffb003585da8190fd8ef384fc7549f5d3",
+      "sha256": "a75cb7d4abcdeeeb4ae6ce454b39d6c0d16b0192b068c25ef4a6769a195a88e2",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 40.26,
+      "age_minutes": 70.07,
       "observed_at": "2026-12-21T23:25:25.843681+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
@@ -50,7 +50,7 @@
       "usable": true
     },
     "markets": {
-      "age_minutes": 40.26,
+      "age_minutes": 70.07,
       "observed_at": "2026-12-21T23:25:25.843681+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
@@ -59,7 +59,7 @@
       "usable": true
     }
   },
-  "generated_at": "2026-12-22T00:05:41.404280+00:00",
+  "generated_at": "2026-12-22T00:35:29.744889+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -601,6 +601,49 @@
       "automatic_dispatch": false,
       "department": "Production Automation",
       "details": {
+        "episodes": 29,
+        "incident_state": "OPEN",
+        "owner": "website_agent"
+      },
+      "eligible_role_ids": [
+        "ops-nba-pilot",
+        "ops-nfl-pilot",
+        "ops-cohorts",
+        "ops-scheduler",
+        "ops-publication",
+        "ops-retry",
+        "ops-idempotence",
+        "ops-rollbacks",
+        "ops-alerts",
+        "ops-final-recovery",
+        "ops-capture-window",
+        "ops-health-repair",
+        "ops-model-version",
+        "ops-retention",
+        "ops-report-consistency",
+        "ops-artifact-integrity",
+        "ops-live-pacing",
+        "ops-week-rollover",
+        "ops-dependency-order",
+        "ops-dry-run"
+      ],
+      "evidence_sources": [
+        "/home/runner/work/_temp/intelligence-memory/latest.json"
+      ],
+      "id": "fleet-20b6658512b136843dda",
+      "key": "incident:release:public_unified_browser",
+      "market": null,
+      "priority": "P1",
+      "production_promotion_authorized": false,
+      "sport": null,
+      "state": "ready",
+      "title": "Existing incident: release:public_unified_browser"
+    },
+    {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "automatic_dispatch": false,
+      "department": "Production Automation",
+      "details": {
         "episodes": 1,
         "incident_state": "OPEN",
         "owner": "website_agent"
@@ -644,8 +687,8 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-22T00:03:01.619668+00:00",
-        "collection_reason": "Optional request would reduce the remaining 8-credit daily core allocation or a larger scheduled first-pass reserve",
+        "collection_checked_at": "2026-12-22T00:32:27.888392+00:00",
+        "collection_reason": "Core NBA PrizePicks capture has priority",
         "collection_status": "skipped",
         "coverage": {
           "candidate_count": 436,
@@ -1958,7 +2001,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 10,
+    "ready": 11,
     "waiting_for_evidence": 34
   },
   "readiness": {
