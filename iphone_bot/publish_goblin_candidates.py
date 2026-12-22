@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from iphone_bot import goblin_ledger_storage
 from iphone_bot import nba_market_projection_join as model
 from iphone_bot import prizepicks_goblin_scope as scope
 from iphone_bot.nba_prospective_comparisons import resolve_final, probability_valid
@@ -495,7 +496,7 @@ def publish(root=ROOT, now=None):
         [read(documents/name) for name in ("ai_projection_fallback.json", "ai_no_line_pregame_archive.json",
                                         "verified_nba_roster_departures.json")],
         read(documents/"injury_context.json"), read(documents/"verified_final_player_cache.json").get("rows", []),
-        read(documents/"official_nba_game_ids.json").get("games", []), read(root/LEDGER, empty_ledger()),
+        read(documents/"official_nba_game_ids.json").get("games", []), goblin_ledger_storage.load(root),
         now=now, departures=read(documents/"verified_nba_roster_departures.json"),
         standard_learning_profile=profile, learning_report=learning_report)
     from learning import nba_combined_goblin_archive
@@ -505,7 +506,7 @@ def publish(root=ROOT, now=None):
     report["coverage"]["NFL"],report["nfl_evaluation"]=nfl_goblin_evaluation.build(root,now,ledger)
     # Persist immutable inputs before the public view that cites them.
     # Only storage formatting changes; each saved record and receipt stays exact.
-    write(root/LEDGER, ledger, compact=True)
+    goblin_ledger_storage.save(root, ledger)
     write(root/REPORT, report)
     write(documents/"nba_goblin_results.json",
           nba_combined_goblin_archive.results_snapshot(council["all_published_goblin"], now))
