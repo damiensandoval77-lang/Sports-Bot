@@ -12,6 +12,10 @@ Usage:
     $ python3 -m src.core.visualizer
 """
 
+from src.legacy_runtime_policy import require_legacy_runtime
+require_legacy_runtime()
+
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick

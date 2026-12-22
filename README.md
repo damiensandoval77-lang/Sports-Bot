@@ -1,5 +1,8 @@
 # Sports EV Bot
 
+> **Security notice (Dec. 22, 2026):** The separate legacy local command-line NBA scanner/trainer and PNG plotter are temporarily quarantined while fixes for CVE-2026-92786 (LightGBM) and CVE-2026-137940 (Pillow) are pending. The hosted Dame's Picks site, its NBA/NFL jobs, and the production forecast/grade ledgers do not use these packages. The legacy code and model files are retained; attempting to launch these modules fails before importing vulnerable packages. See [legacy runtime quarantine](SECURITY_LEGACY_RUNTIME.md). Legacy setup and usage below are historical reference, not a recommendation to run the quarantined tools.
+
+
 A multi-sport prop betting analysis engine. Uses XGBoost + LightGBM ensemble models trained on historical data to project player stats, then compares those projections against PrizePicks lines and FanDuel odds to find positive expected value (+EV) opportunities.
 
 Supports NBA analysis models and the DS5 Sports Media NBA/NFL website.

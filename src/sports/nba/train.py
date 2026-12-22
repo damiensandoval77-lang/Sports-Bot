@@ -18,6 +18,10 @@ Usage:
     $ python3 -m src.sports.nba.train
 """
 
+from src.legacy_runtime_policy import require_legacy_runtime
+require_legacy_runtime()
+
+
 import pandas as pd
 import numpy as np
 import xgboost as xgb
