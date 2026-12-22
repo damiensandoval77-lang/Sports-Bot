@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-22T05:03:17.144575+00:00",
+  "checked_at": "2026-12-22T05:04:08.351187+00:00",
   "game_date_eastern": "2026-12-22",
   "status": "BLOCKED",
   "operationally_ready": false,
@@ -15,38 +15,36 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 9.7
+      "age_minutes": 0.2
     },
     "season_calendar": {
-      "state": "BLOCKED",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
-      ],
-      "age_minutes": 72.9
+      "reasons": [],
+      "age_minutes": 0.2
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 9.7,
+      "age_minutes": 10.5,
       "artifact_generated_at": "2026-12-22T04:53:35.414652+00:00",
-      "artifact_age_minutes": 9.7,
+      "artifact_age_minutes": 10.5,
       "oldest_upcoming_capture": "2026-12-22T04:53:35.414652+00:00",
-      "oldest_row_age_minutes": 9.7,
+      "oldest_row_age_minutes": 10.5,
       "verified_upcoming_rows": 296
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 11.4
+      "age_minutes": 12.3
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 9.4
+      "age_minutes": 10.2
     },
     "scoreboard": {
       "state": "BLOCKED",
@@ -54,13 +52,13 @@
       "reasons": [
         "SCOREBOARD_MISSING_SCHEDULED_MATCHUPS"
       ],
-      "age_minutes": 0.2
+      "age_minutes": 0.1
     },
     "live_player_stats": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 0.2
+      "age_minutes": 0.1
     },
     "nightly_grades": {
       "state": "DEGRADED",
@@ -69,7 +67,7 @@
         "WRONG_GRADING_DATE",
         "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
       ],
-      "age_minutes": 13.2
+      "age_minutes": 14.1
     },
     "prizepicks_lines": {
       "state": "WAITING",
@@ -77,7 +75,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 0.8,
+      "age_minutes": 1.7,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -93,12 +91,12 @@
       "projection_coverage": "UNVERIFIED"
     },
     "pregame_capture": {
-      "state": "DEGRADED",
+      "state": "WAITING",
       "required": true,
       "reasons": [
-        "CURRENT_SOURCE_ARCHIVE_PROOF_MISSING"
+        "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 11.8
+      "age_minutes": 12.6
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -121,15 +119,14 @@
     }
   },
   "blocking_components": [
-    "season_calendar",
     "scoreboard"
   ],
   "degraded_components": [
-    "nightly_grades",
-    "pregame_capture"
+    "nightly_grades"
   ],
   "waiting_components": [
-    "prizepicks_lines"
+    "prizepicks_lines",
+    "pregame_capture"
   ],
   "active_standard_source": {
     "status": "WAITING_FOR_CAPTURE",
@@ -271,7 +268,7 @@
         "capture_window_opens_at": "2026-12-22T21:30:00+00:00",
         "source_quotes": 18,
         "frozen_research_comparisons": 18,
-        "original_pretip_archive_proof": false,
+        "original_pretip_archive_proof": true,
         "verified_abstentions": [],
         "reviewed_after_capture": 0,
         "retained_saved_only_quotes": 0,
@@ -357,7 +354,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 52267.9
+      "age_minutes": 52268.8
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -371,7 +368,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 11.8
+      "age_minutes": 12.6
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -379,13 +376,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 11.8
+      "age_minutes": 12.6
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 11.8
+      "age_minutes": 12.6
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -396,7 +393,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 63671.1
+      "age_minutes": 63671.9
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -410,11 +407,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 11390.7
+      "age_minutes": 11391.6
     }
   },
   "required_checks": 10,
-  "passing_required_checks": 5,
+  "passing_required_checks": 6,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
@@ -2196,7 +2193,7 @@
     "401910169": {
       "game_id": "401910169",
       "start": "2026-12-23T00:00:00+00:00",
-      "checked_at": "2026-12-22T05:03:17.144575+00:00",
+      "checked_at": "2026-12-22T05:04:08.351187+00:00",
       "resolved_quote_ids": [
         "b789f4ff0d4de112b3fc9b6b947d83459a70315d40540374ecdd00ec0506d371",
         "e1c2c98ca91de42abf8a33f970869b4f45ce3c35071e38acc3041b3497a8ccf2",
@@ -2243,7 +2240,7 @@
     "401910170": {
       "game_id": "401910170",
       "start": "2026-12-23T01:00:00+00:00",
-      "checked_at": "2026-12-22T05:03:17.144575+00:00",
+      "checked_at": "2026-12-22T05:04:08.351187+00:00",
       "resolved_quote_ids": [
         "561b6cc8d2a5a97754df20e428165b73b373020265e81d52a24cd20323d2c24f",
         "0f1835da7c7e8a123d19c904a6b96e3f55e0ab8193e5231cfcef7e23d0b443fb",
@@ -2278,6 +2275,32 @@
         "e2a1adc47fff3ec17da2da4022d79485bd6b6f9796d0edb0b7acdf7fa6af98c1",
         "7307a6216948678bb6ab397e8dcb6cb4ab74133f94dfab11c0d73b9849ec74db",
         "58a12ea90b1a74f9d583ba4036efc7d26bd3236c05fee84618e5b8ac0086239c"
+      ],
+      "unresolved_quotes": 0
+    },
+    "401910171": {
+      "game_id": "401910171",
+      "start": "2026-12-23T03:30:00+00:00",
+      "checked_at": "2026-12-22T05:04:08.351187+00:00",
+      "resolved_quote_ids": [
+        "a5e29ee5684e3fbf016302096dd5bde58426922bb8f5c88a0105ac20e2561974",
+        "ada5eca76152169634c7e5fe11420fd49f2d78a7a96727a1926b48dd2923e75c",
+        "c9265680582c38ec22e7e111c5368b07fd9a52644c9304de25e94e1605b1bd87",
+        "88e3f68d9ca070f02a96956a95ed68148792ad3321f9a9816b3738cb59798352",
+        "3e8ab6492b77e8a8bdcae6aad822cedc995c92c7e50839b8530e2136d85efd38",
+        "cdbde8ab7e5224e9d013e0f7a5477ffa08a959581d73d64de4856b3be5caaf95",
+        "80d40b34e0f40f2951953b04fa966e5f5ff2971e7605c7b7887e96fe60614fe2",
+        "f50b803350cf793db5b6b142de62b15e3fd1a10e1023e1d171ef391fe384d484",
+        "141de602a6ac7036398713e3d9e25a00ce4899edcd6cb72568dbde7a1c172a62",
+        "217cf4b2a0027d347d7d709d646c6257161854d2fed9dc80fedb06fd3f0b93e9",
+        "8db5c562337724ba021cb6314da909711f136fcc74388af585bb6b6fe2c59b19",
+        "4330b5e352e24fe5ba0cbfb9023b0a69af018dd6357e769920223b6720353f2e",
+        "ce0d802e8e9e8772e03dca98f80d84937519693f4881aaa44e07bb0871e17ad2",
+        "0371ce5ef18e2cd3361706148ddc560f622024bc2f07aa3a86e119745ad1e6bb",
+        "bb9ba80a8610917a63aafa37fcc03f44d8d6fcbec122a7055e6483a7cedcf5fa",
+        "e5fb525a03c8d0094dc0267405e280793191385cd2c9417144581aef35ca596f",
+        "ed0618cbb72fe9103a1a78bc8dd64b65f8716c320d82324a068abb7cd9d50c32",
+        "57427c64f87fb33e024212f580acce4669b490151f130f97e8218461837c9c5a"
       ],
       "unresolved_quotes": 0
     }
