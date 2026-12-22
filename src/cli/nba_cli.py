@@ -10,6 +10,10 @@ All NBA-specific configuration lives in src/sports/nba/.
 Shared tools (FanDuel, PrizePicks, Analyzer) live in src/core/.
 """
 
+from src.legacy_runtime_policy import require_legacy_runtime
+require_legacy_runtime()
+
+
 import os
 import sys
 import pandas as pd
