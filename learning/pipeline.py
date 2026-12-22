@@ -330,6 +330,9 @@ def labels(games, groups, now, examples=None, final_market_state=None):
         final[k] = value
     for k in final_no_play(final_market_state or {}, games, now):
         final.setdefault(k, "excluded")
+    from .nfl_reviewed_research_exclusions import reviewed_exclusions
+    for k in reviewed_exclusions(games, now):
+        final.setdefault(k, "excluded")
     prior = defaultdict(list)
     personal = defaultdict(list)
     for k in sorted(residuals, key=lambda k: k[2]):

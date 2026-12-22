@@ -277,6 +277,12 @@ def from_repository(now, store, finals, *, final_market_state=None, **kwargs):
             entry = sources.setdefault(key, {"statuses": [], "exclusion_reasons": []})
             if not entry["exclusion_reasons"]:
                 entry["exclusion_reasons"] = ["VERIFIED_NO_QUALIFYING_PLAY"]
+    from .nfl_reviewed_research_exclusions import reviewed_exclusions
+    for key, reason in reviewed_exclusions(games, now).items():
+        if finals.get(key) == "excluded":
+            entry = sources.setdefault(key, {"statuses": [], "exclusion_reasons": []})
+            if not entry["exclusion_reasons"]:
+                entry["exclusion_reasons"] = [reason]
     return build(now, store, finals, sources=sources,
                  capture_report=read(DOCS / "production_readiness.json", {}), **kwargs)
 
