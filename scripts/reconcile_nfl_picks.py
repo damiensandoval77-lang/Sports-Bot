@@ -394,6 +394,23 @@ def verified_zero_snaps(root=ROOT,scoped=None):
             if mark in marks:raise ValueError("Duplicate exact standard zero receiving market")
             marks.add(mark)
             if scoped is not None:scoped[mark]=receipt
+    # Receiving-yard-only evidence is deliberately distinct from zero targets.
+    # The official gamebook's complete receiving totals and participation are
+    # reviewed for this exact Standard contract; no other market is inferred.
+    for r in data.get("zero_receiving_yards_only_players",[]):
+        digest=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        if digest!="d3ddec3e0060e32d6737a6b11f4251da52d60e833b39df920660d8bba1cc819d":
+            raise ValueError("Unreviewed receiving-yards-only evidence")
+        if (r.get("scope")!="EXACT_STANDARD_RECEIVING_YARDS_ONLY" or r.get("target")!="REC_YDS"
+                or r.get("verified_zero_receiving_yards") is not True or r.get("offense_snaps",0)<1):
+            raise ValueError("Invalid receiving-yards-only evidence")
+        key=(r["game_id"],r["player_id"])
+        if key in reviewed_players:raise ValueError("Duplicate zero receiving evidence")
+        reviewed_players.add(key)
+        if scoped is not None:
+            mark=zero_receiving_key(r)
+            if mark in scoped:raise ValueError("Duplicate exact standard zero receiving market")
+            scoped[mark]=r
     supplemental=Path(root)/SUPPLEMENTAL_SNAPS.name
     if supplemental.exists():
         extra=json.loads(supplemental.read_text(encoding="utf-8"))
@@ -489,6 +506,16 @@ def verified_scoped_receiving_zero(row,schedule,boxes,scoped):
     if (game.get("away_score"),game.get("home_score"))!=(receipt["away_score"],receipt["home_score"]):
         return False
     peers=[p for p in boxes.get(row["game_id"],{}).values() if p.get("team")==row["team"]]
+    if receipt.get("scope")=="EXACT_STANDARD_RECEIVING_YARDS_ONLY":
+        # Bind the observed zero to the original capture and verified fixture.
+        if (game.get("status")!="final" or game.get("kickoff_utc")!=receipt["kickoff_utc"]
+                or any(row.get(k)!=receipt[k] for k in ("captured_at","player","position","opponent"))
+                or utc(row["captured_at"]) is None or utc(row["captured_at"])>=utc(game["kickoff_utc"])):
+            return False
+        fields=(("receptions","team_receptions"),("receiving_yards","team_receiving_yards"))
+        return bool(peers) and all(
+            all(number(p.get(field)) is not None for p in peers)
+            and sum(number(p[field]) for p in peers)==receipt[total] for field,total in fields)
     # A positive offensive snap cannot make a missing player into a zero when
     # any receiving observations are missing. Reconcile all three team totals
     # to the independently reviewed final receiving table.
@@ -604,6 +631,11 @@ def grade_finals(history,schedule,boxes,box_problems,inactives=None,zero_snaps=N
             grades.append(out)
             continue
         known_zero=(gid,r["player_id"]) in zero_snaps and r["target"] in ("REC","REC_YDS","TGT")
+        reviewed_yards=scoped_zero_snaps.get(zero_receiving_key(r),{}) if r.get("odds_type")=="standard" else {}
+        if (p and reviewed_yards.get("scope")=="EXACT_STANDARD_RECEIVING_YARDS_ONLY"
+                and r.get("captured_at")==reviewed_yards.get("captured_at")
+                and number(p.get("receiving_yards")) not in (None,0)):
+            raise ValueError("Verified receiving-yards-only receipt conflicts with later final stat: "+gid)
         scoped_zero=p is None and verified_scoped_receiving_zero(r,schedule,boxes,scoped_zero_snaps)
         if (known_zero or scoped_zero) and gid in boxes and gid not in box_problems:
             # A later complete source row may corroborate a reviewed zero.

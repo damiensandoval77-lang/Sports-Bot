@@ -5,9 +5,9 @@ on:
     - cron: '17,47 * * * *'
   push:
     branches: [main]
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs', 'research/nba_probability_rank_audit.mjs']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/goblin_ledger_storage.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs', 'research/nba_probability_rank_audit.mjs']
   pull_request:
-    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs', 'research/nba_probability_rank_audit.mjs']
+    paths: ['learning/**', 'scripts/publish_sports_snapshot.py', 'tests/test_model_learning*.py', 'tests/test_model_learning*.cjs', 'docs/dames-picks/model-learning.js', 'tests/test_learning_quote_currentness_ui.cjs', 'tests/test_nfl_passing_finals.py', 'tests/test_slip*', 'tests/test_market*', 'docs/dames-picks/slip-value.*', 'docs/dames-picks/market-intelligence.*', '.github/workflows/model-learning.yml', 'iphone_bot/tracking_opportunity_features.py', 'iphone_bot/publish_goblin_candidates.py', 'iphone_bot/goblin_ledger_storage.py', 'iphone_bot/hit_rate_selection.py', 'iphone_bot/hit_rate_daily.py', 'iphone_bot/prizepicks_goblin_scope.py', 'iphone_bot/tests/*goblin*.py', 'tests/test_goblin*.cjs', 'research/nba_probability_rank_audit.mjs']
   workflow_run:
     workflows:
       - "Shared NBA standard prop collector"
@@ -37,6 +37,27 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: python -m unittest discover -s iphone_bot/tests -p '*goblin*.py' -v
+      - name: Verify full Goblin archive migration offline
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import copyfile
+          from tempfile import TemporaryDirectory
+          from iphone_bot.goblin_ledger_storage import LEGACY, PACKED, load, save
+          root = Path(".")
+          original = load(root)
+          with TemporaryDirectory() as directory:
+              destination = Path(directory)
+              if not (root / PACKED).exists():
+                  seed = destination / LEGACY
+                  seed.parent.mkdir(parents=True)
+                  copyfile(root / LEGACY, seed)
+                  assert load(destination) == original
+              save(destination, original)
+              assert load(destination) == original
+              print("Verified the complete archive round trip:",
+                    (destination / PACKED).stat().st_size, "packed bytes")
+          PY
       - name: Test historical NBA confidence audit without provider calls
         run: node research/nba_probability_rank_audit.mjs --self-test
       - run: node --test tests/test_goblin*.cjs
@@ -95,11 +116,19 @@ jobs:
             cp "$RUNNER_TEMP/observations" data/model_lab/feeds.json
             python -m learning.pipeline
             python -m iphone_bot.publish_goblin_candidates --publish
-            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json docs/nba_model_persistence.json data/model_lab/calibration_trials.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json data/goblin/frozen_evidence.json docs/goblin_candidates.json docs/nba_goblin_results.json
+            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json docs/nba_model_persistence.json data/model_lab/calibration_trials.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json data/goblin/frozen_evidence.json.gz docs/goblin_candidates.json docs/nba_goblin_results.json
             if [ -d data/goblin/combined_vectors ]; then git add -- data/goblin/combined_vectors/; fi
             git diff --cached --quiet && break
             git commit -m 'Score forecasts, market comparisons and prospective slip value'
-            if python scripts/publish_sports_snapshot.py learning; then break; fi
+            if python scripts/publish_sports_snapshot.py learning; then
+              break
+            else
+              publish_status=$?
+              if [ "$publish_status" -eq 76 ]; then
+                echo "::error::Learning publication blocked by GitHub file size limit; recomputation cannot fix storage."
+                exit "$publish_status"
+              fi
+            fi
             if [ "$attempt" -eq 6 ]; then exit 1; fi
             sleep "$((attempt + RANDOM % 4))"
           done
@@ -110,7 +139,9 @@ jobs:
           python - <<'PY'
           import json, os
           goblins=json.load(open('docs/goblin_candidates.json'))
-          frozen=json.load(open('data/goblin/frozen_evidence.json'))
+          from pathlib import Path
+          from iphone_bot.goblin_ledger_storage import load
+          frozen=load(Path('.'))
           assert goblins['schema']=='DAME_GOBLIN_CANDIDATES_V1'
           assert frozen['schema']=='DAME_GOBLIN_FROZEN_EVIDENCE_V1'
           print('Goblin coverage:', goblins['coverage'])

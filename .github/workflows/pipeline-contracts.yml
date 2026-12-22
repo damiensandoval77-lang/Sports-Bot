@@ -23,10 +23,13 @@ jobs:
         run: |
           pip install -r requirements.txt
           pip install -r iphone_bot/requirements-training.txt pyarrow requests scikit-learn joblib pyyaml
-      - name: Audit pinned dependencies against published advisories
+      - name: Audit pinned dependencies and the complete installed environment
         run: |
           python -m pip install 'pip-audit==2.10.1'
+          python -m pip check
+          python scripts/verify_legacy_quarantine.py
           python -m pip_audit -r requirements.txt --no-deps --disable-pip
+          python -m pip_audit --strict
       - name: Enforce immutable workflow action dependencies
         run: |
           python scripts/check_action_pins.py

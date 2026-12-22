@@ -21,6 +21,8 @@ def main():
         3. Launch sport-specific CLI
         4. Return to sport menu (or exit)
     """
+    from src.legacy_runtime_policy import require_legacy_runtime
+    require_legacy_runtime()
     while True:
         os.system('cls' if os.name == 'nt' else 'clear')
         

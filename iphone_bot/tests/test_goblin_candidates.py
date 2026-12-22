@@ -486,12 +486,15 @@ class GoblinTests(unittest.TestCase):
     def test_offline_publish_empty_receipt_has_honest_coverage(self):
         with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen", side_effect=AssertionError("network")):
             root = Path(directory)
+            publish.write(root/publish.LEDGER, publish.empty_ledger(), compact=True)
+            seed = (root/publish.LEDGER).read_bytes()
             result = publish.publish(root, self.now)
             self.assertEqual(result["coverage"]["NBA"]["status"], "awaiting_existing_capture")
             self.assertEqual(result["coverage"]["NFL"]["status"], "no_verified_goblin_source")
             self.assertEqual(result["coverage"]["additional_provider_requests"], 0)
             self.assertTrue((root/publish.REPORT).exists())
-            self.assertEqual(json.loads((root/publish.LEDGER).read_text()), publish.empty_ledger())
+            self.assertEqual((root/publish.LEDGER).read_bytes(), seed)
+            self.assertEqual(publish.goblin_ledger_storage.load(root), publish.empty_ledger())
 
 
 if __name__ == "__main__":

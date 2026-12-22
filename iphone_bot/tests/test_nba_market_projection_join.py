@@ -46,6 +46,7 @@ class ProjectionJoinTests(unittest.TestCase):
     def attach(self):
         return join.attachment(self.quote,self.schedule,[self.report],self.injuries,self.now)
 
+    @patch.object(join, "LIVE_STANDARD_MINUTES_MARKETS", frozenset(("PTS", "AST", "PRA")))
     def test_standard_minutes_only_uses_pretip_candidate_without_old_probability(self):
         from iphone_bot.nba_standard_minutes import MODEL, REFERENCE
         for stat, key in (("PTS","player_points"),("AST","player_assists"),
@@ -70,6 +71,7 @@ class ProjectionJoinTests(unittest.TestCase):
                     self.assertEqual(a["forecast_captured_at"],"2026-12-14T00:45:00+00:00")
                     self.assertEqual(self.prediction["projection"],10.0)
 
+    @patch.object(join, "LIVE_STANDARD_MINUTES_MARKETS", frozenset(("PTS", "AST", "PRA")))
     def test_minutes_rollout_preserves_prior_attachment_and_rejects_post_cutoff(self):
         from iphone_bot.nba_standard_minutes import MODEL
         frozen={**self.quote,"model_attachment":self.attach()}
@@ -87,6 +89,34 @@ class ProjectionJoinTests(unittest.TestCase):
         self.prediction["captured_at"]="2026-12-14T01:35:00Z"
         self.assertIsNone(join.attachment(self.quote,self.schedule,[self.report],self.injuries,
                                          join.when("2026-12-14T01:45:00Z")))
+
+    def test_restored_standard_uses_original_projection_keeps_shadow_and_preserves_old_attachment(self):
+        from iphone_bot.nba_standard_minutes import MODEL, REFERENCE
+        self.assertEqual(join.LIVE_STANDARD_MINUTES_MARKETS, frozenset())
+        for stat, key in (("PTS","player_points"),("AST","player_assists"),
+                          ("PRA","player_points_rebounds_assists"),("REB","player_rebounds")):
+            with self.subTest(stat=stat):
+                self.quote["market_key"] = key
+                self.prediction["stat"] = stat
+                self.prediction["nba_standard_candidate"] = {
+                    "model": MODEL, "projection": 12.3, "history_games": 10,
+                    "latest_history_date": "2026-12-12"}
+                original = deepcopy(self.prediction)
+                with patch.object(join, "LIVE_STANDARD_MINUTES_MARKETS", frozenset(("PTS","AST","PRA"))):
+                    previous = self.attach()
+                restored = self.attach()
+                self.assertEqual(restored["projection"], 10.0)
+                self.assertEqual(restored["model_reference"], "b"*64)
+                self.assertNotIn("standard_model_receipt", restored)
+                self.assertEqual(self.prediction, original)
+                frozen = {**self.quote, "model_attachment": previous}
+                self.assertEqual(join.attach_rows([frozen], self.schedule, [self.report],
+                                                  self.injuries, self.now), [frozen])
+                if stat != "REB":
+                    self.assertEqual(previous["model_reference"], REFERENCE)
+                    self.assertEqual(previous["standard_model_receipt"]["projection"], 12.3)
+                else:
+                    self.assertEqual(restored, previous)
 
     def test_exact_projection_and_original_quotes_unchanged(self):
         original=deepcopy(self.quote)
