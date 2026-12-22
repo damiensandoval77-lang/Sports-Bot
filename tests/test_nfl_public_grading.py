@@ -93,8 +93,10 @@ class PublicNFLGradeTests(unittest.TestCase):
             (root/fixture.name).write_text(fixture.read_text())
             reviewed={}
             legacy=verified_zero_snaps(root,reviewed)
+        self.assertEqual(reviewed[("2026_15_NE_KC","00-0040563","NE","REC_YDS",0.5,"More")]["scope"],
+                         "EXACT_STANDARD_RECEIVING_YARDS_ONLY")
+        reviewed={k:v for k,v in reviewed.items() if k[0]=="2026_14_MIN_NE"}
         self.assertEqual(len(reviewed),4)
-        self.assertTrue(all(k[0]=="2026_14_MIN_NE" for k in reviewed))
         self.assertIn(("2026_09_BUF_MIN","00-0040154"),legacy)
         self.assertNotIn(("2026_14_MIN_NE","00-0040154"),legacy)
         games={"2026_14_MIN_NE":{"game_id":"2026_14_MIN_NE","week":14,"status":"final",
