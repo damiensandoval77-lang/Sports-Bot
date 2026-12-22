@@ -505,9 +505,99 @@ def confirmed_reference_no_play(games, now):
     return result
 
 
+def confirmed_full_boxscore_no_reception(games, now):
+    """Accept explicit zero catches in the independent complete weekly source.
+
+    Require positive offensive participation and the whole team's receiving
+    counts and yards to reconcile to its passing totals. Never infer a zero
+    from an absent player, incomplete box, or a partial ESPN supplement.
+    This is a research exclusion for Longest Reception, not a numeric actual,
+    an official void, or a change to other frozen markets.
+    """
+    from scripts.nfl_verified_participation import verified_offensive_snaps
+    root = DOCS / "nfl/data/boxscores"
+    try:
+        manifest = read(root / "manifest.json", {})
+    except (OSError,ValueError,TypeError):
+        return set()
+    if not isinstance(manifest, dict):
+        return set()
+    if (manifest.get("season") != 2026
+            or manifest.get("source") != "nflverse stats_player_week_2026.parquet"):
+        return set()
+    observed = stamp(manifest.get("updated_at"))
+    ids = manifest.get("game_ids")
+    if (not observed or observed > now or not isinstance(ids, list)
+            or any(not isinstance(gid, str) for gid in ids)
+            or len(ids) != len(set(ids)) or type(manifest.get("games_with_stats")) is not int
+            or manifest.get("games_with_stats") != len(ids)):
+        return set()
+    result = set()
+    weeks = {g.get("week") for g in games.values() if isinstance(g, dict)
+             and g.get("status") == "final" and type(g.get("week")) is int
+             and 1 <= g["week"] <= 18}
+    for week in sorted(weeks):
+        try:
+            doc = read(root / f"week_{week:02d}.json", {})
+        except (OSError,ValueError,TypeError):
+            continue
+        if (not isinstance(doc, dict) or doc.get("season") != 2026
+                or doc.get("week") != week or not isinstance(doc.get("games"), list)):
+            continue
+        records = {}
+        duplicates = set()
+        for game in doc["games"]:
+            if not isinstance(game, dict) or not isinstance(game.get("game_id"), str):
+                continue
+            gid = game["game_id"]
+            if gid in records:
+                duplicates.add(gid)
+            records[gid] = game
+        for gid, box in records.items():
+            scheduled = games.get(gid)
+            start = stamp(scheduled.get("kickoff_utc")) if isinstance(scheduled, dict) else None
+            if (gid not in ids or gid in duplicates or not start or not start < observed
+                    or scheduled.get("status") != "final" or scheduled.get("week") != week
+                    or any(box.get(k) != scheduled.get(k) for k in
+                           ("game_id","week","away","home","away_score","home_score"))
+                    or scheduled.get("away_score") is None or scheduled.get("home_score") is None):
+                continue
+            players = box.get("players")
+            if not isinstance(players, list) or not players or any(
+                not isinstance(p, dict) or not re.fullmatch(r"00-\d+", str(p.get("player_id")))
+                or not isinstance(p.get("player"), str) or not p["player"].strip()
+                or p.get("team") not in (scheduled["away"], scheduled["home"])
+                for p in players
+            ) or len({p["player_id"] for p in players}) != len(players):
+                continue
+            for club in (scheduled["away"],scheduled["home"]):
+                rows = [p for p in players if p["team"] == club]
+                catches = [source_volume(p.get("receptions")) for p in rows]
+                completions = [source_volume(p.get("completions")) for p in rows]
+                try:
+                    receiving = [integer(p.get("receiving_yards"),low=-1000) for p in rows]
+                    passing = [integer(p.get("passing_yards"),low=-1000) for p in rows]
+                except (ValueError,TypeError):
+                    continue
+                if (not rows or any(v is None for v in catches+completions)
+                        or sum(catches) != sum(completions) or sum(receiving) != sum(passing)):
+                    continue
+                for p in rows:
+                    if (source_volume(p.get("receptions")) != 0
+                            or integer(p["receiving_yards"],low=-1000) != 0
+                            or source_volume(p.get("receiving_tds")) != 0):
+                        continue
+                    active = any((source_volume(p.get(k)) or 0) > 0
+                                 for k in ("carries","targets","receptions","attempts"))
+                    if active or verified_offensive_snaps(p,gid):
+                        result.add(("NFL",gid,start,club,p["player_id"],"Longest Reception"))
+    return result
+
+
 def final_no_play(state, games, now):
     """Research-only exact keys; never usable as numerical results or DNPs."""
     result = confirmed_reference_no_play(games, now)
+    result.update(confirmed_full_boxscore_no_reception(games, now))
     for gid, entry in state.get("football_final_markets", {}).get("games", {}).items():
         scheduled = games.get(gid)
         if not scheduled:
