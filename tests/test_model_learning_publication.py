@@ -1,3 +1,4 @@
+import gzip
 import json
 import os
 import subprocess
@@ -24,6 +25,7 @@ class Publication(unittest.TestCase):
                 ("learning","docs/goblin_candidates.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","data/goblin/frozen_evidence.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","docs/goblin_candidates.json","data/goblin/frozen_evidence.json",75),
+                ("learning","docs/goblin_candidates.json","data/goblin/frozen_evidence.json.gz",75),
                 ("learning","docs/goblin_candidates.json","docs/ai_no_line_pregame_archive.json",75),
                 ("learning","docs/goblin_candidates.json","docs/nba_odds_github_board.json",75),
                 ("comparisons","docs/nba_current_comparison_status.json","docs/nba_player_tracking_independent.json",0),
@@ -91,10 +93,11 @@ class ValidationStateWorkflow(unittest.TestCase):
         (self.writer / "iphone_bot").mkdir()
         (self.writer / "iphone_bot/__init__.py").write_text("")
         (self.writer / "iphone_bot/publish_goblin_candidates.py").write_text(textwrap.dedent('''\
-            import json, sys
+            import gzip, json, sys
             from pathlib import Path
             assert sys.argv[1:] == ["--publish"]
             state = json.loads(Path("data/goblin/frozen_evidence.json").read_text())
+            Path("data/goblin/frozen_evidence.json.gz").write_bytes(gzip.compress(json.dumps(state).encode(), mtime=0))
             Path("docs/goblin_candidates.json").write_text(json.dumps({"evidence": state}))
             Path("docs/nba_goblin_results.json").write_text(json.dumps({"evidence": state}))
             shard = Path("data/goblin/combined_vectors/2026-12-20.json")
@@ -169,6 +172,8 @@ class ValidationStateWorkflow(unittest.TestCase):
         goblin_state = json.loads(self.git(self.root / "origin", "show", "main:data/goblin/frozen_evidence.json"))
         goblin_report = json.loads(self.git(self.root / "origin", "show", "main:docs/goblin_candidates.json"))
         self.assertEqual(goblin_state, self.goblin_frozen)
+        packed = subprocess.check_output(["git", "show", "main:data/goblin/frozen_evidence.json.gz"], cwd=self.root / "origin")
+        self.assertEqual(json.loads(gzip.decompress(packed)), self.goblin_frozen)
         self.assertEqual(goblin_report["evidence"], goblin_state)
         goblin_results = json.loads(self.git(self.root / "origin", "show", "main:docs/nba_goblin_results.json"))
         self.assertEqual(goblin_results["evidence"], goblin_state)
