@@ -4,6 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+MAX_PUBLISH_BLOB_BYTES = 100 * 1024 * 1024
+LEARNING_STORAGE_REJECTED = 76
+
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
                "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
 OUTPUTS = {"nightly_grades": ("docs/nightly_grade_health.json",),
@@ -108,17 +111,46 @@ def publish(kind, repo=Path("."), retries=4):
     files = changed("HEAD^","HEAD")
     if not files or not all(matches(p,outputs) for p in files):
         return 75
+    # Check only changed blobs before the first learning push. Existing large
+    # immutable history need not be downloaded or rewritten.
+    if kind == "learning":
+        tree = git("ls-tree", "-r", "-l", "-z", "HEAD", "--", *sorted(files)).stdout
+        for entry in filter(None, tree.split("\0")):
+            metadata, path = entry.split("\t", 1)
+            mode, object_type, oid, size = metadata.split()
+            if object_type == "blob" and int(size) > MAX_PUBLISH_BLOB_BYTES:
+                print(f"Learning publication blocked: GitHub file limit exceeded ({path}: {size} bytes)")
+                return LEARNING_STORAGE_REJECTED
     snapshot = git("rev-parse","HEAD").stdout.strip()
     for attempt in range(retries+1):
-        if git("push","origin","HEAD:main",check=False).returncode == 0:
+        pushed = git("push","origin","HEAD:main",check=False)
+        if pushed.returncode == 0:
             print("Published",kind,"after",attempt,"unrelated advances")
             return 0
+        # Never echo remote stdout/stderr: it may include credentials or
+        # sensitive URLs. Only report recognized, fixed rejection categories.
+        rejection = (pushed.stderr or "").lower()
+        if "gh001" in rejection or "exceeds github's file size limit" in rejection:
+            print("Publication rejected: GitHub file size limit")
+            if kind == "learning":
+                return LEARNING_STORAGE_REJECTED
+        elif "gh006" in rejection or "gh013" in rejection:
+            print("Publication rejected: GitHub branch or repository rules")
+        elif "authentication failed" in rejection or "permission denied" in rejection:
+            print("Publication rejected: authentication or permission")
+        elif "non-fast-forward" in rejection or "fetch first" in rejection:
+            print("Publication rejected: concurrent main advance")
+        else:
+            print("Publication rejected: unclassified Git push failure")
         if attempt==retries:
             break
         git("fetch","--no-tags","origin","main")
         # Compare exact trees. No history walk is needed in Actions shallow checkouts.
         incoming = changed("HEAD^","FETCH_HEAD")
-        if not incoming or any(matches(p,SHARED+EXTRA[kind]+outputs) for p in incoming):
+        if not incoming:
+            print("Publication failed without an incoming tree change; inspect the rejection category")
+            return 75
+        if any(matches(p,SHARED+EXTRA[kind]+outputs) for p in incoming):
             print("Publication requires recomputation from current main")
             return 75
         if git("-c","rerere.enabled=false","rebase","--onto","FETCH_HEAD","HEAD^",check=False).returncode:

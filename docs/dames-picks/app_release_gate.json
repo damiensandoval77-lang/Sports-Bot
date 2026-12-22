@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-22T04:09:17.160326+00:00",
+  "checked_at": "2026-12-22T17:39:44.378560+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -8,29 +8,29 @@
   "required_consecutive_hours": 72,
   "maximum_check_gap_minutes": 50,
   "source_checks": {
-    "unified_artifacts": "2026-12-22T04:06:16.519714+00:00",
-    "public_unified_browser": "2026-12-22T04:07:18.054223+00:00",
-    "nba_production": "2026-12-22T04:09:09.330148+00:00",
-    "nba_capture": "2026-12-22T04:05:45.478057+00:00",
-    "nba_grading": "2026-12-22T04:06:11.854548+00:00",
-    "published_pick_settlement": "2026-12-22T04:07:43.400683+00:00"
+    "unified_artifacts": "2026-12-22T17:39:15.623883+00:00",
+    "public_unified_browser": "2026-12-22T17:37:02.479721+00:00",
+    "nba_production": "2026-12-22T17:39:34.056463+00:00",
+    "nba_capture": "2026-12-22T17:36:45.310611+00:00",
+    "nba_grading": "2026-12-22T17:35:34.621330+00:00",
+    "published_pick_settlement": "2026-12-22T17:36:40.477979+00:00"
   },
   "evidence": {
-    "nba_operational": true,
+    "nba_operational": false,
     "nba_primary_certified": false,
-    "nba_slate": "2026-12-21",
-    "nba_saved_lines": 941,
-    "nba_frozen_comparisons": 893,
+    "nba_slate": "2026-12-22",
+    "nba_saved_lines": 109,
+    "nba_frozen_comparisons": 197,
     "nba_verified_history_exclusions_upcoming": 0,
     "nba_missing_due_games": 0,
-    "nba_waiting_games": 3,
-    "nfl_pending_standard": 0,
+    "nba_waiting_games": 18,
+    "nfl_pending_standard": 1,
     "nfl_invalid_fixtures": 24,
-    "nfl_archived_ungraded": 24,
+    "nfl_archived_ungraded": 25,
     "nfl_conflicts": 24,
-    "nfl_retryable": 0,
+    "nfl_retryable": 1,
     "nfl_decision_evidence": {
-      "supported": 3979,
+      "supported": 4054,
       "withheld": 400,
       "legacy": 132
     },
@@ -55,9 +55,11 @@
       "issues": []
     },
     "nba_production": {
-      "state": "DEGRADED",
+      "state": "WAITING",
       "issues": [
-        "NBA_PRODUCTION_NOT_READY"
+        "NBA_PRODUCTION_WAITING_FOR_CAPTURE",
+        "NBA_WAITING_PRIZEPICKS_LINES",
+        "NBA_WAITING_PREGAME_CAPTURE"
       ]
     },
     "nba_capture": {
@@ -78,6 +80,7 @@
       "state": "DEGRADED",
       "issues": [
         "NFL_INVALID_FIXTURES_QUARANTINED",
+        "NFL_PENDING_GRADES_UNRESOLVED",
         "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
       ]
     }

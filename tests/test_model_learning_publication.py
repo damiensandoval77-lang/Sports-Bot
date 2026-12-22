@@ -1,3 +1,5 @@
+import contextlib
+import io
 import gzip
 import json
 import os
@@ -6,6 +8,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from scripts.publish_sports_snapshot import publish
 
 
@@ -57,6 +60,65 @@ class Publication(unittest.TestCase):
                 self.assertEqual(publish(kind,b),expected)
                 self.assertEqual(git(root/"origin","show","main:"+remote),"external")
                 if not expected:self.assertEqual(git(root/"origin","show","main:"+path),"model")
+
+    def test_learning_oversized_blob_stops_before_push(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(repo, *args):
+                return subprocess.check_output(["git", "-c", "user.name=test",
+                                                "-c", "user.email=t@example.invalid", *args],
+                                               cwd=repo, text=True, stderr=subprocess.PIPE)
+            git(root, "init", "-b", "main", "writer")
+            writer = root / "writer"
+            (writer / "initial").write_text("base")
+            git(writer, "add", ".")
+            git(writer, "commit", "-m", "base")
+            git(root, "clone", "--bare", "writer", "origin")
+            git(root, "clone", "--depth=1", (root / "origin").as_uri(), "bot")
+            bot = root / "bot"
+            report = bot / "docs/model_learning.json"
+            report.parent.mkdir()
+            report.write_text("too large")
+            git(bot, "add", ".")
+            git(bot, "commit", "-m", "generated")
+            prior = git(root / "origin", "rev-parse", "main")
+            output = io.StringIO()
+            with patch("scripts.publish_sports_snapshot.MAX_PUBLISH_BLOB_BYTES", 4):
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(publish("learning", bot), 76)
+            self.assertIn("file limit exceeded (docs/model_learning.json: 9 bytes)", output.getvalue())
+            self.assertEqual(git(root / "origin", "rev-parse", "main"), prior)
+
+    def test_learning_remote_size_rejection_is_redacted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(repo, *args):
+                return subprocess.check_output(["git", "-c", "user.name=test",
+                                                "-c", "user.email=t@example.invalid", *args],
+                                               cwd=repo, text=True, stderr=subprocess.PIPE)
+            git(root, "init", "-b", "main", "writer")
+            writer = root / "writer"
+            (writer / "initial").write_text("base")
+            git(writer, "add", ".")
+            git(writer, "commit", "-m", "base")
+            git(root, "clone", "--bare", "writer", "origin")
+            git(root, "clone", "--depth=1", (root / "origin").as_uri(), "bot")
+            hook = root / "origin/hooks/pre-receive"
+            hook.write_text("#!/bin/sh\necho 'GH001: Large files detected fake-private-token' >&2\nexit 1\n")
+            hook.chmod(0o755)
+            bot = root / "bot"
+            report = bot / "docs/model_learning.json"
+            report.parent.mkdir()
+            report.write_text("{}")
+            git(bot, "add", ".")
+            git(bot, "commit", "-m", "generated")
+            prior = git(root / "origin", "rev-parse", "main")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(publish("learning", bot), 76)
+            self.assertIn("GitHub file size limit", output.getvalue())
+            self.assertNotIn("fake-private-token", output.getvalue())
+            self.assertEqual(git(root / "origin", "rev-parse", "main"), prior)
 
 
 class ValidationStateWorkflow(unittest.TestCase):
@@ -146,7 +208,7 @@ class ValidationStateWorkflow(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(value))
 
-    def run_loop(self, concurrent=False):
+    def run_loop(self, concurrent=False, terminal_storage_failure=False):
         if concurrent:
             self.write(self.writer, self.STATE, {"trials": ["original-trial"]})
         self.git(self.writer, "add", ".")
@@ -160,8 +222,17 @@ class ValidationStateWorkflow(unittest.TestCase):
         env = {**os.environ, "RUNNER_TEMP": str(temp)}
         if concurrent:
             env["COMPETING_VALIDATION_WRITER"] = str(self.writer)
+        if terminal_storage_failure:
+            hook = self.root / "origin/hooks/pre-receive"
+            hook.write_text("#!/bin/sh\necho 'GH001: Large files detected' >&2\nexit 1\n")
+            hook.chmod(0o755)
         result = subprocess.run(["bash", "-c", self.loop], cwd=self.bot, env=env,
                                 capture_output=True, text=True, timeout=40)
+        if terminal_storage_failure:
+            self.assertEqual(result.returncode, 76, result.stdout + result.stderr)
+            self.assertEqual(len((temp / "observed-states.jsonl").read_text().splitlines()), 1)
+            self.assertIn("GitHub file size limit", result.stdout)
+            return
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         state = json.loads(self.git(self.root / "origin", "show", "main:" + self.STATE))
         report = json.loads(self.git(self.root / "origin", "show", "main:" + self.REPORT))
@@ -181,6 +252,9 @@ class ValidationStateWorkflow(unittest.TestCase):
         self.assertEqual(shard["source"], goblin_state)
         observations = [json.loads(line) for line in (temp / "observed-states.jsonl").read_text().splitlines()]
         return state, observations, result.stdout
+
+    def test_terminal_storage_failure_does_not_repeat_learning(self):
+        self.run_loop(terminal_storage_failure=True)
 
     def test_first_validation_state_is_published_with_its_report(self):
         state, observations, _ = self.run_loop()

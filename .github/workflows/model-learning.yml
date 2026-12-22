@@ -120,7 +120,15 @@ jobs:
             if [ -d data/goblin/combined_vectors ]; then git add -- data/goblin/combined_vectors/; fi
             git diff --cached --quiet && break
             git commit -m 'Score forecasts, market comparisons and prospective slip value'
-            if python scripts/publish_sports_snapshot.py learning; then break; fi
+            if python scripts/publish_sports_snapshot.py learning; then
+              break
+            else
+              publish_status=$?
+              if [ "$publish_status" -eq 76 ]; then
+                echo "::error::Learning publication blocked by GitHub file size limit; recomputation cannot fix storage."
+                exit "$publish_status"
+              fi
+            fi
             if [ "$attempt" -eq 6 ]; then exit 1; fi
             sleep "$((attempt + RANDOM % 4))"
           done
