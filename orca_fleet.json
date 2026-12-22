@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.77,
-      "observed_at": "2026-12-22T14:02:42.279850+00:00",
+      "age_minutes": 12.63,
+      "observed_at": "2026-12-22T14:17:36.135114+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "9f4264a9a40008ebf6e724c5210907b1035421cc9ee06236bd057285e5e44258",
+      "sha256": "b3f45902ecc98076423cefcda0c9936e2ccd2f4d9b53a98c6b31957901367b02",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 375.78,
+      "age_minutes": 400.53,
       "observed_at": "2026-12-22T07:49:41.765433+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,16 +32,16 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-22T14:05:26.086112+00:00",
+      "age_minutes": 0.06,
+      "observed_at": "2026-12-22T14:30:10.326286+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "888491929cdd3267a0823dfe374113bb372ab2d696ed03b8d602290a86dd5d3d",
+      "sha256": "807ce3d5b67a426d683e5b39172e3757002e4b8ec36c66eb47293bf8352d030b",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 787.72,
+      "age_minutes": 812.48,
       "observed_at": "2026-12-22T00:57:44.954451+00:00",
       "path": "docs/model_learning.json",
       "reason": "source_exceeded_freshness_window",
@@ -50,7 +50,7 @@
       "usable": false
     },
     "markets": {
-      "age_minutes": 787.72,
+      "age_minutes": 812.48,
       "observed_at": "2026-12-22T00:57:44.954451+00:00",
       "path": "docs/market_intelligence.json",
       "reason": "source_exceeded_freshness_window",
@@ -59,7 +59,7 @@
       "usable": false
     }
   },
-  "generated_at": "2026-12-22T14:05:28.422706+00:00",
+  "generated_at": "2026-12-22T14:30:13.800385+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -286,49 +286,6 @@
       "sport": null,
       "state": "ready",
       "title": "Existing incident: release:nfl_grading"
-    },
-    {
-      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
-        "episodes": 36,
-        "incident_state": "OPEN",
-        "owner": "website_agent"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-20b6658512b136843dda",
-      "key": "incident:release:public_unified_browser",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: release:public_unified_browser"
     },
     {
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
@@ -802,7 +759,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 8,
+    "ready": 7,
     "waiting_for_evidence": 8
   },
   "readiness": {
