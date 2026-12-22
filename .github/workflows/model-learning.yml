@@ -37,6 +37,27 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_slip*.py' -v
       - run: python -m unittest discover -s tests -p 'test_market*.py' -v
       - run: python -m unittest discover -s iphone_bot/tests -p '*goblin*.py' -v
+      - name: Verify full Goblin archive migration offline
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import copyfile
+          from tempfile import TemporaryDirectory
+          from iphone_bot.goblin_ledger_storage import LEGACY, PACKED, load, save
+          root = Path(".")
+          original = load(root)
+          with TemporaryDirectory() as directory:
+              destination = Path(directory)
+              if not (root / PACKED).exists():
+                  seed = destination / LEGACY
+                  seed.parent.mkdir(parents=True)
+                  copyfile(root / LEGACY, seed)
+                  assert load(destination) == original
+              save(destination, original)
+              assert load(destination) == original
+              print("Verified the complete archive round trip:",
+                    (destination / PACKED).stat().st_size, "packed bytes")
+          PY
       - name: Test historical NBA confidence audit without provider calls
         run: node research/nba_probability_rank_audit.mjs --self-test
       - run: node --test tests/test_goblin*.cjs
