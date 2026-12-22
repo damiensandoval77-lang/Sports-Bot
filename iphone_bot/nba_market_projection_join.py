@@ -22,6 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKETS = {"player_points": "PTS", "player_rebounds": "REB", "player_assists": "AST",
            "player_points_rebounds_assists": "PRA"}
 METHOD = "CHRONOLOGICAL_VALIDATION_EMPIRICAL_RESIDUALS_UNCALIBRATED"
+# Revert new Standard attachments to the original frozen baseline after the
+# first matched post-rollout slate underperformed. Continue capturing the
+# minutes-only estimate for shadow evaluation; historical receipts stay valid.
+LIVE_STANDARD_MINUTES_MARKETS = frozenset()
 # Audited explicit provider label, not a global Jr/suffix-removal rule. The
 # official NBA player and Clippers roster pages resolve the same numeric ID.
 PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jones Jr.",
@@ -322,7 +326,7 @@ def attachment(quote, schedule, reports, injuries, now, diagnostic=None, index=N
         return withheld("CONFLICTING_FROZEN_FORECAST_VERSIONS")
     p, stamp, ref = latest_rows[0]
     rollout = None
-    if not review and now < tip and p["stat"] in nba_standard_minutes.MARKETS:
+    if not review and now < tip and p["stat"] in LIVE_STANDARD_MINUTES_MARKETS:
         # Only choose a value actually published with this original no-line
         # forecast; a quote capture or a later re-run cannot create one.
         cutoff = min(stamp, tip).astimezone(ZoneInfo("America/New_York")).date().isoformat()
