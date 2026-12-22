@@ -312,6 +312,26 @@ class StrictProductionReadinessTests(unittest.TestCase):
         self.assertIn("OFFICIAL_NBA_MATCHUP_MISSING",
                       result["components"]["schedule"]["reasons"])
 
+    def test_previous_day_carryover_waits_for_new_scoreboard_but_requires_live_players(self):
+        now = dt.datetime(2026, 11, 10, 5, 10, tzinfo=dt.timezone.utc)
+        stamp = now.isoformat()
+        data = fixtures(now)
+        upcoming = dict(GAME, date_eastern="2026-11-10", start="2026-11-11T00:00:00Z")
+        carried = dict(GAME, game="Old Away @ Old Home", id="0022600001",
+                       start="2026-11-10T02:30:00Z", away_score=65, home_score=72, game_state="in")
+        data["nba_schedule.json"].update(generated_at=stamp, games=[upcoming])
+        data["nba_scoreboard_independent.json"].update(generated_at=stamp, dates_eastern=["2026-11-09"],
+            status="OBSERVED_NBA_LIVE_SCOREBOARD", is_live_score_source=True, games=[carried])
+        data["nba_player_tracking_independent.json"] = dict(captured_at=stamp,
+            status="OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES", games=[dict(carried, player_rows=[{}])])
+        current = check(now, data)["components"]
+        self.assertEqual(current["scoreboard"]["state"], "WAITING")
+        self.assertEqual(current["live_player_stats"]["state"], "READY")
+        data["nba_player_tracking_independent.json"]["games"] = []
+        self.assertEqual(check(now, data)["components"]["live_player_stats"]["state"], "BLOCKED")
+        data["nba_schedule.json"]["games"][0]["start"] = "2026-11-10T05:40:00Z"
+        self.assertEqual(check(now, data)["components"]["scoreboard"]["state"], "BLOCKED")
+
     def test_scoreboard_missing_even_one_scheduled_matchup_blocks(self):
         data=fixtures()
         data["nba_schedule.json"]["games"].append({

@@ -561,24 +561,38 @@ def check(now,files):
                      for g in (sb.get("games") or []) if isinstance(g,dict)}
     scheduled_keys={(g.get("date_eastern"),canonical_team(g.get("away_abbreviation")),canonical_team(g.get("home_abbreviation")))
                     for g in todays}
-    if scheduled_keys-scoreboard_keys:
+    from iphone_bot.refresh_independent_scoreboard import observation_day
+    observed_day = observation_day(sb, now).isoformat()
+    carried_games = [g for g in (sb.get("games") or []) if isinstance(g, dict)
+                     and observed_day != day and g.get("date_eastern") == observed_day
+                     and g.get("game_state") == "in" and g.get("game")]
+    scoreboard_waiting = bool(
+        scheduled_keys-scoreboard_keys and carried_games and not issues
+        and sb.get("is_live_score_source") is True
+        and components["schedule"]["state"] == "READY"
+        and len(upcoming) == len(todays)
+        and next_tip and next_tip - now > CAPTURE_WINDOW
+        and sb.get("dates_eastern") == [observed_day])
+    if scheduled_keys-scoreboard_keys and not scoreboard_waiting:
         issues.append("SCOREBOARD_MISSING_SCHEDULED_MATCHUPS")
-    if in_progress and sb.get("is_live_score_source") is not True:
+    score_live_games = in_progress + carried_games
+    if score_live_games and sb.get("is_live_score_source") is not True:
         issues.append("SCHEDULE_FALLBACK_NOT_LIVE_SCORES")
-    if in_progress:
-        observed={g.get("game"):g for g in sb.get("games",[]) if isinstance(g,dict)}
-        for g in in_progress:
-            v=observed.get(g.get("game"),{})
+    if score_live_games:
+        observed={(g.get("date_eastern"),g.get("game")):g for g in sb.get("games",[]) if isinstance(g,dict)}
+        for g in score_live_games:
+            v=observed.get((g.get("date_eastern"),g.get("game")),{})
             if v.get("home_score") is None or v.get("away_score") is None:
                 issues.append("IN_PROGRESS_GAME_MISSING_LIVE_SCORE")
                 break
-    add("scoreboard","READY" if not issues else "BLOCKED",list(dict.fromkeys(issues)),age,
-        required=bool(todays))
+    add("scoreboard","BLOCKED" if issues else "WAITING" if scoreboard_waiting else "READY",
+        list(dict.fromkeys(issues)) or (["WAITING_FOR_NEW_SLATE_AFTER_LIVE_CARRYOVER"] if scoreboard_waiting else []),age,
+        required=bool(todays or score_live_games))
 
     live=load("nba_player_tracking_independent.json")
     fallback=load("live_player_tracking.json")
     live_age=age_of(live,"captured_at")
-    active=bool(in_progress)
+    active=bool(score_live_games)
     live_issues=[]
     if active:
         tracked=set()
@@ -609,7 +623,7 @@ def check(now,files):
                 live_age=min(live_age,fallback_age) if live_age is not None else fallback_age
         if not valid_source:live_issues.append("NO_VERIFIED_LIVE_PLAYER_FEED")
         if not fresh_source:live_issues.append("LIVE_PLAYER_DATA_STALE_OR_MISSING")
-        if {g.get("game") for g in in_progress}-tracked:
+        if {g.get("game") for g in score_live_games}-tracked:
             live_issues.append("ACTIVE_GAMES_MISSING_PLAYER_TOTALS")
     add("live_player_stats","READY" if not live_issues else "BLOCKED",live_issues,live_age,
         required=active)
