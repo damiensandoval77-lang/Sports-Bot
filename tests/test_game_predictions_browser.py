@@ -54,6 +54,11 @@ def verify(browser, viewport, base, report, output):
 
     page.route("**/*", route_external)
     page.route("**/game_predictions.json", lambda route: route.fulfill(json=served["report"]))
+    # Serve the exact derived browser view in the isolated pre-publish fixture.
+    # Production still needs the actual generated artifact and a successful load.
+    from iphone_bot.publish_goblin_candidates import browser_report
+    compact_goblins = browser_report(json.loads((ROOT / "docs/goblin_candidates.json").read_text()))
+    page.route("**/goblin_browser.json", lambda route: route.fulfill(json=compact_goblins))
     page.add_init_script("window.DAMES_DISABLE_EXTERNAL_PHOTOS=true;window.DAMES_DISABLE_DIRECT_SCORES=true;"
         "window.gameForecastAcceptanceClock=" + str(millis(report["generated_at"])) + ";Date.now=()=>window.gameForecastAcceptanceClock;")
     result = {"viewport": viewport, "screenshots": []}
