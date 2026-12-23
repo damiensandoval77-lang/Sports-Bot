@@ -415,8 +415,7 @@
  }
  // Estimate the content block only while a long-board card is offscreen.
  // The browser remembers the true size once laid out; this never fixes an on-screen height.
- const cardIntrinsicHeight=count=>Math.min(6000,Math.max(160,110+95*(Number.isInteger(count)&&count>0?count:0)));
- const api={cardIntrinsicHeight,canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ const api={canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -534,7 +533,6 @@
   function card(group,league,state=cardMarketState(group,league)){
    const markets=state.map(row=>row.market);
    const el=root.DS5PlayerMarketCard({player:group.player,context:matchup(group.game)+" · "+time(group.game.start),markets,className:"simple-player-card"});
-   el.style?.setProperty("--simple-card-intrinsic",cardIntrinsicHeight(group.records.length)+"px");
    el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
    const head=el.querySelector(".ds5-projection-player-head"),name=head?.querySelector("h4"),context=head?.querySelector("span");
    if(head&&name&&context){

@@ -309,17 +309,14 @@ body[data-app-shell="simple"] .simple-disclosure a{color:#39ff14}
 .simple-native-live-player li{padding:3px 6px;border-radius:6px;background:#171717;color:#f5f5f5;font-variant-numeric:tabular-nums}
 .simple-native-live-team,.simple-native-live-market{color:#b6c1b2;font-size:.85rem}
 .simple-native-live-player .simple-native-live-market{margin-top:5px}
-/* Keep every published card in document order and keyboard-accessible.
-   Long phone boards defer layout/paint only for offscreen cards. The measured
-   intrinsic size replaces the estimate once shown, with no fixed visible height. */
+
+/* Keep one continuation control reachable on long mobile boards. Exact card
+   heights remain natural; no estimate-driven scroll anchoring or hidden rows. */
 @media(max-width:720px){
- @supports (content-visibility:auto) and (contain-intrinsic-block-size:auto 600px){
-  #app-props-list.simple-long-board>.simple-player-card{
-   content-visibility:auto;
-   contain-intrinsic-block-size:auto var(--simple-card-intrinsic,600px);
-  }
-  #app-props-list.simple-long-board>.simple-player-card:focus-within{
-   content-visibility:visible;
-  }
+ #app-props-list.simple-long-board:has(+ .simple-more:not([hidden])){padding-bottom:64px}
+ #app-props-list.simple-long-board+.simple-more:not([hidden]){
+  position:fixed;bottom:calc(var(--simple-nav-height) + 8px);left:50%;transform:translateX(-50%);
+  z-index:40;margin:0;max-width:calc(100vw - 28px);background:#171717;
+  border-color:#547d25;box-shadow:0 3px 14px #0009;
  }
 }
