@@ -806,6 +806,12 @@ def verify_live_market_cards(browser, viewport, url, production):
             expect(detail).to_contain_text("-160")
             same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
+            player_card=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam")
+            expect(player_card).to_have_css("background-color","rgb(17, 17, 17)")
+            expect(player_card).to_have_css("background-image","none")
+            expect(player_card.locator("h4")).to_have_css("color","rgb(245, 245, 245)")
+            expect(same).to_have_css("background-color","rgb(23, 23, 23)")
+            expect(same.locator("h5")).to_have_css("color","rgb(245, 245, 245)")
             expect(same.locator("dd")).to_have_text(["21","19.0"])
             expect(same.locator(".ds5-nfl-lean")).to_have_text("UNDER · Research")
             expect(same.locator(".ds5-nfl-lean")).to_have_css("color", "rgb(255, 82, 96)")
@@ -926,15 +932,34 @@ def verify_public_game_cards(page, league, name):
         expect(page.locator("#app-today .simple-games")).to_contain_text("No "+league+" games are published")
         print(f"PASS public {name}: {league} has no published games for the selected day; no fixtures inferred",flush=True)
         return
-    chosen=games.first
+    live=page.locator(f'#app-today .simple-game[data-ds5-league="{league}"][data-state="live"]')
+    chosen=live.first if live.count() else games.first
+    state=chosen.get_attribute("data-state")
+    game_id=chosen.get_attribute("data-ds5-game-id")
+    expected_count=page.evaluate("""({league,gameId})=>{
+        const source=window.DS5DashboardSource?.(),now=Date.now();
+        const market=window.DS5MarketCacheSnapshot?.();
+        const frozen=league==="NFL"?window.DS5CurrentSlate?.frozenNFLBoard(source,now,{includeStarted:true}):null;
+        return window.DS5GameLines.collect(source,{league,gameId},now,{market,frozen}).lines.length;
+    }""",{"league":league,"gameId":game_id})
     chosen.click()
     detail=page.locator("#ds5-game-lines")
     expect(detail).to_be_visible()
     headline=detail.locator("h2").inner_text()
     assert " at " in headline,headline
+    expect(detail).to_have_css("background-color","rgb(11, 11, 11)")
+    player_cards=detail.locator(".ds5-projection-player")
+    if expected_count:
+        expect(player_cards.first).to_be_visible()
+    if player_cards.count():
+        expect(player_cards.first).to_have_css("background-color","rgb(17, 17, 17)")
+        expect(player_cards.first).to_have_css("background-image","none")
+        expect(player_cards.first.locator("h4")).to_have_css("color","rgb(245, 245, 245)")
+        expect(player_cards.first.locator(".ds5-nfl-market-tile").first).to_have_css("background-color","rgb(23, 23, 23)")
+    checked_cards=player_cards.count()
     detail.get_by_role("button",name="Close",exact=True).click()
     expect(chosen).to_be_focused()
-    print(f"PASS public {name}: {league} exact game drawer ({headline})",flush=True)
+    print(f"PASS public {name}: {league} exact game drawer ({headline}), state={state}, player_cards={checked_cards}, saved_lines={expected_count}, black/green palette",flush=True)
 
 def verify_today_forecasts(browser,viewport,url):
     """All eligible no-line forecasts are browsable without inventing a quote."""
