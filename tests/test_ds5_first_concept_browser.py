@@ -836,7 +836,7 @@ def verify_live_first_fixture(browser, viewport, url):
     now = "2026-12-13T21:00:00Z"
     def game(game_id, time, away, home, away_name, home_name):
         return dict(id=game_id,start=f"2026-12-13T{time}:00Z",away=away_name,home=home_name,
-                    away_abbreviation=away,home_abbreviation=home,game=f"{away_name} @ {home_name}")
+                    away_abbreviation=away,home_abbreviation=home,game=f"{away_name} @ {home_name}",date_eastern="2026-12-13")
     final = game("101","18:00","PHX","UTA","Phoenix Suns","Utah Jazz")
     awaiting = game("102","18:15","DEN","POR","Denver Nuggets","Portland Trail Blazers")
     first_live = game("103","20:00","BOS","BKN","Boston Celtics","Brooklyn Nets")
@@ -846,7 +846,8 @@ def verify_live_first_fixture(browser, viewport, url):
     routes = {
         "/nba_schedule.json": {"games":[later,second_live,unknown,final,first_live,awaiting]},
         "/nba_scoreboard_independent.json": {"is_live_score_source":True,"generated_at":now,
-            "games":[dict(id=g["id"],game=g["game"],game_state=state,away_score=88,home_score=92)
+            "games":[dict(id=("0022600103" if g["id"]=="103" else g["id"]),game=g["game"],game_state=state,away_score=88,home_score=92,
+                          start=g["start"],date_eastern=g["date_eastern"],away_abbreviation=g["away_abbreviation"],home_abbreviation=g["home_abbreviation"])
                      for g,state in [(final,"post"),(first_live,"in"),(second_live,"in")]]
                     + [{"id":unknown["id"],"game":"Wrong matchup","game_state":"in","away_score":88,"home_score":92}]},
         "/current_form.json":{"players":[]},
@@ -894,9 +895,27 @@ def verify_live_first_fixture(browser, viewport, url):
         priced=page.locator('#app-today .simple-game[data-ds5-game-id="105"]')
         expect(priced.locator(".simple-game-value")).to_have_text(["+115","-135"])
         expect(priced.locator(".simple-game-market")).to_have_text("IND -2.5 · O/U 226.5")
+        # Test-only frozen quote on the live cross-ID fixture; preserve exact tip
+        # and original pregame capture so the real home drawer has a player card.
+        page.evaluate("""() => {
+            const old=window.DS5DashboardSource;
+            window.DS5DashboardSource=()=>{const source=old(),fixture=source.games.find(g=>g.id==="103");
+              const p={sport:"NBA",player:"Fixture Player",playerId:"fixture",team:"BOS",stat:"PTS",source:"PrizePicks",
+                marketTier:"standard",line:19.5,start:fixture.start,gameId:fixture.id,
+                captured:new Date(Date.parse(fixture.start)-60000).toISOString(),
+                quoteObservedAt:new Date(Date.parse(fixture.start)-60000).toISOString()};
+              return {...source,picks:[...(source.picks||[]),p],matchEvent:(row,g)=>row===p?g.id==="103":source.matchEvent?.(row,g)}};
+            document.dispatchEvent(new Event("ds5:data-updated"));
+        }""")
+        expect(cards.first).to_have_attribute("data-state","live")
         cards.first.click()
         drawer = page.locator("#ds5-game-lines")
         expect(drawer.locator("h2")).to_have_text("Boston Celtics at Brooklyn Nets")
+        player=drawer.locator(".ds5-projection-player").filter(has_text="Fixture Player")
+        expect(player).to_be_visible()
+        expect(player).to_have_css("background-color","rgb(17, 17, 17)")
+        expect(player.locator("h4")).to_have_css("color","rgb(245, 245, 245)")
+        expect(player.locator(".ds5-nfl-market-tile")).to_have_css("background-color","rgb(23, 23, 23)")
         drawer.get_by_role("button",name="Close",exact=True).click()
         expect(cards.first).to_be_focused()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
