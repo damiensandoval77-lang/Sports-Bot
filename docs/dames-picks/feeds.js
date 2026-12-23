@@ -359,6 +359,35 @@ function nbaStandardQuotes(board,schedule,now=Date.now()){
   form:{season:null,l5:null,l10:null,games:null},logs:[],modelId:null,component:null
  }));
 }
+/* Scope the immutable previous Eastern day's quotes to independently observed,
+   still-live fixtures. A daily schedule rollover must not remove saved lines. */
+function nbaCarryoverStandardQuotes(season,archive,live,now=Date.now()){
+ const day=ms=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(ms));return ["year","month","day"].map(k=>p.find(x=>x.type===k)?.value).join("-")};
+ const prior=day(now-24*3600000);
+ if(season?.status!=="VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE"||!Array.isArray(season.games)||
+    archive?.schema!=="NBA_SOURCE_VERIFIED_STANDARD_QUOTE_ARCHIVE_V1"||archive.date_eastern!==prior||
+    archive.source!=="nba_standard_board"||!Array.isArray(archive.records)||archive.records.length>100000)return [];
+ const active=(live||[]).filter(g=>g.sport==="NBA"&&g.state==="in"&&g.fresh===true&&
+    Number.isFinite(stamp(g.start))&&day(stamp(g.start))===prior&&stamp(g.start)<=now&&now-stamp(g.start)<=5*3600000&&
+    Number.isFinite(stamp(g.observedAt))&&now-stamp(g.observedAt)>=-120000&&now-stamp(g.observedAt)<20*60000);
+ const canonical=[];
+ for(const g of active){
+  const matches=season.games.filter(x=>x.date_eastern===prior&&x.game===g.game&&stamp(x.start)===stamp(g.start)&&
+   (g.awayCode?nbaTeamCode(g.awayCode)===nbaTeamCode(x.away_abbreviation):g.away===x.away)&&
+   (g.homeCode?nbaTeamCode(g.homeCode)===nbaTeamCode(x.home_abbreviation):g.home===x.home));
+  if(matches.length===1&&canonical.every(x=>String(x.id)!==String(matches[0].id)))canonical.push(matches[0]);
+ }
+ if(!canonical.length)return [];
+ const ids=new Set(canonical.map(g=>String(g.id))),counts=new Map();
+ for(const r of archive.records){const id=r?.quote_id;if(id)counts.set(id,(counts.get(id)||0)+1);}
+ const quotes=archive.records.filter(r=>{
+  const q=r?.quote,at=stamp(r?.archived_at),captured=stamp(q?.captured_at);
+  if(!q||!ids.has(String(q.canonical_game_id))||!/^[a-f0-9]{64}$/.test(r?.quote_id||"")||
+   !/^[a-f0-9]{64}$/.test(r?.source_sha256||"")||!Number.isFinite(at)||!(captured<=at&&at<=now&&at<stamp(q.event_start))||counts.get(r.quote_id)!==1)return false;
+  return true;
+ }).map(r=>r.quote);
+ return nbaStandardQuotes({schema:1,source:"nba_standard_board",quotes},{games:canonical},now);
+}
 function summarize(rows,nflHealth,now=Date.now(),league=null){
  const pre=rows.filter(r=>stamp(r.start)>now),gameCount=new Set(pre.map(r=>r.gameId)).size;
  // Only the NBA market ledger has individually verified directional grading here.
@@ -1032,7 +1061,7 @@ function gradingAuditSummary(payload,now=Date.now()){
   pending:d.pending,voided:d.void_dnp+d.excluded_nonparticipant,
   stale:now-checked>4*3600000||now-checked< -120000,checkedAt:payload.checked_at};
 }
-root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,nflScheduleFinalScore,sortLiveGames,currentSlateGames,matchLiveFixture,gradingAuditSummary};
+root.DamesPicksModel={nflPredictiveDistributionVerified,nflSettlementCoverageWarning,nflTrainingSupportVerified,nflFutureEvidenceVerified,nflRequiresProviderEvent,nflProviderEventVerified,nflMatchupPreview,nbaTeam:nbaTeamCode,nflTeam:nflTeamCode,sameTeam,hitEstimate,displayedHitRate,sortByHitEstimate,attachMatchupPreview,attachNBAConfidence,displayCurrentPicks,csv,nba,nfl,nflQuoteOnly,mergeNFLQuoteOnly,nbaStandardQuotes,nbaCarryoverStandardQuotes,summarize,key,preferredNBALiveFeed,attachLive,attachNFLGrades,reconcileNFLSettlementCards,attachInjuries,includeArchivedStandard,livePace,sortByTeamPosition,liveGames,attachNBAFinals,gameCatalog,nflScheduleFinalScore,sortLiveGames,currentSlateGames,matchLiveFixture,gradingAuditSummary};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
