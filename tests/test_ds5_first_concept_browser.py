@@ -806,6 +806,12 @@ def verify_live_market_cards(browser, viewport, url, production):
             expect(detail).to_contain_text("-160")
             same=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam").locator(".ds5-nfl-market-tile").filter(
                 has=page.get_by_role("heading",name="Points",exact=True))
+            player_card=detail.locator(".ds5-projection-player").filter(has_text="Pascal Siakam")
+            expect(player_card).to_have_css("background-color","rgb(17, 17, 17)")
+            expect(player_card).to_have_css("background-image","none")
+            expect(player_card.locator("h4")).to_have_css("color","rgb(245, 245, 245)")
+            expect(same).to_have_css("background-color","rgb(23, 23, 23)")
+            expect(same.locator("h5")).to_have_css("color","rgb(245, 245, 245)")
             expect(same.locator("dd")).to_have_text(["21","19.0"])
             expect(same.locator(".ds5-nfl-lean")).to_have_text("UNDER · Research")
             expect(same.locator(".ds5-nfl-lean")).to_have_css("color", "rgb(255, 82, 96)")
@@ -932,6 +938,13 @@ def verify_public_game_cards(page, league, name):
     expect(detail).to_be_visible()
     headline=detail.locator("h2").inner_text()
     assert " at " in headline,headline
+    expect(detail).to_have_css("background-color","rgb(11, 11, 11)")
+    player_cards=detail.locator(".ds5-projection-player")
+    if player_cards.count():
+        expect(player_cards.first).to_have_css("background-color","rgb(17, 17, 17)")
+        expect(player_cards.first).to_have_css("background-image","none")
+        expect(player_cards.first.locator("h4")).to_have_css("color","rgb(245, 245, 245)")
+        expect(player_cards.first.locator(".ds5-nfl-market-tile").first).to_have_css("background-color","rgb(23, 23, 23)")
     detail.get_by_role("button",name="Close",exact=True).click()
     expect(chosen).to_be_focused()
     print(f"PASS public {name}: {league} exact game drawer ({headline})",flush=True)
