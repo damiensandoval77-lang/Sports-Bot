@@ -456,11 +456,18 @@ function attachLive(rows,nbaFeed,nflFeed,now=Date.now()){
    // boxscore for the identical scheduled fixture. Never assign a team or ID,
    // create a forecast, or grade a quote-only row through this match.
    const observedName=norm(p.player);
-   const exactBox=game&&game.game===p.game&&Number.isFinite(stamp(p.start))&&stamp(p.start)===stamp(game.game_start)&&
+   const officialBox=game&&Number.isFinite(stamp(p.start))&&stamp(p.start)===stamp(game.game_start)&&
     typeof game.id==="string"&&/^\d{10}$/.test(game.id)&&[
      "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_"+game.id+".json",
      "https://nba-prod-us-east-1-mediaops-stats.s3.amazonaws.com/NBA/liveData/boxscore/boxscore_"+game.id+".json"
     ].includes(game.source_url);
+   // The verified server fallback may be fresher than NBA liveData. Its
+   // canonical ESPN event ID, original tip and exact summary URL provide
+   // equally strong same-fixture evidence, without guessing player identity.
+   const espnBox=game&&typeof game.event_id==="string"&&/^\d+$/.test(game.event_id)&&
+    game.event_id===String(p.gameId)&&Number.isFinite(stamp(p.start))&&stamp(p.start)===stamp(game.start)&&
+    game.source_url==="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event="+game.event_id;
+   const exactBox=game&&game.game===p.game&&(officialBox||espnBox);
    const quoteObservation=p.quoteOnly===true&&p.quoteVerified===true&&p.playerId===null&&!p.team&&!!observedName&&exactBox;
    const hits=(game?.player_rows||[]).filter(x=>!!observedName&&norm(x.player)===observedName&&
     (quoteObservation?!!nbaTeamCode(x.team):sameTeam("NBA",x.team,p.team)));
@@ -468,7 +475,7 @@ function attachLive(rows,nbaFeed,nflFeed,now=Date.now()){
    const actual=n(hits[0][p.stat]);
    return {...p,position:hits[0].position||p.position,live:actual===null?null:{actual,pace:livePace(actual,"NBA",game.period,game.clock??game.displayClock),gameStatus:game.shortDetail||game.displayClock||"In progress",
     period:game.period,observedAt:game.observed_at||nbaFeed.captured_at,
-    source:quoteObservation?"Official NBA boxscore · exact unique name":game.source_label||"ESPN player snapshot",
+    source:quoteObservation?(officialBox?"Official NBA boxscore · exact unique name":"Verified ESPN summary · exact unique name"):game.source_label||"ESPN player snapshot",
     ...(quoteObservation?{quoteOnlyObservation:true}:{})}};
   }
   const game=nflGames.get(p.gameId);
