@@ -516,3 +516,15 @@ assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
  assert.equal(today.keepPagerPosition(1,true,false),false);
  assert.equal(today.keepPagerPosition(undefined,true,true),false);
 }
+
+// A single changed quote must not reconstruct the other hundreds of exact
+// cards. Duplicate signatures and context changes are never reused.
+{
+ const old={scope:"NBA",groups:Array.from({length:168},(_,i)=>"exact-"+i),reusable:Array(168).fill(true)};
+ const next={...old,groups:[...old.groups],reusable:[...old.reusable]};next.groups[41]="changed-market-state";
+ let indexes=today.exactCardReuse(old,next,168);assert.equal(indexes.filter(i=>i>=0).length,167);assert.equal(indexes[41],-1);
+ assert.equal(today.exactCardReuse(old,{...next,scope:"NFL"},168).every(i=>i===-1),true);
+ assert.equal(today.exactCardReuse(old,next,167).every(i=>i===-1),true);
+ assert.deepEqual(today.exactCardReuse({scope:"NBA",groups:["a","b","a"],reusable:[true,true,true]},{scope:"NBA",groups:["b","a","b"],reusable:[true,true,true]},3),[-1,-1,-1]);
+ assert.deepEqual(today.exactCardReuse({scope:"NBA",groups:["a","b"],reusable:[true,true]},{scope:"NBA",groups:["b","a"],reusable:[true,true]},2),[1,0]);
+}
