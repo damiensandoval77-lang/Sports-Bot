@@ -462,3 +462,25 @@ assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
  assert.equal(make({...fixture,away_score:31.5})[0].state,"stale");
  assert.equal(model.nflScheduleFinalScore({...fixture,kickoff_utc:"2026-12-21T01:20:00Z"},checked),null);
 }
+
+ // Large mobile board: learner-qualified cards stay reusable only while their exact
+ // rendered projection, receipt and verdict are identical. Expiration invalidates.
+{
+ const q={chosen:"A",models:{A:12},line:10.5,side:1,calibrated:.6,saved:"2026-12-23T01:00:00Z"};
+ const learner={resolve:()=>q,decision:(_q,now)=>now<100?"Over":"Calibration pending",
+  qualified:(_q,now)=>now<100,calibrationVerified:()=>true};
+ const groups=Array.from({length:144},(_,i)=>({player:"Fixture "+i,records:[{stat:"PTS",kind:"quote",projection:12,line:10.5,market:"Points",player:"Fixture "+i,estimate:.6}]}));
+ const list=(n,now)=>({scope:"NBA:today",groups:groups.slice(0,n).map(g=>JSON.stringify([g,today.cardMarketState(g,"NBA",learner,now)])),reusable:Array(n).fill(true)});
+ assert.equal(today.appendableCardPrefix(list(132,10),list(144,20)),true);
+ assert.equal(today.appendableCardPrefix(list(132,10),list(144,100)),false);
+}
+ // A pager expansion must not rewrite the 921 existing slip tiles in WebKit.
+{
+ let writes=0;const attrs=new Map(),dataset=new Proxy({}, {set(o,k,v){writes++;o[k]=v;return true}});
+ const button=new Proxy({disabled:false,textContent:"+",title:"",dataset,getAttribute:k=>attrs.get(k),setAttribute(k,v){writes++;attrs.set(k,v)}},{set(o,k,v){writes++;o[k]=v;return true}});
+ today.applySlipButton(button,false,false,"Ready");
+ const first=writes;for(let i=0;i<921;i++)today.applySlipButton(button,false,false,"Ready");
+ assert.equal(writes,first,"identical existing tiles must not trigger DOM writes");
+ today.applySlipButton(button,true,true,"Now selected");assert.equal(button.disabled,true);assert.equal(button.textContent,"Added");
+ assert.equal(button.getAttribute("aria-pressed"),"true");assert.equal(button.getAttribute("aria-description"),"Now selected");
+}
