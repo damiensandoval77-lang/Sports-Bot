@@ -378,13 +378,34 @@
   return {sides,footer,prices:!!(available?.away&&available?.home),book:available?.book||"",
    state:g.state==="live"?"LIVE":g.state==="final"?"Final":startedGame?"Awaiting score":""};
  }
+ // The rendered market and learner verdict are sampled once at the same time.
+ // Compare the full immutable display/selection state, including any time-based expiry.
+ function cardMarketState(group,league,learning=root.DS5Learning,now=Date.now()){
+  return group.records.map(r=>{
+   const model=r.marketTier!=="goblin"&&!r.paused?learning?.resolve(r,league):null;
+   const market=marketPresentation(r,league,model,learning,now);
+   const showVerdict=model&&r.kind==="quote"&&finite(r.projection)&&!r.researchOnly;
+   return {market,verdict:showVerdict?learning?.decision(model,now):null,
+    qualified:showVerdict?learning?.qualified?.(model,now)===true:null};
+  });
+ }
+ // Repeated renders and pagination must not mutate hundreds of unchanged buttons.
+ function applySlipButton(button,disabled,selected,title){
+  const pressed=String(selected),label=selected?"Added":"+";
+  if(button.disabled!==disabled)button.disabled=disabled;
+  if(button.getAttribute("aria-pressed")!==pressed)button.setAttribute("aria-pressed",pressed);
+  if(button.textContent!==label)button.textContent=label;
+  if(button.dataset.selected!==pressed)button.dataset.selected=pressed;
+  if(button.title!==title)button.title=title;
+  if(button.getAttribute("aria-description")!==title)button.setAttribute("aria-description",title);
+ }
  // An explicit expansion may keep existing cards only when the whole old prefix is unchanged.
  function appendableCardPrefix(previous,next){
   return !!previous&&previous.scope===next.scope&&previous.groups.length>0&&
    previous.groups.length<next.groups.length&&previous.groups.every((group,i)=>
     group===next.groups[i]&&previous.reusable?.[i]===true&&next.reusable?.[i]===true);
  }
- const api={appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ const api={cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -473,11 +494,9 @@
    for(const {button,record,league} of slipControls){
     const eligibility=slipEligibility(record,league,now),ready=typeof builder?.add==="function"&&typeof builder?.contains==="function";
     const selected=ready&&builder.contains(record,league)===true;
-    button.disabled=!ready||!eligibility.enabled;button.setAttribute("aria-pressed",String(selected));
-    button.textContent=selected?"Added":"+";button.dataset.selected=String(selected);
-    button.title=!eligibility.enabled?eligibility.reason:!ready?"Slip builder is loading.":selected?
+    const title=!eligibility.enabled?eligibility.reason:!ready?"Slip builder is loading.":selected?
      "Added to your slip. Change More/Less or remove it in Slip.":displayMarket(record.stat,record.market)+" "+record.line+". "+eligibility.reason;
-    button.setAttribute("aria-description",button.title);
+    applySlipButton(button,!ready||!eligibility.enabled,selected,title);
    }
   }
   function slipControl(record,league,presentation){
@@ -501,11 +520,8 @@
    select.replaceChildren(...items.map(([value,label])=>{const option=node("option","",label);option.value=value;return option;}));
    if(items.some(([key])=>key===value))select.value=value;select.dataset.options=signature;
   }
-  function card(group,league){
-   const markets=group.records.map(r=>{
-    const q=r.marketTier!=="goblin"&&!r.paused&&root.DS5Learning?.resolve(r,league);
-    return marketPresentation(r,league,q,root.DS5Learning,Date.now());
-   });
+  function card(group,league,state=cardMarketState(group,league)){
+   const markets=state.map(row=>row.market);
    const el=root.DS5PlayerMarketCard({player:group.player,context:matchup(group.game)+" · "+time(group.game.start),markets,className:"simple-player-card"});
    el.dataset.player=group.player;el.dataset.gameId=String(group.game.id);if(group.playerId)el.dataset.playerId=String(group.playerId);
    const head=el.querySelector(".ds5-projection-player-head"),name=head?.querySelector("h4"),context=head?.querySelector("span");
@@ -555,13 +571,9 @@
      tile.querySelector(".ds5-nfl-hit-estimate")?.remove();
      tile.title=r.reason;
     }
-    const model=r.marketTier!=="goblin"&&!r.paused&&root.DS5Learning?.resolve(r,league);
-    if(model&&r.kind==="quote"&&finite(r.projection)){
-     const verdict=root.DS5Learning.decision(model,Date.now());
-     const badge=tile.querySelector(".ds5-nfl-lean");
-     if(badge&&!r.researchOnly&&root.DS5Learning.qualified?.(model,Date.now())!==true){
-      badge.className="ds5-nfl-lean learn-pass";badge.textContent=verdict.split(" · ")[0];badge.setAttribute("aria-label",verdict);
-     }
+    if(state[i].verdict&&state[i].qualified===false){
+     const badge=tile.querySelector(".ds5-nfl-lean"),verdict=state[i].verdict;
+     if(badge){badge.className="ds5-nfl-lean learn-pass";badge.textContent=verdict.split(" · ")[0];badge.setAttribute("aria-label",verdict);}
     }
     if(!shared&&/Archived/.test(r.status)){
      const label=r.kind==="forecast"?(r.status.startsWith("Archived")?"Archived":""):shortStatus(r);
@@ -729,28 +741,28 @@
     source.status==="loading"?"Loading published props…":waitingForGame?"Awaiting verified lines for this game":reset.hidden?"No published props for this slate yet.":"No players match these filters.")+(essential.length?" · "+essential.join(" "):"");
    coverage.hidden=!notes.some(text=>!essential.includes(text));coverageText.textContent=notes.join(" ");
    const reason=waitingForGame?root.DS5GameLines?.pendingReason?.(waitingGames[0],market.NBA,now):"";
+   const cardStates=visible.map(group=>cardMarketState(group,source.league,root.DS5Learning,now));
    const cardList={scope:JSON.stringify([source.league,day,waitingForGame,reason,source.status,root.DS5Learning?.version(),
-    reset.hidden,loading,linesOnly,typeof root.DS5PlayerMarketCard]),groups:visible.map(group=>JSON.stringify(group))};
+    reset.hidden,loading,linesOnly,typeof root.DS5PlayerMarketCard]),groups:visible.map((group,i)=>JSON.stringify([group,cardStates[i]]))};
    const signature=JSON.stringify(cardList);
    if(signature!==lastCards){
     const alreadyRendered=lastCardList?.groups.length||0;
-    // A live learner badge can expire without a version change. Reuse only cards
-    // that had no learner attachment when rendered and still have none now.
-    const reusable=source.league==="NBA"?visible.map(group=>group.records.every(r=>r.paused||r.marketTier==="goblin"||
-     !root.DS5Learning?.resolve(r,source.league))):[];
+    // The exact sampled presentation includes the learner receipt AND its
+    // current verdict. Expiry changes the signature even with unchanged version.
+    const reusable=source.league==="NBA"?visible.map(()=>true):[];
     const nextCardList={...cardList,reusable};
     const stablePrefix=appendPage&&appendableCardPrefix(lastCardList,nextCardList)&&
      list.childElementCount===alreadyRendered&&typeof root.DS5PlayerMarketCard==="function";
     lastCards=signature;
     lastCardList=nextCardList;
-    if(stablePrefix)list.append(...visible.slice(alreadyRendered).map(group=>card(group,source.league)));
+    if(stablePrefix)list.append(...visible.slice(alreadyRendered).map((group,i)=>card(group,source.league,cardStates[alreadyRendered+i])));
     else {
      slipControls=slipControls.filter(({button})=>!list.contains(button)&&button.isConnected);
      if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
      else if(!visible.length)list.replaceChildren(node("p","simple-empty",loading?"Checking saved lines…":waitingForGame?(reason?reason+" ":"")+"The bot will check again before tipoff. Select All projections to view forecasts.":linesOnly&&matches.length?
       "No saved line matches. Select All projections to see forecasts for this selection.":reset.hidden?
       "Choose another day or sport to browse the published slate.":"Try another player, stat or game, or clear your filters."));
-     else list.replaceChildren(...visible.map(group=>card(group,source.league)));
+     else list.replaceChildren(...visible.map((group,i)=>card(group,source.league,cardStates[i])));
     }
    }
    // The player detail uses the same mixed-market card, not a second
