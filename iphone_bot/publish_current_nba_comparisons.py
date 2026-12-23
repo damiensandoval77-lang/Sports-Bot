@@ -132,15 +132,20 @@ def collapse_saved_crossfeed_duplicates(rows, previous, history_inputs, now):
         if len({q["source"] for q in entries}) != 2:
             continue
         earlier, later = sorted(entries, key=lambda q: join.when(q["captured_at"]))
-        if (frozen[key]["quote"] != earlier or join.when(frozen[key]["frozen_at"]) > now
-                or join.when(earlier["captured_at"]) >= join.when(later["captured_at"])):
+        first = frozen[key]["quote"]
+        if (join.when(frozen[key]["frozen_at"]) > now
+                or join.when(earlier["captured_at"]) >= join.when(later["captured_at"])
+                or any(first != q and (
+                    (first["source"] == q["source"] and first["event_id"] != q["event_id"])
+                    or join.when(first["captured_at"]) >= join.when(q["captured_at"]))
+                    for q in entries)):
             continue
         day = join.when(earlier["event_start"]).astimezone(ET).date().isoformat()
         try:
             if day not in original_cache:
                 original_cache[day] = validate_source_archive(history_inputs[f"nba/standard-quotes/{day}.json"], day)
             originals = original_cache[day]
-            for q in entries:
+            for q in (first,*entries):
                 receipt = originals[source_identity(q)]
                 if (join.when(receipt["archived_at"]) > now or (receipt["quote"] != q
                         and not (join.reviewed_match(q) and receipt["quote"] ==
