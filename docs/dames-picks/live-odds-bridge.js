@@ -75,6 +75,15 @@
   return true;
  }
  function render(){
+  // The modern shell consumes only the read-only cache API and update event.
+  // Its legacy market section is permanently hidden. Building a second full
+  // copy of several hundred cards before every publish blocks the real board
+  // and can delay feed parsing/timers. Keep the hidden refresh control and
+  // snapshot unchanged, but skip the unused renderer from initial load onward.
+  if(document.body?.dataset?.appShell==="simple"){
+   if(grid.childElementCount)grid.replaceChildren();
+   return;
+  }
   const sport=league.value,quotes=state[sport],now=Date.now();
   const sourceContext=sport==="NBA"?window.DS5ModelCards?.lineContext?.(health.NBA,now):null;
   const fresh=quotes.filter(q=>valid(q,now,sourceContext));
