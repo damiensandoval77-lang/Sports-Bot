@@ -528,3 +528,38 @@ assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
  assert.deepEqual(today.exactCardReuse({scope:"NBA",groups:["a","b","a"],reusable:[true,true,true]},{scope:"NBA",groups:["b","a","b"],reusable:[true,true,true]},3),[-1,-1,-1]);
  assert.deepEqual(today.exactCardReuse({scope:"NBA",groups:["a","b"],reusable:[true,true]},{scope:"NBA",groups:["b","a"],reusable:[true,true]},2),[1,0]);
 }
+
+ // The modern shell consumes exactly the same published snapshot, without
+ // constructing an invisible duplicate market card. The legacy view remains
+ // functional. Both feeds are mocked; no provider request occurs.
+(async()=>{
+ const vm=require("node:vm"),js=fs.readFileSync(path.join(__dirname,"../docs/dames-picks/live-odds-bridge.js"),"utf8");
+ const now=Date.now();
+ const quote={league:"NBA",source:"the_odds_api",bookmaker:"prizepicks",is_standard:true,
+  line:20.5,player:"Fixture Player",market_key:"player_points",canonical_game_id:"g",event_id:"e",matchup:"A @ B",
+  event_start:new Date(now+3600000).toISOString(),observed_at:new Date(now-1500).toISOString(),captured_at:new Date(now-1000).toISOString(),
+  model_projection:null,hit_estimate:null,grade:null,player_identity_verified:false};
+ async function scenario(appShell){
+  let renders=0,requests=0,finish;
+  const done=new Promise(resolve=>{finish=resolve});
+  function element(tag){
+   const node={tag,children:[],style:{},value:"",append(...items){this.children.push(...items);if(tag==="select"&&!this.value)this.value=items[0]?.value||"";},
+    prepend(...items){this.children.unshift(...items);},replaceChildren(...items){this.children=items;},querySelector(){return null;},
+    setAttribute(){},addEventListener(){},get childElementCount(){return this.children.length;}};
+   return node;
+  }
+  const root=element("main"),document={body:{dataset:{appShell}},querySelector(){return root;},createElement:element,addEventListener(){},
+   dispatchEvent(event){if(event.type==="ds5:market-cache-updated")finish(event.detail);}};
+  const window={DS5ModelCards:{loadRoster:async()=>{},lineObservation:()=>null,lineContext:()=>null,nba:()=>{renders++;return null;}},
+   DS5PlayerMarketCard:()=>element("article")};
+  vm.runInNewContext(js,{document,window,Date,Intl,AbortController,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},
+   setTimeout:()=>1,clearTimeout(){},setInterval(){},fetch:async url=>{
+    requests++;return {ok:true,json:async()=>url.includes("nba_odds_github_board")?{schema:1,source:"the_odds_api",quotes:[quote]}:{status:"available",quotes:[]}};}});
+  const event=await done,snapshot=window.DS5MarketCacheSnapshot();
+  assert.equal(snapshot.NBA.status,"available");assert.equal(snapshot.NBA.quotes.length,1);
+  assert.equal(event.NBA.quotes[0].line,20.5);assert.equal(requests,2);
+  return renders;
+ }
+ assert.equal(await scenario("simple"),0);
+ assert.equal(await scenario("legacy"),1);
+})().catch(error=>{console.error(error);process.exitCode=1;});
