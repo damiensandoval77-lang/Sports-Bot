@@ -151,10 +151,13 @@ class PhonePaginationTests(unittest.TestCase):
         script = """
             const settle = eval(process.argv[1]);
             const scenario = process.argv[2];
-            let time = 0, clockID = 0, samples = 0, targetAttempts = 0;
+            let time = 0, clockID = 0, samples = 0, targetAttempts = 0, scrollCalls = 0;
             const work = new Map();
             globalThis.performance = { now: () => time };
             globalThis.scrollY = 100;
+            globalThis.innerWidth = 390;
+            globalThis.innerHeight = 844;
+            globalThis.getComputedStyle = () => ({position: scenario === "fixed-visible" ? "fixed" : "static"});
             globalThis.requestAnimationFrame = () => {}; // rendering callbacks never run
             globalThis.setTimeout = (fn, delay) => {
                 work.set(++clockID, {fn, at: time + delay});
@@ -163,7 +166,7 @@ class PhonePaginationTests(unittest.TestCase):
             globalThis.clearTimeout = id => work.delete(id);
             const button = {
                 isConnected: scenario !== "detached",
-                scrollIntoView() {},
+                scrollIntoView() { scrollCalls++; },
                 getBoundingClientRect() {
                     samples++;
                     const top = scenario === "drift" ? 400 + time * .007 : 400;
@@ -193,11 +196,11 @@ class PhonePaginationTests(unittest.TestCase):
                     job.fn();
                     await Promise.resolve();
                 }
-                console.log(JSON.stringify({result, time, samples, trace: globalThis.__damesPagerSettleTrace}));
+                console.log(JSON.stringify({result, time, samples, scrollCalls, trace: globalThis.__damesPagerSettleTrace}));
             })();
         """
         for scenario, expected in (
-            ("stable", True), ("covered", False), ("one-hit", False),
+            ("stable", True), ("fixed-visible", True), ("covered", False), ("one-hit", False),
             ("late-hit", False), ("drift", False), ("detached", False),
         ):
             with self.subTest(scenario=scenario):
@@ -208,7 +211,9 @@ class PhonePaginationTests(unittest.TestCase):
                 outcome = json.loads(result.stdout)
                 self.assertEqual(outcome["result"], expected)
                 trace = outcome["trace"]
-                self.assertEqual(trace["samples"], outcome["samples"])
+                self.assertEqual(trace["samples"], outcome["samples"] - int(scenario == "fixed-visible"))
+                self.assertEqual(outcome["scrollCalls"], 0 if scenario == "fixed-visible" else 1)
+                self.assertEqual(trace["scrolled"], scenario != "fixed-visible")
                 self.assertEqual(trace["result"], "settled" if expected else "detached" if scenario == "detached" else "deadline")
                 if scenario == "covered":
                     self.assertEqual(trace["misses"], outcome["samples"])
