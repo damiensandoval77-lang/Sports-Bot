@@ -21,6 +21,8 @@ from iphone_bot.verified_roster_departures import departed_before
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = Path("docs/goblin_candidates.json")
+BROWSER_REPORT = Path("docs/goblin_browser.json")
+BROWSER_SCHEMA = "DAMES_GOBLIN_BROWSER_VIEW_V1"
 LEDGER = Path("data/goblin/frozen_evidence.json")
 SCHEMA = "DAME_GOBLIN_CANDIDATES_V1"
 LEDGER_SCHEMA = "DAME_GOBLIN_FROZEN_EVIDENCE_V1"
@@ -486,6 +488,27 @@ def write(path, value, *, compact=False):
     temporary.replace(path)
 
 
+def browser_report(report):
+    """Exact current browser inputs from the same immutable report generation.
+
+    Historical outcomes, trials, and all-model ledgers remain in the canonical
+    artifact; none are needed by the live card/Top Picks renderer. Never
+    rewrite offer IDs, timestamps, probabilities, or current forecast vectors.
+    """
+    selection = report["hit_rate_selection"]
+    daily = selection["daily_ranks"]
+    current = {key: copy.deepcopy(selection[key]) for key in
+               ("schema", "validated", "research_only", "sport", "current",
+                "trials", "passes", "paired_baseline", "paired_selected")}
+    current["daily_ranks"] = {key: copy.deepcopy(daily[key]) for key in
+                              ("schema", "research_only", "validated", "frozen_days", "top")}
+    current["model_council"] = {"prediction_view": copy.deepcopy(selection["model_council"]["prediction_view"])}
+    return dict(schema=report["schema"], browser_view=BROWSER_SCHEMA,
+                source_report=REPORT.name, generated_at=report["generated_at"],
+                validated=report["validated"], coverage=copy.deepcopy(report["coverage"]),
+                candidates=copy.deepcopy(report["candidates"]), hit_rate_selection=current)
+
+
 def publish(root=ROOT, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     documents = root/"docs"
@@ -508,6 +531,7 @@ def publish(root=ROOT, now=None):
     # Only storage formatting changes; each saved record and receipt stays exact.
     goblin_ledger_storage.save(root, ledger)
     write(root/REPORT, report)
+    write(root/BROWSER_REPORT, browser_report(report), compact=True)
     write(documents/"nba_goblin_results.json",
           nba_combined_goblin_archive.results_snapshot(council["all_published_goblin"], now))
     return report
