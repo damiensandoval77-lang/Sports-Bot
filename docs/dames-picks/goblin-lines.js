@@ -76,6 +76,19 @@
    .sort((a,b)=>(b.estimate??-1)-(a.estimate??-1)||stamp(a.game.start)-stamp(b.game.start)||
     a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat)||a.line-b.line||a.goblinSide-b.goblinSide);
  }
+ // A single slip control needs only its exact current candidate, not a fresh
+ // sorted and materialized copy of every offer. Conflicts remain fail-closed.
+ function recordForId(report,source,candidateId,{now=Date.now()}={}){
+  const key=id(candidateId);
+  if(!key||!reportValid(report,now))return null;
+  let found=null;
+  for(const c of report.candidates){
+   if(id(c?.id)!==key)continue;
+   if(found&&JSON.stringify(found)!==JSON.stringify(c))return null;
+   found=c;
+  }
+  return found&&stamp(found.captured_at)<=stamp(report.generated_at)?draftRecord(found,source,now):null;
+ }
  function availabilityHold(record,sport,availability,now){
   if(sport!=="NBA")return "";
   try{
@@ -143,7 +156,7 @@
   return [...accepted.values()].filter(r=>!conflicts.has(r.id)).sort((a,b)=>
    b.rank_score-a.rank_score||Number(a.tier!=="standard")-Number(b.tier!=="standard")||a.id.localeCompare(b.id));
  }
- const api={SCHEMA,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,
+ const api={SCHEMA,ageLimit,etDay,reportValid,probability,fixtureMatches,draftRecord,records,recordForId,
   availabilityHold,sameOffer,boardDays,combinedRows};
  if(typeof module==="object"&&module.exports)module.exports=api;
  const doc=root.document;if(!doc)return;

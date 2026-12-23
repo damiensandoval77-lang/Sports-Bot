@@ -96,8 +96,9 @@
   if(record?.marketTier!=="goblin")return "";
   const helper=root.DamesGoblinLines;
   if(!helper)return "Current line unavailable.";
-  const latest=helper.records(helper.snapshot(),root.DS5DashboardSource?.(),{now})
-   .find(r=>r.goblinCandidateId===record.goblinCandidateId);
+  const report=helper.snapshot(),source=root.DS5DashboardSource?.();
+  const latest=typeof helper.recordForId==="function"?helper.recordForId(report,source,record.goblinCandidateId,{now}):
+   helper.records(report,source,{now}).find(r=>r.goblinCandidateId===record.goblinCandidateId);
   if(!latest||!helper.sameOffer(latest,record))return "This line changed. Refresh the board.";
   return helper.availabilityHold(latest,league,root.DS5OfficialAvailability,now);
  }

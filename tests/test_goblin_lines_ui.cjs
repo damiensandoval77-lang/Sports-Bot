@@ -186,3 +186,41 @@ test("default combined predictions use only fresh exact offers and current avail
  both.hit_rate_selection.current=[];
  assert.deepEqual(read(both).map(r=>r.tier),["goblin"]);
 });
+
+test("single candidate slip lookup is exactly equivalent to full validated board, including conflicts and expiry",()=>{
+ const c=candidate(),other=candidate({id:"other",provider_projection_id:"other"});
+ const cases=[
+  [report([other,c]),source,NOW],
+  [report([c,structuredClone(c)]),source,NOW],
+  [report([c,{...c,line:21.5}]),source,NOW],
+  [report([c,{...c,status:"withheld"}]),source,NOW],
+  [report([other]),source,NOW],
+  [report([c],{generated_at:iso(NOW-90*60000)}),source,NOW],
+  [report([c],{generated_at:iso(NOW-600000)}),source,NOW],
+  [report([c]),source,NOW+30*60000],
+  [report([c]),source,Date.parse(game.start)],
+  [report([c]),{...source,games:[{...game,state:"live"}]},NOW],
+  [report([c]),{...source,games:[game,{...game}]},NOW],
+  [report([c]),{...source,status:"loading"},NOW],
+ ];
+ for(const [snapshot,board,now] of cases){
+  const expected=goblins.records(snapshot,board,{now}).find(r=>r.goblinCandidateId===c.id)||null;
+  assert.deepEqual(goblins.recordForId(snapshot,board,c.id,{now}),expected);
+ }
+ const mutable=report([c]);
+ assert.ok(goblins.recordForId(mutable,source,c.id,{now:NOW}));
+ mutable.candidates.push({...c,projection:30});
+ assert.equal(goblins.recordForId(mutable,source,c.id,{now:NOW}),null);
+});
+test("one slip control does not construct unrelated candidates' probability and projection records",()=>{
+ let reads=0;
+ const unrelated=Array.from({length:600},(_,i)=>({
+  ...candidate({id:"other-"+i,provider_projection_id:"other-"+i}),
+  get projection(){reads++;return 24;}
+ }));
+ const c=candidate(),snapshot=report([...unrelated,c]);
+ assert.equal(goblins.recordForId(snapshot,source,c.id,{now:NOW}).line,c.line);
+ assert.equal(reads,0);
+ assert.equal(goblins.records(snapshot,source,{now:NOW}).length,601);
+ assert.ok(reads>=600);
+});
