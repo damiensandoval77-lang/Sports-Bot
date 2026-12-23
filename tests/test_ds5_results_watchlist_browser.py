@@ -163,7 +163,7 @@ def main():
             results.get_by_label("Stat").select_option("AST")
             expect(grade_counts).to_be_visible()
             results.get_by_label("From (ET)").fill("2099-01-01")
-            expect(results.get_by_text("No graded picks for these filters")).to_be_visible()
+            expect(results.get_by_text("No graded Standard forecast comparisons for these filters.")).to_be_visible()
             page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
             expect(results.get_by_text("No graded picks for these filters")).to_be_visible(timeout=25000)
             expect(results.get_by_label("Stat").locator('option[value="FPTS"]')).to_have_count(1)
