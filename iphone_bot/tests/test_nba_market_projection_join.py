@@ -249,6 +249,27 @@ class ReviewedAliases(unittest.TestCase):
                 injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
                 injuries["players"][0].update(team="CHA",game_date="2026-12-16")
                 self.assertIsNone(join.attachment(dict(q,provider_player_id="999"),schedule,[],injuries,now))
+            elif q["player"]=="Paul Reed Jr":
+                now=join.when("2026-12-23T21:53:00Z")
+                game.update(away="Detroit Pistons",home="Atlanta Hawks",away_abbreviation="DET",home_abbreviation="ATL")
+                injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
+                injuries["players"][0].update(team="DET",game_date="2026-12-23")
+                self.assertIsNone(join.verified_alias(dict(q,source="prizepicks_partner"),"paulreedjr"))
+                # Both observed feeds use the same actual ID, fixture, stat and
+                # line. The prospective archive must not add another grade.
+                from iphone_bot import nba_prospective_comparisons as prospective
+                partner = row["identity_corroboration"]["provider_quote"]
+                from copy import deepcopy
+                q_before=deepcopy(q)
+                attachment=join.attachment(q,schedule,[],injuries,now)
+                normalized=dict(q,model_attachment=attachment)
+                earlier=dict(partner,model_attachment=row["identity_corroboration"]["provider_attachment"])
+                self.assertTrue(prospective.valid_comparison(earlier,now))
+                self.assertEqual(prospective.identity(earlier),prospective.identity(normalized))
+                archive=prospective.freeze([earlier],now=now)
+                self.assertEqual(len(archive["records"]),1)
+                self.assertEqual(prospective.freeze([earlier,normalized],archive,now),archive)
+                self.assertEqual(q,q_before)
             elif q["player"]=="Ron Holland":
                 now=join.when("2026-12-16T23:37:00Z")
                 game.update(away="Phoenix Suns",home="Detroit Pistons",away_abbreviation="PHX",home_abbreviation="DET")
