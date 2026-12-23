@@ -48,3 +48,21 @@ test('classic startup attaches verified actuals to newly appended shared and arc
  assert.equal(state.nba.find(p=>p.stat==='PTS'&&p.player==='Player A').projection,13.5);
  assert.equal(standard.live,undefined);
 });
+
+test('verified teamless NBA quote can show exact unique live observation without becoming a model pick',()=>{
+ const now=Date.parse('2026-12-23T00:30:00Z'),start='2026-12-23T00:00:00Z',captured_at=new Date(now).toISOString();
+ const row={sport:'NBA',player:'Fixture Player',team:'',playerId:null,quoteOnly:true,quoteVerified:true,game:'Away @ Home',gameId:'verified-fixture',start,stat:'AST',line:2.5,projection:null,grade:'UNMODELED'};
+ const game={game:row.game,game_start:start,id:'0022600123',source_url:'https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600123.json',state:'in',period:2,clock:'12:00',observed_at:captured_at,player_rows:[{player:'Fixture Player',team:'TOR',AST:0}]};
+ const observe=(p,g)=>m.attachLive([p],{status:'OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES',captured_at,games:[g]},null,now)[0];
+ const matched=observe(row,game);
+ assert.equal(matched.live.actual,0);assert.equal(matched.live.pace.value,0);assert.equal(matched.live.quoteOnlyObservation,true);
+ assert.equal(matched.team,'');assert.equal(matched.playerId,null);assert.equal(matched.projection,null);assert.equal(matched.grade,'UNMODELED');assert.equal(row.live,undefined);
+ for(const g of [
+  {...game,game_start:'2026-12-24T00:00:00Z'},
+  {...game,source_url:'https://example.com/unverified'},
+  {...game,player_rows:[...game.player_rows,{player:'Fixture Player',team:'WAS',AST:4}]}
+ ])assert.equal(observe(row,g).live,null);
+ assert.equal(observe({...row,quoteVerified:false},game).live,null);
+ assert.equal(observe({...row,quoteOnly:false},game).live,null);
+ assert.equal(observe({...row,team:'WAS'},game).live,null);
+});
