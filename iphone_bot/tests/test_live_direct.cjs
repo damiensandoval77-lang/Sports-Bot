@@ -183,3 +183,21 @@ test("scoreboard game controls open the exact matchup and omit the check-time la
 });
 
 require("../../tests/test_ds5_game_lines.cjs");
+
+test("official NBA liveData ID joins only a unique identical canonical schedule fixture",()=>{
+ const start="2026-12-23T00:00:00Z",now=Date.parse("2026-12-23T00:30:00Z"),generated_at=new Date(now).toISOString();
+ const schedule={id:"401910169",game:"Toronto Raptors @ Washington Wizards",start,date_eastern:"2026-12-22",away_abbreviation:"TOR",home_abbreviation:"WAS"};
+ const row={...schedule,id:"0022600420",game_state:"in",away_score:0,home_score:6};
+ const board=games=>({is_live_score_source:true,status:"OBSERVED_NBA_LIVE_SCOREBOARD",generated_at,games});
+ assert.equal(L.nbaScoreForScheduleGame(board([row]),schedule,now).away_score,0);
+ assert.equal(L.nbaScoreForScheduleGame(board([row]),schedule,now).home_score,6);
+ assert.equal(schedule.id,"401910169");
+ for(const bad of [{...row,start:"2026-12-23T01:00:00Z"},{...row,date_eastern:"2026-12-23"},
+  {...row,home_abbreviation:"TOR"},{...row,id:"another-id"},{...row,game:"Wrong matchup"},
+  {...row,away_score:null},{...row,observed_at:"2026-12-22T23:50:00Z"}])
+   assert.equal(L.nbaScoreForScheduleGame(board([bad]),schedule,now),null);
+ assert.equal(L.nbaScoreForScheduleGame(board([row,{...row,id:"0022600429"}]),schedule,now),null);
+ assert.equal(L.nbaScoreForScheduleGame({...board([row]),is_live_score_source:false},schedule,now),null);
+ const exact={...row,id:schedule.id};
+ assert.equal(L.nbaScoreForScheduleGame(board([exact]),schedule,now).id,schedule.id);
+});
