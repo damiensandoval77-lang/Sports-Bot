@@ -23,3 +23,28 @@ test('fresh exact player observation attaches position and pace without changing
  const [result]=m.attachLive([p],feed,null,now);assert.equal(result.position,'PG');assert.equal(result.live.pace.value,40);assert.equal(result.projection,12);assert.equal(p.live,undefined);
  assert.equal(m.attachLive([p],feed,null,now+21*60000)[0].live,null);
 });
+
+test('classic startup attaches verified actuals to newly appended shared and archived NBA rows',()=>{
+ const html=fs.readFileSync('docs/dames-picks/classic.html','utf8');
+ const begin=' state.liveGames=m.attachNBAFinals(state.liveGames,state.raw.finalPlayers);';
+ const end=' if(nbaConfidence.status==="fulfilled")';
+ const start=html.indexOf(begin)+begin.length,stop=html.indexOf(end,start);
+ assert.ok(start>=begin.length&&stop>start);
+ const bootstrap=html.slice(start,stop);
+ const now=Date.parse('2026-12-23T00:25:00Z'),captured_at=new Date(now).toISOString();
+ const make=(player,stat,projection)=>({sport:'NBA',player,team:'TOR',game:'TOR @ WAS',stat,projection});
+ const standard=make('Player A','PTS',13.5),zero=make('Player A','AST',3.5),unmatched=make('Player B','PTS',9);
+ const archive=make('Player A','REB',7);
+ const feed={status:'OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES',captured_at,games:[{game:'TOR @ WAS',state:'in',period:2,clock:'12:00',observed_at:captured_at,player_rows:[{player:'Player A',team:'TOR',PTS:6,AST:0,REB:2}]}]};
+ const state={nba:[]};
+ const model={attachLive:(rows,nb,nf)=>m.attachLive(rows,nb,nf,now),includeArchivedStandard:rows=>[...rows,archive],nbaStandardQuotes:()=>[standard,zero,unmatched]};
+ const fulfilled={status:'fulfilled',value:{}},rejected={status:'rejected'};
+ vm.runInNewContext(bootstrap,{state,m:model,nb:feed,nf:null,nbaSchedule:fulfilled,form:rejected,injury:rejected,quoteArchive:fulfilled,nbaSharedQuotes:fulfilled,window:{},errors:[]});
+ assert.equal(state.nba.length,4);
+ assert.equal(state.nba.find(p=>p.stat==='PTS'&&p.player==='Player A').live.actual,6);
+ assert.equal(state.nba.find(p=>p.stat==='AST').live.actual,0);
+ assert.equal(state.nba.find(p=>p.stat==='REB').live.actual,2);
+ assert.equal(state.nba.find(p=>p.stat==='PTS'&&p.player==='Player B').live,null);
+ assert.equal(state.nba.find(p=>p.stat==='PTS'&&p.player==='Player A').projection,13.5);
+ assert.equal(standard.live,undefined);
+});
