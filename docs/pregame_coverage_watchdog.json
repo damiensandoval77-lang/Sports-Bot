@@ -1,10 +1,10 @@
 {
-  "checked_at": "2026-12-23T00:48:52.191027+00:00",
+  "checked_at": "2026-12-23T03:17:59.471983+00:00",
   "date_eastern": "2026-12-22",
   "status": "MONITORING",
   "official_slate_complete": false,
   "scheduled_games": 3,
-  "games_with_forecasts": 2,
+  "games_with_forecasts": 1,
   "games_with_frozen_forecasts": 3,
   "games_with_published_comparisons": 0,
   "critical_games": [],
@@ -14,7 +14,7 @@
       "start": "2026-12-23T00:00:00+00:00",
       "official_standard_locks": 0,
       "official_lock_status": "TIP_PASSED_WITHOUT_OFFICIAL_LOCKS",
-      "minutes_to_tipoff": -48.9,
+      "minutes_to_tipoff": -198.0,
       "current_forecasts": 0,
       "frozen_forecasts": 104,
       "published_prizepicks_matches": 0,
@@ -28,27 +28,27 @@
       "game": "Detroit Pistons @ Oklahoma City Thunder",
       "start": "2026-12-23T01:00:00+00:00",
       "official_standard_locks": 0,
-      "official_lock_status": "NO_OFFICIAL_LOCKS_BEFORE_TIP",
-      "minutes_to_tipoff": 11.1,
-      "current_forecasts": 92,
+      "official_lock_status": "TIP_PASSED_WITHOUT_OFFICIAL_LOCKS",
+      "minutes_to_tipoff": -138.0,
+      "current_forecasts": 0,
       "frozen_forecasts": 108,
       "published_prizepicks_matches": 0,
-      "saved_standard_comparisons": 42,
-      "state": "WATCH",
+      "saved_standard_comparisons": 0,
+      "state": "FORECAST_ONLY",
       "reasons": [
-        "SAVED_STANDARD_COMPARISONS_PRESENT_PUBLICATION_NOT_VERIFIED"
+        "POST_TIP_QUOTE_CAPTURE_NOT_ASSESSED"
       ]
     },
     {
       "game": "Dallas Mavericks @ Golden State Warriors",
       "start": "2026-12-23T03:30:00+00:00",
       "official_standard_locks": 0,
-      "official_lock_status": "WAITING_FOR_OFFICIAL_LOCK_WINDOW",
-      "minutes_to_tipoff": 161.1,
-      "current_forecasts": 92,
+      "official_lock_status": "NO_OFFICIAL_LOCKS_BEFORE_TIP",
+      "minutes_to_tipoff": 12.0,
+      "current_forecasts": 88,
       "frozen_forecasts": 112,
       "published_prizepicks_matches": 0,
-      "saved_standard_comparisons": 37,
+      "saved_standard_comparisons": 33,
       "state": "WATCH",
       "reasons": [
         "SAVED_STANDARD_COMPARISONS_PRESENT_PUBLICATION_NOT_VERIFIED"
@@ -61,8 +61,8 @@
   "official_lock_attention": [],
   "research_only_lock_observations": [
     {
-      "game": "Detroit Pistons @ Oklahoma City Thunder",
-      "start": "2026-12-23T01:00:00+00:00",
+      "game": "Dallas Mavericks @ Golden State Warriors",
+      "start": "2026-12-23T03:30:00+00:00",
       "status": "NO_OFFICIAL_LOCKS_BEFORE_TIP",
       "count": 0,
       "primary_certification": "NOT_CERTIFIED_SHARED_RESEARCH"
@@ -73,7 +73,7 @@
   "full_game_model_coverage": {
     "research_only": true,
     "source_verified": true,
-    "source_at": "2026-12-23T00:41:24.226154+00:00",
+    "source_at": "2026-12-23T03:03:16.194727+00:00",
     "by_sport": {
       "NBA": [
         {
@@ -81,15 +81,19 @@
           "game_id": "401910169",
           "start": "2026-12-23T00:00:00+00:00",
           "model": "NBA_GAME_V1",
-          "status": "FROZEN_AWAITING_FINAL",
+          "status": "GRADED",
           "frozen": true,
-          "score_graded": false,
+          "score_graded": true,
           "quoted_markets": [
             "moneyline",
             "spread",
             "total"
           ],
-          "graded_markets": [],
+          "graded_markets": [
+            "moneyline",
+            "spread",
+            "total"
+          ],
           "expected_active_model": true
         },
         {
@@ -97,7 +101,7 @@
           "game_id": "401910170",
           "start": "2026-12-23T01:00:00+00:00",
           "model": "NBA_GAME_V1",
-          "status": "FROZEN",
+          "status": "FROZEN_AWAITING_FINAL",
           "frozen": true,
           "score_graded": false,
           "quoted_markets": [
@@ -157,7 +161,7 @@
     "sports": {
       "NBA": {
         "source_status": "observed",
-        "source_fresh": true,
+        "source_fresh": false,
         "outcomes_readable": true,
         "checked_games": 3,
         "games": [
@@ -165,19 +169,19 @@
             "game_id": "401910169",
             "start": "2026-12-23T00:00:00+00:00",
             "game": "Toronto Raptors @ Washington Wizards",
-            "status": "FROZEN_NO_WIN_LOSS_YET",
+            "status": "GRADED",
             "frozen": 81,
             "current": 0,
-            "decided": 0,
+            "decided": 81,
             "unresolved": 0
           },
           {
             "game_id": "401910170",
             "start": "2026-12-23T01:00:00+00:00",
             "game": "Detroit Pistons @ Oklahoma City Thunder",
-            "status": "FROZEN_AND_CURRENT_LINES",
-            "frozen": 95,
-            "current": 64,
+            "status": "FROZEN_NO_WIN_LOSS_YET",
+            "frozen": 97,
+            "current": 0,
             "decided": 0,
             "unresolved": 0
           },
@@ -185,16 +189,27 @@
             "game_id": "401910171",
             "start": "2026-12-23T03:30:00+00:00",
             "game": "Dallas Mavericks @ Golden State Warriors",
-            "status": "FROZEN",
-            "frozen": 79,
-            "current": 57,
+            "status": "FROZEN_BUT_NO_CURRENT_LINES",
+            "frozen": 91,
+            "current": 0,
             "decided": 0,
             "unresolved": 0
           }
         ],
         "games_with_frozen": 3,
-        "games_with_decisions": 0,
-        "imminent_attention": []
+        "games_with_decisions": 1,
+        "imminent_attention": [
+          {
+            "game_id": "401910171",
+            "start": "2026-12-23T03:30:00+00:00",
+            "game": "Dallas Mavericks @ Golden State Warriors",
+            "status": "FROZEN_BUT_NO_CURRENT_LINES",
+            "frozen": 91,
+            "current": 0,
+            "decided": 0,
+            "unresolved": 0
+          }
+        ]
       },
       "NFL": {
         "source_status": "stale",
