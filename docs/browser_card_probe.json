@@ -1,62 +1,53 @@
 {
-  "all_upcoming_games_have_rendered_comparisons": false,
-  "browser_errors": [],
-  "browser_render_verified": true,
-  "capture_due_game_count": 0,
-  "capture_phase": "WAITING_FOR_CAPTURE_WINDOW",
-  "checked_at": "2026-12-23T05:28:06.337237+00:00",
+  "browser_errors": [
+    "BrowserProbeFailure:today_rendering: TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded."
+  ],
+  "browser_render_verified": false,
+  "checked_at": "2026-12-23T06:09:50.025494+00:00",
   "diagnostics": {
-    "alternate_feed_available": true,
-    "capture_due_minutes_before_tip": 30,
-    "collection_window_hours_before_tip": 6,
-    "eligible_market_render_problems": [],
-    "expected_goblin_offers": 552,
-    "expected_market_tiles": 1965,
-    "matched_market_tiles": 1965,
+    "blocked_predicates": [],
+    "elapsed_ms": 90166,
+    "phase": "today_rendering",
     "phase_trace": [
       {
-        "elapsed_ms": 542,
+        "elapsed_ms": 537,
         "phase": "public_navigation"
       },
       {
-        "elapsed_ms": 1165,
+        "elapsed_ms": 1127,
         "phase": "simple_shell"
       },
       {
-        "elapsed_ms": 7156,
+        "elapsed_ms": 7302,
         "phase": "source_readiness"
       },
       {
-        "elapsed_ms": 7160,
+        "elapsed_ms": 7306,
         "phase": "evidence_readiness"
       },
       {
-        "elapsed_ms": 7163,
+        "elapsed_ms": 7308,
         "phase": "today_rendering"
-      },
-      {
-        "elapsed_ms": 138825,
-        "phase": "official_schedule"
       }
     ],
     "readiness": {
       "archive_loader": {
         "attempts": 1,
         "error": null,
-        "last_attempt_at": 1798003687420,
+        "last_attempt_at": 1798006191222,
         "next_retry_at": null,
         "status": "ready"
       },
       "archive_predictions": 2928,
       "archive_status": "IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
       "document_state": "complete",
-      "market_quotes": 587,
-      "market_status": "available",
+      "market_quotes": 636,
+      "market_status": "unavailable",
       "predicates": {
         "dashboard_complete": true,
         "forecast_archive_ready": true,
         "game_lines_api": true,
-        "market_snapshot_usable": true,
+        "market_snapshot_usable": false,
         "roster_ready": true,
         "today_api": true
       },
@@ -65,86 +56,21 @@
       "source_sport": "NBA",
       "source_status": "complete"
     },
-    "rendered_goblin_offers": 552,
     "resource_failures": [
       {
         "error": "net::ERR_ABORTED",
         "resource": "nba_odds_github_board.json"
       }
     ],
-    "scheduleUsable": true,
-    "source": "complete",
-    "viewport": {
-      "height": 844,
-      "width": 390
-    }
+    "unhandled_js_errors": []
   },
-  "game_tiles_seen": [
-    "Charlotte Hornets @ Orlando Magic",
-    "Chicago Bulls @ Miami Heat",
-    "Cleveland Cavaliers @ Washington Wizards",
-    "Dallas Mavericks @ Sacramento Kings",
-    "Denver Nuggets @ Los Angeles Lakers",
-    "Detroit Pistons @ Atlanta Hawks",
-    "Golden State Warriors @ LA Clippers",
-    "Houston Rockets @ Philadelphia 76ers",
-    "Indiana Pacers @ Phoenix Suns",
-    "Minnesota Timberwolves @ Milwaukee Bucks",
-    "Oklahoma City Thunder @ New Orleans Pelicans",
-    "Portland Trail Blazers @ Boston Celtics",
-    "San Antonio Spurs @ Brooklyn Nets",
-    "Toronto Raptors @ Memphis Grizzlies",
-    "Utah Jazz @ New York Knicks"
-  ],
-  "games_without_rendered_matches": [],
-  "line_and_projection_cards": 388,
-  "missing_official_games": [],
-  "note": "Executed public browser DOM; research matches, not verified wagering picks or complete vendor coverage.",
+  "line_and_projection_cards": null,
+  "missing_official_games": null,
+  "note": "The probe did not complete; rendered coverage and missing games are unknown.",
   "public_site": "https://damiensandoval77-lang.github.io/Sports-Bot/dames-picks/",
-  "reasons": [],
-  "rendered_20k_simulation_cards": null,
-  "rendered_ai_cards": 388,
-  "rendered_matches_by_game": {
-    "Charlotte Hornets @ Orlando Magic": 35,
-    "Chicago Bulls @ Miami Heat": 40,
-    "Cleveland Cavaliers @ Washington Wizards": 17,
-    "Dallas Mavericks @ Sacramento Kings": 12,
-    "Denver Nuggets @ Los Angeles Lakers": 24,
-    "Detroit Pistons @ Atlanta Hawks": 19,
-    "Houston Rockets @ Philadelphia 76ers": 38,
-    "Indiana Pacers @ Phoenix Suns": 44,
-    "Minnesota Timberwolves @ Milwaukee Bucks": 25,
-    "Oklahoma City Thunder @ New Orleans Pelicans": 15,
-    "Portland Trail Blazers @ Boston Celtics": 41,
-    "San Antonio Spurs @ Brooklyn Nets": 40,
-    "Utah Jazz @ New York Knicks": 38
-  },
-  "rendered_new_ai_chances": 311,
-  "rendered_quote_only_lines": 53,
-  "rendered_quotes_by_game": {
-    "Charlotte Hornets @ Orlando Magic": 35,
-    "Chicago Bulls @ Miami Heat": 40,
-    "Cleveland Cavaliers @ Washington Wizards": 33,
-    "Dallas Mavericks @ Sacramento Kings": 23,
-    "Denver Nuggets @ Los Angeles Lakers": 29,
-    "Detroit Pistons @ Atlanta Hawks": 26,
-    "Golden State Warriors @ LA Clippers": 2,
-    "Houston Rockets @ Philadelphia 76ers": 38,
-    "Indiana Pacers @ Phoenix Suns": 44,
-    "Minnesota Timberwolves @ Milwaukee Bucks": 25,
-    "Oklahoma City Thunder @ New Orleans Pelicans": 21,
-    "Portland Trail Blazers @ Boston Celtics": 41,
-    "San Antonio Spurs @ Brooklyn Nets": 46,
-    "Utah Jazz @ New York Knicks": 38
-  },
-  "rendered_today_market_tiles": 1965,
-  "rendered_verified_standard_lines": 441,
-  "scheduled_game_count": 15,
-  "status": "WAITING_FOR_CAPTURE_WINDOW",
-  "upcoming_game_count": 15,
-  "upcoming_games_checked": [],
-  "waiting_for_capture_games": [
-    "Golden State Warriors @ LA Clippers",
-    "Toronto Raptors @ Memphis Grizzlies"
-  ]
+  "reasons": [
+    "PUBLIC_BROWSER_PROBE_FAILED"
+  ],
+  "rendered_ai_cards": null,
+  "status": "DEGRADED"
 }
