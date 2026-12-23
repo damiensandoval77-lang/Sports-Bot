@@ -210,10 +210,16 @@
  async function refresh(){
   if(state.busy)return;state.busy=true;
   try{
-   const response=await root.fetch(new URL("../goblin_candidates.json",root.location.href),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+   const loadFile=name=>root.fetch(new URL("../"+name,root.location.href),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+   let response=await loadFile("goblin_browser.json"),compact=true;
+   // During the first release only, a genuinely missing compact file may use
+   // the unchanged canonical feed. A failed or stale compact fetch is not
+   // silently replaced with a different generation.
+   if(response.status===404){response=await loadFile("goblin_candidates.json");compact=false;}
    if(!response.ok)throw Error("Alternate offer feed unavailable");
    const report=await response.json();
-   if(report?.schema!==SCHEMA||!Array.isArray(report.candidates))throw Error("Invalid alternate offer feed");
+   if(report?.schema!==SCHEMA||!Array.isArray(report.candidates)||
+      (compact&&(report.browser_view!=="DAMES_GOBLIN_BROWSER_VIEW_V1"||report.source_report!=="goblin_candidates.json")))throw Error("Invalid alternate offer feed");
    state.report=report;state.version++;
   }catch{state.report=null;state.version++;}finally{state.busy=false;render();
    doc.dispatchEvent(new CustomEvent("ds5:alternate-lines-updated"));

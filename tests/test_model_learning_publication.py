@@ -26,6 +26,8 @@ class Publication(unittest.TestCase):
                 ("learning","data/model_lab/market_learning.json","docs/market_quote_collection.json",75),
                 ("learning","data/model_lab/market_learning.json","data/model_lab/market_quotes.json",75),
                 ("learning","docs/goblin_candidates.json","docs/nba_scoreboard_independent.json",0),
+                ("learning","docs/goblin_browser.json","docs/nba_scoreboard_independent.json",0),
+                ("learning","docs/goblin_candidates.json","docs/goblin_browser.json",75),
                 ("learning","data/goblin/frozen_evidence.json","docs/nba_scoreboard_independent.json",0),
                 ("learning","docs/goblin_candidates.json","data/goblin/frozen_evidence.json",75),
                 ("learning","docs/goblin_candidates.json","data/goblin/frozen_evidence.json.gz",75),
@@ -161,6 +163,7 @@ class ValidationStateWorkflow(unittest.TestCase):
             state = json.loads(Path("data/goblin/frozen_evidence.json").read_text())
             Path("data/goblin/frozen_evidence.json.gz").write_bytes(gzip.compress(json.dumps(state).encode(), mtime=0))
             Path("docs/goblin_candidates.json").write_text(json.dumps({"evidence": state}))
+            Path("docs/goblin_browser.json").write_text(json.dumps({"evidence": state}))
             Path("docs/nba_goblin_results.json").write_text(json.dumps({"evidence": state}))
             shard = Path("data/goblin/combined_vectors/2026-12-20.json")
             shard.parent.mkdir(parents=True, exist_ok=True)
@@ -246,6 +249,8 @@ class ValidationStateWorkflow(unittest.TestCase):
         packed = subprocess.check_output(["git", "show", "main:data/goblin/frozen_evidence.json.gz"], cwd=self.root / "origin")
         self.assertEqual(json.loads(gzip.decompress(packed)), self.goblin_frozen)
         self.assertEqual(goblin_report["evidence"], goblin_state)
+        goblin_browser = json.loads(self.git(self.root / "origin", "show", "main:docs/goblin_browser.json"))
+        self.assertEqual(goblin_browser["evidence"], goblin_state)
         goblin_results = json.loads(self.git(self.root / "origin", "show", "main:docs/nba_goblin_results.json"))
         self.assertEqual(goblin_results["evidence"], goblin_state)
         shard = json.loads(self.git(self.root / "origin", "show", "main:data/goblin/combined_vectors/2026-12-20.json"))

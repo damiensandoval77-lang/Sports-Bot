@@ -116,7 +116,7 @@ jobs:
             cp "$RUNNER_TEMP/observations" data/model_lab/feeds.json
             python -m learning.pipeline
             python -m iphone_bot.publish_goblin_candidates --publish
-            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json docs/nba_model_persistence.json data/model_lab/calibration_trials.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json data/goblin/frozen_evidence.json.gz docs/goblin_candidates.json docs/nba_goblin_results.json
+            git add data/model_lab/feeds.json data/model_lab/frozen_v2 docs/model_learning.json docs/nba_model_persistence.json data/model_lab/calibration_trials.json data/model_lab/slips.json docs/slip_value.json data/model_lab/market_learning.json docs/market_intelligence.json data/goblin/frozen_evidence.json.gz docs/goblin_candidates.json docs/goblin_browser.json docs/nba_goblin_results.json
             if [ -d data/goblin/combined_vectors ]; then git add -- data/goblin/combined_vectors/; fi
             git diff --cached --quiet && break
             git commit -m 'Score forecasts, market comparisons and prospective slip value'

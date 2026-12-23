@@ -130,12 +130,13 @@ def verify(browser, viewport, base, *, late_script=False):
 
     def goblin_response(route):
         if served["http_status"] == 200:
-            route.fulfill(json=served["report"])
+            route.fulfill(json={**served["report"], "browser_view": "DAMES_GOBLIN_BROWSER_VIEW_V1", "source_report": "goblin_candidates.json"})
         else:
             route.fulfill(status=served["http_status"], content_type="application/json", body="{}")
 
     page.route("**/*", route_request)
     page.route("**/goblin_candidates.json", goblin_response)
+    page.route("**/goblin_browser.json", goblin_response)
     fixture_availability(page, "NOP", "1629627", "2026-12-14T01:30:00Z")
     page.route("**/nba_odds_github_board.json", lambda route: route.fulfill(json=quotes))
     page.route("**/current_form.json", lambda route: route.fulfill(json=fixture["form"]))
