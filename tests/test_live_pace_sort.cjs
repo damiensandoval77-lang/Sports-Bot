@@ -76,3 +76,41 @@ test('verified ESPN server fallback preserves quote-only actuals on an exact can
  for(const bad of [{...game,event_id:'401910171'},{...game,start:'2026-12-23T02:00:00Z'},{...game,source_url:'https://example.com/summary?event=401910170'},
    {...game,player_rows:[...game.player_rows,{player:'Fixture Player',team:'WAS',AST:1}]}])assert.equal(observe(bad).live,null);
 });
+
+
+test('active NBA midnight carryover restores immutable quote-only rows without assigning a model',()=>{
+ const root={};vm.createContext(root);
+ vm.runInContext(fs.readFileSync('docs/dames-picks/model-card-evidence.js','utf8'),root);
+ vm.runInContext(fs.readFileSync('docs/dames-picks/feeds.js','utf8'),root);
+ const model=root.DamesPicksModel,now=Date.parse('2026-12-23T05:10:00Z'),start='2026-12-23T03:30:00Z',observed='2026-12-23T05:08:00Z',capture='2026-12-23T03:16:00Z';
+ const game='Dallas Mavericks @ Golden State Warriors';
+ const fixture={id:'401910171',game,start,date_eastern:'2026-12-22',away:'Dallas Mavericks',home:'Golden State Warriors',away_abbreviation:'DAL',home_abbreviation:'GSW'};
+ const active={sport:'NBA',game,start,state:'in',fresh:true,observedAt:observed,awayCode:'DAL',homeCode:'GSW'};
+ const season={status:'VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE',games:[fixture]};
+ const quote={league:'NBA',bookmaker:'prizepicks',source:'prizepicks_partner',event_id:'pp:206595',canonical_game_id:fixture.id,event_start:start,matchup:game,player:'Fixture Player',provider_player_id:'1',provider_projection_id:'2',provider_team:'DAL',provider_opponent:'GSW',provider_start_time:start,provider_updated_at:capture,market_key:'player_assists',line:2.5,observed_at:capture,captured_at:capture,is_standard:true,odds_type:'standard',allowed_wager_types:'under_or_over',is_promo:false,duration:'Full',player_identity_verified:false,model_projection:null,hit_estimate:null,grade:null};
+ const record={quote_id:'a'.repeat(64),source_sha256:'b'.repeat(64),archived_at:capture,quote};
+ const archive={schema:'NBA_SOURCE_VERIFIED_STANDARD_QUOTE_ARCHIVE_V1',source:'nba_standard_board',date_eastern:'2026-12-22',records:[record]};
+ const get=(a=archive,s=season,g=active)=>model.nbaCarryoverStandardQuotes(s,a,[g],now);
+ const [row]=get();assert.equal(row.line,2.5);assert.equal(row.gameId,fixture.id);
+ assert.equal(row.quoteOnly,true);assert.equal(row.projection,null);assert.equal(row.grade,'UNMODELED');assert.equal(row.playerId,null);
+ const feed={status:'OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES',captured_at:observed,games:[{game,game_start:start,id:'0022600123',source_url:'https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600123.json',state:'in',period:3,clock:'6:00',observed_at:observed,player_rows:[{player:'Fixture Player',team:'DAL',AST:0}]}]};
+ const [live]=model.attachLive([row],feed,null,now);assert.equal(live.live.actual,0);
+ for(const g of [{...active,state:'final'},{...active,observedAt:'2026-12-23T04:30:00Z'},{...active,awayCode:'TOR'},{...active,start:'2026-12-23T03:31:00Z'}])assert.equal(get(archive,season,g).length,0);
+ assert.equal(get({...archive,date_eastern:'2026-12-23'}).length,0);
+ assert.equal(get({...archive,records:[{...record,archived_at:'2026-12-23T03:31:00Z'}]}).length,0);
+ assert.equal(get({...archive,records:[record,{...record,quote:{...quote,line:99}}]}).length,0);
+ assert.equal(get(archive,{...season,games:[fixture,{...fixture,id:'401910172'}]}).length,0);
+ assert.equal(record.quote.line,2.5);
+});
+
+test('native live drawer groups verified teamless carryover lines by unique observed name only',()=>{
+ const {nativeSavedLineKey:key}=require('../docs/dames-picks/simple-app.js');
+ const sides=new Set(['DAL','GSW']),team=x=>String(x||''),name=x=>String(x||'').toLowerCase();
+ const p={sport:'NBA',player:'Fixture Player',team:'',playerId:null,quoteOnly:true,quoteVerified:true,projection:null};
+ const observed={player:'Fixture Player',team:'DAL'};
+ assert.equal(key(p,[observed],sides,team,name),'DAL|fixture player');
+ assert.equal(key(p,[observed,{...observed,team:'GSW'}],sides,team,name),'quote|fixture player');
+ assert.equal(key(p,[],sides,team,name),'quote|fixture player');
+ assert.equal(key({...p,quoteVerified:false},[observed],sides,team,name),null);
+ assert.equal(p.playerId,null);assert.equal(p.team,'');assert.equal(p.projection,null);
+});

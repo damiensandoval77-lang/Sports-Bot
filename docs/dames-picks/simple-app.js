@@ -24,7 +24,17 @@
    return order||(a.state==="final"?b.start-a.start:a.start-b.start)||a.id.localeCompare(b.id);
   });
  }
- if(typeof module==="object"&&module.exports){module.exports={liveScoreCards};return;}
+ // A teamless quote-only receipt may share a display group with exactly one
+ // observed name. Never assign its underlying player or team identity.
+ function nativeSavedLineKey(p,players,sides,normalizeTeam,normalizeName){
+  const name=normalizeName(p?.player),team=normalizeTeam(p?.team);
+  if(!name)return null;
+  if(sides.has(team))return team+"|"+name;
+  if(p?.sport!=="NBA"||p.quoteOnly!==true||p.quoteVerified!==true||p.playerId!==null||p.team)return null;
+  const hits=players.filter(q=>normalizeName(q.player)===name&&sides.has(normalizeTeam(q.team)));
+  return hits.length===1?normalizeTeam(hits[0].team)+"|"+name:"quote|"+name;
+ }
+ if(typeof module==="object"&&module.exports){module.exports={liveScoreCards,nativeSavedLineKey};return;}
  if(document.body.dataset.appShell!=="simple")return;
  const $=s=>document.querySelector(s);
  const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
@@ -139,11 +149,11 @@
   const detailMore=make("button","simple-native-live-more");detailMore.type="button";detailMore.hidden=true;
   liveDetail.append(detailHead,detailScore,detailNote,detailPlayers,detailMore);
   panels.live.append(liveStatus,liveDetail,liveBoard,tracker);
-  let nativePick=null,liveBox=null,boxAt=0,boxBusy=null,nativeLimit=10,nativeSignature="",liveTrigger=null;
+  let nativePick=null,liveBox=null,boxAt=0,boxBusy=null,nativeLimit=10,nativeSignature="",liveTrigger=null,nativeCarry=null,nativeCarryCache=null;
   const normalizeName=value=>String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const validActual=value=>typeof value==="number"&&Number.isFinite(value);
   function clearNativeLive(restore=false){
-   nativePick=null;liveBox=null;boxAt=0;nativeLimit=10;nativeSignature="";
+   nativePick=null;liveBox=null;nativeCarry=null;boxAt=0;nativeLimit=10;nativeSignature="";
    liveDetail.hidden=true;liveBoard.hidden=false;tracker.hidden=false;
    if(restore){
     const button=[...liveBoard.querySelectorAll("button")].find(b=>b.dataset.ds5GameId===liveTrigger);
@@ -160,7 +170,7 @@
    if(current!=="live")open("live",{focus:false});
    tracker.open=false;closeTracker();
    nativePick={league,id:row.id,start:row.start,away:row.away,home:row.home};
-   liveTrigger=row.id;liveBox=null;boxAt=0;nativeLimit=10;nativeSignature="";
+   liveTrigger=row.id;liveBox=null;nativeCarry=null;boxAt=0;nativeLimit=10;nativeSignature="";
    liveBoard.hidden=true;tracker.hidden=true;liveDetail.hidden=false;
    paintNativeLive();
    detailTitle.focus({preventScroll:true});
@@ -168,7 +178,22 @@
    refreshNativeBox();
   }
   document.addEventListener("ds5:open-live-score",e=>openNativeLive(e.detail?.league,e.detail?.gameId));
-  async function refreshNativeBox(){
+  async function refreshNativeCarry(route){
+  const now=Date.now(),et=window.DamesPicksLive?.etDate,day=et?.(now-24*3600000)?.iso;
+  if(route.league!=="NBA"||!day||et(route.start).iso!==day||nativePick!==route)return;
+  const source=window.DS5DashboardSource?.(),observed=source?.liveGame?.(route,liveBox,now);
+  if(observed?.state!=="in"||observed.fresh!==true)return;
+  if(nativeCarryCache?.day!==day){
+   const read=async file=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
+    try{const r=await fetch(new URL(file,location.href),{cache:"no-store",signal:ctl.signal});if(!r.ok)throw Error("archive unavailable");return r.json();}
+    finally{clearTimeout(timer);}};
+   const input={day,promise:Promise.all([read("../nba_season_schedule_2026_27.json"),read("../nba/standard-quotes/"+day+".json")])};
+   nativeCarryCache=input;input.promise.catch(()=>{if(nativeCarryCache===input)nativeCarryCache=null});
+  }
+  try{const [season,archive]=await nativeCarryCache.promise;if(nativePick===route){nativeCarry={season,archive};paintNativeLive();}}
+  catch(_){/* Saved receipts unavailable; do not synthesize lines. */}
+ }
+ async function refreshNativeBox(){
    const route=nativePick;
    if(current!=="live"||!route||document.hidden||boxBusy===route||Date.now()-boxAt<25000)return;
    boxBusy=route;boxAt=Date.now();
@@ -176,7 +201,7 @@
    const file=route.league==="NBA"?"../nba_player_tracking_independent.json":"../nfl/data/live_2026.json";
    try{
     const r=await fetch(new URL(file,location.href),{cache:"no-store",signal:controller.signal});
-    if(r.ok){const data=await r.json();if(nativePick===route){liveBox=data;paintNativeLive();}}
+    if(r.ok){const data=await r.json();if(nativePick===route){liveBox=data;paintNativeLive();refreshNativeCarry(route);}}
    }catch{/* A failed refresh never turns missing stats into zero. */}
    finally{clearTimeout(timeout);if(boxBusy===route)boxBusy=null;}
   }
@@ -189,15 +214,17 @@
    const observed=source.liveGame?.(route,liveBox,now);
    const fresh=observed?.fresh&&validActual(Date.parse(observed.observedAt))&&now-Date.parse(observed.observedAt)<20*60000&&now-Date.parse(observed.observedAt)>=-120000;
    const players=fresh&&Array.isArray(observed.players)?observed.players:[];
-   const lines=fixture?m.displayCurrentPicks((source.picks||[]).filter(p=>p.sport===route.league&&
+   const baseLines=fixture?m.displayCurrentPicks((source.picks||[]).filter(p=>p.sport===route.league&&
     Date.parse(p.captured)<route.start&&validActual(p.line)&&source.matchEvent?.(p,fixture)===true),now):[];
+   const carry=route.league==="NBA"&&nativeCarry&&observed?.fresh===true?m.nbaCarryoverStandardQuotes?.(nativeCarry.season,nativeCarry.archive,[observed],now)||[]:[];
+   const lines=[...baseLines,...carry.filter(p=>!baseLines.some(x=>normalizeName(x.player)===normalizeName(p.player)&&x.stat===p.stat))];
    const normalizeTeam=route.league==="NBA"?m.nbaTeam:m.nflTeam;
    const sides=new Set([normalizeTeam(route.away),normalizeTeam(route.home)]);
    const personKey=p=>sides.has(normalizeTeam(p.team))&&normalizeName(p.player)
     ?normalizeTeam(p.team)+"|"+normalizeName(p.player):null;
    const saved=new Map(),observations=new Map();
    for(const p of lines){
-    const key=personKey(p);if(!key)continue;
+    const key=nativeSavedLineKey(p,players,sides,normalizeTeam,normalizeName);if(!key)continue;
     const hits=saved.get(key)||[];hits.push(p);saved.set(key,hits);
    }
    for(const p of players){
@@ -335,7 +362,7 @@
    syncFrame();sizeFrame();
   });
   function loadLive(){
-   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");u.searchParams.set("live_route","20261220a");frameLoaded=true;frame.src=u.href;}
+   if(!frameLoaded){const u=new URL("classic.html",location.href);u.searchParams.set("league",sport());u.searchParams.set("view","live");u.searchParams.set("embedded","1");u.searchParams.set("layout","simple-20261214");u.searchParams.set("live_route","20261220a");u.searchParams.set("midnight_quotes","20261223a");frameLoaded=true;frame.src=u.href;}
    syncFrame();requestAnimationFrame(sizeFrame);
   }
   function closeTracker(){

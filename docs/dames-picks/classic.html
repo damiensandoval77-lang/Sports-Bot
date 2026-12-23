@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <button data-view="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 17V9m7 8V4m7 13v-6"/></svg>Tracker</button>
 <button data-view="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-7-4-7 4z"/></svg>Saved</button>
 </nav>
-<script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59&amp;live-route=20261220a&amp;nfl-final-score=20261220a&amp;live-fallback=20261222b"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59&amp;late-nba=20261221b"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
+<script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59&amp;live-route=20261220a&amp;nfl-final-score=20261220a&amp;live-fallback=20261222b&amp;midnight-quotes=20261223a"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59&amp;late-nba=20261221b"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
 "use strict";
 const $=id=>document.getElementById(id),m=window.DamesPicksModel,L=window.DamesPicksLive;
 // Diagnostic view is deliberately opt-in and not advertised on public board.
@@ -342,6 +342,20 @@ function refreshFailed(error){
  const cards=$("cards");
  if(cards.querySelector("[data-live-loading]"))cards.innerHTML='<div class="empty" role="status">Cannot load '+escapeText(state.league)+' game snapshots. Use Refresh to try again.</div>';
 }
+// Only read published archived quotes for an independently observed prior-day LIVE game.
+let carryoverInputs=null;
+async function readCarryoverLines(games,now=Date.now()){
+ const prior=L.etDate(now-24*3600000).iso;
+ if(!games.some(g=>g.sport==="NBA"&&g.state==="in"&&g.fresh===true&&Number.isFinite(Date.parse(g.start))&&L.etDate(Date.parse(g.start)).iso===prior))return [];
+ if(typeof m.nbaCarryoverStandardQuotes!=="function")return [];
+ if(carryoverInputs?.day!==prior){
+  const input={day:prior,promise:Promise.all([getJSON("nba_season_schedule_2026_27.json"),getJSON("nba/standard-quotes/"+prior+".json")])};
+  carryoverInputs=input;
+  input.promise.catch(()=>{if(carryoverInputs===input)carryoverInputs=null});
+ }
+ try{const [season,archive]=await carryoverInputs.promise;return m.nbaCarryoverStandardQuotes(season,archive,games,now);}
+ catch(_){return [];}
+}
 async function refresh(){
  if(state.loading)return;state.loading=true;$("status").textContent="Loading actual NBA and NFL bot outputs…";
  const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
@@ -399,6 +413,8 @@ async function refresh(){
  if(sharedRows)state.nba=[...state.nba,...sharedRows];
  state.nba=m.attachLive(state.nba,nb,nf);
  if(nbaConfidence.status==="fulfilled")state.nba=m.attachNBAConfidence(state.nba,nbaConfidence.value);
+ const carryRows=await readCarryoverLines(state.liveGames);
+ if(carryRows.length)state.nba=[...state.nba,...m.attachLive(carryRows,nb,nf)];
  state.nfl=m.attachLive(state.nfl,nb,nf);
  state.health={capture:capture.status==="fulfilled"?capture.value:null,forecasts:forecastHealth.status==="fulfilled"?forecastHealth.value:null,
  nfl:state.nflHealth,nbaLive:nb,nflLive:nf,
