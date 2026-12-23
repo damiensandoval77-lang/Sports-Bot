@@ -224,23 +224,26 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-function latestSettledGoblinDay(snapshot){
+function goblinResultsSummary(snapshot){
  if(snapshot?.schema!=="DAMES_NBA_GOBLIN_RESULTS_V1"||!Number.isFinite(date(snapshot.generated_at))||
     !Array.isArray(snapshot.days)||snapshot.days.length>35)throw Error("Goblin results unavailable");
  const seen=new Set(),keys=["games","offers","win","loss","push","void","unresolved"];
- let latest=null;
+ let latest=null,first="",games=0,win=0,loss=0,push=0,voided=0,pending=0,pendingGames=0;
  for(const r of snapshot.days){
   if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!Number.isFinite(date(r.day))||seen.has(r.day)||
       !keys.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||
       r.games<1||r.games>r.offers||r.offers!==r.win+r.loss+r.push+r.void+r.unresolved)throw Error("Invalid Goblin result receipt");
   seen.add(r.day);
-  const decisions=r.win+r.loss;
-  if(!r.unresolved&&decisions&&r.day<=dateET(snapshot.generated_at)&&(!latest||r.day>latest.day))
-   latest={...r,rate:100*r.win/decisions};
+  if(r.day>dateET(snapshot.generated_at))continue;
+  if(r.unresolved){pending+=r.unresolved;pendingGames+=r.games;continue;}
+  games+=r.games;win+=r.win;loss+=r.loss;push+=r.push;voided+=r.void;
+  if(!first||r.day<first)first=r.day;
+  if(!latest||r.day>latest.day)latest={...r,rate:r.win+r.loss?100*r.win/(r.win+r.loss):null};
  }
- return latest;
+ return {first,latest,games,win,loss,push,voided,pending,pendingGames,rate:win+loss?100*win/(win+loss):null};
 }
-if(typeof module==="object"&&module.exports){module.exports={latestDecisionDay,latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+function latestSettledGoblinDay(snapshot){return goblinResultsSummary(snapshot).latest;}
+if(typeof module==="object"&&module.exports){module.exports={goblinResultsSummary,latestDecisionDay,latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -358,14 +361,16 @@ function install(){
   if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();return;}
   if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Loading results…"));
   try {
-   const r=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(latestSettledGoblinDay));
+   const r=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(goblinResultsSummary));
    if(request!==goblinRequest||!active()||league.value!==sport)return;
-   if(!r){goblin.replaceChildren(h("h3","Combined Goblins"),h("p","No fully graded slate yet"));return;}
-   const when=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(r.day));
    const headline=h("p");headline.className="simple-results-headline";
-   headline.append(h("strong",r.rate.toFixed(1)+"%"));
+   if(r.rate!==null)headline.append(h("strong",r.rate.toFixed(1)+"%"));
    goblin.replaceChildren(h("h3","Combined Goblins"),headline,h("p",
-    r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+when+" · "+r.games+(r.games===1?" game":" games")));
+    r.rate===null?"No fully graded slate yet":r.win.toLocaleString()+"–"+r.loss.toLocaleString()+
+     " · "+r.games+(r.games===1?" game":" games")+" across all completed saved slates"));
+   if(r.latest)goblin.append(h("p","Latest completed slate: "+r.latest.day+" · "+
+    r.latest.win+"–"+r.latest.loss+" · "+r.latest.games+(r.latest.games===1?" game":" games")));
+   if(r.pending)goblin.append(h("p",r.pending.toLocaleString()+" pending offers on incomplete slates covering "+r.pendingGames+" games; excluded from this hit rate."));
    goblinLoaded=true;
   }catch{if(request===goblinRequest&&active()&&!goblinLoaded)
    goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Results unavailable"));}

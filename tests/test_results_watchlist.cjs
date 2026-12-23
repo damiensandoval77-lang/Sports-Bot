@@ -202,3 +202,15 @@ test("visible result cutoff tracks latest actual decision, not pending dates or 
  assert.equal(latestDecisionDay(rows,{stat:"PTS"}),"2026-11-15");
  assert.equal(latestDecisionDay(rows,{stat:"PTS",from:"2026-12-01"}),"");
 });
+
+test("Combined Goblin headline totals completed saved slates without counting an incomplete slate",()=>{
+ const {goblinResultsSummary}=require("../docs/dames-picks/results-watchlist.js");
+ const day=(day,games,win,loss,voided=0,unresolved=0)=>({day,games,win,loss,push:0,void:voided,unresolved,offers:win+loss+voided+unresolved});
+ const input={schema:"DAMES_NBA_GOBLIN_RESULTS_V1",generated_at:"2026-12-23T23:36:00Z",days:[
+  day("2026-12-20",10,439,92,4),day("2026-12-21",10,193,65),day("2026-12-22",3,150,28),
+  day("2026-12-23",15,2,1,0,793)]};
+ const result=goblinResultsSummary(input);
+ assert.deepEqual([result.games,result.win,result.loss,result.voided,result.pending,result.latest.day],[23,782,185,4,793,"2026-12-22"]);
+ assert.equal(result.rate.toFixed(2),"80.87");
+ assert.throws(()=>goblinResultsSummary({...input,days:[...input.days,input.days[0]]}),/Invalid Goblin/);
+});
