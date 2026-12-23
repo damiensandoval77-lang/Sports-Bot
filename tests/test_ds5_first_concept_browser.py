@@ -1276,6 +1276,20 @@ def main():
                     verify_public_game_cards(page,"NBA",name)
                     page.locator(".sport-nav").get_by_role("button",name="NFL",exact=True).click()
                     verify_public_game_cards(page,"NFL",name)
+                    # Verify the new results presentation on the actual Pages
+                    # origin at both viewports, not only synthetic fixtures.
+                    if page.locator('script[src*="recent-results=20261223-source-dates"]').count():
+                        page.locator(".sport-nav").get_by_role("button",name="NBA",exact=True).click()
+                        open_view(page,"results")
+                        results=page.locator("#app-results #ds5-official-results")
+                        expect(results.get_by_role("heading",name="Standard forecast results")).to_be_visible(timeout=25000)
+                        expect(results.get_by_text("Forecast comparisons, not official locked picks.",exact=True)).to_be_visible()
+                        expect(results.get_by_text("Official Standard archive",exact=True)).to_be_visible()
+                        expect(results.locator("#ds5-goblin-scorecard")).to_contain_text("across all completed saved slates",timeout=25000)
+                        recent=results.locator(".recent-results")
+                        recent.get_by_role("button",name="15 days").click()
+                        expect(recent.get_by_role("button",name="15 days")).to_have_attribute("aria-pressed","true")
+                        print(f"PASS public {name}: "+results.locator(".results-scorecards").inner_text().replace("\n"," | "),flush=True)
                 for view in ("players","slip","results","today"):
                     open_view(page,view)
                 open_live_frame(page)

@@ -162,6 +162,12 @@ function summarize(rows,{stat="",from="",to=""}={}){
  const decisions=win+loss;
  return {win,loss,push,voided,pending,decisions,rate:decisions?100*win/decisions:null};
 }
+function latestDecisionDay(rows,{stat="",from="",to=""}={}){
+ let latest="";
+ for(const r of rows)if(["win","loss"].includes(r.result)&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)&&
+    (!stat||r.stat===stat)&&(!from||r.day>=from)&&(!to||r.day<=to)&&r.day>latest)latest=r.day;
+ return latest;
+}
 function recentSummary(rows,days=30,now=Date.now(),stat=""){
  if(days!==15&&days!==30)throw Error("Unsupported recent-results window");
  const to=eastern.format(now);
@@ -218,23 +224,26 @@ function exactGameModelOnly(archive,game,now=Date.now(),officialOut=()=>false){
  rows.sort((a,b)=>a.player.localeCompare(b.player)||a.stat.localeCompare(b.stat));
  return {rows,excluded};
 }
-function latestSettledGoblinDay(snapshot){
+function goblinResultsSummary(snapshot){
  if(snapshot?.schema!=="DAMES_NBA_GOBLIN_RESULTS_V1"||!Number.isFinite(date(snapshot.generated_at))||
     !Array.isArray(snapshot.days)||snapshot.days.length>35)throw Error("Goblin results unavailable");
  const seen=new Set(),keys=["games","offers","win","loss","push","void","unresolved"];
- let latest=null;
+ let latest=null,first="",games=0,win=0,loss=0,push=0,voided=0,pending=0,pendingGames=0;
  for(const r of snapshot.days){
   if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!Number.isFinite(date(r.day))||seen.has(r.day)||
       !keys.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||
       r.games<1||r.games>r.offers||r.offers!==r.win+r.loss+r.push+r.void+r.unresolved)throw Error("Invalid Goblin result receipt");
   seen.add(r.day);
-  const decisions=r.win+r.loss;
-  if(!r.unresolved&&decisions&&r.day<=dateET(snapshot.generated_at)&&(!latest||r.day>latest.day))
-   latest={...r,rate:100*r.win/decisions};
+  if(r.day>dateET(snapshot.generated_at))continue;
+  if(r.unresolved){pending+=r.unresolved;pendingGames+=r.games;continue;}
+  games+=r.games;win+=r.win;loss+=r.loss;push+=r.push;voided+=r.void;
+  if(!first||r.day<first)first=r.day;
+  if(!latest||r.day>latest.day)latest={...r,rate:r.win+r.loss?100*r.win/(r.win+r.loss):null};
  }
- return latest;
+ return {first,latest,games,win,loss,push,voided,pending,pendingGames,rate:win+loss?100*win/(win+loss):null};
 }
-if(typeof module==="object"&&module.exports){module.exports={latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+function latestSettledGoblinDay(snapshot){return goblinResultsSummary(snapshot).latest;}
+if(typeof module==="object"&&module.exports){module.exports={goblinResultsSummary,latestDecisionDay,latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -352,14 +361,16 @@ function install(){
   if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();return;}
   if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Loading results…"));
   try {
-   const r=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(latestSettledGoblinDay));
+   const r=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(goblinResultsSummary));
    if(request!==goblinRequest||!active()||league.value!==sport)return;
-   if(!r){goblin.replaceChildren(h("h3","Combined Goblins"),h("p","No fully graded slate yet"));return;}
-   const when=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(r.day));
    const headline=h("p");headline.className="simple-results-headline";
-   headline.append(h("strong",r.rate.toFixed(1)+"%"));
+   if(r.rate!==null)headline.append(h("strong",r.rate.toFixed(1)+"%"));
    goblin.replaceChildren(h("h3","Combined Goblins"),headline,h("p",
-    r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+when+" · "+r.games+(r.games===1?" game":" games")));
+    r.rate===null?"No fully graded slate yet":r.win.toLocaleString()+"–"+r.loss.toLocaleString()+
+     " · "+r.games+(r.games===1?" game":" games")+" across all completed saved slates"));
+   if(r.latest)goblin.append(h("p","Latest completed slate: "+r.latest.day+" · "+
+    r.latest.win+"–"+r.latest.loss+" · "+r.latest.games+(r.latest.games===1?" game":" games")));
+   if(r.pending)goblin.append(h("p",r.pending.toLocaleString()+" pending offers on incomplete slates covering "+r.pendingGames+" games; excluded from this hit rate."));
    goblinLoaded=true;
   }catch{if(request===goblinRequest&&active()&&!goblinLoaded)
    goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Results unavailable"));}
@@ -378,10 +389,13 @@ function install(){
   if(!recentSport)return;
   // The two windows must use the same population, even after the first official grade.
   const usingForecasts=recentSport==="NBA",r=recentSummary(recentRows||[],recentDays,Date.now(),recentStat);
+  recentLabel.textContent=usingForecasts?"Recent Standard forecast hit rate":"Recent Standard hit rate";
   recentValue.dataset.recordScope=usingForecasts?"nba-forecasts":"standard";
   for(const [days,button] of dayButtons)button.setAttribute("aria-pressed",String(days===recentDays));
   const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+(usingForecasts?" graded forecasts":" decisions"):(recentRows===null?"Graded forecasts unavailable":usingForecasts?"No graded forecasts":"No graded decisions"));
   recentValue.replaceChildren(...(r.rate===null?[span]:[h("strong",r.rate.toFixed(1)+"%"),span]));
+  const latest=latestDecisionDay(recentRows||[],{stat:recentStat,from:r.from,to:r.to});
+  if(latest)recentValue.append(h("small","Graded through "+latest+(usingForecasts?" · Forecast comparisons, not official locked picks":"")));
   recentValue.dataset.from=r.from;recentValue.dataset.to=r.to;
   recentValue.title="Game dates "+r.from+" through "+r.to+" (ET)"+(recentStat?" · "+recentStat:"");
   recent.hidden=false;
@@ -437,11 +451,27 @@ function install(){
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
-   if(simple&&a.rate!==null){
+   if(simple&&sport==="NBA"&&researchRows!==null){
+    const current=summarize(researchRows,filters), latest=latestDecisionDay(researchRows,filters);
+    const lastOfficial=latestDecisionDay(rows,filters);
+    if(current.rate!==null)headline.append(h("strong",current.rate.toFixed(2)+"%"));
+    const archiveOpen=count.querySelector("details")?.open===true;
+    count.replaceChildren(h("h3","Standard forecast results"),headline,
+     h("p",current.decisions?current.win.toLocaleString()+"–"+current.loss.toLocaleString()+" · Graded through "+latest:
+       "No graded Standard forecast comparisons for these filters."),
+     h("p","Forecast comparisons, not official locked picks."));
+    const archive=h("details");archive.open=archiveOpen;archive.append(h("summary","Official Standard archive"),
+     h("p",a.decisions?a.rate.toFixed(2)+"% · "+a.win.toLocaleString()+"–"+a.loss.toLocaleString()+
+      " · Graded through "+lastOfficial:"No official graded picks for these filters."));
+    count.append(archive);
+   }else if(simple&&a.rate!==null){
     headline.append(h("strong",a.rate.toFixed(2)+"%"));
-    count.replaceChildren(h("h3","Standard"),headline,h("p",a.win.toLocaleString()+"–"+a.loss.toLocaleString()+(stat||from.value||to.value?" · Filtered":" · Full record")));
+    const through=latestDecisionDay(rows,filters);
+    count.replaceChildren(h("h3",sport==="NBA"?"Official Standard archive":"Standard"),headline,
+     h("p",a.win.toLocaleString()+"–"+a.loss.toLocaleString()+(stat||from.value||to.value?" · Filtered":" · Full record")));
+    if(through)count.append(h("p","Graded through "+through+(sport==="NBA"?". Recent forecast results are separate.":".")));
     if(from.value||to.value||stat)scope.append(h("p",[stat,from.value?"From "+from.value:"",to.value?"Through "+to.value:""].filter(Boolean).join(" · ")));
-   }else if(simple)count.replaceChildren(h("h3","Standard"),h("p","No graded picks for these filters"));
+   }else if(simple)count.replaceChildren(h("h3",sport==="NBA"?"Official Standard archive":"Standard"),h("p","No graded picks for these filters"));
    else count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
    const extra=simple?detailBody:count;
    if(sport==="NFL"&&a.decisions){
@@ -497,7 +527,7 @@ function install(){
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    extra.append(dl);
    if(simple&&a.pending)extra.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
-  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
+  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(false,true)));}}
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open&&paintedSport!==league.value)drawResults();});
  diagnostics.addEventListener("toggle",()=>{if(diagnostics.open&&!paintedDetails)drawResults();});
@@ -512,7 +542,7 @@ function install(){
  const updateOpen=()=>{if(resultsDisclosure.open&&!document.hidden&&results.getClientRects().length)drawResults(false,true);};
  setInterval(updateOpen,60000);
  document.addEventListener("visibilitychange",updateOpen);
- document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&active()&&paintedSport!==league.value)drawResults();});
+ document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&active())drawResults(false,true);});
  for(const el of [market,from,to])el.addEventListener("change",()=>drawResults());
  const oldGrade=lower.querySelector("#ds5-grade-rate")?.closest("section")?.querySelector("button");
  const reveal=()=>{resultsDisclosure.open=true;results.scrollIntoView({block:"start"});resultsDisclosure.querySelector("summary").focus();};
