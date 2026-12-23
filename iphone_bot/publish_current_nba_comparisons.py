@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from iphone_bot import nba_market_projection_join as join
 from iphone_bot import nba_prospective_comparisons as prospective
-from iphone_bot.nba_standard_quote_archive import valid_quote
+from iphone_bot.nba_standard_quote_archive import valid_quote, identity as source_identity, validate_archive as validate_source_archive
 from iphone_bot.nba_model_eligibility import short_history
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,6 +109,49 @@ def current_state(board, schedule, now):
             if not g["capture_window_open"]), None)}
 
 
+def collapse_saved_crossfeed_duplicates(rows, previous, history_inputs, now):
+    """Current board only: collapse the same verified economic threshold across feeds.
+
+    Require two distinct saved source receipts and an existing immutable first
+    model record, so this cannot erase an unarchived offer, competing line or
+    unverified player. Preserve all original source and comparison archives.
+    """
+    if not history_inputs:
+        return rows, 0
+    frozen = prospective.validate_archive(previous)
+    groups = {}
+    for i, quote in enumerate(rows):
+        if join.when(quote["event_start"]) > now and prospective.valid_comparison(quote, now):
+            groups.setdefault(prospective.identity(quote), []).append(i)
+    original_cache = {}
+    removed = set()
+    for key, indices in groups.items():
+        if len(indices) != 2 or key not in frozen:
+            continue
+        entries = [rows[i] for i in indices]
+        if len({q["source"] for q in entries}) != 2:
+            continue
+        earlier, later = sorted(entries, key=lambda q: join.when(q["captured_at"]))
+        if (frozen[key]["quote"] != earlier or join.when(frozen[key]["frozen_at"]) > now
+                or join.when(earlier["captured_at"]) >= join.when(later["captured_at"])):
+            continue
+        day = join.when(earlier["event_start"]).astimezone(ET).date().isoformat()
+        try:
+            if day not in original_cache:
+                original_cache[day] = validate_source_archive(history_inputs[f"nba/standard-quotes/{day}.json"], day)
+            originals = original_cache[day]
+            for q in entries:
+                receipt = originals[source_identity(q)]
+                if (join.when(receipt["archived_at"]) > now or (receipt["quote"] != q
+                        and not (join.reviewed_match(q) and receipt["quote"] ==
+                                 {k:v for k,v in q.items() if k != "model_attachment"}))):
+                    raise ValueError("Unverified original quote")
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+        removed.add(indices[entries.index(earlier)])
+    return [q for i,q in enumerate(rows) if i not in removed], len(removed)
+
+
 def build(board, schedule, reports, injuries, previous, now, *, history_inputs=None):
     prospective.validate_archive(previous)
     # Check every existing row and attachment before adding optional evidence.
@@ -117,7 +160,10 @@ def build(board, schedule, reports, injuries, previous, now, *, history_inputs=N
     index = join.forecast_index(reports)
     result["quotes"] = [join.attach_rows([quote], schedule, reports, injuries, now, index=index)[0]
         if join.when(quote["event_start"]) > now else copy.deepcopy(quote) for quote in board["quotes"]]
+    new_comparisons = sum(not old.get("model_attachment") and bool(new.get("model_attachment"))
+        for old, new in zip(board["quotes"], result["quotes"]))
     archive = prospective.freeze(result["quotes"], previous, now)
+    result["quotes"], collapsed = collapse_saved_crossfeed_duplicates(result["quotes"], previous, history_inputs, now)
     state = current_state(result, schedule, now)
     # Every unmodeled upcoming source quote gets an exact exclusion receipt.
     # The receipt is diagnostic only; it cannot create a price, forecast or grade.
@@ -148,8 +194,7 @@ def build(board, schedule, reports, injuries, previous, now, *, history_inputs=N
         "source_file": str(BOARD), "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
         "research_only": True, "calibrated": False, "eligible_for_top_picks": False,
         "provider_requests": 0, "american_odds": None, "expected_value": None,
-        "new_comparisons": sum(not old.get("model_attachment") and bool(new.get("model_attachment"))
-            for old, new in zip(board["quotes"], result["quotes"])),
+        "new_comparisons": new_comparisons, "collapsed_verified_crossfeed_duplicates": collapsed,
         "new_prospective_records": len(archive["records"])-len(previous["records"]),
         "prospective_records": len(archive["records"]), **state}
     return result, archive, report
@@ -179,8 +224,7 @@ def publish(root=ROOT, now=None):
         history_inputs = dict(reports)
         rows = source.get("quotes") if isinstance(source, dict) else None
         days = {tip.astimezone(ET).date().isoformat() for q in (rows if isinstance(rows, list) else [])
-                if isinstance(q, dict) and not q.get("model_attachment")
-                and (tip := join.when(q.get("event_start"))) and tip > now}
+                if isinstance(q, dict) and (tip := join.when(q.get("event_start"))) and tip > now}
         if days:
             for name in ("current_form.json", "ai_projection_form_evidence.json",
                     "verified_final_player_cache.json", "nba_season_schedule_2026_27.json",
