@@ -34,5 +34,22 @@ class CrossfeedDedup(unittest.TestCase):
         self.assertEqual(report["collapsed_verified_crossfeed_duplicates"],1)
         self.assertEqual(report["unresolved_quote_only_rows"],0)
         self.assertEqual(arch,first_frozen)
+        # Production first frozen record was at 18:47, not the current
+        # same-source 20:47 refresh. Keep it and verify all original receipts.
+        fixture=json.loads((join.ROOT/"iphone_bot/tests/fixtures/paul_reed_crossfeed_older_frozen.json").read_text())
+        historical={"schema":models.SCHEMA,"records":[fixture["first_comparison"]]}
+        raw_archive={"schema":source.SCHEMA,"date_eastern":fixture["source_date"],"records":fixture["source_receipts"]}
+        history={"nba/standard-quotes/2026-12-23.json":raw_archive}
+        snapshot=copy.deepcopy(historical);orig_history=copy.deepcopy(history)
+        out,arch,report=pub.build(book,schedule,[],injuries,historical,now,history_inputs=history)
+        self.assertEqual(len(out["quotes"]),1)
+        self.assertEqual(report["collapsed_verified_crossfeed_duplicates"],1)
+        self.assertEqual(arch,snapshot)
+        self.assertEqual(history,orig_history)
+        # Refuse collapse if first original source proof is removed.
+        missing=copy.deepcopy(history)
+        original_id=source.identity(fixture["first_comparison"]["quote"])
+        missing["nba/standard-quotes/2026-12-23.json"]["records"]=[r for r in raw_archive["records"] if r["quote_id"]!=original_id]
+        self.assertEqual(pub.collapse_saved_crossfeed_duplicates(rows,historical,missing,now),(rows,0))
 
 if __name__=="__main__":unittest.main()
