@@ -152,7 +152,26 @@ function methodReceiptEqual(a,b){
   "blend_weight","calibration_proof","reference_observed_at","reference_quote_ids"];
  return object(a)&&object(b)&&keys.every(k=>sameValue(a[k],b[k]));
 }
-const api={ok,matches,decision,qualified,validationProgress,evidenceSummary,selectionDecision,methodReceiptEqual};
+// Index only fields already required by matches(). Every candidate still
+// passes the full original identity, timing, threshold and capture predicate.
+const exactLookupKey=(sport,game,team,pid,stat)=>JSON.stringify([sport,String(game),team,String(pid),stat]);
+function buildLearningIndex(rows){
+ const groups=new Map(),exact=new Map();
+ const add=(map,key,q)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(q);};
+ for(const q of rows){
+  add(groups,String(q.game),q);
+  for(const stat of new Set([q.stat,q.label]))if(stat!==undefined)
+   add(exact,exactLookupKey(q.sport,q.game,q.team,q.pid,stat),q);
+ }
+ return {groups,exact};
+}
+function indexedLearningCandidates(index,r,league){
+ if(!r?.game)return [];
+ return r.playerId&&r.stat!==undefined?
+  index.exact.get(exactLookupKey(league,r.game.id,r.team,r.playerId,r.stat))||[]:
+  index.groups.get(String(r.game.id))||[];
+}
+const api={buildLearningIndex,indexedLearningCandidates,ok,matches,decision,qualified,validationProgress,evidenceSummary,selectionDecision,methodReceiptEqual};
 if(typeof module==="object"&&module.exports)module.exports=api;
 if(!root.document)return;
 const doc=root.document;
@@ -160,7 +179,7 @@ const make=(tag,text,cls)=>{const el=doc.createElement(tag);if(text!=null)el.tex
 const p=t=>make("p",t);
 let data=null,seen="",busy=false,requested=0,lineContext=null;
 function updateLineContext(){lineContext=root.DS5ModelCards?.learningLineContext?.(data?.quote_currentness,Date.now())||null;}
-const byGame=new Map();
+let learningIndex=buildLearningIndex([]),byGame=learningIndex.groups,cardMembers=new Set();
 const current=()=>data&&when(data.generated)<=Date.now()&&Date.now()-when(data.generated)<90*60000;
 const version=()=>current()?data.generated:"";
 function metrics(values,chosen){
@@ -221,12 +240,12 @@ function forecast(q,full=false){
 }
 function resolve(r,league){
  if(!current())return;
- const match=(byGame.get(String(r.game.id))||[]).filter(q=>matches(q,r,league,Date.now()));
+ const now=Date.now(),match=indexedLearningCandidates(learningIndex,r,league).filter(q=>matches(q,r,league,now));
  if(match.length===1)return match[0];
 }
 function calibrationVerified(q){
  const calibration=data?.calibration,report=data?.prediction_validation,group=calibration?.[q?.cohort],trial=report?.cohorts?.[q?.cohort];
- return !!(current()&&q&&data.cards.includes(q)&&ok(q,Date.now())&&
+ return !!(current()&&q&&cardMembers.has(q)&&ok(q,Date.now())&&
   typeof q.cohort==="string"&&calibration&&typeof calibration==="object"&&!Array.isArray(calibration)&&
   Object.hasOwn(calibration,q.cohort)&&report?.schema==="DAMES_PREDICTION_VALIDATION_V1"&&
   report.generated===data.generated&&
@@ -352,8 +371,7 @@ async function refresh(){
   if(d?.schema!=="DAMES_LEARNING_V1"||!Array.isArray(d.cards)||!d.markets||!d.counts||!Array.isArray(d.issues)||!Number.isFinite(when(d.generated))||when(d.generated)>Date.now())return;
   if(data&&when(d.generated)<=when(data.generated))return;
   const rows=d.cards.filter(q=>ok(q,Date.now()));
-  byGame.clear();
-  for(const q of rows){const k=String(q.game);if(!byGame.has(k))byGame.set(k,[]);byGame.get(k).push(q);}
+  learningIndex=buildLearningIndex(rows);byGame=learningIndex.groups;cardMembers=new Set(rows);
   data={...d,cards:rows};
   updateLineContext();
   doc.dispatchEvent(new CustomEvent("dames:reports-updated",{detail:{source:"model-learning",generated:d.generated}}));

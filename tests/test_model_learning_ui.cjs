@@ -145,3 +145,21 @@ test("a future report cannot poison the last accepted report or block a later va
  assert.equal(browser.api.calibrationVerified(accepted),false);
  assert.equal(browser.api.decision(replacement,later),"Calibration pending");
 });
+
+test("indexed lookup narrows large slates without changing exact identity or ambiguity",()=>{
+ const {buildLearningIndex,indexedLearningCandidates}=require("../docs/dames-picks/model-learning.js");
+ const cards=Array.from({length:921},(_,i)=>({...q,pid:String(1000+i),stat:i%2?"PTS":"AST"}));
+ const exact={...q,label:"Points"};const duplicate={...exact,models:{...q.models,A:14}};
+ cards.push(exact,duplicate,{...q,team:"CLE"},{...q,game:"other"},{...q,capture:q.saved});
+ const index=buildLearningIndex(cards);
+ const candidates=indexedLearningCandidates(index,r,"NBA");
+ assert.ok(candidates.length<10);
+ for(const row of [r,{...r,stat:"Points"},{...r,capturedAt:q.saved},{...r,playerId:"none"},{...r,game:{...r.game,state:"live"}}]){
+  const full=cards.filter(x=>matches(x,row,"NBA",now));
+  assert.deepEqual(indexedLearningCandidates(index,row,"NBA").filter(x=>matches(x,row,"NBA",now)),full);
+ }
+ assert.equal(candidates.filter(x=>matches(x,r,"NBA",now)).length,2,"duplicate candidates must remain ambiguous");
+ const nfl={...q,sport:"NFL",stat:"Longest Reception"};
+ const legacy={...r,playerId:null,player:q.player,stat:nfl.stat};
+ assert.deepEqual(indexedLearningCandidates(buildLearningIndex([nfl]),legacy,"NFL"),[nfl]);
+});
