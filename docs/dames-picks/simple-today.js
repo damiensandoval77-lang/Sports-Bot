@@ -413,9 +413,9 @@
    now-cache.at<15000&&now<cache.nextTip&&visibleCount===cache.visible&&
    nextLimit>visibleCount&&visibleCount<cache.total;
  }
- // Estimate the content block only while a long-board card is offscreen.
- // The browser remembers the true size once laid out; this never fixes an on-screen height.
- const api={canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ // Do not auto-scroll a touch user to an offscreen heading on an expanded phone board.
+ const keepPagerPosition=(detail,longBoard,smallScreen)=>detail>0&&longBoard&&smallScreen;
+ const api={keepPagerPosition,canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -826,7 +826,17 @@
    limit=12;if(control===daySelect){game.value="";stat.value="";includeForecasts=false;}render();
   });
   reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
-  more.addEventListener("click",()=>{const previous=limit;limit+=12;if(!appendCachedPage())render(true);const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
+  more.addEventListener("click",event=>{
+   const previous=limit;limit+=12;if(!appendCachedPage())render(true);
+   const keepPosition=keepPagerPosition(event.detail,list.classList.contains("simple-long-board"),root.matchMedia?.("(max-width:720px)").matches===true);
+   // The fixed pager remains usable without forcing layout/scroll to a newly
+   // appended card tens of thousands of pixels below. Keyboard activation
+   // still moves focus to the first new card; the final hidden pager does not
+   // leave focus on an invisible button.
+   if(keepPosition&&!more.hidden)return;
+   const next=list.children[previous]?.querySelector("h4");
+   if(next){next.tabIndex=-1;next.focus({preventScroll:keepPosition});}
+  });
   for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:game-predictions-updated","ds5:alternate-lines-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
   doc.addEventListener("dames:slip-changed",()=>{
    // Add emits this before announcing its result; later draft edits invalidate that notice.
