@@ -162,6 +162,12 @@ function summarize(rows,{stat="",from="",to=""}={}){
  const decisions=win+loss;
  return {win,loss,push,voided,pending,decisions,rate:decisions?100*win/decisions:null};
 }
+function latestDecisionDay(rows,{stat="",from="",to=""}={}){
+ let latest="";
+ for(const r of rows)if(["win","loss"].includes(r.result)&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)&&
+    (!stat||r.stat===stat)&&(!from||r.day>=from)&&(!to||r.day<=to)&&r.day>latest)latest=r.day;
+ return latest;
+}
 function recentSummary(rows,days=30,now=Date.now(),stat=""){
  if(days!==15&&days!==30)throw Error("Unsupported recent-results window");
  const to=eastern.format(now);
@@ -234,7 +240,7 @@ function latestSettledGoblinDay(snapshot){
  }
  return latest;
 }
-if(typeof module==="object"&&module.exports){module.exports={latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+if(typeof module==="object"&&module.exports){module.exports={latestDecisionDay,latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -378,10 +384,13 @@ function install(){
   if(!recentSport)return;
   // The two windows must use the same population, even after the first official grade.
   const usingForecasts=recentSport==="NBA",r=recentSummary(recentRows||[],recentDays,Date.now(),recentStat);
+  recentLabel.textContent=usingForecasts?"Recent Standard forecast hit rate":"Recent Standard hit rate";
   recentValue.dataset.recordScope=usingForecasts?"nba-forecasts":"standard";
   for(const [days,button] of dayButtons)button.setAttribute("aria-pressed",String(days===recentDays));
   const span=h("span",r.decisions?r.win.toLocaleString()+"–"+r.loss.toLocaleString()+" · "+r.decisions.toLocaleString()+(usingForecasts?" graded forecasts":" decisions"):(recentRows===null?"Graded forecasts unavailable":usingForecasts?"No graded forecasts":"No graded decisions"));
   recentValue.replaceChildren(...(r.rate===null?[span]:[h("strong",r.rate.toFixed(1)+"%"),span]));
+  const latest=latestDecisionDay(recentRows||[],{stat:recentStat,from:r.from,to:r.to});
+  if(latest)recentValue.append(h("small","Graded through "+latest+(usingForecasts?" · Forecast comparisons, not official locked picks":"")));
   recentValue.dataset.from=r.from;recentValue.dataset.to=r.to;
   recentValue.title="Game dates "+r.from+" through "+r.to+" (ET)"+(recentStat?" · "+recentStat:"");
   recent.hidden=false;
@@ -439,9 +448,12 @@ function install(){
    const headline=h("p");headline.className="simple-results-headline";
    if(simple&&a.rate!==null){
     headline.append(h("strong",a.rate.toFixed(2)+"%"));
-    count.replaceChildren(h("h3","Standard"),headline,h("p",a.win.toLocaleString()+"–"+a.loss.toLocaleString()+(stat||from.value||to.value?" · Filtered":" · Full record")));
+    const through=latestDecisionDay(rows,filters);
+    count.replaceChildren(h("h3",sport==="NBA"?"Official Standard archive":"Standard"),headline,
+     h("p",a.win.toLocaleString()+"–"+a.loss.toLocaleString()+(stat||from.value||to.value?" · Filtered":" · Full record")));
+    if(through)count.append(h("p","Graded through "+through+(sport==="NBA"?". Recent forecast results are separate.":".")));
     if(from.value||to.value||stat)scope.append(h("p",[stat,from.value?"From "+from.value:"",to.value?"Through "+to.value:""].filter(Boolean).join(" · ")));
-   }else if(simple)count.replaceChildren(h("h3","Standard"),h("p","No graded picks for these filters"));
+   }else if(simple)count.replaceChildren(h("h3",sport==="NBA"?"Official Standard archive":"Standard"),h("p","No graded picks for these filters"));
    else count.replaceChildren(h("p",a.rate===null?"No decisions for these filters.":(sport==="NFL"?"Full ledger · ":"")+a.rate.toFixed(2)+"% hit rate · "+a.win+"/"+a.decisions+" decisions"));
    const extra=simple?detailBody:count;
    if(sport==="NFL"&&a.decisions){
@@ -497,7 +509,7 @@ function install(){
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
    extra.append(dl);
    if(simple&&a.pending)extra.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
-  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(true)));}}
+  }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(false,true)));}}
  }
  resultsDisclosure.addEventListener("toggle",()=>{if(resultsDisclosure.open&&paintedSport!==league.value)drawResults();});
  diagnostics.addEventListener("toggle",()=>{if(diagnostics.open&&!paintedDetails)drawResults();});
@@ -512,7 +524,7 @@ function install(){
  const updateOpen=()=>{if(resultsDisclosure.open&&!document.hidden&&results.getClientRects().length)drawResults(false,true);};
  setInterval(updateOpen,60000);
  document.addEventListener("visibilitychange",updateOpen);
- document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&active()&&paintedSport!==league.value)drawResults();});
+ document.addEventListener("ds5:view-changed",()=>{if(resultsDisclosure.open&&active())drawResults(false,true);});
  for(const el of [market,from,to])el.addEventListener("change",()=>drawResults());
  const oldGrade=lower.querySelector("#ds5-grade-rate")?.closest("section")?.querySelector("button");
  const reveal=()=>{resultsDisclosure.open=true;results.scrollIntoView({block:"start"});resultsDisclosure.querySelector("summary").focus();};

@@ -193,3 +193,12 @@ test("Combined Goblin headline uses one fully graded Eastern slate and never Sta
  assert.throws(()=>latestSettledGoblinDay({...payload,days:[complete,complete]}));
  assert.throws(()=>latestSettledGoblinDay({...payload,schema:"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1"}));
 });
+
+test("visible result cutoff tracks latest actual decision, not pending dates or filtered-out stats",()=>{
+ const {latestDecisionDay}=require("../docs/dames-picks/results-watchlist.js");
+ const rows=[{day:"2026-11-15",stat:"PTS",result:"win"},{day:"2026-12-22",stat:"AST",result:"loss"},
+  {day:"2026-12-23",stat:"PTS",result:"pending"},{day:"2026-12-23",stat:"AST",result:"push"}];
+ assert.equal(latestDecisionDay(rows),"2026-12-22");
+ assert.equal(latestDecisionDay(rows,{stat:"PTS"}),"2026-11-15");
+ assert.equal(latestDecisionDay(rows,{stat:"PTS",from:"2026-12-01"}),"");
+});
