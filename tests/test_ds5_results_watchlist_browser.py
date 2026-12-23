@@ -148,6 +148,25 @@ def main():
             fifteen.click()
             expect(recent.locator(".recent-results-value strong")).to_have_text("80.0%")
             thirty.click()
+            # A failed legacy archive must not blank the current model or Goblin.
+            archive_pattern="**/lagged_matchup_all_market_ledger.json"
+            page.route(archive_pattern,lambda route: route.fulfill(status=503,body="Archive unavailable"))
+            current_wins[0]=5
+            with page.expect_response(lambda response: response.url.endswith("lagged_matchup_all_market_ledger.json") and response.status==503):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            current_card=results.locator(".results-scorecard:not(#ds5-goblin-scorecard)")
+            expect(current_card.locator("strong")).to_have_text("62.50%")
+            expect(recent.locator(".recent-results-value strong")).to_have_text("62.5%")
+            expect(current_card.get_by_text("Official archive unavailable.",exact=True)).to_have_count(1)
+            expect(goblin.locator("strong")).to_have_text("82.7%")
+            page.unroute(archive_pattern)
+            page.route(archive_pattern,lambda route: route.fulfill(json={
+                "status":"FROZEN_NEW_AI_ALL_MARKET","records":official_rows
+            }))
+            current_card.get_by_text("Official Standard archive",exact=True).click()
+            current_card.get_by_role("button",name="Retry archive").click()
+            expect(current_card.get_by_text("100.00% · 1–0 · Graded through "+old_day,exact=True)).to_be_visible()
+            current_card.get_by_text("Official Standard archive",exact=True).click()
             save_screenshot(page,"results")
             with page.expect_request("**/nba_prospective_comparison_audit.json"):
                 details.locator(":scope > summary").click()
