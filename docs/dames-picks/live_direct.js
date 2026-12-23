@@ -321,6 +321,29 @@ function nbaScheduleWithScoreCarry(schedule,board,now=Date.now()){
  }
  return carried.length?{...schedule,dates_eastern:[...new Set([...(schedule?.dates_eastern??[]),prior])],games:[...games,...carried]}:schedule;
 }
+
+/* Official NBA liveData and the canonical schedule can use different event IDs.
+   An ID mismatch alone never authorizes a join. Cross-namespace fallback
+   requires the same unique full fixture, exact tip/date, ordered teams, and
+   a fresh verified numeric score. Keep the canonical schedule ID unchanged. */
+function nbaScoreForScheduleGame(board,game,now=Date.now()){
+ if(board?.is_live_score_source!==true||!Array.isArray(board.games)||!game?.id||!game.game)return null;
+ const generated=stamp(board.generated_at);
+ if(!Number.isFinite(generated)||generated<=now-20*60000||generated>now+120000)return null;
+ const rows=board.games.filter(s=>{
+  const at=stamp(s?.observed_at??board.generated_at);
+  return s?.game===game.game&&at>now-20*60000&&at<=now+120000;
+ });
+ const exact=rows.filter(s=>String(s.id)===String(game.id));
+ if(exact.length)return exact.length===1?exact[0]:null;
+ const team=root.DamesPicksModel?.nbaTeam??(v=>String(v??"").toUpperCase());
+ const tip=stamp(game.start),away=team(game.away_abbreviation),home=team(game.home_abbreviation);
+ if(!Number.isFinite(tip)||!game.date_eastern||!away||!home||away===home)return null;
+ const matched=rows.filter(s=>/^00\d{8}$/.test(String(s.id??""))&&stamp(s.start)===tip&&
+  s.date_eastern===game.date_eastern&&team(s.away_abbreviation)===away&&team(s.home_abbreviation)===home&&
+  ["in","post"].includes(s.game_state)&&[s.away_score,s.home_score].every(v=>Number.isInteger(v)&&v>=0&&v<=300));
+ return matched.length===1?matched[0]:null;
+}
 function newestGameScore(observations,now=Date.now()){
  const normalized=observations.filter(Boolean).map(o=>({...o,state:o.state==="in"?"live":o.state==="post"?"final":o.state}));
  const valid=normalized.filter(o=>["live","final"].includes(o.state)&&
@@ -343,7 +366,7 @@ function mergeNFL(snapshot,direct,now=Date.now()){
  return {status:'ok',season:2026,source:'newest_verified_nfl_observations',checked_at:new Date(Math.max(...[...games.values()].map(g=>stamp(g.observed_at)))).toISOString(),games:[...games.values()]};
 }
 
-root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nbaScoreboardWithBoxCarry,nbaScheduleWithScoreCarry,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
+root.DamesPicksLive={fetchNFL,mergeNFL,newestGameScore,nbaScoreboardWithBoxCarry,nbaScheduleWithScoreCarry,nbaScoreForScheduleGame,nflPlayers,etDate,matchup,playerRows,build,fetchNBA,mergeFeeds,mergeScores,pregameMoneyline,moneylineForGame,STATUS};
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Runtime execution identity: fail closed if any cached asset predates this release. */
