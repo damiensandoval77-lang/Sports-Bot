@@ -17,13 +17,16 @@ DOCS = ROOT / "docs"
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
 
-def assert_accounting(results):
+def assert_accounting(results, archived_nba=False):
     cells=results.locator("#app-results-details > div:not(#app-results-research) > dl > div").evaluate_all("""nodes =>
         Object.fromEntries(nodes.map(node=>[node.querySelector('dt').textContent,
             Number(node.querySelector('dd').textContent.replaceAll(',',''))]))""")
     assert all(isinstance(value,int) and value>=0 for value in cells.values()),cells
     decisions=cells["Wins"]+cells["Losses"]
-    if decisions:
+    if decisions and archived_nba:
+        expected=f"{100*cells['Wins']/decisions:.2f}%"
+        expect(results.locator(".results-scorecard details > p").filter(has_text=expected)).to_have_count(1)
+    elif decisions:
         displayed=float(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline strong").inner_text().removesuffix("%"))
         assert abs(displayed-100*cells["Wins"]/decisions)<=.00501,(displayed,cells)
     else:
@@ -104,7 +107,8 @@ def main():
             expect(thirty).to_have_attribute("aria-pressed","true")
             expect(recent.locator(".recent-results-value")).to_contain_text("graded forecasts")
             expect(recent.locator(".recent-results-value strong")).to_have_text("50.0%")
-            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline")).to_have_count(0)
+            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline strong")).to_have_text("50.00%")
+            expect(results.get_by_text("Official Standard archive",exact=True)).to_be_visible()
             older=recent.locator(".recent-results-value").get_attribute("data-from")
             fifteen.click()
             expect(fifteen).to_have_attribute("aria-pressed","true")
@@ -137,7 +141,8 @@ def main():
             })
             with page.expect_request("**/lagged_matchup_all_market_ledger.json"):
                 page.evaluate("() => window.__resultsRefreshTicks[0]()")
-            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline strong")).to_have_text("100.00%")
+            expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline strong")).to_have_text("57.14%")
+            expect(results.get_by_text("100.00% · 1–0 · Graded through "+old_day,exact=True)).to_have_count(1)
             expect(recent.locator(".recent-results-value strong")).to_have_text("57.1%")
             expect(recent.locator(".recent-results-value")).to_contain_text("7 graded forecasts")
             fifteen.click()
@@ -153,7 +158,7 @@ def main():
             expect(grade_counts.get_by_text("Pushes", exact=True)).to_be_visible()
             expect(grade_counts.get_by_text("Voids", exact=True)).to_be_visible()
             expect(grade_counts.get_by_text("Pending", exact=True)).to_be_visible()
-            assert_accounting(results)
+            assert_accounting(results, archived_nba=True)
             filters.locator(":scope > summary").click()
             results.get_by_label("Stat").select_option("AST")
             expect(grade_counts).to_be_visible()

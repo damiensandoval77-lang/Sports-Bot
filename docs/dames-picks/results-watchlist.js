@@ -446,7 +446,20 @@ function install(){
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
-   if(simple&&a.rate!==null){
+   if(simple&&sport==="NBA"&&researchRows!==null){
+    const current=summarize(researchRows,filters), latest=latestDecisionDay(researchRows,filters);
+    const lastOfficial=latestDecisionDay(rows,filters);
+    if(current.rate!==null)headline.append(h("strong",current.rate.toFixed(2)+"%"));
+    const archiveOpen=count.querySelector("details")?.open===true;
+    count.replaceChildren(h("h3","Standard forecast results"),headline,
+     h("p",current.decisions?current.win.toLocaleString()+"–"+current.loss.toLocaleString()+" · Graded through "+latest:
+       "No graded Standard forecast comparisons for these filters."),
+     h("p","Forecast comparisons, not official locked picks."));
+    const archive=h("details");archive.open=archiveOpen;archive.append(h("summary","Official Standard archive"),
+     h("p",a.decisions?a.rate.toFixed(2)+"% · "+a.win.toLocaleString()+"–"+a.loss.toLocaleString()+
+      " · Graded through "+lastOfficial:"No official graded picks for these filters."));
+    count.append(archive);
+   }else if(simple&&a.rate!==null){
     headline.append(h("strong",a.rate.toFixed(2)+"%"));
     const through=latestDecisionDay(rows,filters);
     count.replaceChildren(h("h3",sport==="NBA"?"Official Standard archive":"Standard"),headline,
