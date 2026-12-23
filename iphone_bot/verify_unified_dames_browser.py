@@ -333,9 +333,12 @@ def observe_pace(page):
               'https://cdn.nba.com/static/json/liveData/boxscore/boxscore_'+raw.id+'.json',
               'https://nba-prod-us-east-1-mediaops-stats.s3.amazonaws.com/NBA/liveData/boxscore/boxscore_'+raw.id+'.json'
             ].includes(raw.source_url);
+            const espn=raw&&typeof raw.event_id==='string'&&/^[0-9]+$/.test(raw.event_id)&&raw.event_id===String(p.gameId)&&
+              raw.source_url==='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+raw.event_id;
             const verifiedQuoteName=g.sport==='NBA'&&g.state==='in'&&g.fresh&&p.quoteOnly===true&&p.quoteVerified===true&&
-              p.playerId===null&&!p.team&&!!normalize(p.player)&&official&&p.game===raw.game&&
-              Number.isFinite(Date.parse(p.start))&&Date.parse(p.start)===Date.parse(raw.game_start)&&Date.parse(p.start)===Date.parse(g.start);
+              p.playerId===null&&!p.team&&!!normalize(p.player)&&raw&&p.game===raw.game&&
+              Number.isFinite(Date.parse(p.start))&&Date.parse(p.start)===Date.parse(g.start)&&
+              ((official&&Date.parse(p.start)===Date.parse(raw.game_start))||(espn&&Date.parse(p.start)===Date.parse(raw.start)));
             const matches=g.players.filter(x=>(verifiedQuoteName?!!x.team:(m.sameTeam?m.sameTeam(g.sport,x.team,p.team):x.team===p.team))&&normalize(x.player)===normalize(p.player));
             const value=matches.length===1?matches[0].stats?.[g.sport==='NFL'?p.target:p.stat]:null;
             if(finite(value))actual=value;}
