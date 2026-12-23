@@ -496,3 +496,14 @@ assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
   assert.equal(today.canAppendCachedPage(cache,scope,now,count,limit,queued),false);
  assert.equal(today.canAppendCachedPage({...cache,nextTip:2000},cache.scope,2000,132,144),false);
 }
+
+ // Long-board offscreen size hints are positive, scale with the number of
+ // markets, and never introduce a fixed visible height or filter an offer.
+{
+ assert.equal(today.cardIntrinsicHeight(0),160);
+ assert.equal(today.cardIntrinsicHeight(8),870);
+ assert.equal(today.cardIntrinsicHeight(1000),6000);
+ const css=fs.readFileSync(path.join(__dirname,"../docs/dames-picks/simple-app.css"),"utf8");
+ assert.match(css,/#app-props-list\.simple-long-board>\.simple-player-card\{\s*content-visibility:auto;\s*contain-intrinsic-block-size:auto var\(--simple-card-intrinsic,600px\)/);
+ assert.match(css,/#app-props-list\.simple-long-board>\.simple-player-card:focus-within\{\s*content-visibility:visible/);
+}
