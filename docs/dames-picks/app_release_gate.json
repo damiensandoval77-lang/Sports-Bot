@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-23T21:57:43.626647+00:00",
+  "checked_at": "2026-12-23T21:59:06.997793+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -9,9 +9,9 @@
   "maximum_check_gap_minutes": 50,
   "source_checks": {
     "unified_artifacts": "2026-12-23T21:56:12.247434+00:00",
-    "public_unified_browser": "2026-12-23T21:53:25.754009+00:00",
-    "nba_production": "2026-12-23T21:57:33.634998+00:00",
-    "nba_capture": "2026-12-23T21:54:30.535780+00:00",
+    "public_unified_browser": "2026-12-23T21:58:00.590670+00:00",
+    "nba_production": "2026-12-23T21:58:56.218261+00:00",
+    "nba_capture": "2026-12-23T21:58:22.615644+00:00",
     "nba_grading": "2026-12-23T21:52:20.071703+00:00",
     "published_pick_settlement": "2026-12-23T21:54:06.121406+00:00"
   },
@@ -37,6 +37,7 @@
     "nfl_missing_provenance_reported": 400
   },
   "blocking_checks": [
+    "public_unified_browser",
     "nba_production",
     "nba_capture",
     "nfl_grading"
@@ -47,13 +48,16 @@
       "issues": []
     },
     "public_unified_browser": {
-      "state": "READY",
-      "issues": []
+      "state": "DEGRADED",
+      "issues": [
+        "NBA_BROWSER_REPORTED_ISSUES"
+      ]
     },
     "nba_production": {
       "state": "DEGRADED",
       "issues": [
         "NBA_PRODUCTION_NOT_READY",
+        "NBA_FAILED_PLAYER_MARKET_CAPTURE",
         "NBA_FAILED_CURRENT_STANDARD_MODEL_COMPARISONS"
       ]
     },
