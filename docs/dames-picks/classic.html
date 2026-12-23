@@ -586,6 +586,8 @@ function renderGameDetail(){
  const actualFor=p=>{
   if(p.grade==="EXCLUDED_VERIFIED_DNP")return null;
   if(p.grade==="GRADED"&&p.gradeSource&&typeof p.actual==="number"&&Number.isFinite(p.actual))return p.actual;
+  if(p.quoteOnly&&p.live?.quoteOnlyObservation===true&&g.sport==="NBA"&&g.state==="in"&&g.fresh&&
+     g.game===p.game&&timestamp(g.start)===timestamp(p.start)&&Number.isFinite(p.live.actual))return p.live.actual;
   const matches=g.players.filter(x=>(m.sameTeam?m.sameTeam(g.sport,x.team,p.team):x.team===p.team)&&normalize(x.player)===normalize(p.player));
   if(matches.length!==1)return null;
   const statKey=g.sport==="NFL"?p.target:p.stat;
@@ -593,7 +595,7 @@ function renderGameDetail(){
   return typeof value==="number"&&Number.isFinite(value)?value:null;
  };
  const watched=renderPlayerCards(related,p=>{
-  const status=p.quoteOnly?"Line only":p.grade==="GRADED"||p.grade==="EXCLUDED_VERIFIED_DNP"?marketStatus(p):
+  const status=p.quoteOnly?(p.live?.quoteOnlyObservation===true?"Line only · observed name match":"Line only"):p.grade==="GRADED"||p.grade==="EXCLUDED_VERIFIED_DNP"?marketStatus(p):
    g.state==="in"?"Live · not graded":g.state==="stale"?"Stale · not graded":"Saved";
   const actual=actualFor(p),guardedPace=g.state==="in"&&p.live?.actual===actual&&Number.isFinite(p.live?.pace?.value)?p.live.pace.value:null;
   return marketTile(p,{attribute:"data-prop",gameView:true,actual,pace:guardedPace,status});

@@ -451,11 +451,25 @@ function attachLive(rows,nbaFeed,nflFeed,now=Date.now()){
  return rows.map(p=>{
   if(p.sport==="NBA"){
    const game=nbaGames.get(p.game);
-   const hits=(game?.player_rows||[]).filter(x=>nbaTeamCode(x.team)===nbaTeamCode(p.team)&&norm(x.player)===norm(p.player));
+   // Shared verified quote rows have no provider player/team identity. Permit
+   // display-only observations for an exact, unique name in an official
+   // boxscore for the identical scheduled fixture. Never assign a team or ID,
+   // create a forecast, or grade a quote-only row through this match.
+   const observedName=norm(p.player);
+   const exactBox=game&&game.game===p.game&&Number.isFinite(stamp(p.start))&&stamp(p.start)===stamp(game.game_start)&&
+    typeof game.id==="string"&&/^\d{10}$/.test(game.id)&&[
+     "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_"+game.id+".json",
+     "https://nba-prod-us-east-1-mediaops-stats.s3.amazonaws.com/NBA/liveData/boxscore/boxscore_"+game.id+".json"
+    ].includes(game.source_url);
+   const quoteObservation=p.quoteOnly===true&&p.quoteVerified===true&&p.playerId===null&&!p.team&&!!observedName&&exactBox;
+   const hits=(game?.player_rows||[]).filter(x=>!!observedName&&norm(x.player)===observedName&&
+    (quoteObservation?!!nbaTeamCode(x.team):sameTeam("NBA",x.team,p.team)));
    if(hits.length!==1)return {...p,live:null};
    const actual=n(hits[0][p.stat]);
    return {...p,position:hits[0].position||p.position,live:actual===null?null:{actual,pace:livePace(actual,"NBA",game.period,game.clock??game.displayClock),gameStatus:game.shortDetail||game.displayClock||"In progress",
-    period:game.period,observedAt:game.observed_at||nbaFeed.captured_at,source:game.source_label||"ESPN player snapshot"}};
+    period:game.period,observedAt:game.observed_at||nbaFeed.captured_at,
+    source:quoteObservation?"Official NBA boxscore · exact unique name":game.source_label||"ESPN player snapshot",
+    ...(quoteObservation?{quoteOnlyObservation:true}:{})}};
   }
   const game=nflGames.get(p.gameId);
   if(!game||!p.team||!norm(p.player))return {...p,live:null};

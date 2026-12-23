@@ -327,7 +327,16 @@ def observe_pace(page):
         let actual=null;
         if(p.grade!=='EXCLUDED_VERIFIED_DNP'){
           if(p.grade==='GRADED'&&p.gradeSource&&finite(p.actual))actual=p.actual;
-          else {const matches=g.players.filter(x=>x.team===p.team&&normalize(x.player)===normalize(p.player));
+          else {
+            const raw=state.health.nbaLive?.games?.find(x=>x.game===g.game);
+            const official=raw&&typeof raw.id==='string'&&/^[0-9]{10}$/.test(raw.id)&&[
+              'https://cdn.nba.com/static/json/liveData/boxscore/boxscore_'+raw.id+'.json',
+              'https://nba-prod-us-east-1-mediaops-stats.s3.amazonaws.com/NBA/liveData/boxscore/boxscore_'+raw.id+'.json'
+            ].includes(raw.source_url);
+            const verifiedQuoteName=g.sport==='NBA'&&g.state==='in'&&g.fresh&&p.quoteOnly===true&&p.quoteVerified===true&&
+              p.playerId===null&&!p.team&&!!normalize(p.player)&&official&&p.game===raw.game&&
+              Number.isFinite(Date.parse(p.start))&&Date.parse(p.start)===Date.parse(raw.game_start)&&Date.parse(p.start)===Date.parse(g.start);
+            const matches=g.players.filter(x=>(verifiedQuoteName?!!x.team:(m.sameTeam?m.sameTeam(g.sport,x.team,p.team):x.team===p.team))&&normalize(x.player)===normalize(p.player));
             const value=matches.length===1?matches[0].stats?.[g.sport==='NFL'?p.target:p.stat]:null;
             if(finite(value))actual=value;}
         }
