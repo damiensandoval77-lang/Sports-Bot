@@ -66,3 +66,13 @@ test('verified teamless NBA quote can show exact unique live observation without
  assert.equal(observe({...row,quoteOnly:false},game).live,null);
  assert.equal(observe({...row,team:'WAS'},game).live,null);
 });
+
+test('verified ESPN server fallback preserves quote-only actuals on an exact canonical event',()=>{
+ const now=Date.parse('2026-12-23T01:20:00Z'),start='2026-12-23T01:00:00Z',captured_at=new Date(now).toISOString();
+ const row={sport:'NBA',player:'Fixture Player',team:'',playerId:null,quoteOnly:true,quoteVerified:true,game:'Away @ Home',gameId:'401910170',start,stat:'AST',line:2.5,projection:null,grade:'UNMODELED'};
+ const game={game:row.game,start,event_id:row.gameId,source_url:'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910170',state:'in',period:1,clock:'5:00',observed_at:captured_at,player_rows:[{player:'Fixture Player',team:'TOR',AST:2}]};
+ const observe=g=>m.attachLive([row],{status:'OBSERVED_ESPN_LIVE_BOX_SCORES_SERVER_FALLBACK',captured_at,games:[g]},null,now)[0];
+ const good=observe(game);assert.equal(good.live.actual,2);assert.equal(good.live.quoteOnlyObservation,true);assert.equal(good.team,'');assert.equal(good.grade,'UNMODELED');
+ for(const bad of [{...game,event_id:'401910171'},{...game,start:'2026-12-23T02:00:00Z'},{...game,source_url:'https://example.com/summary?event=401910170'},
+   {...game,player_rows:[...game.player_rows,{player:'Fixture Player',team:'WAS',AST:1}]}])assert.equal(observe(bad).live,null);
+});
