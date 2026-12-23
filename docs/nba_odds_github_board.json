@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "nba_standard_board",
-  "status": "worker_handoff_verified",
+  "status": "internal_budget_blocked",
   "generated_at": "2026-12-23T21:48:45.422291+00:00",
   "attempts": [
     {
@@ -64650,6 +64650,116 @@
     },
     {
       "league": "NBA",
+      "source": "prizepicks_partner",
+      "bookmaker": "prizepicks",
+      "event_id": "pp:206597",
+      "canonical_game_id": "401910172",
+      "event_start": "2026-12-24T00:00:00+00:00",
+      "matchup": "Detroit Pistons @ Atlanta Hawks",
+      "player": "Paul Reed",
+      "provider_player_id": "222928",
+      "provider_projection_id": "18449144",
+      "provider_team": "DET",
+      "provider_opponent": "ATL",
+      "provider_updated_at": "2026-12-23T14:12:08.421-05:00",
+      "provider_start_time": "2026-12-23T19:00:00.000-05:00",
+      "market_key": "player_points",
+      "line": 9.5,
+      "observed_at": "2026-12-23T20:47:36.226428+00:00",
+      "captured_at": "2026-12-23T20:47:36.226428+00:00",
+      "is_standard": true,
+      "odds_type": "standard",
+      "allowed_wager_types": "under_or_over",
+      "is_promo": false,
+      "duration": "Full",
+      "player_identity_verified": false,
+      "model_projection": null,
+      "hit_estimate": null,
+      "grade": null,
+      "model_attachment": {
+        "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+        "calibrated": false,
+        "research_only": true,
+        "eligible_for_top_picks": false,
+        "kind": "FROZEN_PRETIP_COMPARISON",
+        "attached_at": "2026-12-23T20:47:36.369943+00:00",
+        "forecast_captured_at": "2026-12-23T19:09:59.319433+00:00",
+        "quote_captured_at": "2026-12-23T20:47:36.226428+00:00",
+        "quote_observed_at": "2026-12-23T20:47:36.226428+00:00",
+        "event_id": "pp:206597",
+        "canonical_game_id": "401910172",
+        "event_start": "2026-12-24T00:00:00+00:00",
+        "forecast_start": "2026-12-24T00:00:00+00:00",
+        "matchup": "Detroit Pistons @ Atlanta Hawks",
+        "forecast_game": "Detroit Pistons @ Atlanta Hawks",
+        "player": "Paul Reed",
+        "forecast_player": "Paul Reed",
+        "player_id": "1630194",
+        "team": "DET",
+        "away_team": "DET",
+        "home_team": "ATL",
+        "market_key": "player_points",
+        "stat": "PTS",
+        "line": 9.5,
+        "projection": 9.187835306362853,
+        "model_reference": "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535",
+        "error_reference_id": "ab884ea242d974551124be68072e1e5ef3c140482ea3bacbb2fa10c8bdaa134e",
+        "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": null,
+        "availability": {
+          "status": "not_listed",
+          "observed_at": "2026-12-23T20:15:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-23_03_15PM.pdf"
+        },
+        "probability": {
+          "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+          "calibrated": false,
+          "reference_id": "ab884ea242d974551124be68072e1e5ef3c140482ea3bacbb2fa10c8bdaa134e",
+          "model_reference": "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535",
+          "sample_size": 4331,
+          "support": "nonnegative_integer",
+          "rounding": "nearest_integer_half_up",
+          "reference_sha256": "62282135154c97d935f8044e2a9015978717d40e857381c19b81b2f9bc588197",
+          "reference_generated_at": "2026-12-23T19:09:59.319433+00:00",
+          "training_cutoff": "2025-11-25",
+          "calibration_train_before": "2025-01-04",
+          "calibration_from": "2025-01-04",
+          "calibration_through": "2025-11-24",
+          "counts": {
+            "more": 1945,
+            "less": 2386,
+            "push": 0
+          },
+          "more": 0.44908797044562454,
+          "less": 0.5509120295543755,
+          "push": 0.0,
+          "conditioning": {
+            "schema": "MODEL_PROJECTION_QUARTILES_V1",
+            "feature": "model_projection",
+            "boundary_rule": "lower_inclusive_upper_exclusive",
+            "bin_index": 1,
+            "cuts": [
+              6.287632058286144,
+              9.79774104346068,
+              14.533223201378435
+            ],
+            "lower": 6.287632058286144,
+            "upper": 9.79774104346068,
+            "population_sample_size": 17327,
+            "bin_sample_sizes": [
+              4332,
+              4331,
+              4332,
+              4332
+            ],
+            "parent_reference_id": "4ff2312853fc0e7d122a1a0d66e52bf7fc64012cd05362f26877b1123cec6618",
+            "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+          }
+        }
+      }
+    },
+    {
+      "league": "NBA",
       "event_id": "27f9cdb61e3a6efa81053e42f017fbf4",
       "canonical_game_id": "401910172",
       "event_start": "2026-12-24T00:00:00+00:00",
@@ -89067,7 +89177,7 @@
     "2026-12": {
       "last_used": 94,
       "last_remaining": 406,
-      "last_observed_at": "2026-12-23T21:55:52.742331+00:00",
+      "last_observed_at": "2026-12-23T22:17:42.972180+00:00",
       "daily_baselines": {
         "2026-12-13": 0,
         "2026-12-14": 9,
@@ -113281,7 +113391,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -113801,7 +113911,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -113850,48 +113960,6 @@
         "start": "2026-12-24T00:00:00+00:00",
         "game": "Detroit Pistons @ Atlanta Hawks",
         "history": [
-          {
-            "observed_at": "2026-12-23T21:02:50.582866+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "reference_budget_protected",
-            "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 52,
-            "event_discovery_observed": true,
-            "matching_provider_events": 1,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 49,
-            "probability_count": 49,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-23T21:02:23.677774+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 16,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
-                "saved": 13,
-                "backup": "not_requested"
-              },
-              "player_assists": {
-                "saved": 7,
-                "backup": "not_requested"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 16,
-                "backup": "not_requested"
-              }
-            },
-            "first_observed_at": "2026-12-23T21:02:50.582866+00:00"
-          },
           {
             "observed_at": "2026-12-23T21:17:54.804819+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -114371,6 +114439,50 @@
               }
             },
             "first_observed_at": "2026-12-23T21:55:52.742331+00:00"
+          },
+          {
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "internal_budget_blocked",
+            "within_30m_deadline": false,
+            "claim_count": 1,
+            "source_quote_count": 53,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": "verified",
+            "last_claim_at": "2026-12-23T21:47:36.828209+00:00",
+            "requested_markets": [
+              "player_points"
+            ],
+            "comparison_count": 50,
+            "probability_count": 49,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-23T21:46:58+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 17,
+                "backup": "source_sample_verified"
+              },
+              "player_rebounds": {
+                "saved": 13,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 7,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 16,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-23T22:17:42.972180+00:00"
           }
         ]
       },
@@ -114845,7 +114957,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -115379,7 +115491,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -115891,7 +116003,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -116401,7 +116513,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -116911,7 +117023,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -117465,7 +117577,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -118012,7 +118124,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -118547,7 +118659,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -119081,7 +119193,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -119593,7 +119705,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -120103,7 +120215,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -120657,7 +120769,7 @@
             "first_observed_at": "2026-12-23T21:48:45.422291+00:00"
           },
           {
-            "observed_at": "2026-12-23T21:55:52.742331+00:00",
+            "observed_at": "2026-12-23T22:17:42.972180+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "internal_budget_blocked",
             "within_30m_deadline": false,
@@ -120728,7 +120840,7 @@
     "NBA": {
       "status": "skipped",
       "reason": "Core PrizePicks capture has priority; references can piggyback this request",
-      "checked_at": "2026-12-23T21:55:52.415787+00:00",
+      "checked_at": "2026-12-23T22:17:42.682524+00:00",
       "last_capture_at": "2026-12-23T21:48:44.787814+00:00",
       "rejected": {},
       "last_observation_at": "2026-12-23T21:48:37+00:00"
@@ -120736,7 +120848,7 @@
     "NFL": {
       "status": "skipped",
       "reason": "reference_not_due",
-      "checked_at": "2026-12-23T21:55:52.415787+00:00"
+      "checked_at": "2026-12-23T22:17:42.682524+00:00"
     }
   }
 }
