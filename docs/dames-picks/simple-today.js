@@ -405,7 +405,15 @@
    previous.groups.length<next.groups.length&&previous.groups.every((group,i)=>
     group===next.groups[i]&&previous.reusable?.[i]===true&&next.reusable?.[i]===true);
  }
- const api={cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ // A pager click can extend the existing verified slate without rescanning
+ // all offers, archive forecasts, or the collector. Data events invalidate it,
+ // and a short time limit or crossing tipoff forces the complete refresh.
+ function canAppendCachedPage(cache,scope,now,visibleCount,nextLimit,queued=false){
+  return !!cache&&!queued&&cache.scope===scope&&Number.isFinite(cache.at)&&now>=cache.at&&
+   now-cache.at<15000&&now<cache.nextTip&&visibleCount===cache.visible&&
+   nextLimit>visibleCount&&visibleCount<cache.total;
+ }
+ const api={canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -461,7 +469,7 @@
   const statusRow=node("div","simple-browse-status");statusRow.append(status,reset);
   coverage.append(legend);
   host.append(heading,games,topPicks,toolbar,statusRow,slipNotice,list,more,coverage);
-  let limit=12,lastLeague="",lastCards="",lastCardList=null,lastGames="",lastGamesScope="",queued=false,includeForecasts=false;
+  let limit=12,lastLeague="",lastCards="",lastCardList=null,lastGames="",lastGamesScope="",queued=false,includeForecasts=false,cachedPage=null;
   let slipControls=[],lastPlayerLines="",lastTopPicks="";
   function renderTopPicks(enabled,rows,emptyReason){
    topPicks.hidden=!enabled;
@@ -627,8 +635,25 @@
    actions.append(details);el.append(actions);
    root.DS5Learning?.attach(el,{...group,records:group.records.filter(r=>!r.paused&&r.marketTier!=="goblin")},league);return el;
   }
+  const pagerScope=(league,day)=>JSON.stringify([league,day,search.value,stat.value,game.value,includeForecasts]);
+  function appendCachedPage(){
+   const now=Date.now(),source=root.DS5DashboardSource?.(),day=daySelect.value||etDay(now);
+   if(source?.league!=="NBA"||!cachedPage||cachedPage.today!==etDay(now)||cachedPage.sourceStatus!==source.status||cachedPage.learningVersion!==root.DS5Learning?.version()||!lastCardList||!canAppendCachedPage(cachedPage,pagerScope(source.league,day),now,list.childElementCount,limit,queued))return false;
+   const prior=cachedPage.visible,next=cachedPage.filtered.slice(0,limit);
+   const moreGroups=next.slice(prior),states=moreGroups.map(g=>cardMarketState(g,source.league,root.DS5Learning,now));
+   if(typeof root.DS5PlayerMarketCard!=="function"||!moreGroups.length||lastCardList.groups.length!==prior)return false;
+   list.append(...moreGroups.map((group,i)=>card(group,source.league,states[i])));
+   lastCardList={...lastCardList,groups:[...lastCardList.groups,...moreGroups.map((g,i)=>JSON.stringify([g,states[i]]))],
+    reusable:[...lastCardList.reusable,...moreGroups.map(()=>true)]};
+   lastCards=JSON.stringify({scope:lastCardList.scope,groups:lastCardList.groups});
+   cachedPage.visible=next.length;
+   slipControls=slipControls.filter(({button})=>button.isConnected);updateSlipControls();
+   status.textContent=status.textContent.replace(/^Showing \d+ of /,"Showing "+next.length+" of ");
+   more.hidden=next.length>=cachedPage.total;more.textContent="Show more cards ("+Math.min(12,cachedPage.total-next.length)+")";
+   return true;
+  }
   function render(appendPage=false){
-   queued=false;
+   queued=false;cachedPage=null;
    const now=Date.now(),today=etDay(now),tomorrow=nextDay(today),source=root.DS5DashboardSource?.();
    options(daySelect,[[today,"Today"],[tomorrow,"Tomorrow"]]);
    if(!leagues.has(source?.league)){status.textContent="Loading the published slate…";return;}
@@ -787,13 +812,18 @@
    updateSlipControls();
    more.hidden=visible.length>=filtered.length;more.textContent="Show more cards ("+Math.min(12,filtered.length-visible.length)+")";
    legend.hidden=!slate.records.length;
+   if(source.league==="NBA"&&visible.length&&list.childElementCount===visible.length){
+    const tips=slate.games.map(g=>stamp(g.start)).filter(t=>Number.isFinite(t)&&t>now);
+    cachedPage={scope:pagerScope(source.league,day),today,sourceStatus:source.status,learningVersion:root.DS5Learning?.version(),at:now,nextTip:tips.length?Math.min(...tips):Infinity,
+     filtered,visible:visible.length,total:filtered.length};
+   }
   }
-  function schedule(){if(!queued){queued=true;queueMicrotask(render);}}
+  function schedule(){cachedPage=null;if(!queued){queued=true;queueMicrotask(render);}}
   for(const [control,event] of [[daySelect,"change"],[search,"input"],[stat,"change"],[game,"change"]])control.addEventListener(event,()=>{
    limit=12;if(control===daySelect){game.value="";stat.value="";includeForecasts=false;}render();
   });
   reset.addEventListener("click",()=>{search.value="";stat.value="";game.value="";limit=12;render();search.focus();});
-  more.addEventListener("click",()=>{const previous=limit;limit+=12;render(true);const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
+  more.addEventListener("click",()=>{const previous=limit;limit+=12;if(!appendCachedPage())render(true);const next=list.children[previous]?.querySelector("h4");if(next){next.tabIndex=-1;next.focus();}});
   for(const event of ["ds5:data-updated","ds5:market-cache-updated","ds5:roster-context-updated","ds5:availability-updated","ds5:model-archive-updated","ds5:game-predictions-updated","ds5:alternate-lines-updated","ds5:view-changed"])doc.addEventListener(event,schedule);
   doc.addEventListener("dames:slip-changed",()=>{
    // Add emits this before announcing its result; later draft edits invalidate that notice.

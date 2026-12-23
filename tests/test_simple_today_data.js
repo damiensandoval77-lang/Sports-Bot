@@ -484,3 +484,15 @@ assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
  today.applySlipButton(button,true,true,"Now selected");assert.equal(button.disabled,true);assert.equal(button.textContent,"Added");
  assert.equal(button.getAttribute("aria-pressed"),"true");assert.equal(button.getAttribute("aria-description"),"Now selected");
 }
+
+ // Pagination only reuses a freshly-rendered verified snapshot; source events,
+ // filters, broken prefixes, date/tip transitions and age force full rendering.
+{
+ const cache={scope:"NBA:today:all",at:1000,nextTip:20000,visible:132,total:200};
+ assert.equal(today.canAppendCachedPage(cache,cache.scope,2000,132,144),true);
+ for(const [scope,now,count,limit,queued] of [["NFL:today:all",2000,132,144,false],
+ [cache.scope,16000,132,144,false],[cache.scope,2000,131,144,false],[cache.scope,2000,132,132,false],
+ [cache.scope,2000,132,144,true],[cache.scope,20000,132,144,false]])
+  assert.equal(today.canAppendCachedPage(cache,scope,now,count,limit,queued),false);
+ assert.equal(today.canAppendCachedPage({...cache,nextTip:2000},cache.scope,2000,132,144),false);
+}
