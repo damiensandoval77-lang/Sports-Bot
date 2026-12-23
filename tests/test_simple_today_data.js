@@ -506,3 +506,13 @@ assert.equal(liveFixture([nflGame],{...nflRequest,id:"different"}),null);
  assert.match(css,/#app-props-list\.simple-long-board\+\.simple-more:not\(\[hidden\]\)\{\s*position:fixed;bottom:calc\(var\(--simple-nav-height\) \+ 8px\)/);
  assert.doesNotMatch(css,/contain-intrinsic-block-size/);
 }
+
+// A pointer on an expanded phone board stays at the reachable pager; keyboard,
+// desktop and the original short board retain the accessible heading focus.
+{
+ assert.equal(today.keepPagerPosition(1,true,true),true);
+ assert.equal(today.keepPagerPosition(0,true,true),false);
+ assert.equal(today.keepPagerPosition(1,false,true),false);
+ assert.equal(today.keepPagerPosition(1,true,false),false);
+ assert.equal(today.keepPagerPosition(undefined,true,true),false);
+}
