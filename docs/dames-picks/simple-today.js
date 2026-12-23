@@ -405,6 +405,19 @@
    previous.groups.length<next.groups.length&&previous.groups.every((group,i)=>
     group===next.groups[i]&&previous.reusable?.[i]===true&&next.reusable?.[i]===true);
  }
+ // Reconcile a complete slate refresh without rebuilding every unchanged card.
+ // Match the entire exact persisted record AND sampled presentation; duplicate
+ // matches fail closed, changed rows are rebuilt, and no stale nodes are kept.
+ function exactCardReuse(previous,next,childCount){
+  if(!previous||previous.scope!==next.scope||previous.groups.length!==childCount)return next.groups.map(()=>-1);
+  const old=new Map(),fresh=new Map();
+  previous.groups.forEach((key,i)=>old.set(key,old.has(key)?-1:i));
+  next.groups.forEach(key=>fresh.set(key,(fresh.get(key)||0)+1));
+  return next.groups.map((key,i)=>{
+   const prior=old.get(key);
+   return Number.isInteger(prior)&&prior>=0&&fresh.get(key)===1&&previous.reusable?.[prior]===true&&next.reusable?.[i]===true?prior:-1;
+  });
+ }
  // A pager click can extend the existing verified slate without rescanning
  // all offers, archive forecasts, or the collector. Data events invalidate it,
  // and a short time limit or crossing tipoff forces the complete refresh.
@@ -415,7 +428,7 @@
  }
  // Do not auto-scroll a touch user to an offscreen heading on an expanded phone board.
  const keepPagerPosition=(detail,longBoard,smallScreen)=>detail>0&&longBoard&&smallScreen;
- const api={keepPagerPosition,canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ const api={exactCardReuse,keepPagerPosition,canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -769,7 +782,7 @@
    coverage.hidden=!notes.some(text=>!essential.includes(text));coverageText.textContent=notes.join(" ");
    const reason=waitingForGame?root.DS5GameLines?.pendingReason?.(waitingGames[0],market.NBA,now):"";
    const cardStates=visible.map(group=>cardMarketState(group,source.league,root.DS5Learning,now));
-   const cardList={scope:JSON.stringify([source.league,day,waitingForGame,reason,source.status,root.DS5Learning?.version(),
+   const cardList={scope:JSON.stringify([source.league,day,waitingForGame,reason,source.status,
     reset.hidden,loading,linesOnly,typeof root.DS5PlayerMarketCard]),groups:visible.map((group,i)=>JSON.stringify([group,cardStates[i]]))};
    const signature=JSON.stringify(cardList);
    if(signature!==lastCards){
@@ -780,9 +793,20 @@
     const nextCardList={...cardList,reusable};
     const stablePrefix=appendPage&&appendableCardPrefix(lastCardList,nextCardList)&&
      list.childElementCount===alreadyRendered&&typeof root.DS5PlayerMarketCard==="function";
+    const reuse=source.league==="NBA"?exactCardReuse(lastCardList,nextCardList,list.childElementCount):[];
     lastCards=signature;
     lastCardList=nextCardList;
     if(stablePrefix)list.append(...visible.slice(alreadyRendered).map((group,i)=>card(group,source.league,cardStates[alreadyRendered+i])));
+    else if(visible.length&&typeof root.DS5PlayerMarketCard==="function"&&reuse.some(index=>index>=0)){
+     const old=[...list.children];
+     const nextNodes=visible.map((group,i)=>reuse[i]>=0?old[reuse[i]]:card(group,source.league,cardStates[i]));
+     // Exact unchanged nodes remain attached, preserving focus and avoiding a
+     // full style/layout invalidation for a single changed player.
+     const retained=new Set(nextNodes);
+     old.forEach(el=>{if(!retained.has(el))el.remove();});
+     nextNodes.forEach((el,i)=>{if(list.children[i]!==el)list.insertBefore(el,list.children[i]||null);});
+     while(list.children.length>nextNodes.length)list.lastElementChild.remove();
+    }
     else {
      slipControls=slipControls.filter(({button})=>!list.contains(button)&&button.isConnected);
      if(typeof root.DS5PlayerMarketCard!=="function")list.replaceChildren(node("p","simple-empty","Preparing player cards…"));
