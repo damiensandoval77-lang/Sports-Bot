@@ -80,7 +80,20 @@ PAGER_SCROLL_AND_SETTLE = """button => {
     const trace = {samples: 0, misses: 0, geometryResets: 0, scrollOnlyResets: 0,
         longestSampleGapMs: 0, elapsedMs: 0, result: 'sampling'};
     globalThis.__damesPagerSettleTrace = trace;
-    button.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
+    // A fixed continuation button is already in the user's viewport. Calling
+    // scrollIntoView on it in WebKit can still scroll to its enormous flow
+    // position and force a full layout before a perfectly valid touch.
+    const rect = button.getBoundingClientRect.bind(button);
+    const fixed = getComputedStyle(button).position === 'fixed';
+    const visibleFixed = fixed && (() => {
+        const r = rect();
+        return r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0
+            && r.left + r.width <= innerWidth && r.top + r.height <= innerHeight
+            && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+                ?.closest('#app-today .simple-more') === button;
+    })();
+    trace.scrolled = !visibleFixed;
+    if (!visibleFixed) button.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
     return new Promise(resolve => {
         let anchor = null, stableSince = 0;
         const started = performance.now();
@@ -167,7 +180,14 @@ def settle_after_locator_timeout(page, wait=time.sleep, clock=time.monotonic):
     scrolled = page.evaluate("""selector => {
         const nodes = document.querySelectorAll(selector);
         if (nodes.length !== 1 || !nodes[0].getClientRects().length) return false;
-        nodes[0].scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
+        const button = nodes[0];
+        const r = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const visibleFixed = getComputedStyle(button).position === 'fixed'
+            && r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0
+            && r.left + r.width <= innerWidth && r.top + r.height <= innerHeight
+            && hit?.closest(selector) === button;
+        if (!visibleFixed) button.scrollIntoView({behavior: 'instant', block: 'center', inline: 'nearest'});
         return true;
     }""", selector)
     if scrolled is not True:
