@@ -389,7 +389,6 @@ async function refresh(){
  const scoreboard=L.nbaScoreboardWithBoxCarry?.(L.mergeScores(state.raw.nbaScores,state.direct?.board),state.raw.nbaLive)??L.mergeScores(state.raw.nbaScores,state.direct?.board);
  state.liveGames=m.gameCatalog(nb,nf,L.nbaScheduleWithScoreCarry?.(state.raw.nbaSchedule,scoreboard)??state.raw.nbaSchedule,state.raw.nflSchedule,Date.now(),scoreboard);
  state.liveGames=m.attachNBAFinals(state.liveGames,state.raw.finalPlayers);
- state.nba=m.attachLive(state.nba,nb,nf);
  state.nbaScheduleData=nbaSchedule.status==="fulfilled"?nbaSchedule.value:null;
  if(form.status==="fulfilled"&&window.DamesPicksLineHistory)state.nba=window.DamesPicksLineHistory.attachGameLogs(state.nba,form.value);
  if(injury.status==="fulfilled")state.nba=m.attachInjuries(state.nba,injury.value);
@@ -398,6 +397,7 @@ async function refresh(){
  const sharedRows=nbaSharedQuotes.status==="fulfilled"&&nbaSchedule.status==="fulfilled"?
   m.nbaStandardQuotes(nbaSharedQuotes.value,nbaSchedule.value):null;
  if(sharedRows)state.nba=[...state.nba,...sharedRows];
+ state.nba=m.attachLive(state.nba,nb,nf);
  if(nbaConfidence.status==="fulfilled")state.nba=m.attachNBAConfidence(state.nba,nbaConfidence.value);
  state.nfl=m.attachLive(state.nfl,nb,nf);
  state.health={capture:capture.status==="fulfilled"?capture.value:null,forecasts:forecastHealth.status==="fulfilled"?forecastHealth.value:null,
