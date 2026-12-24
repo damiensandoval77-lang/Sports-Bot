@@ -604,5 +604,59 @@ class VerifiedTipTransitionTests(unittest.TestCase):
         self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",run(base,now+dt.timedelta(seconds=91))["reasons"])
 
 
+class VerifiedNoGameDayTests(unittest.TestCase):
+    def fixture(self):
+        data=fixtures()
+        day=NOW.date().isoformat()
+        tomorrow=(NOW.date()+dt.timedelta(days=1)).isoformat()
+        data["nba_schedule.json"].update(games=[],total_games=0,dates_eastern=[day,tomorrow],coverage_complete=True)
+        cal=data["nba_schedule_horizon_audit.json"]
+        cal.update(season="2026-27",season_fixed_games=900)
+        cal["next_14_days"][0].update(known_games=0,games=[])
+        cal["next_two_days_reconciliation"][day]=dict(season_fixed_games=0,daily_games=0,missing=[])
+        days=[(NOW.date()+dt.timedelta(days=1+i//15)).isoformat() for i in range(900)]
+        data["nba_season_schedule_2026_27.json"]=dict(
+            season="2026-27",status="VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE",
+            coverage="PUBLISHED_FIXED_REGULAR_SEASON_GAMES_ONLY",games=[
+                dict(id=str(400000000+i),date_eastern=d) for i,d in enumerate(days)],
+            total_games=900,first_day="2026-10-20",last_day="2027-04-11",
+            daily_counts={d:15 for d in days})
+        return data,day
+
+    def test_verified_zero_game_day_is_ready_without_reopening_grade(self):
+        d,day=self.fixture()
+        d["nightly_grade_health.json"]["game_date_eastern"]="2026-11-07"
+        actual=check(NOW,d)
+        s=actual["components"]["schedule"]
+        self.assertEqual(s["state"],"READY")
+        self.assertIs(s["verified_no_game_day"],True)
+        self.assertEqual(actual["today_schedule_games"],0)
+        self.assertIn("WRONG_GRADING_DATE",actual["components"]["nightly_grades"]["reasons"])
+
+    def test_empty_source_is_not_proof_absent_or_contradictory_calendar(self):
+        import copy
+        base,day=self.fixture()
+        scenarios=[
+            (["nba_schedule.json","coverage_complete"],False),
+            (["nba_schedule.json","dates_eastern"],[]),
+            (["nba_schedule.json","generated_at"],"2026-11-08T10:00:00Z"),
+            (["nba_schedule_horizon_audit.json","checked_at"],"2026-11-08T10:00:00Z"),
+            (["nba_schedule_horizon_audit.json","status"],"BLOCKED"),
+            (["nba_schedule_horizon_audit.json","next_14_days",0,"known_games"],1),
+            (["nba_schedule_horizon_audit.json","next_two_days_reconciliation",day,"missing"],["missing"]),
+            (["nba_schedule_horizon_audit.json","next_two_days_reconciliation",day,"daily_games"],1),
+            (["nba_season_schedule_2026_27.json"],{}),
+            (["nba_season_schedule_2026_27.json","games",0,"date_eastern"],day),
+            (["nba_season_schedule_2026_27.json","games",0,"id"],"400000001"),
+            (["nba_season_schedule_2026_27.json","total_games"],899)]
+        for keys,value in scenarios:
+            d=copy.deepcopy(base);target=d
+            for key in keys[:-1]:target=target[key]
+            target[keys[-1]]=value
+            result=check(NOW,d)["components"]["schedule"]
+            self.assertEqual(result["state"],"BLOCKED",keys)
+            self.assertIn("NO_TODAY_GAMES_IN_SCHEDULE",result["reasons"],keys)
+            self.assertIs(result["verified_no_game_day"],False)
+
 if __name__=="__main__":
     unittest.main()

@@ -310,8 +310,6 @@ def check(now,files):
     age,issues=common("schedule")
     if schedule.get("coverage_complete") is not True:
         issues.append("SCHEDULE_NOT_COMPLETE")
-    if not todays:
-        issues.append("NO_TODAY_GAMES_IN_SCHEDULE")
     if schedule.get("total_games")!=len(games):
         issues.append("SCHEDULE_COUNT_MISMATCH")
     reference=load("verified_official_nba_fixtures.json")
@@ -326,8 +324,8 @@ def check(now,files):
                     for g in todays}
         if not official_keys.issubset(known_keys):
             issues.append("OFFICIAL_NBA_MATCHUP_MISSING")
-    add("schedule","READY" if not issues else "BLOCKED",issues,age)
-
+    # The verified season evidence below is also required before a zero-game
+    # day may be accepted. Empty daily source data alone is never proof.
     # Published season is known long before betting lines appear. A missing
     # known fixture must fail production even if the provider lists no props.
     calendar=load("nba_schedule_horizon_audit.json")
@@ -349,6 +347,41 @@ def check(now,files):
         calendar_issues.append("KNOWN_TODAY_GAMES_MISSING")
     add("season_calendar","READY" if not calendar_issues else "BLOCKED",
         calendar_issues,calendar_age,required=True)
+    empty_day_verified=False
+    if not todays:
+        season=load("nba_season_schedule_2026_27.json")
+        season_games=season.get("games")
+        reconciliation=current.get(day,{}) if isinstance(current,dict) else {}
+        calendar_today=horizon[0] if isinstance(horizon,list) and horizon and isinstance(horizon[0],dict) else {}
+        daily_counts=season.get("daily_counts")
+        dates=schedule.get("dates_eastern")
+        empty_day_verified=bool(
+            not issues and not calendar_issues
+            and isinstance(dates,list) and day in dates
+            and calendar_today.get("date_eastern")==day
+            and type(calendar_today.get("known_games")) is int and calendar_today["known_games"]==0
+            and calendar_today.get("games")==[]
+            and isinstance(reconciliation,dict)
+            and type(reconciliation.get("season_fixed_games")) is int and reconciliation["season_fixed_games"]==0
+            and type(reconciliation.get("daily_games")) is int and reconciliation["daily_games"]==0
+            and reconciliation.get("missing")==[]
+            and season.get("status")=="VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE"
+            and season.get("coverage")=="PUBLISHED_FIXED_REGULAR_SEASON_GAMES_ONLY"
+            and season.get("season")==calendar.get("season")
+            and isinstance(season.get("first_day"),str) and isinstance(season.get("last_day"),str)
+            and season["first_day"]<=day<=season["last_day"]
+            and isinstance(season_games,list) and len(season_games)>=900
+            and len(season_games)==season.get("total_games")==calendar.get("season_fixed_games")
+            and all(isinstance(g,dict) and isinstance(g.get("date_eastern"),str)
+                    and season["first_day"]<=g["date_eastern"]<=season["last_day"]
+                    and g.get("date_eastern")!=day and isinstance(g.get("id"),str)
+                    and g["id"].isascii() and g["id"].isdecimal() for g in season_games)
+            and len({g["id"] for g in season_games})==len(season_games)
+            and isinstance(daily_counts,dict) and daily_counts.get(day,0)==0)
+        if not empty_day_verified:
+            issues.append("NO_TODAY_GAMES_IN_SCHEDULE")
+    add("schedule","READY" if not issues else "BLOCKED",issues,age)
+    components["schedule"]["verified_no_game_day"]=empty_day_verified
 
     ai=inputs["ai_forecasts"][0]
     age,issues=common("ai_forecasts")
