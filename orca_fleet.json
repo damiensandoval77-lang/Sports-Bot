@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.52,
-      "observed_at": "2026-12-24T04:02:31.085160+00:00",
+      "age_minutes": 2.41,
+      "observed_at": "2026-12-24T04:32:27.640949+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "03c9a6fc0fe18d5ef36c16b1a788126b23b9ad7c3148678e591eb48887fbb5b5",
+      "sha256": "0dca3bca9681b4b1d193fe00454ce3ac88bd329eda3bc19563a5495abe4f7d3d",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 10.35,
-      "observed_at": "2026-12-24T03:54:41.561032+00:00",
+      "age_minutes": 10.31,
+      "observed_at": "2026-12-24T04:24:34.048421+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "67b692bcc1e0f7124712b24f68be389e01ebe2eb7f5a9759df45820a97d94988",
+      "sha256": "80a5c575a2dc8069d7f9bf017d6582a4134253b3f9a4caec17b0ca55b0c8cc1c",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-24T04:04:59.866320+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-24T04:34:51.365346+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "ffcb26895c4a437845a671664dfc291d010fc81d17b75a2d006304f98aaffd0a",
+      "sha256": "f917436c014f083796fe21a4e93f0962d1b2e04aa5bf90bf5519f79016f34ee5",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 5.22,
-      "observed_at": "2026-12-24T03:59:49.115606+00:00",
+      "age_minutes": 7.48,
+      "observed_at": "2026-12-24T04:27:23.484270+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "12e75c2f00b84fecaa4351a7f5dfdd7f37bf3d1e19acd6b1ce7d8ddf3398e27d",
+      "sha256": "adb0b60740f579addc3d301d42def8056d770cf65b49dfbb112852f8e9699ec4",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 5.22,
-      "observed_at": "2026-12-24T03:59:49.115606+00:00",
+      "age_minutes": 7.48,
+      "observed_at": "2026-12-24T04:27:23.484270+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "8d50e53c70f6a9fe7f5c1cb08e40b4dc4dad3256a6ebea339ec17a880d3cf7ea",
+      "sha256": "0c727dd858854127c1378fb7a5da9eca6aa45e857f19edcbfd4867dc8495cb95",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-24T04:05:02.367416+00:00",
+  "generated_at": "2026-12-24T04:34:52.354176+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -157,6 +157,49 @@
       "sport": null,
       "state": "ready",
       "title": "Existing incident: release:nba_capture"
+    },
+    {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "automatic_dispatch": false,
+      "department": "Production Automation",
+      "details": {
+        "episodes": 16,
+        "incident_state": "OPEN",
+        "owner": "grading_agent"
+      },
+      "eligible_role_ids": [
+        "ops-nba-pilot",
+        "ops-nfl-pilot",
+        "ops-cohorts",
+        "ops-scheduler",
+        "ops-publication",
+        "ops-retry",
+        "ops-idempotence",
+        "ops-rollbacks",
+        "ops-alerts",
+        "ops-final-recovery",
+        "ops-capture-window",
+        "ops-health-repair",
+        "ops-model-version",
+        "ops-retention",
+        "ops-report-consistency",
+        "ops-artifact-integrity",
+        "ops-live-pacing",
+        "ops-week-rollover",
+        "ops-dependency-order",
+        "ops-dry-run"
+      ],
+      "evidence_sources": [
+        "/home/runner/work/_temp/intelligence-memory/latest.json"
+      ],
+      "id": "fleet-2ffecd4c18d994e938d5",
+      "key": "incident:release:nba_grading",
+      "market": null,
+      "priority": "P1",
+      "production_promotion_authorized": false,
+      "sport": null,
+      "state": "ready",
+      "title": "Existing incident: release:nba_grading"
     },
     {
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
@@ -1636,7 +1679,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-24T04:02:31.040072+00:00",
+        "collection_checked_at": "2026-12-24T04:32:27.612552+00:00",
         "collection_reason": "reference_not_due",
         "collection_status": "skipped",
         "coverage": {
@@ -1691,7 +1734,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 3,
+    "ready": 4,
     "waiting_for_evidence": 38
   },
   "readiness": {
