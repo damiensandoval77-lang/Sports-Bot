@@ -183,7 +183,11 @@ def build(board, schedule, reports, injuries, previous, now, *, history_inputs=N
                 reason["reason"]="ELIGIBLE_ATTACHMENT_NOT_PERSISTED"
         except (TypeError,ValueError,KeyError,IndexError,AttributeError,OverflowError) as exc:
             reason={"reason":"LOCAL_MODEL_METADATA_INVALID","error_type":type(exc).__name__}
-        if (history_inputs and reason.get("reason") == "NO_EXACT_PLAYER_STAT_FORECAST"):
+        # Historical forecasts for a different fixture do not disprove an
+        # independently verified current model abstention. The proof itself
+        # rejects any matching current fixture forecast or contradictory input.
+        if history_inputs and reason.get("reason") in (
+                "NO_EXACT_PLAYER_STAT_FORECAST", "FORECAST_FIXTURE_OR_TEAM_MISMATCH"):
             proof = short_history(quote, fixtures[quote["canonical_game_id"]], history_inputs, now)
             if proof:
                 reason.update(reason=proof["reason"], verified_model_pass=proof)
