@@ -1,35 +1,39 @@
 {
-  "checked_at": "2026-12-24T04:55:09.672654+00:00",
-  "game_date_eastern": "2026-12-23",
-  "status": "READY",
-  "operationally_ready": true,
+  "checked_at": "2026-12-24T05:03:06.243624+00:00",
+  "game_date_eastern": "2026-12-24",
+  "status": "BLOCKED",
+  "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
   "readiness_is_not_model_accuracy": true,
-  "today_schedule_games": 15,
+  "today_schedule_games": 0,
   "upcoming_games": 0,
-  "started_not_marked_final": 15,
+  "started_not_marked_final": 0,
   "next_tip_at": null,
   "components": {
     "schedule": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 96.4
+      "reasons": [
+        "NO_TODAY_GAMES_IN_SCHEDULE"
+      ],
+      "age_minutes": 104.3
     },
     "season_calendar": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 214.0
+      "reasons": [
+        "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
+      ],
+      "age_minutes": 221.9
     },
     "ai_forecasts": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 96.3,
+      "age_minutes": 104.3,
       "artifact_generated_at": "2026-12-24T03:18:49.638564+00:00",
-      "artifact_age_minutes": 96.3,
+      "artifact_age_minutes": 104.3,
       "oldest_upcoming_capture": null,
       "oldest_row_age_minutes": null,
       "verified_upcoming_rows": 0
@@ -38,19 +42,19 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.8
+      "age_minutes": 8.8
     },
     "public_browser": {
       "state": "READY",
-      "required": true,
+      "required": false,
       "reasons": [],
-      "age_minutes": 1.7
+      "age_minutes": 9.6
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.2,
+      "age_minutes": 0.1,
       "upstream_error": null,
       "supplemental_official_scores": 0,
       "verified_tip_transition_games": []
@@ -62,562 +66,38 @@
       "age_minutes": 0.1
     },
     "nightly_grades": {
-      "state": "READY",
+      "state": "DEGRADED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 3.2,
-      "shared_evidence": {
-        "date_eastern": "2026-12-22",
-        "games": 3,
-        "original_quotes": 280,
-        "source_observations": 1630,
-        "quotes_without_forecast": 0,
-        "comparisons": 280,
-        "graded": 254,
-        "verified_dnp": 26,
-        "verified_transfer_exclusions": 0,
-        "ai_graded": 244,
-        "ai_excluded": 80,
-        "research_only": true,
-        "provider_board_complete": false,
-        "legacy_capture_missing": true
-      }
+      "reasons": [
+        "WRONG_GRADING_DATE",
+        "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
+      ],
+      "age_minutes": 11.2
     },
     "prizepicks_lines": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 7.9,
+      "age_minutes": 0.8,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
     "player_market_capture": {
       "state": "READY",
-      "required": true,
+      "required": false,
       "reasons": [],
       "age_minutes": null,
-      "games": [
-        {
-          "game_id": "401910173",
-          "game": "Charlotte Hornets @ Orlando Magic",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 9
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 7,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 17
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 14
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 10
-            }
-          },
-          "projected_players": 24,
-          "players_without_verified_match": 9,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": false
-        },
-        {
-          "game_id": "401910174",
-          "game": "Cleveland Cavaliers @ Washington Wizards",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 10
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 11,
-              "latest_capture": "2026-12-23T23:02:33.207521+00:00",
-              "projections_without_verified_match": 14
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 15
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 12,
-              "latest_capture": "2026-12-23T23:02:33.207521+00:00",
-              "projections_without_verified_match": 13
-            }
-          },
-          "projected_players": 25,
-          "players_without_verified_match": 10,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": false
-        },
-        {
-          "game_id": "401910172",
-          "game": "Detroit Pistons @ Atlanta Hawks",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-23T23:02:33.207521+00:00",
-              "projections_without_verified_match": 10
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 13
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 7,
-              "latest_capture": "2026-12-23T22:47:23.826008+00:00",
-              "projections_without_verified_match": 18
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-23T23:02:33.207521+00:00",
-              "projections_without_verified_match": 10
-            }
-          },
-          "projected_players": 25,
-          "players_without_verified_match": 10,
-          "players_with_saved_lines": 16,
-          "late_refresh_attempted": false
-        },
-        {
-          "game_id": "401910177",
-          "game": "Chicago Bulls @ Miami Heat",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 17,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 11
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 18
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 9,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 19
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 12
-            }
-          },
-          "projected_players": 28,
-          "players_without_verified_match": 11,
-          "players_with_saved_lines": 17,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910179",
-          "game": "Houston Rockets @ Philadelphia 76ers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 14
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 19
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 11,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 18
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 14
-            }
-          },
-          "projected_players": 29,
-          "players_without_verified_match": 14,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910175",
-          "game": "Portland Trail Blazers @ Boston Celtics",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 11
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 11
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 8,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 19
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 11
-            }
-          },
-          "projected_players": 27,
-          "players_without_verified_match": 10,
-          "players_with_saved_lines": 17,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910176",
-          "game": "San Antonio Spurs @ Brooklyn Nets",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 10
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 11
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 17
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 10
-            }
-          },
-          "projected_players": 23,
-          "players_without_verified_match": 10,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910178",
-          "game": "Utah Jazz @ New York Knicks",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 12
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 20
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 16
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-24T00:17:17.838799+00:00",
-              "projections_without_verified_match": 12
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 12,
-          "players_with_saved_lines": 14,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910181",
-          "game": "Minnesota Timberwolves @ Milwaukee Bucks",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 17,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 8
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 11
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 9,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 16
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 9
-            }
-          },
-          "projected_players": 25,
-          "players_without_verified_match": 8,
-          "players_with_saved_lines": 17,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910182",
-          "game": "Oklahoma City Thunder @ New Orleans Pelicans",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 9
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 11
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 4,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 20
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 9
-            }
-          },
-          "projected_players": 24,
-          "players_without_verified_match": 9,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910180",
-          "game": "Toronto Raptors @ Memphis Grizzlies",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 11
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 12
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 21
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-24T00:47:31.834792+00:00",
-              "projections_without_verified_match": 11
-            }
-          },
-          "projected_players": 27,
-          "players_without_verified_match": 11,
-          "players_with_saved_lines": 16,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910183",
-          "game": "Indiana Pacers @ Phoenix Suns",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T01:47:20.935594+00:00",
-              "projections_without_verified_match": 13
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T01:47:20.935594+00:00",
-              "projections_without_verified_match": 13
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 9,
-              "latest_capture": "2026-12-24T01:47:20.935594+00:00",
-              "projections_without_verified_match": 19
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T01:47:20.935594+00:00",
-              "projections_without_verified_match": 13
-            }
-          },
-          "projected_players": 28,
-          "players_without_verified_match": 12,
-          "players_with_saved_lines": 16,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910185",
-          "game": "Dallas Mavericks @ Sacramento Kings",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 12,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 15
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 11,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 16
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 5,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 22
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 14
-            }
-          },
-          "projected_players": 27,
-          "players_without_verified_match": 14,
-          "players_with_saved_lines": 13,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910184",
-          "game": "Denver Nuggets @ Los Angeles Lakers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 11,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 16
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 15
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 19
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 12,
-              "latest_capture": "2026-12-24T02:46:58.290281+00:00",
-              "projections_without_verified_match": 15
-            }
-          },
-          "projected_players": 24,
-          "players_without_verified_match": 12,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910186",
-          "game": "Golden State Warriors @ LA Clippers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-24T03:17:48.633635+00:00",
-              "projections_without_verified_match": 14
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 12,
-              "latest_capture": "2026-12-24T03:17:48.633635+00:00",
-              "projections_without_verified_match": 17
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 8,
-              "latest_capture": "2026-12-24T03:17:48.633635+00:00",
-              "projections_without_verified_match": 21
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-24T03:02:19.830591+00:00",
-              "projections_without_verified_match": 16
-            }
-          },
-          "projected_players": 28,
-          "players_without_verified_match": 14,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        }
-      ],
+      "games": [],
       "issues": [],
       "provider_board_complete": false,
       "scope": "Observed standard lines and verified player matches only. Missing projections or lines do not prove a provider omission.",
-      "projection_coverage": "PARTIAL"
+      "projection_coverage": "UNVERIFIED"
     },
     "pregame_capture": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 3.0
+      "age_minutes": 10.9
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -639,13 +119,18 @@
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [],
-  "degraded_components": [],
+  "blocking_components": [
+    "schedule",
+    "season_calendar"
+  ],
+  "degraded_components": [
+    "nightly_grades"
+  ],
   "waiting_components": [],
   "active_standard_source": {
     "status": "NO_UPCOMING_GAMES",
     "errors": [],
-    "observed_at": "2026-12-24T04:47:17.057480+00:00",
+    "observed_at": "2026-12-24T05:02:16.958279+00:00",
     "games": [],
     "missing_due_games": 0,
     "waiting_games": 0,
@@ -680,25 +165,27 @@
         "STALE_SOURCE",
         "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE"
       ],
-      "age_minutes": 55139.8
+      "age_minutes": 55147.7
     },
     "pregame_capture": {
-      "state": "READY",
+      "state": "DEGRADED",
       "required": false,
-      "reasons": [],
-      "age_minutes": 3.0
+      "reasons": [
+        "CAPTURE_REPORT_WRONG_SLATE_DATE"
+      ],
+      "age_minutes": 10.9
     },
     "current_primary_model_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 3.0
+      "age_minutes": 10.9
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 3.0
+      "age_minutes": 10.9
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -708,7 +195,7 @@
         "PUBLISHED_PICK_BOARD_STALE",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 66542.9
+      "age_minutes": 66550.9
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -721,11 +208,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 14262.6
+      "age_minutes": 14270.5
     }
   },
-  "required_checks": 8,
-  "passing_required_checks": 8,
+  "required_checks": 6,
+  "passing_required_checks": 3,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
