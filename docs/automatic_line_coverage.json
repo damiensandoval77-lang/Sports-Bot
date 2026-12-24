@@ -1,6 +1,6 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-24T10:59:37.075435+00:00",
+  "generated_at": "2026-12-24T11:03:23.831975+00:00",
   "status": "OBSERVED_CAPTURE_RECEIPT",
   "scope": {
     "from_date_eastern": "2026-12-23",
@@ -25,7 +25,7 @@
     "nfl_published_season_games": 272
   },
   "scheduled_games": 34,
-  "games_with_capture_proof": 15,
+  "games_with_capture_proof": 16,
   "capture_due_games": 15,
   "capture_due_games_missing": 0,
   "all_scheduled_games_captured": false,
@@ -35,10 +35,30 @@
       "provider_board_complete": false,
       "collector_status": "no_eligible_pregame_event",
       "partner_returned_scope": {
-        "status": "UNVERIFIED",
+        "status": "OBSERVED_PARTIAL",
         "returned_scope_complete": false,
         "provider_board_complete": false,
-        "source_scope": "NBA league 7, single_stat=true, standard full-game single-player two-sided offers"
+        "source_scope": "NBA league 7, single_stat=true, standard full-game single-player two-sided offers",
+        "declared_count_verified": false,
+        "checked_at": "2026-12-24T11:02:24.410918+00:00",
+        "returned_rows": 2405,
+        "standard_rows": 384,
+        "standard_quotes_verified": 62,
+        "quote_only_or_supported_by_stat": {
+          "Pts+Rebs+Asts": 11,
+          "Pts+Rebs": 11,
+          "Pts+Asts": 11,
+          "Points": 11,
+          "Rebs+Asts": 8,
+          "Rebounds": 3,
+          "Assists": 6,
+          "3-PT Made": 1
+        },
+        "excluded_standard_by_reason": {
+          "ineligible_offer": 73,
+          "fixture_or_team": 249
+        },
+        "unclassified_rows": 0
       },
       "limitation": "Bounded per-event requests do not enumerate every provider player or market.",
       "credit_upper_bounds": {
@@ -74,7 +94,7 @@
   },
   "input_errors": [],
   "excluded_quote_reasons": {
-    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 30527
+    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 30381
   },
   "games": [
     {
@@ -1053,22 +1073,26 @@
       "capture_due": false,
       "exclusions": {},
       "collector_attempts": [],
-      "provider_quotes_observed": 0,
-      "source_player_labels": 0,
-      "markets": {},
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 0,
-      "quotes_with_model_projection": 0,
+      "provider_quotes_observed": 31,
+      "source_player_labels": 12,
+      "markets": {
+        "player_assists": 6,
+        "player_points": 11,
+        "player_points_rebounds_assists": 11,
+        "player_rebounds": 3
+      },
+      "current_fresh_quotes": 31,
+      "originally_saved_pretip_quotes": 31,
+      "quotes_with_model_projection": 31,
       "quotes_without_model_projection": 0,
-      "game_has_capture_proof": false,
-      "missing_reasons": [
-        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
-        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
-        "NO_FRESH_CURRENT_QUOTES"
+      "game_has_capture_proof": true,
+      "missing_reasons": [],
+      "evidence_kinds": [
+        "original_pretip_archive",
+        "shared_board"
       ],
-      "evidence_kinds": [],
-      "first_source_capture": null,
-      "last_source_capture": null,
+      "first_source_capture": "2026-12-24T11:02:24.410918+00:00",
+      "last_source_capture": "2026-12-24T11:02:24.410918+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
