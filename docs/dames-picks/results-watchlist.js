@@ -367,7 +367,7 @@ function install(){
    if(r.rate!==null)headline.append(h("strong",r.rate.toFixed(1)+"%"));
    goblin.replaceChildren(h("h3","Combined Goblins"),headline,h("p",
     r.rate===null?"No fully graded slate yet":r.win.toLocaleString()+"–"+r.loss.toLocaleString()+
-     " · "+r.games+(r.games===1?" game":" games")+" across all completed saved slates"));
+     " · "+r.games+(r.games===1?" game":" games")+" · Completed saved slates "+r.first+(r.first!==r.latest.day?" to "+r.latest.day:"")));
    if(r.latest)goblin.append(h("p","Latest completed slate: "+r.latest.day+" · "+
     r.latest.win+"–"+r.latest.loss+" · "+r.latest.games+(r.latest.games===1?" game":" games")));
    if(r.pending)goblin.append(h("p",r.pending.toLocaleString()+" pending offers on incomplete slates covering "+r.pendingGames+" games; excluded from this hit rate."));
@@ -424,26 +424,51 @@ function install(){
  results.append(resultsDisclosure);
  let generation=0,paintedSport="",paintedDetails=false;
  const active=()=>!document.hidden&&(!simple||document.body.dataset.appView==="results");
+ function nbaCompactScorecard(researchRows,archiveRows,filters,archiveStatus,archiveOpen){
+  const headline=h("p");headline.className="simple-results-headline";
+  const current=researchRows&&summarize(researchRows,filters);
+  if(current?.rate!=null)headline.append(h("strong",current.rate.toFixed(2)+"%"));
+  const summary=current?.decisions?current.win.toLocaleString()+"–"+current.loss.toLocaleString()+
+   " · Graded through "+latestDecisionDay(researchRows,filters):current?
+   "No graded Standard forecast comparisons for these filters.":"Standard forecast results unavailable.";
+  count.replaceChildren(h("h3","Standard forecast results"),headline,h("p",summary),
+   h("p","Forecast comparisons, not official locked picks."));
+  if(!current)count.append(btn("Retry forecasts",()=>drawResults(false,true)));
+  const archive=h("details");archive.open=archiveOpen;archive.append(h("summary","Official Standard archive"));
+  const a=archiveRows&&summarize(archiveRows,filters);
+  archive.append(h("p",a?.decisions?a.rate.toFixed(2)+"% · "+a.win.toLocaleString()+"–"+a.loss.toLocaleString()+
+   " · Graded through "+latestDecisionDay(archiveRows,filters):archiveStatus||"No official graded picks for these filters."));
+  if(archiveStatus==="Official archive unavailable.")archive.append(btn("Retry archive",()=>drawResults(false,true)));
+  count.append(archive);
+ }
  async function drawResults(resetMarket=false,force=false){
   if(!active())return;
   const id=++generation, sport=league.value,withDetails=!simple||diagnostics.open;
   void drawGoblin(sport,force);
   if(paintedSport!==sport){count.textContent="Loading "+sport+" results…";recent.hidden=true;recentRows=null;}
   try {
-   let data=await load(sport,force);if(id!==generation||!active())return;
+   const compactNBA=simple&&sport==="NBA";
+   const requestedStat=resetMarket?"":market.value;
+   const archiveLoad=load(sport,force).catch(error=>{if(!compactNBA)throw error;return {rows:[],archiveUnavailable:true};});
+   let researchRows=null;
+   if(compactNBA){
+    researchRows=await loadNBARecentResearch(force).catch(()=>null);
+    if(id!==generation||!active())return;
+    recentSport=sport;recentRows=researchRows;recentStat=requestedStat;renderRecent();
+    if(!from.value||!to.value||from.value<=to.value){
+     nbaCompactScorecard(researchRows,null,{stat:requestedStat,from:from.value,to:to.value},
+      "Loading official archive…",count.querySelector("details")?.open===true);
+    }
+   }
+   let data=await archiveLoad;if(id!==generation||!active())return;
    if(sport==="NBA"&&withDetails){
     data={...data,...await loadNBAEvidence(force)};if(id!==generation||!active())return;
    }
-   let researchRows=null;
-   if(simple&&sport==="NBA"){
-    researchRows=await loadNBARecentResearch(force).catch(()=>null);
-    if(id!==generation||!active())return;
-   }
    paintedSport=sport;paintedDetails=withDetails;
    const {rows}=data,notes=context(sport,data);
+   if(data.archiveUnavailable)notes[0]="Official archive unavailable.";
    scope.replaceChildren(...(simple?notes.slice(0,1):notes).map(text=>h("p",text)));
    detailBody.replaceChildren(...(simple?notes.slice(1):[]).map(text=>h("p",text)));
-   const requestedStat=resetMarket?"":market.value;
    market.replaceChildren(...select([["","All stats"],...[...new Set([...rows,...(researchRows||[])].map(r=>r.stat))].sort().map(s=>[s,s])]).children);
    market.value=[...market.options].some(option=>option.value===requestedStat)?requestedStat:"";
    const stat=market.value;
@@ -451,19 +476,9 @@ function install(){
    if(from.value&&to.value&&from.value>to.value){count.textContent="The end date must be on or after the start date.";return;}
    const filters={stat,from:from.value,to:to.value},a=summarize(rows,filters);
    const headline=h("p");headline.className="simple-results-headline";
-   if(simple&&sport==="NBA"&&researchRows!==null){
-    const current=summarize(researchRows,filters), latest=latestDecisionDay(researchRows,filters);
-    const lastOfficial=latestDecisionDay(rows,filters);
-    if(current.rate!==null)headline.append(h("strong",current.rate.toFixed(2)+"%"));
-    const archiveOpen=count.querySelector("details")?.open===true;
-    count.replaceChildren(h("h3","Standard forecast results"),headline,
-     h("p",current.decisions?current.win.toLocaleString()+"–"+current.loss.toLocaleString()+" · Graded through "+latest:
-       "No graded Standard forecast comparisons for these filters."),
-     h("p","Forecast comparisons, not official locked picks."));
-    const archive=h("details");archive.open=archiveOpen;archive.append(h("summary","Official Standard archive"),
-     h("p",a.decisions?a.rate.toFixed(2)+"% · "+a.win.toLocaleString()+"–"+a.loss.toLocaleString()+
-      " · Graded through "+lastOfficial:"No official graded picks for these filters."));
-    count.append(archive);
+   if(compactNBA){
+    nbaCompactScorecard(researchRows,data.archiveUnavailable?null:rows,filters,
+     data.archiveUnavailable?"Official archive unavailable.":"",count.querySelector("details")?.open===true);
    }else if(simple&&a.rate!==null){
     headline.append(h("strong",a.rate.toFixed(2)+"%"));
     const through=latestDecisionDay(rows,filters);
@@ -525,7 +540,7 @@ function install(){
    }else if(sport==="NFL"&&invalidFixtures(data.health))labels.pending="Ungraded incl. exclusions";
    const dl=h("dl");
    for(const [k,label] of Object.entries(labels)){const cell=h("div");cell.append(h("dt",label),h("dd",a[k].toLocaleString()));dl.append(cell);}
-   extra.append(dl);
+   if(!data.archiveUnavailable)extra.append(dl);
    if(simple&&a.pending)extra.append(h("p",a.pending.toLocaleString()+" awaiting grading"));
   }catch{if(id===generation&&active()){paintedSport="";paintedDetails=false;recent.hidden=true;recentRows=null;scope.replaceChildren();detailBody.replaceChildren();count.textContent="Results unavailable. ";count.append(btn("Retry",()=>drawResults(false,true)));}}
  }
