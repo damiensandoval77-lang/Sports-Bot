@@ -324,8 +324,6 @@ class PartialCurrentScoreTests(unittest.TestCase):
         row={"id":"a","date_eastern":DAY.isoformat(),"game":"A @ B","game_state":"in","home_score":2,"away_score":2}
         self.assertIsNone(salvage_current_scores({"games":[row,{**row,"id":"b"}]},[DAY],{},NOW))
 
-if __name__=="__main__":
-    unittest.main()
 
 class LiveDayRolloverTests(unittest.TestCase):
     def test_keeps_active_indiana_clippers_on_the_verified_prior_slate(self):
@@ -356,3 +354,82 @@ class LiveDayRolloverTests(unittest.TestCase):
             "observed_at":"2026-12-21T04:30:00+00:00"}]}, now), today)
         self.assertEqual(observation_day({**verified, "status":"NBA_CDN_SCHEDULE_FALLBACK_NOT_CONFIRMED_LIVE",
             "games":[{**row, "game_state":"in"}]}, now), today)
+
+
+class SupplementalOfficialScoreTests(unittest.TestCase):
+    def fixture(self):
+        now=dt.datetime(2026,12,24,0,45,tzinfo=UTC)
+        old="2026-12-24T00:42:07+00:00"
+        seen="2026-12-24T00:44:25+00:00"
+        start="2026-12-24T00:30:00+00:00"
+        day="2026-12-23"
+        cases=[("0022600427","San Antonio Spurs @ Brooklyn Nets",0,3),
+               ("0022600428","Chicago Bulls @ Miami Heat",0,0),
+               ("0022600430","Houston Rockets @ Philadelphia 76ers",0,2)]
+        rows=[dict(id=gid,game=game,start=start,date_eastern=day,game_state="unknown",
+                   away_score=None,home_score=None) for gid,game,a,h in cases]
+        rows.append(dict(id="0022600426",game="Portland Trail Blazers @ Boston Celtics",
+                         start=start,date_eastern=day,game_state="in",away_score=3,home_score=2))
+        boxes=[dict(id=gid,game=game,game_start=start,state="in",away_score=a,home_score=h,
+                    observed_at=seen,period=1,clock="PT10M49.00S",
+                    source_url="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_"+gid+".json")
+               for gid,game,a,h in cases]
+        boxes.append({**boxes[0], "id":"0022600426","game":rows[-1]["game"],"away_score":99,
+                      "source_url":"https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600426.json"})
+        report=dict(status="OBSERVED_NBA_LIVE_SCOREBOARD",error="PARTIAL_CURRENT_SCOREBOARD",
+                    generated_at=old,dates_eastern=[day],games=rows)
+        tracker=dict(status="OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES",date_eastern=day,
+                     captured_at=seen,games=boxes)
+        return report,tracker,now
+
+    def test_three_missing_peers_use_exact_official_scores_including_zero(self):
+        from iphone_bot.refresh_independent_scoreboard import supplement_partial_scoreboard
+        report,tracker,now=self.fixture()
+        result=supplement_partial_scoreboard(report,tracker,now)
+        self.assertEqual(result["supplemented_score_count"],3)
+        self.assertEqual([(g["away_score"],g["home_score"]) for g in result["games"]],
+                         [(0,3),(0,0),(0,2),(3,2)])
+        self.assertEqual(result["generated_at"],report["generated_at"])
+        self.assertEqual(result["error"],report["error"])
+        self.assertEqual(result["games"][0]["observed_at"],tracker["captured_at"])
+        self.assertIsNone(report["games"][0]["home_score"])
+
+    def test_stale_future_older_and_invalid_receipts_do_not_become_scores(self):
+        from iphone_bot.refresh_independent_scoreboard import supplement_partial_scoreboard
+        from copy import deepcopy
+        report,tracker,now=self.fixture()
+        for field,value in (("observed_at","2026-12-24T00:42:00+00:00"),
+                            ("observed_at","2026-12-24T00:45:01+00:00"),
+                            ("game_start","2026-12-24T00:31:00+00:00"),
+                            ("game","Wrong @ Teams"),("source_url","https://example.test/boxscore"),
+                            ("clock","bad"),("away_score",False),("state","pre")):
+            with self.subTest(field=field,value=value):
+                bad=deepcopy(tracker);bad["games"][0][field]=value
+                actual=supplement_partial_scoreboard(report,bad,now)
+                self.assertIsNone(actual["games"][0]["home_score"])
+                self.assertEqual(actual["supplemented_score_count"],2)
+        bad=deepcopy(tracker);bad["games"].append(bad["games"][0])
+        self.assertIsNone(supplement_partial_scoreboard(report,bad,now)["games"][0]["home_score"])
+        self.assertIs(supplement_partial_scoreboard(report,tracker,now+dt.timedelta(minutes=6)),report)
+
+    def test_readiness_uses_exact_receipts_but_reports_upstream_error(self):
+        from iphone_bot.production_readiness import check
+        from iphone_bot.tests.test_production_readiness import fixtures
+        report,tracker,now=self.fixture()
+        data=fixtures(now)
+        data["nba_schedule.json"].update(games=report["games"],total_games=4)
+        report["is_live_score_source"]=True
+        data["nba_scoreboard_independent.json"]=report
+        data["nba_player_tracking_independent.json"]=tracker
+        result=check(now,data)["components"]["scoreboard"]
+        self.assertEqual(result["state"],"READY")
+        self.assertEqual(result["upstream_error"],"PARTIAL_CURRENT_SCOREBOARD")
+        self.assertEqual(result["supplemental_official_scores"],3)
+        tracker["games"].pop(0)
+        result=check(now,data)["components"]["scoreboard"]
+        self.assertEqual(result["state"],"BLOCKED")
+        self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",result["reasons"])
+
+
+if __name__=="__main__":
+    unittest.main()

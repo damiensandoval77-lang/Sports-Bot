@@ -551,7 +551,9 @@ def check(now,files):
     add("public_browser","READY" if not browser_issues else "DEGRADED",
         browser_issues,browser_age,required=bool(todays))
 
-    sb=inputs["scoreboard"][0]
+    raw_scoreboard=inputs["scoreboard"][0]
+    from iphone_bot.refresh_independent_scoreboard import supplement_partial_scoreboard
+    sb=supplement_partial_scoreboard(raw_scoreboard,load("nba_player_tracking_independent.json"),now)
     age,issues=common("scoreboard")
     if not isinstance(sb.get("games"),list) or not sb.get("games"):
         issues.append("NO_SCOREBOARD_GAMES")
@@ -588,6 +590,8 @@ def check(now,files):
     add("scoreboard","BLOCKED" if issues else "WAITING" if scoreboard_waiting else "READY",
         list(dict.fromkeys(issues)) or (["WAITING_FOR_NEW_SLATE_AFTER_LIVE_CARRYOVER"] if scoreboard_waiting else []),age,
         required=bool(todays or score_live_games))
+    components["scoreboard"].update(upstream_error=raw_scoreboard.get("error"),
+                                   supplemental_official_scores=sb.get("supplemented_score_count",0))
 
     live=load("nba_player_tracking_independent.json")
     fallback=load("live_player_tracking.json")
