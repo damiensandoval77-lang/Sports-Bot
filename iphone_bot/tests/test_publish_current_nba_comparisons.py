@@ -88,8 +88,8 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
                  "ai_projection_fallback.json": dict(status="PREGAME_PROJECTIONS_NO_LINES", predictions=[other]),
                  "ai_no_line_pregame_archive.json": dict(status="IMMUTABLE_OBSERVED_PRETIP_NOLINE_AI_ARCHIVE",
                                                       predictions=[other], prediction_versions=[])}
-        def evaluate():
-            new, archive, report = publisher.build(board, schedule, [], {}, self.archive, NOW, history_inputs=proof)
+        def evaluate(reports=()):
+            new, archive, report = publisher.build(board, schedule, list(reports), {}, self.archive, NOW, history_inputs=proof)
             self.assertEqual((new, archive), (board, self.archive))
             self.assertEqual(report["quote_only_rows"], 1)
             self.assertEqual(report["current_comparisons"], 0)
@@ -101,6 +101,28 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertEqual(report["unresolved_quote_only_rows"], 0)
         self.assertEqual(report["quote_only_by_reason"], {"INSUFFICIENT_SAME_TEAM_HISTORY": 1})
         self.assertEqual(report["quote_only_diagnostics"][0]["verified_model_pass"]["appearances"], 1)
+        old = dict(player=q["player"], player_id="111", team="BOS",
+                   stat=publisher.join.MARKETS[q["market_key"]],
+                   game="Boston Celtics @ San Antonio Spurs",
+                   start="2026-12-12T23:00:00+00:00",
+                   captured_at="2026-12-12T20:00:00+00:00")
+        archive_report = proof["ai_no_line_pregame_archive.json"]
+        archive_report["prediction_versions"].append(old)
+        old_fixture = evaluate([archive_report])
+        self.assertEqual(old_fixture["verified_history_exclusions"], 1)
+        self.assertEqual(old_fixture["unresolved_quote_only_rows"], 0)
+        self.assertEqual(old_fixture["quote_only_diagnostics"][0]["exact_name_stat_candidates"], 1)
+        self.assertEqual(old_fixture["quote_only_diagnostics"][0]["exact_fixture_candidates"], 0)
+        # An old same-name row is not by itself permission to hide a gap.
+        final["final_confirmed"] = False
+        self.assertEqual(evaluate([archive_report])["quote_only_by_reason"],
+                         {"FORECAST_FIXTURE_OR_TEAM_MISMATCH": 1})
+        final["final_confirmed"] = True
+        # Any contradictory exact current fixture forecast defeats the proof.
+        contradiction = {**old, "start": q["event_start"]}
+        archive_report["prediction_versions"].append(contradiction)
+        self.assertEqual(evaluate([archive_report])["unresolved_quote_only_rows"], 1)
+        archive_report["prediction_versions"].clear()
         for field, bad in (("nba_person_id", "333"), ("final_confirmed", False)):
             with self.subTest(field=field):
                 original = final[field]
