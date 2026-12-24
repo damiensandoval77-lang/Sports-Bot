@@ -78,7 +78,15 @@ def verify(files, day, now):
         lag = models.moment(game["start"])-models.moment(q["event_start"])
         revision = historical_revision(q, game, files.get("nba/verified_historical_start_revisions.json", {}),
                                        files["official_nba_game_ids.json"], now)
-        if (q["matchup"] != game["away"]+" @ "+game["home"]
+        # Provider labels can spell the same verified franchise differently
+        # (e.g. Los Angeles Clippers / LA Clippers). The canonical game ID,
+        # ordered teams and exact original pretip timestamps remain mandatory.
+        quote_teams=tuple(models.TEAM_ABBREVIATIONS.get(t.strip())
+                          for t in q["matchup"].split(" @ "))
+        game_teams=(models.TEAM_ABBREVIATIONS[game["away"]],
+                    models.TEAM_ABBREVIATIONS[game["home"]])
+        if (len(quote_teams)!=2 or None in quote_teams or quote_teams[0]==quote_teams[1]
+                or quote_teams!=game_teams
                 or (not dt.timedelta() <= lag <= dt.timedelta(minutes=15)
                     and (revision is None or revision != game.get("verified_historical_start_revision")))
                 or models.moment(game["start"]) >= now):

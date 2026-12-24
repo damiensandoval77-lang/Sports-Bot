@@ -85,6 +85,44 @@ class EvidenceTests(unittest.TestCase):
         f.pop("verified_nba_roster_departures.json")
         with self.assertRaisesRegex(ValueError,"unverified result"):verify(f,DAY,AFTER)
 
+    def test_clippers_verified_alias_matches_exact_ordered_fixture_without_amending_receipt(self):
+        import copy
+        q=quote()
+        q.update(matchup="Golden State Warriors @ Los Angeles Clippers")
+        q["model_attachment"].update(matchup=q["matchup"],forecast_game=q["matchup"],
+                                     away_team="GSW",home_team="LAC",team="GSW")
+        f=fixtures()
+        f["automatic_line_coverage.json"]["games"][0].update(
+            away="Golden State Warriors",home="LA Clippers")
+        ids=[dict(date=DAY,away="GSW",home="LAC",game_id=INDEX[0]["game_id"])]
+        rows=[{**final(),"team":"GSW","opponent":"LAC"}]
+        f["official_nba_game_ids.json"]["games"]=ids
+        f["verified_final_player_cache.json"]["rows"]=rows
+        key="nba/standard-quotes/"+DAY+".json"
+        f[key]=archive.freeze([q],DAY,PRETIP)
+        f["comparison_archive"]=pc.freeze([q],now=PRETIP)
+        f["nba_prospective_comparison_audit.json"]=pc.audit(f["comparison_archive"],rows,ids,AFTER)
+        original=copy.deepcopy(f)
+        result=verify(f,DAY,AFTER)
+        self.assertEqual((result["games"],result["original_quotes"],result["graded"]),(1,1,1))
+        self.assertEqual(f,original)
+        for label in ("LA Clippers @ Golden State Warriors",
+                      "Golden State Warriors @ Wrong Clippers",
+                      "Golden State Warriors @ Los Angeles Lakers"):
+            bad=copy.deepcopy(f)
+            raw={k:v for k,v in q.items() if k!="model_attachment"}
+            raw["matchup"]=label
+            raw["player"]="Other Player"
+            # A correctly signed immutable source receipt for a different team
+            # must still fail the nightly fixture check, not get normalized away.
+            bad[key]=archive.freeze([raw],DAY,PRETIP,previous=bad[key])
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError,"quote fixture mismatch"):
+                verify(bad,DAY,AFTER)
+        self_match={k:v for k,v in q.items() if k!="model_attachment"}
+        self_match.update(matchup="Golden State Warriors @ Golden State Warriors",player="Other Player")
+        # Self-match never enters the source archive in the first place.
+        self.assertFalse(archive.valid_quote(self_match,PRETIP))
+
     def test_quote_only_counts_separately(self):
         f=fixtures()
         key="nba/standard-quotes/"+DAY+".json"
