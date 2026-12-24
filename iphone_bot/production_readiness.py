@@ -23,6 +23,8 @@ MAX_AGE_MIN={"schedule":120,"ai_forecasts":120,"scoreboard":50,
              "prizepicks_lines":60,"nightly_grades":150}
 FINAL_STATES={"post","final"}
 PRE_STATES={"pre","scheduled"}
+# A just-before-tip observation is valid for at most 90 seconds, not a betting or capture extension.
+TIP_TRANSITION_SECONDS=90
 
 def parse_time(raw):
     try:
@@ -39,7 +41,7 @@ def current_capture(quote, now):
     return now - captured <= CAPTURE_WINDOW
 
 
-def provider_confirms_pregame(game, scoreboard, now, player_feeds=()):
+def provider_confirms_pregame(game, scoreboard, now, player_feeds=(), official_ids=()):
     """Fresh, exact provider observation can confirm delayed tip, not a schedule."""
     if game.get("game_state") in ("in", "live", "post", "final"):
         return False
@@ -50,7 +52,7 @@ def provider_confirms_pregame(game, scoreboard, now, player_feeds=()):
         return False
     seen = parse_time(scoreboard.get("generated_at"))
     tip = parse_time(game.get("start"))
-    if seen is None or tip is None or seen < tip or not 0 <= (now-seen).total_seconds() <= 300:
+    if seen is None or tip is None or not 0 <= (now-seen).total_seconds() <= 300:
         return False
     for feed in player_feeds:
         if (feed.get("status") not in ("OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES",
@@ -77,6 +79,29 @@ def provider_confirms_pregame(game, scoreboard, now, player_feeds=()):
             return False
     for key in ("away_abbreviation", "home_abbreviation"):
         if game.get(key) and row.get(key) != game.get(key):
+            return False
+    if seen < tip:
+        # No clock-only exemptions. A fresh exact official observation from just
+        # before tip may bridge the brief handoff to the first live boxscore.
+        if (scoreboard.get("status")!="OBSERVED_NBA_LIVE_SCOREBOARD"
+                or game.get("game_state") not in PRE_STATES
+                or not 0 <= (now-tip).total_seconds() <= TIP_TRANSITION_SECONDS
+                or not 0 <= (now-seen).total_seconds() <= TIP_TRANSITION_SECONDS
+                or parse_time(row.get("start")) != tip):
+            return False
+        gid=str(row.get("id",""))
+        if len(gid)!=10 or not gid.isascii() or not gid.isdecimal():
+            return False
+        row_seen=parse_time(row.get("observed_at")) if row.get("observed_at") else seen
+        if not row_seen or row_seen>seen or not 0 <= (now-row_seen).total_seconds() <= TIP_TRANSITION_SECONDS:
+            return False
+        away,home=game.get("away_abbreviation"),game.get("home_abbreviation")
+        if not away or not home or not isinstance(official_ids,list):
+            return False
+        identities=[x for x in official_ids if isinstance(x,dict)
+                    and x.get("date")==game.get("date_eastern")
+                    and x.get("away")==away and x.get("home")==home]
+        if len(identities)!=1 or identities[0].get("game_id")!=gid:
             return False
     return True
 
@@ -250,9 +275,15 @@ def check(now,files):
     upcoming=[g for g in todays if (t:=parse_time(g.get("start"))) and t>=now]
     started=[g for g in todays if (t:=parse_time(g.get("start"))) and t<now]
     # During NBA tipoff, scoreboard/boxscore cannot be treated as just optional.
-    in_progress=[g for g in started if g.get("game_state") not in FINAL_STATES
-                 and not provider_confirms_pregame(g, load("nba_scoreboard_independent.json"), now,
-                     (load("nba_player_tracking_independent.json"),load("live_player_tracking.json")))]
+    raw_scoreboard_for_state=load("nba_scoreboard_independent.json")
+    official_ids=load("official_nba_game_ids.json").get("games",[])
+    player_feeds=(load("nba_player_tracking_independent.json"),load("live_player_tracking.json"))
+    confirmed_pregame=[g for g in started if g.get("game_state") not in FINAL_STATES
+                       and provider_confirms_pregame(g,raw_scoreboard_for_state,now,player_feeds,official_ids)]
+    in_progress=[g for g in started if g.get("game_state") not in FINAL_STATES and g not in confirmed_pregame]
+    scoreboard_seen=parse_time(raw_scoreboard_for_state.get("generated_at"))
+    transition_games=[g["game"] for g in confirmed_pregame if scoreboard_seen and
+                      (tip:=parse_time(g.get("start"))) and scoreboard_seen<tip]
     next_tip=min((parse_time(g.get("start")) for g in upcoming),default=None)
     inputs={
         "schedule":(schedule,"generated_at"),
@@ -591,7 +622,8 @@ def check(now,files):
         list(dict.fromkeys(issues)) or (["WAITING_FOR_NEW_SLATE_AFTER_LIVE_CARRYOVER"] if scoreboard_waiting else []),age,
         required=bool(todays or score_live_games))
     components["scoreboard"].update(upstream_error=raw_scoreboard.get("error"),
-                                   supplemental_official_scores=sb.get("supplemented_score_count",0))
+                                   supplemental_official_scores=sb.get("supplemented_score_count",0),
+                                   verified_tip_transition_games=transition_games)
 
     live=load("nba_player_tracking_independent.json")
     fallback=load("live_player_tracking.json")

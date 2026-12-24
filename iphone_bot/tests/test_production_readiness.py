@@ -552,5 +552,57 @@ class StrictProductionReadinessTests(unittest.TestCase):
         self.assertEqual(r["status"],"BLOCKED")
         self.assertFalse(r["ready_for_trustworthy_picks"])
 
+
+
+class VerifiedTipTransitionTests(unittest.TestCase):
+    def pinned(self):
+        import json
+        # Exact source observations, minimized to IND and one already live peer.
+        # Sports-Bot commit 80bc40e3c6621a55b920018a636b29ad45ad532f, at 02:00:05 UTC.
+        data=json.loads("{\"nba_schedule.json\":{\"status\":\"THIRD_PARTY_NBA_SCHEDULE_ONLY\",\"generated_at\":\"2026-12-24T01:25:38.568488+00:00\",\"source\":\"sportsdataverse hoopR 2026-27 ESPN-sourced season schedule\",\"source_url\":\"https://raw.githubusercontent.com/sportsdataverse/hoopR-nba-data/main/nba/schedules/parquet/nba_schedule_2027.parquet\",\"source_records_rejected\":0,\"timezone\":\"America/New_York\",\"dates_eastern\":[\"2026-12-23\",\"2026-12-24\"],\"games\":[{\"id\":\"401910176\",\"game\":\"San Antonio Spurs @ Brooklyn Nets\",\"home\":\"Brooklyn Nets\",\"away\":\"San Antonio Spurs\",\"home_abbreviation\":\"BKN\",\"away_abbreviation\":\"SAS\",\"start\":\"2026-12-24T00:30:00+00:00\",\"date_eastern\":\"2026-12-23\",\"game_state\":\"pre\",\"home_score\":null,\"away_score\":null,\"clock\":null,\"period\":null,\"status_detail\":null},{\"id\":\"401910183\",\"game\":\"Indiana Pacers @ Phoenix Suns\",\"home\":\"Phoenix Suns\",\"away\":\"Indiana Pacers\",\"home_abbreviation\":\"PHX\",\"away_abbreviation\":\"IND\",\"start\":\"2026-12-24T02:00:00+00:00\",\"date_eastern\":\"2026-12-23\",\"game_state\":\"pre\",\"home_score\":null,\"away_score\":null,\"clock\":null,\"period\":null,\"status_detail\":null}],\"total_games\":2,\"coverage_complete\":true,\"has_sportsbook_props\":false,\"has_verified_player_availability\":false,\"limitations\":[\"Season schedule and dates only; neither player prop lines nor injuries\",\"A season file cannot guarantee late postponements or last-minute time changes\"],\"official_fixture_reconciliation\":{\"status\":\"NO_COUNT_REFERENCE\",\"verified_daily_counts\":{},\"newly_recovered\":[],\"official_daily_schedule_url\":\"https://www.nba.com/games?date=2026-11-09\"},\"season_baseline_status\":\"VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE\",\"season_baseline_total\":1231},\"nba_scoreboard_independent.json\":{\"generated_at\":\"2026-12-24T01:59:35.488322+00:00\",\"status\":\"OBSERVED_NBA_LIVE_SCOREBOARD\",\"source\":\"NBA official liveData scoreboard via mediaops S3\",\"is_live_score_source\":true,\"dates_eastern\":[\"2026-12-23\"],\"total_games\":2,\"games\":[{\"id\":\"0022600427\",\"game\":\"San Antonio Spurs @ Brooklyn Nets\",\"away\":\"San Antonio Spurs\",\"home\":\"Brooklyn Nets\",\"away_abbreviation\":\"SAS\",\"home_abbreviation\":\"BKN\",\"away_score\":44,\"home_score\":41,\"period\":3,\"start\":\"2026-12-24T00:30:00+00:00\",\"date_eastern\":\"2026-12-23\",\"game_state\":\"in\"},{\"id\":\"0022600434\",\"game\":\"Indiana Pacers @ Phoenix Suns\",\"away\":\"Indiana Pacers\",\"home\":\"Phoenix Suns\",\"away_abbreviation\":\"IND\",\"home_abbreviation\":\"PHX\",\"away_score\":null,\"home_score\":null,\"period\":null,\"start\":\"2026-12-24T02:00:00+00:00\",\"date_eastern\":\"2026-12-23\",\"game_state\":\"pre\"}],\"source_records_rejected\":0,\"is_sportsbook_feed\":false,\"is_prizepicks_feed\":false,\"error\":null},\"nba_player_tracking_independent.json\":{\"status\":\"OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES\",\"captured_at\":\"2026-12-24T01:59:36.170519+00:00\",\"date_eastern\":\"2026-12-23\",\"source\":\"NBA public liveData scoreboard and game boxscore\",\"games\":[{\"game\":\"San Antonio Spurs @ Brooklyn Nets\",\"id\":\"0022600427\",\"state\":\"in\",\"period\":3,\"clock\":\"PT10M11.00S\",\"shortDetail\":\"Q3 10:11\",\"game_start\":\"2026-12-24T00:30:00+00:00\",\"away_score\":44,\"home_score\":41,\"source_url\":\"https://nba-prod-us-east-1-mediaops-stats.s3.amazonaws.com/NBA/liveData/boxscore/boxscore_0022600427.json\",\"observed_at\":\"2026-12-24T01:59:36.170519+00:00\",\"player_rows\":[{\"player\":\"Devin Vassell\",\"player_id\":\"1630170\",\"team\":\"SAS\",\"PTS\":3,\"REB\":2,\"AST\":3,\"PRA\":8}]}],\"errors\":[],\"coverage\":{\"observed_game_count\":11,\"active_or_final_count\":11,\"complete\":true,\"retained_prior_game_count\":0},\"not_sportsbook_lines\":true,\"not_ai_projections\":true},\"official_nba_game_ids.json\":{\"version\":1,\"games\":[{\"date\":\"2026-12-23\",\"away\":\"CHA\",\"home\":\"ORL\",\"game_id\":\"0022600424\"},{\"date\":\"2026-12-23\",\"away\":\"CHI\",\"home\":\"MIA\",\"game_id\":\"0022600428\"},{\"date\":\"2026-12-23\",\"away\":\"CLE\",\"home\":\"WAS\",\"game_id\":\"0022600425\"},{\"date\":\"2026-12-23\",\"away\":\"DAL\",\"home\":\"SAC\",\"game_id\":\"0022600436\"},{\"date\":\"2026-12-23\",\"away\":\"DEN\",\"home\":\"LAL\",\"game_id\":\"0022600435\"},{\"date\":\"2026-12-23\",\"away\":\"DET\",\"home\":\"ATL\",\"game_id\":\"0022600423\"},{\"date\":\"2026-12-23\",\"away\":\"GSW\",\"home\":\"LAC\",\"game_id\":\"0022600437\"},{\"date\":\"2026-12-23\",\"away\":\"HOU\",\"home\":\"PHI\",\"game_id\":\"0022600430\"},{\"date\":\"2026-12-23\",\"away\":\"IND\",\"home\":\"PHX\",\"game_id\":\"0022600434\"},{\"date\":\"2026-12-23\",\"away\":\"MIN\",\"home\":\"MIL\",\"game_id\":\"0022600432\"},{\"date\":\"2026-12-23\",\"away\":\"OKC\",\"home\":\"NOP\",\"game_id\":\"0022600433\"},{\"date\":\"2026-12-23\",\"away\":\"POR\",\"home\":\"BOS\",\"game_id\":\"0022600426\"},{\"date\":\"2026-12-23\",\"away\":\"SAS\",\"home\":\"BKN\",\"game_id\":\"0022600427\"},{\"date\":\"2026-12-23\",\"away\":\"TOR\",\"home\":\"MEM\",\"game_id\":\"0022600431\"},{\"date\":\"2026-12-23\",\"away\":\"UTA\",\"home\":\"NYK\",\"game_id\":\"0022600429\"}]}}")
+        now=dt.datetime.fromisoformat("2026-12-24T02:00:05.112549+00:00")
+        return data,now
+
+    def test_pinned_boundary_protects_peer_and_does_not_reopen_capture(self):
+        data,now=self.pinned()
+        r=check(now,data)
+        self.assertEqual(r["started_not_marked_final"],1)
+        self.assertEqual(r["upcoming_games"],0)
+        self.assertEqual(r["components"]["scoreboard"]["state"],"READY")
+        self.assertEqual(r["components"]["live_player_stats"]["state"],"READY")
+        self.assertEqual(r["components"]["scoreboard"]["verified_tip_transition_games"],["Indiana Pacers @ Phoenix Suns"])
+        # Missing score or totals on the already live peer must still block.
+        peer=next(g for g in data["nba_scoreboard_independent.json"]["games"] if g["game"].startswith("San Antonio"))
+        peer["home_score"]=None
+        data["nba_player_tracking_independent.json"]["games"]=[]
+        r=check(now,data)
+        self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",r["components"]["scoreboard"]["reasons"])
+        self.assertIn("ACTIVE_GAMES_MISSING_PLAYER_TOTALS",r["components"]["live_player_stats"]["reasons"])
+
+    def test_transition_fails_closed_on_outage_ambiguity_stale_and_live_contradiction(self):
+        import copy
+        base,now=self.pinned()
+        def run(data,at=now):
+            return check(at,data)["components"]["scoreboard"]
+        for key,value in (("status","OBSERVED_THIRD_PARTY_SCHEDULE_AND_SCORES"),
+                          ("error","TimeoutError"),("generated_at","2026-12-24T01:58:00+00:00"),
+                          ("generated_at","2026-12-24T02:01:00+00:00")):
+            d=copy.deepcopy(base);d["nba_scoreboard_independent.json"][key]=value
+            self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",run(d)["reasons"],(key,value))
+        for key,value in (("start","2026-12-24T02:01:00+00:00"),
+                          ("id","0022600435"),("game_state","unknown"),("home_abbreviation","LAL"),
+                          ("observed_at","2026-12-24T01:57:00+00:00"),("home_score",1)):
+            d=copy.deepcopy(base)
+            next(g for g in d["nba_scoreboard_independent.json"]["games"] if g["game"].startswith("Indiana"))[key]=value
+            # A present actual home score alone still cannot eliminate the missing away score.
+            self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",run(d)["reasons"],(key,value))
+        d=copy.deepcopy(base);d["official_nba_game_ids.json"]["games"]=[]
+        self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",run(d)["reasons"])
+        d=copy.deepcopy(base);d["nba_player_tracking_independent.json"]["games"].append(dict(
+            game="Indiana Pacers @ Phoenix Suns",state="in",id="0022600434",observed_at=now.isoformat()))
+        self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",run(d)["reasons"])
+        self.assertIn("IN_PROGRESS_GAME_MISSING_LIVE_SCORE",run(base,now+dt.timedelta(seconds=91))["reasons"])
+
+
 if __name__=="__main__":
     unittest.main()
