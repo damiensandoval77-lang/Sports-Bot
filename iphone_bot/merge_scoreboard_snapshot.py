@@ -51,8 +51,16 @@ def main():
         a=json.loads(target.read_text()) if target.exists() else {}
         b=json.loads(source.read_text())
         selected=select(a,b)
-        if selected is b:
-            target.write_text(json.dumps(b,indent=2)+"\n")
+        # The retry loop has just fetched main, including independently observed
+        # boxscores which may have arrived after our scoreboard's capture.
+        try:
+            from iphone_bot.refresh_independent_scoreboard import supplement_partial_scoreboard
+            tracker=json.loads(target.with_name("nba_player_tracking_independent.json").read_text())
+            selected=supplement_partial_scoreboard(selected,tracker,datetime.now(timezone.utc))
+        except (ValueError,OSError):
+            pass
+        if selected is b or selected is not a:
+            target.write_text(json.dumps(selected,indent=2)+"\n")
             print("Applied newer NBA scoreboard observation")
         else:
             print("Retained latest existing NBA scoreboard observation")

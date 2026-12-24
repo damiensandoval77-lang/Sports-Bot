@@ -308,6 +308,87 @@ def snapshot(days, reader=read_schedule, now=None, previous=None, schedule=None,
             "is_prizepicks_feed": False,
         }
 
+def supplement_partial_scoreboard(report, tracker, now):
+    """Complete only missing scores with newer, exact official boxscore receipts.
+
+    Preserve original scoreboard clock and error: the scoreboard source itself
+    is still partial. Each supplemental score retains its own source and clock.
+    """
+    if (not isinstance(report, dict) or not isinstance(tracker, dict)
+            or report.get("status") != "OBSERVED_NBA_LIVE_SCOREBOARD"
+            or report.get("error") != "PARTIAL_CURRENT_SCOREBOARD"
+            or tracker.get("status") not in ("OBSERVED_NBA_LIVEDATA_PLAYER_BOXSCORES",
+                                              "PARTIAL_NBA_PLAYER_BOXSCORES")
+            or report.get("dates_eastern") != [tracker.get("date_eastern")]
+            or not isinstance(report.get("games"), list)
+            or not isinstance(tracker.get("games"), list)):
+        return report
+    from iphone_bot.refresh_nba_player_boxscores import BOX_BASES, boxscore_time
+    def stamp(value):
+        try:
+            result = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return result if result.tzinfo else None
+        except (TypeError, ValueError):
+            return None
+    generated = stamp(report.get("generated_at"))
+    captured = stamp(tracker.get("captured_at"))
+    if not (generated and captured and generated <= captured <= now
+            and now-captured <= dt.timedelta(minutes=5)):
+        return report
+    by_id = {}
+    too_many = set()
+    for box in tracker["games"]:
+        if not isinstance(box, dict):
+            continue
+        gid = str(box.get("id", ""))
+        if gid in by_id:
+            too_many.add(gid)
+        by_id[gid] = box
+    rows, supplemented = [], 0
+    for original in report["games"]:
+        rows.append(original)
+        if not isinstance(original, dict):
+            continue
+        gid = original.get("id")
+        if (not isinstance(gid, str) or not gid.isascii() or not gid.isdigit()
+                or len(gid) != 10 or gid in too_many
+                or sum(isinstance(r,dict) and r.get("id")==gid for r in report["games"]) != 1
+                or original.get("game_state") not in ("unknown", "pre", "in")
+                or all(original.get(k) is not None for k in ("home_score","away_score"))):
+            continue
+        box = by_id.get(gid, {})
+        tip, seen = stamp(original.get("start")), stamp(box.get("observed_at"))
+        previous = stamp(original.get("observed_at")) if original.get("observed_at") else generated
+        if not (tip and seen and previous and tip <= seen <= captured and previous < seen
+                and now-seen <= dt.timedelta(minutes=5)
+                and tip.astimezone(EASTERN).date().isoformat() == tracker["date_eastern"]
+                and original.get("date_eastern") == tracker["date_eastern"]
+                and box.get("game") == original.get("game")
+                and stamp(box.get("game_start")) == tip
+                and box.get("source_url") in [base+gid+".json" for base in BOX_BASES]):
+            continue
+        scores = {k: box.get(k) for k in ("home_score","away_score")}
+        if any(type(v) is not int or not 0 <= v <= 300
+               or original.get(k) not in (None,v) for k,v in scores.items()):
+            continue
+        if box.get("state") not in ("in","post"):
+            continue
+        try:
+            boxscore_time({"gameTimeUTC": box["game_start"],
+                "gameStatus": 2 if box["state"]=="in" else 3,
+                "period":box.get("period"),"gameClock":box.get("clock")},
+                {"start":original["start"],"game_state":original["game_state"]})
+        except (KeyError,ValueError,TypeError):
+            continue
+        rows[-1] = dict(original, **scores, game_state=box["state"],
+            period=box["period"],clock=box["clock"],shortDetail=box.get("shortDetail"),
+            observed_at=box["observed_at"],source_url=box["source_url"],
+            scoreboard_supplement="EXACT_OFFICIAL_PLAYER_BOXSCORE")
+        supplemented += 1
+    return (dict(report,games=rows,supplemented_score_count=supplemented)
+            if supplemented else report)
+
+
 def main():
     now=dt.datetime.now(dt.timezone.utc)
     previous = None
@@ -367,6 +448,11 @@ def main():
                         "rejected": 0}
             raise
     result=snapshot(days,now=now,previous=previous,schedule=baseline,fallback=alternative)
+    try:
+        tracker=json.loads((ROOT / "docs/nba_player_tracking_independent.json").read_text())
+        result=supplement_partial_scoreboard(result,tracker,dt.datetime.now(dt.timezone.utc))
+    except (OSError,ValueError):
+        pass
     OUTPUT.write_text(json.dumps(result,indent=2)+"\n")
     # Game IDs come only from observed official NBA liveData, not ESPN IDs or
     # third-party schedule guesses. Preserve them across daily rollover.
