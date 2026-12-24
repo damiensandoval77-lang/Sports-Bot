@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.86,
-      "observed_at": "2026-12-24T07:47:26.554091+00:00",
+      "age_minutes": 2.84,
+      "observed_at": "2026-12-24T08:17:28.495004+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "9fcbe739fe6dd3fe30b7d84ce76e3be4a9c4bbfa0979b800bb83dfaadc3c6d43",
+      "sha256": "cf53949db54ee1acd4729dbf036dc43ba016e275aacd326d2ea7771cd6b9856b",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 7.66,
-      "observed_at": "2026-12-24T07:42:39.013235+00:00",
+      "age_minutes": 6.5,
+      "observed_at": "2026-12-24T08:13:48.799508+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "a1c1d15e4e6994b9905785c2e7ffbac2cf91c8bc94f55c3141b272e990f54e45",
+      "sha256": "7170a66185af6aafdceeacd72b2a2e936c42169a25844a19c757c9758d3ee9b0",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-24T07:50:16.030770+00:00",
+      "age_minutes": 0.07,
+      "observed_at": "2026-12-24T08:20:14.615757+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "d89436581daea0d18aabbcecce31f069874f990f6d939bb3a704ef5c2b006e71",
+      "sha256": "57e73315d732bd59e71634bc22a4677888fd8d5d792574d7d2b3f3879a430755",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 1.09,
-      "observed_at": "2026-12-24T07:49:12.809545+00:00",
+      "age_minutes": 5.44,
+      "observed_at": "2026-12-24T08:14:52.922948+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "bf2dab735b4e1c9c71bdd868e53c4433276a0f8170affae13c36807f74ac969d",
+      "sha256": "41759939f47dbbd85f108ece5184a026115c3e5c049f1e03326e403041569d0d",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 1.09,
-      "observed_at": "2026-12-24T07:49:12.809545+00:00",
+      "age_minutes": 5.44,
+      "observed_at": "2026-12-24T08:14:52.922948+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "29743a71511fc131ce8a951df3036d2ff0deca09c1db9611ed48040d0c0c6620",
+      "sha256": "8053c538f9d371fc891b10c9b6c5ded82c44aa8e3d69a8cc0187d13cd62ba537",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-24T07:50:18.419267+00:00",
+  "generated_at": "2026-12-24T08:20:19.056432+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,16 +75,16 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "availability_hold": 292,
-        "invalid_line_or_direction": 292,
-        "missing_identity_or_provenance": 292,
-        "missing_original_probability": 310,
-        "model_direction_mismatch": 292,
-        "not_exact_standard_full_game_line": 292,
-        "not_fresh_pregame_evidence": 292,
-        "probability_identity_mismatch": 292,
+        "availability_hold": 388,
+        "invalid_line_or_direction": 388,
+        "missing_identity_or_provenance": 388,
+        "missing_original_probability": 406,
+        "model_direction_mismatch": 388,
+        "not_exact_standard_full_game_line": 388,
+        "not_fresh_pregame_evidence": 388,
+        "probability_identity_mismatch": 388,
         "stale_quote": 365,
-        "unknown_or_inconsistent_push_probability": 292
+        "unknown_or_inconsistent_push_probability": 388
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
@@ -95,7 +95,7 @@
     "prop_counts": {
       "excluded": 1617,
       "settled": 7099,
-      "upcoming": 666
+      "upcoming": 762
     },
     "prop_validation": {
       "active_cohorts": 23,
@@ -121,49 +121,6 @@
   "production_predictions_changed": false,
   "provider_requests": 0,
   "queue": [
-    {
-      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
-        "episodes": 7,
-        "incident_state": "OPEN",
-        "owner": "nba_analyst"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-510cd6a3a8f4fc176a0d",
-      "key": "incident:production:ai_forecasts",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: production:ai_forecasts"
-    },
     {
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
       "automatic_dispatch": false,
@@ -1814,7 +1771,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-24T07:47:26.534210+00:00",
+        "collection_checked_at": "2026-12-24T08:17:28.470287+00:00",
         "collection_reason": "reference_not_due",
         "collection_status": "skipped",
         "coverage": {
@@ -1869,7 +1826,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 7,
+    "ready": 6,
     "waiting_for_evidence": 38
   },
   "readiness": {
