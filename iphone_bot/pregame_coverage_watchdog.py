@@ -15,6 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 ET=ZoneInfo("America/New_York")
 UTC=dt.timezone.utc
 COMPARISON_RECEIPT_MAX_AGE=dt.timedelta(minutes=30)
+WATCHDOG_SNAPSHOT_MAX_AGE=dt.timedelta(minutes=30)
 
 def parsed(value):
     try:
@@ -175,6 +176,21 @@ def check(now,schedule,forecast,archive,quick,readiness=None,locked=None):
             "provider_board_partial":quick.get("partial_provider_board") is True,
             "note":"A snapshot coverage audit, not proof of live browser rendering or of quote completeness. FORECAST_ONLY verifies no-line pretip forecasts, not saved provider quotes or gradeable picks. Current comparison counts cannot establish historical quote capture. Missing offers on a partial board are not assumed unavailable. Official lock coverage is separate; zero never promotes a research comparison."}
 
+def snapshot_refresh_needed(now, previous):
+    """Bound the age of the entire evidence report, even outside tipoff.
+
+    Scheduled Actions may arrive hours late. The already-running trusted
+    collector follow-up can refresh this read-only snapshot without any
+    extra provider requests or polling workflow.
+    """
+    checked=parsed(previous.get("checked_at"))
+    day=now.astimezone(ET).date().isoformat()
+    return (not checked or not dt.timedelta(0)<=now-checked<WATCHDOG_SNAPSHOT_MAX_AGE
+            or previous.get("date_eastern")!=day
+            or not isinstance(previous.get("goblin_coverage"),dict)
+            or not isinstance(previous.get("full_game_model_coverage"),dict))
+
+
 def collector_followup_needed(now, schedule, previous):
     """Only repeat a read-only check for unchecked imminent fixtures."""
     today=now.astimezone(ET).date().isoformat()
@@ -236,13 +252,19 @@ def goblin_watch(now, nba_schedule, nfl_schedule, report):
             frozen = list(records[(gid, start)].values())
             current_count = len(visible[(gid, start)])
             decided = sum(row.get("status") in {"win", "loss"} for row in frozen)
+            voids = sum(row.get("status") == "void" for row in frozen)
+            pushes = sum(row.get("status") == "push" for row in frozen)
             unresolved = sum(row.get("status") in {"overdue", "conflicting"} for row in frozen)
+            settled = decided + voids + pushes
+            pending = len(frozen) - settled - unresolved
             seconds = (start - now).total_seconds()
             if seconds <= 0:
                 state = ("PREGAME_EVIDENCE_UNVERIFIED" if not readable or (not frozen and report_time < start) else
                          "MISSED_PREGAME_FREEZE" if not frozen else
                          "GRADING_NEEDS_REVIEW" if unresolved else
-                         "GRADED" if decided else "FROZEN_NO_WIN_LOSS_YET")
+                         "PARTIALLY_GRADED" if pending and settled else
+                         "FROZEN_NO_WIN_LOSS_YET" if pending else
+                         "GRADED" if decided else "SETTLED_NO_WIN_LOSS")
             elif seconds > 1800:
                 state = "FROZEN" if frozen else "WAITING_FOR_KICKOFF_WINDOW"
             elif not fresh_report or not readable:
@@ -255,7 +277,9 @@ def goblin_watch(now, nba_schedule, nfl_schedule, report):
             item = dict(game_id=gid, start=start.isoformat(),
                         game=game.get("game") or f"{game.get('away')} @ {game.get('home')}",
                         status=state, frozen=len(frozen) if readable else None,
-                        current=current_count, decided=decided, unresolved=unresolved)
+                        current=current_count, decided=decided, unresolved=unresolved,
+                        settled=settled if readable else None, pending=pending if readable else None,
+                        voids=voids if readable else None, pushes=pushes if readable else None)
             games.append(item)
             if 0 < seconds <= 1800 and state != "FROZEN_AND_CURRENT_LINES":
                 attention.append(item)
@@ -356,11 +380,11 @@ def main():
             return {}
     now=dt.datetime.now(UTC)
     schedule=read("nba_schedule.json")
-    if sys.argv[1:]==["--collector-followup"] and not collector_followup_needed(
-        now,schedule,read("pregame_coverage_watchdog.json")
-    ):
-        print("No imminent fixtures need another watchdog check.")
-        return
+    if sys.argv[1:]==["--collector-followup"]:
+        previous=read("pregame_coverage_watchdog.json")
+        if not (snapshot_refresh_needed(now,previous) or collector_followup_needed(now,schedule,previous)):
+            print("Fresh watchdog snapshot; no unchecked imminent fixtures.")
+            return
     result=check(now,schedule,
                  read("ai_projection_fallback.json"),
                  read("ai_no_line_pregame_archive.json"),

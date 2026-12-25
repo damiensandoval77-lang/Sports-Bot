@@ -111,6 +111,24 @@ class CoverageWatchdogTests(unittest.TestCase):
         for minutes in (-11,20,90):
             self.assertFalse(collector_followup_needed(NOW+dt.timedelta(minutes=minutes),SCHEDULE,{}))
 
+    def test_snapshot_refresh_is_due_even_without_imminent_games(self):
+        from iphone_bot.pregame_coverage_watchdog import snapshot_refresh_needed
+        fresh={"checked_at":NOW.isoformat(),"date_eastern":"2026-11-09",
+               "goblin_coverage":{},"full_game_model_coverage":{}}
+        self.assertFalse(snapshot_refresh_needed(NOW,fresh))
+        self.assertFalse(snapshot_refresh_needed(NOW+dt.timedelta(minutes=29),fresh))
+        self.assertTrue(snapshot_refresh_needed(NOW+dt.timedelta(minutes=30),fresh))
+        self.assertTrue(snapshot_refresh_needed(NOW,{}))
+        self.assertTrue(snapshot_refresh_needed(NOW,{**fresh,"date_eastern":"2026-11-08"}))
+        self.assertTrue(snapshot_refresh_needed(NOW,{**fresh,"checked_at":(NOW+dt.timedelta(seconds=1)).isoformat()}))
+        self.assertTrue(snapshot_refresh_needed(NOW,{**fresh,"goblin_coverage":None}))
+        self.assertTrue(snapshot_refresh_needed(NOW,{**fresh,"full_game_model_coverage":None}))
+        # Real overnight pattern: collector runs with no imminent NBA games,
+        # but its prior full-game/Goblin report is many hours old.
+        overnight=NOW+dt.timedelta(hours=6)
+        self.assertFalse(collector_followup_needed(overnight,{},fresh))
+        self.assertTrue(snapshot_refresh_needed(overnight,fresh))
+
     def test_all_eight_style_coverage_counts_are_explicit(self):
         r=check(NOW,SCHEDULE,FORECAST,ARCHIVE,QUICK)
         self.assertEqual(r["status"],"COVERED")
@@ -221,6 +239,28 @@ class CoverageWatchdogTests(unittest.TestCase):
         report["generated_at"] = "2026-11-09T17:50:00Z"
         r = goblin_watch(NOW, {}, schedule, report)["sports"]["NFL"]
         self.assertEqual(r["games"][0]["status"],"PREGAME_EVIDENCE_UNVERIFIED")
+
+    def test_goblin_partial_and_all_void_games_are_not_misreported(self):
+        from iphone_bot.pregame_coverage_watchdog import goblin_watch
+        start="2026-11-09T19:00:00Z"
+        game={"game_id":"A","kickoff_utc":start,"away":"AA","home":"BB"}
+        frozen=[dict(id=str(i),game_id="A",start=start,frozen_at="2026-11-09T18:50:00Z",status=state)
+                for i,state in enumerate(("win","loss","void","push","pending"))]
+        report={"generated_at":NOW.isoformat(),"nfl_evaluation":{"outcomes":frozen}}
+        def row():
+            return goblin_watch(NOW,{},{"games":[game]},report)["sports"]["NFL"]["games"][0]
+        self.assertEqual(row()["status"],"PARTIALLY_GRADED")
+        self.assertEqual((row()["frozen"],row()["settled"],row()["pending"],row()["voids"],row()["pushes"]),
+                         (5,4,1,1,1))
+        frozen[-1]["status"]="overdue"
+        self.assertEqual(row()["status"],"GRADING_NEEDS_REVIEW")
+        self.assertEqual(row()["unresolved"],1)
+        frozen[-1]["status"]="void"
+        self.assertEqual(row()["status"],"GRADED")
+        self.assertEqual((row()["settled"],row()["pending"]),(5,0))
+        for entry in frozen:entry["status"]="void"
+        self.assertEqual(row()["status"],"SETTLED_NO_WIN_LOSS")
+        self.assertEqual(row()["voids"],5)
 
     def test_frozen_goblin_and_current_market_are_independent(self):
         from iphone_bot.pregame_coverage_watchdog import goblin_watch
