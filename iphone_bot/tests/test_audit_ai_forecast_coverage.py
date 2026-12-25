@@ -30,6 +30,13 @@ class ForecastCoverageAuditTests(unittest.TestCase):
         self.assertEqual(d["pending"],1)
         self.assertEqual(d["pending_by_game"],{rows[0]["game"]:1})
         self.assertEqual(out["status"],"VERIFIED_FINAL_ROWS_OUTSTANDING")
+    def test_zero_forecast_date_does_not_create_a_synthetic_grade_bucket(self):
+        rows=[p()]
+        report=daily(game_date_eastern="2026-11-08",recorded_pregame_forecasts=0,
+                     graded=0,ungraded=0)
+        out=audit({"predictions":rows},{"records":[grade(rows[0])]},previous=report,now=NOW)
+        self.assertNotIn("2026-11-08",out["days"])
+        self.assertEqual(out["days"]["2026-11-09"]["graded"],1)
     def test_report_claiming_all_graded_cannot_pass(self):
         rows=[p(),p("AST")]
         with self.assertRaisesRegex(ValueError,"AI_DAY_STATUS_LEDGER_DISAGREEMENT"):
@@ -77,7 +84,33 @@ class ForecastCoverageAuditTests(unittest.TestCase):
         # The pregame archive rolls forward; 2026-11-09 will eventually
         # disappear. Never require one historical date to remain forever.
         self.assertTrue(out["days"], "No eligible saved forecasts to audit")
-        self.assertIn(previous["game_date_eastern"],out["days"])
+        day=previous["game_date_eastern"]
+        if day not in out["days"]:
+            # A verified empty slate has no eligible archived forecasts. The
+            # audit is an archive reconciliation, not an invented zero-grade
+            # bucket. Still require real date-specific schedule proof; a
+            # failed capture on a game day must not pass this assertion.
+            self.assertEqual(previous["status"],"NO_VERIFIED_AI_FORECAST_ACTUALS")
+            for field in ("recorded_pregame_forecasts","graded","verified_dnp_exclusions",
+                          "verified_pretip_transfer_exclusions","accounted_for","ungraded"):
+                self.assertEqual(previous[field],0,field)
+            self.assertEqual(previous.get("verified_gamebook_nonparticipants",0),0)
+            seed=root/"nba/verified_historical_no_game_days.json"
+            receipts=read("nba/verified_historical_no_game_days.json").get("verified_no_game_dates",{}) if seed.exists() else {}
+            readiness=read("production_readiness.json")
+            receipts={**receipts,**readiness.get("verified_no_game_dates",{})}
+            receipt=receipts.get(day,{})
+            self.assertEqual(receipt.get("date_eastern"),day)
+            self.assertIs(receipt.get("verified_no_game_day"),True)
+            self.assertEqual((receipt.get("known_games"),receipt.get("daily_games")),(0,0))
+            season=read("nba_season_schedule_2026_27.json")
+            self.assertEqual(season["season"],receipt["season"])
+            self.assertEqual(len(season["games"]),receipt["season_fixed_games"])
+            self.assertTrue(season["first_day"]<=day<=season["last_day"])
+            self.assertFalse(any(game["date_eastern"]==day for game in season["games"]))
+            self.assertFalse(any(game["date"]==day for game in read("official_nba_game_ids.json")["games"]))
+        else:
+            self.assertIn(day,out["daily_status_reports_crosschecked"])
         for day,counts in out["days"].items():
             self.assertEqual(counts["captured"],
                              counts["accounted_for"]+counts["pending"],day)
