@@ -7,6 +7,80 @@ from .nba_market_projection_join import reviewed_match
 from .historical_start_revision import historical_revision
 
 
+def verify_no_game(files, day, now, receipt):
+    """A genuinely empty scheduled slate has no grades, not a perfect record.
+
+    Require a contemporaneous verified schedule receipt and independent current
+    calendar, coverage, and zero-settlement evidence. Missing data alone is not
+    evidence of a no-game date; any later fixture or original pick wins.
+    """
+    health = files["nightly_grade_health.json"]
+    report = files["production_grading_reconciliation.json"]
+    coverage = files["automatic_line_coverage.json"]
+    season = files["nba_season_schedule_2026_27.json"]
+    official = files["official_nba_game_ids.json"]
+    reference = files["verified_official_nba_fixtures.json"]
+    observed = models.moment(receipt["checked_at"])
+    checked = models.moment(report["checked_at"])
+    received = models.moment(coverage["generated_at"])
+    def zeros(obj, keys):
+        return all(type(obj.get(k)) is int and obj[k] == 0 for k in keys)
+    games = season["games"]
+    if (receipt["date_eastern"] != day or receipt["verified_no_game_day"] is not True
+            or not observed or observed > now
+            or observed.astimezone(models.ET).date().isoformat() != day
+            or not zeros(receipt, ("known_games", "daily_games"))
+            or receipt["season"] != season["season"]
+            or season["status"] != "VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE"
+            or season["coverage"] != "PUBLISHED_FIXED_REGULAR_SEASON_GAMES_ONLY"
+            or not season["first_day"] <= day <= season["last_day"]
+            or not isinstance(games, list) or len(games) < 900
+            or len(games) != season["total_games"]
+            or len(games) != receipt["season_fixed_games"]
+            or len({g["id"] for g in games}) != len(games)
+            or any(not isinstance(g["date_eastern"], str) or
+                   not season["first_day"] <= g["date_eastern"] <= season["last_day"]
+                   or g["date_eastern"] == day or not isinstance(g["id"], str)
+                   or not g["id"].isascii() or not g["id"].isdecimal() for g in games)
+            or season["daily_counts"].get(day, 0) != 0
+            or official["version"] != 1 or not isinstance(official["games"], list)
+            or any(g["date"] == day for g in official["games"])
+            or reference.get("official_expected_daily_counts", {}).get(day, 0) != 0
+            or any(g["date_eastern"] == day for g in reference.get("fixtures", []))):
+        raise ValueError("unverified or contradicted no-game schedule")
+    if (health["game_date_eastern"] != day or health["capture_missing"] is not True
+            or health["status"] != "NO_LOCKED_RECORDS_FOR_TARGET_DATE"
+            or not zeros(health, ("prizepicks_saved", "prizepicks_settled", "prizepicks_void",
+                                  "prizepicks_pending", "prizepicks_overdue", "paper_saved",
+                                  "paper_pending", "paper_overdue", "ai_forecasts_recorded",
+                                  "ai_forecasts_graded", "ai_forecasts_ungraded",
+                                  "ai_forecasts_verified_dnp_excluded", "ai_forecasts_accounted_for"))
+            or report["status"] != "READY" or report["game_date_eastern"] != day
+            or report["blockers"] or report["uses_real_verified_final_sources_only"] is not True
+            or report["no_fabricated_dnp_or_final"] is not True
+            or not checked or not dt.timedelta() <= now-checked <= dt.timedelta(minutes=150)
+            or not received or not dt.timedelta() <= now-received <= dt.timedelta(minutes=90)
+            or coverage["schema"] != "AUTOMATIC_STANDARD_LINE_COVERAGE_V1" or coverage["input_errors"]
+            or not isinstance(coverage["games"], list)
+            or any(g["sport"] == "NBA" and g["date_eastern"] == day for g in coverage["games"])
+            or not zeros(report["ai_only"], ("frozen", "graded", "verified_exclusion", "unresolved", "overdue"))
+            or not zeros(report["standard_line"], ("frozen", "graded", "verified_exclusion", "unresolved", "overdue", "push"))
+            or report["unresolved_ai_only"] or report["unresolved_standard"]
+            or any(report["published_report_reconciliation"].values())):
+        raise ValueError("unverified empty-night settlement")
+    quote_doc = files.get(f"nba/standard-quotes/{day}.json", {})
+    if quote_doc and archive.validate_archive(quote_doc, day):
+        raise ValueError("unexpected original quotes on no-game date")
+    comparisons = models.validate_archive(files["comparison_archive"])
+    if any(models.moment(r["quote"]["event_start"]).astimezone(models.ET).date().isoformat() == day
+           for r in comparisons.values()):
+        raise ValueError("unexpected frozen comparisons on no-game date")
+    return dict(date_eastern=day, games=0, original_quotes=0, source_observations=0,
+                comparisons=0, graded=0, verified_dnp=0, ai_graded=0, ai_excluded=0,
+                verified_no_game_day=True, schedule_receipt=receipt, research_only=True,
+                provider_board_complete=False, legacy_capture_missing=True)
+
+
 def verify(files, day, now):
     """Research comparisons never count as official paper picks or missing player forecasts."""
     health = files["nightly_grade_health.json"]

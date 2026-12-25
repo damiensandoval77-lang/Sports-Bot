@@ -383,6 +383,22 @@ def check(now,files):
     add("schedule","READY" if not issues else "BLOCKED",issues,age)
     components["schedule"]["verified_no_game_day"]=empty_day_verified
 
+    # Retain the already verified, date-specific empty-slate proof across the
+    # Eastern midnight rollover. Never interpret a missing feed as no games.
+    yesterday=(now.astimezone(ET).date()-dt.timedelta(days=1)).isoformat()
+    no_game_dates={}
+    for source in (load("nba/verified_historical_no_game_days.json"),
+                   load("previous_readiness")):
+        receipts=source.get("verified_no_game_dates", {})
+        if isinstance(receipts,dict):
+            for key, value in receipts.items():
+                if key==yesterday and isinstance(value,dict):
+                    no_game_dates[key]=value
+    if empty_day_verified:
+        no_game_dates[day]=dict(date_eastern=day,checked_at=now.isoformat(),
+                               season=season["season"],season_fixed_games=len(season_games),
+                               known_games=0,daily_games=0,verified_no_game_day=True)
+
     ai=inputs["ai_forecasts"][0]
     age,issues=common("ai_forecasts")
     preds=ai.get("predictions",[])
@@ -706,9 +722,17 @@ def check(now,files):
         issues.append("OVERDUE_GRADING")
     evidence = None
     if "nba_odds_github_board.json" in files and health.get("capture_missing") is True:
-        from iphone_bot.shared_nightly_evidence import verify
+        from iphone_bot.shared_nightly_evidence import verify, verify_no_game
         try:
-            evidence = verify(files, yesterday, now)
+            if yesterday in no_game_dates:
+                try:
+                    evidence = verify_no_game(files, yesterday, now, no_game_dates[yesterday])
+                except (KeyError, ValueError, TypeError, AttributeError, IndexError, OverflowError):
+                    # A later verified fixture may contradict an earlier empty
+                    # schedule. Require normal complete game evidence instead.
+                    evidence = None
+            if evidence is None:
+                evidence = verify(files, yesterday, now)
         except (KeyError, ValueError, TypeError, AttributeError, IndexError, OverflowError):
             issues.append("SHARED_NIGHTLY_EVIDENCE_UNVERIFIED")
     elif health.get("capture_missing") is True:
@@ -839,6 +863,7 @@ def check(now,files):
                                       else "LEGACY_PRIMARY_GATES_APPLY"),
        "readiness_is_not_model_accuracy":True,
        "today_schedule_games":len(todays),"upcoming_games":len(upcoming),
+       "verified_no_game_dates":no_game_dates,
        "started_not_marked_final":len(in_progress),
        "next_tip_at":next_tip.isoformat() if next_tip else None,
        "components":components,"blocking_components":blocked,
@@ -867,6 +892,7 @@ def main():
     yesterday = (now.astimezone(ET).date()-dt.timedelta(days=1)).isoformat()
     names.extend(["production_grading_reconciliation.json","official_nba_game_ids.json",
                   "nba_season_schedule_2026_27.json",
+                  "nba/verified_historical_no_game_days.json",
                   "nba/verified_historical_start_revisions.json",
                   "nba_prospective_comparison_audit.json","verified_final_player_cache.json",
                   f"nba/standard-quotes/{yesterday}.json"])
@@ -885,12 +911,13 @@ def main():
         inputs["dashboard_html"]=(ROOT/"docs/dames-picks/index.html").read_text()
     except OSError:
         inputs["dashboard_html"]=""
-    result=check(now,inputs)
-    from research.intelligence_comparison_history import recent_receipts
     try:
         previous=json.loads(OUTPUT.read_text())
     except (OSError, ValueError):
         previous={}
+    inputs["previous_readiness"]=previous
+    result=check(now,inputs)
+    from research.intelligence_comparison_history import recent_receipts
     result["comparison_resolution_receipts"]=recent_receipts(previous,result,now)
     OUTPUT.write_text(json.dumps(result,indent=2)+"\n")
     print("PRODUCTION READINESS:",json.dumps({"status":result["status"],

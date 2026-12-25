@@ -633,6 +633,65 @@ class VerifiedNoGameDayTests(unittest.TestCase):
         self.assertEqual(actual["today_schedule_games"],0)
         self.assertIn("WRONG_GRADING_DATE",actual["components"]["nightly_grades"]["reasons"])
 
+    def test_verified_empty_slate_receipt_survives_midnight(self):
+        import copy
+        d,day=self.fixture()
+        prior=check(NOW,d)
+        receipt=prior["verified_no_game_dates"][day]
+        self.assertTrue(receipt["verified_no_game_day"])
+        tomorrow=(NOW.date()+dt.timedelta(days=1)).isoformat()
+        now=NOW+dt.timedelta(days=1)
+        stamp=now.isoformat()
+        d["previous_readiness"]=prior
+        health=dict(checked_at=stamp,game_date_eastern=day,
+                    status="NO_LOCKED_RECORDS_FOR_TARGET_DATE",capture_missing=True,
+                    ai_forecast_accuracy_status="NO_VERIFIED_AI_FORECAST_ACTUALS")
+        for key in ("prizepicks_saved","prizepicks_settled","prizepicks_void",
+                    "prizepicks_pending","prizepicks_overdue","paper_saved","paper_pending",
+                    "paper_overdue","ai_forecasts_recorded","ai_forecasts_graded",
+                    "ai_forecasts_ungraded","ai_forecasts_verified_dnp_excluded",
+                    "ai_forecasts_accounted_for"):
+            health[key]=0
+        zero=dict(frozen=0,graded=0,verified_exclusion=0,unresolved=0,overdue=0)
+        d.update({
+            "nightly_grade_health.json":health,
+            "production_grading_reconciliation.json":dict(
+                checked_at=stamp,game_date_eastern=day,status="READY",blockers={},
+                uses_real_verified_final_sources_only=True,no_fabricated_dnp_or_final=True,
+                ai_only=zero.copy(),standard_line=dict(zero,push=0),
+                unresolved_ai_only=[],unresolved_standard=[],published_report_reconciliation={}),
+            "official_nba_game_ids.json":dict(version=1,games=[]),
+            "verified_official_nba_fixtures.json":{},
+            "automatic_line_coverage.json":dict(generated_at=stamp,
+                schema="AUTOMATIC_STANDARD_LINE_COVERAGE_V1",input_errors=[],games=[]),
+            "comparison_archive":dict(schema="NBA_PROSPECTIVE_EXACT_LINE_COMPARISONS_V1",records=[]),
+            "nba_odds_github_board.json":{},
+        })
+        actual=check(now,d)
+        grades=actual["components"]["nightly_grades"]
+        self.assertEqual(grades["state"],"READY",grades)
+        self.assertTrue(grades["shared_evidence"]["verified_no_game_day"])
+        self.assertEqual(grades["shared_evidence"]["graded"],0)
+        self.assertEqual(actual["verified_no_game_dates"],{day:receipt})
+        # Later checks on the same date inherit the genuine earlier receipt.
+        d["previous_readiness"]=actual
+        self.assertEqual(check(now,d)["components"]["nightly_grades"]["state"],"READY")
+        for path,key,value in (
+                ("previous_readiness","verified_no_game_dates",{}),
+                ("nightly_grade_health.json","ai_forecasts_ungraded",1),
+                ("nightly_grade_health.json","game_date_eastern",tomorrow),
+                ("production_grading_reconciliation.json","ai_only",dict(zero,frozen=1)),
+                ("automatic_line_coverage.json","games",[dict(sport="NBA",date_eastern=day)]),
+                ("official_nba_game_ids.json","games",[dict(date=day)]),
+                ("verified_official_nba_fixtures.json","official_expected_daily_counts",{day:1}),
+                ("nba_season_schedule_2026_27.json","daily_counts",{day:1}),
+                ("comparison_archive","schema","unverified")):
+            bad=copy.deepcopy(d)
+            bad[path][key]=value
+            with self.subTest(path=path,key=key):
+                got=check(now,bad)["components"]["nightly_grades"]
+                self.assertEqual(got["state"],"DEGRADED",got)
+
     def test_empty_source_is_not_proof_absent_or_contradictory_calendar(self):
         import copy
         base,day=self.fixture()
