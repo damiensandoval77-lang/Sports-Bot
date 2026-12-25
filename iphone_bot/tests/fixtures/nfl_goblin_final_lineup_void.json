@@ -1,0 +1,829 @@
+{
+  "source_commit": "1e1c4ec7d95e94690b67e4a20ace794f9adf3ddc",
+  "now": "2026-12-25T05:35:00+00:00",
+  "game": {
+    "game_id": "2026_16_HOU_PHI",
+    "season": 2026,
+    "week": 16,
+    "kickoff_utc": "2026-12-25T01:15:00+00:00",
+    "home": "PHI",
+    "away": "HOU",
+    "home_score": 13,
+    "away_score": 17,
+    "status": "final",
+    "has_lines": false,
+    "has_projections": false
+  },
+  "records": [
+    {
+      "frozen_at": "2026-12-21T01:48:59.391623+00:00",
+      "prediction": {
+        "id": "1b281628b35208044f249ab46ddc602e4ad72b89c4bec76c812bfbbb9862192a",
+        "game_id": "2026_16_HOU_PHI",
+        "player_id": "00-0039405",
+        "player": "Jawhar Jordan",
+        "team": "HOU",
+        "stat": "RUSH_YDS",
+        "line": 9.5,
+        "side": "More",
+        "start": "2026-12-25T01:15:00+00:00",
+        "captured_at": "2026-12-21T01:25:21.149246+00:00",
+        "observed_at": "2026-12-21T01:23:14.640574+00:00",
+        "projection": 26.587584595921193,
+        "raw_estimate": 0.8430073094326489,
+        "push_probability": 0.0,
+        "model": "NFL_ADVANCED_MARKET_V1",
+        "artifact": "bef1f9ab8d29677d95ae544a941d37dd0c5ebd99b27072cb89f90da9cfffe3bf",
+        "method": "NFL_MATCHUP_DISTRIBUTION_V3",
+        "provider_projection_id": "18359273",
+        "receipt_sha256": "8a6e8dd467fc0cc62faa284e4278964766695da456bdfff9b15407e4f6702ff0",
+        "validated": false
+      },
+      "row": {
+        "captured_at": "2026-12-21T01:25:21.149246+00:00",
+        "season": "2026",
+        "week": "16",
+        "game_id": "2026_16_HOU_PHI",
+        "player_id": "00-0039405",
+        "player": "Jawhar Jordan",
+        "position": "RB",
+        "team": "HOU",
+        "opponent": "PHI",
+        "stat": "Rush Yards",
+        "target": "RUSH_YDS",
+        "line": "9.5",
+        "odds_type": "goblin",
+        "proj": "26.587584595921193",
+        "pick": "More",
+        "model_pct": "84.3007309432649",
+        "p_more": "0.8430073094326489",
+        "p_less": "0.15699269056735124",
+        "p_push": "0.0",
+        "matchup_evidence": "{\"advanced_model\":{\"advanced_inputs\":{},\"feature_family\":\"robust_baseline\",\"feature_manifest\":{\"ratio_rule\":\"ratio of prior five observed-game sums; missing stays unknown\",\"routes_pressure_success_rate\":\"unavailable; not inferred from sacks or first downs\",\"source\":\"nflverse completed weekly player stats and verified PFR snaps\",\"temporal_rule\":\"completed game strictly before forecast season-week\",\"version\":\"NFL_ADVANCED_OPPORTUNITY_V1\",\"weather\":\"unavailable: no timestamped pregame weather snapshots\"},\"input_feature_count\":137,\"objective\":\"absolute_error\",\"schema\":\"NFL_ADVANCED_MODEL_V1\"},\"artifact_sha256\":\"bef1f9ab8d29677d95ae544a941d37dd0c5ebd99b27072cb89f90da9cfffe3bf\",\"calibrated\":false,\"captured_at\":\"2026-12-21T01:25:21.149246+00:00\",\"direction\":\"MORE\",\"game_id\":\"2026_16_HOU_PHI\",\"goblin_source_receipt\":{\"line\":9.5,\"observed_at\":\"2026-12-21T01:23:14.640574+00:00\",\"period\":\"full_game\",\"provider_game_id\":\"NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza\",\"provider_player_id\":\"286703\",\"provider_projection_id\":\"18359273\",\"provider_start_time\":\"2026-12-24T20:15:00.000-05:00\",\"provider_team\":\"HOU\",\"provider_updated_at\":\"2026-12-20T19:47:34.029-05:00\",\"schema\":\"NFL_GOBLIN_SOURCE_RECEIPT_V1\",\"scope\":{\"full_game\":true,\"pre_game\":true,\"promo\":false,\"single_player\":true},\"sha256\":\"8a6e8dd467fc0cc62faa284e4278964766695da456bdfff9b15407e4f6702ff0\",\"sides\":[\"More\"],\"source\":\"prizepicks_partner\",\"source_proof\":{\"allowed_wager_types\":\"over\",\"odds_type\":\"goblin\"},\"sport\":\"NFL\",\"stat\":\"Rush Yards\"},\"method\":\"NFL_MATCHUP_DISTRIBUTION_V3\",\"model_feature_names\":[\"ANY_TD_EWM\",\"ANY_TD_L3\",\"ANY_TD_L5\",\"ANY_TD_L5_MED\",\"ANY_TD_SZN\",\"AY_SHARE_EWM\",\"AY_SHARE_L3\",\"AY_SHARE_L5\",\"AY_SHARE_L5_MED\",\"AY_SHARE_SZN\",\"CARRY_SHARE_EWM\",\"CARRY_SHARE_L3\",\"CARRY_SHARE_L5\",\"CARRY_SHARE_L5_MED\",\"CARRY_SHARE_SZN\",\"DIV_GAME\",\"FPTS_EWM\",\"FPTS_L3\",\"FPTS_L5\",\"FPTS_L5_MED\",\"FPTS_SZN\",\"FPTS_SZN_STD\",\"GAME_TOTAL\",\"GP_CAREER\",\"GP_SZN\",\"IMPLIED_TOTAL\",\"IS_DOME\",\"IS_HOME\",\"OPP_ALLOW_FPTS_L6\",\"OPP_ALLOW_REC_L6\",\"OPP_ALLOW_REC_YDS_L6\",\"OPP_ALLOW_RUSH_YDS_L6\",\"OPP_IMPLIED\",\"PASS_ATT_EWM\",\"PASS_ATT_L3\",\"PASS_ATT_L5\",\"PASS_ATT_L5_MED\",\"PASS_ATT_SZN\",\"PASS_CMP_EWM\",\"PASS_CMP_L3\",\"PASS_CMP_L5\",\"PASS_CMP_L5_MED\",\"PASS_CMP_SZN\",\"PASS_INT_EWM\",\"PASS_INT_L3\",\"PASS_INT_L5\",\"PASS_INT_L5_MED\",\"PASS_INT_SZN\",\"PASS_RUSH_YDS_EWM\",\"PASS_RUSH_YDS_L3\",\"PASS_RUSH_YDS_L5\",\"PASS_RUSH_YDS_L5_MED\",\"PASS_RUSH_YDS_SZN\",\"PASS_TD_EWM\",\"PASS_TD_L3\",\"PASS_TD_L5\",\"PASS_TD_L5_MED\",\"PASS_TD_SZN\",\"PASS_TD_SZN_STD\",\"PASS_YDS_EWM\",\"PASS_YDS_L3\",\"PASS_YDS_L5\",\"PASS_YDS_L5_MED\",\"PASS_YDS_SZN\",\"PASS_YDS_SZN_STD\",\"POS_QB\",\"POS_RB\",\"POS_TE\",\"POS_WR\",\"REC_EWM\",\"REC_L3\",\"REC_L5\",\"REC_L5_MED\",\"REC_SZN\",\"REC_SZN_STD\",\"REC_TD_EWM\",\"REC_TD_L3\",\"REC_TD_L5\",\"REC_TD_L5_MED\",\"REC_TD_SZN\",\"REC_YDS_EWM\",\"REC_YDS_L3\",\"REC_YDS_L5\",\"REC_YDS_L5_MED\",\"REC_YDS_SZN\",\"REC_YDS_SZN_STD\",\"REST_DAYS\",\"RUSH_ATT_EWM\",\"RUSH_ATT_L3\",\"RUSH_ATT_L5\",\"RUSH_ATT_L5_MED\",\"RUSH_ATT_SZN\",\"RUSH_ATT_SZN_STD\",\"RUSH_REC_YDS_EWM\",\"RUSH_REC_YDS_L3\",\"RUSH_REC_YDS_L5\",\"RUSH_REC_YDS_L5_MED\",\"RUSH_REC_YDS_SZN\",\"RUSH_TD_EWM\",\"RUSH_TD_L3\",\"RUSH_TD_L5\",\"RUSH_TD_L5_MED\",\"RUSH_TD_SZN\",\"RUSH_YDS_EWM\",\"RUSH_YDS_L3\",\"RUSH_YDS_L5\",\"RUSH_YDS_L5_MED\",\"RUSH_YDS_SZN\",\"RUSH_YDS_SZN_STD\",\"SNAP_PCT_EWM\",\"SNAP_PCT_L3\",\"SNAP_PCT_L5\",\"SNAP_PCT_L5_MED\",\"SNAP_PCT_SZN\",\"SNAP_PCT_TREND\",\"TEAM_SPREAD\",\"TGT_EWM\",\"TGT_L3\",\"TGT_L5\",\"TGT_L5_MED\",\"TGT_SHARE_EWM\",\"TGT_SHARE_L3\",\"TGT_SHARE_L5\",\"TGT_SHARE_L5_MED\",\"TGT_SHARE_SZN\",\"TGT_SZN\",\"TGT_SZN_STD\",\"TOUCH_EWM\",\"TOUCH_L3\",\"TOUCH_L5\",\"TOUCH_L5_MED\",\"TOUCH_SZN\",\"WOPR_EWM\",\"WOPR_L3\",\"WOPR_L5\",\"WOPR_L5_MED\",\"WOPR_SZN\"],\"model_id\":\"NFL_ADVANCED_MARKET_V1\",\"modeled_less_probability\":0.15699269056735124,\"modeled_more_probability\":0.8430073094326489,\"modeled_push_probability\":0.0,\"observed_at\":\"2026-12-21T01:25:11.099364+00:00\",\"opponent\":\"PHI\",\"opponent_features\":{\"OPP_ALLOW_FPTS_L6\":20.933333333333334,\"OPP_ALLOW_REC_L6\":3.6666666666666665,\"OPP_ALLOW_REC_YDS_L6\":22.833333333333332,\"OPP_ALLOW_RUSH_YDS_L6\":99.83333333333333},\"original_line\":9.5,\"player_id\":\"00-0039405\",\"predictive_distribution\":{\"calibrated\":false,\"calibration_before\":[2025,13],\"calibration_from\":[2024,22],\"method\":\"conditional_residuals\",\"samples\":1105,\"schema\":\"NFL_PREDICTIVE_DISTRIBUTION_V1\",\"target\":\"RUSH_YDS\"},\"pregame_roster_guard\":{\"allowed\":true,\"depth_confirmed_asof\":\"2026-12-20T17:01:17+00:00\",\"game_id\":\"2026_16_HOU_PHI\",\"observed_at\":\"2026-12-21T01:23:14.299847+00:00\",\"player_id\":\"00-0039405\",\"playing_time_verified\":false,\"reason\":\"previous_week_active_with_fresh_depth\",\"roster_name\":\"Jawhar Jordan\",\"roster_status\":\"ACT\",\"roster_team\":\"HOU\",\"roster_week\":15,\"schema\":\"NFL_PREGAME_ROSTER_GUARD_V1\",\"season\":2026,\"source_sha256\":\"b9103f8d8591b24e28e894425d1c14bb3e0d82148e6f0fb3fb0e4cdcdf0db913\",\"source_url\":\"https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv\",\"target_week\":16,\"team\":\"HOU\"},\"probability_method\":\"chronological_conditional_residuals_scoring_grid\",\"provider_game_id\":\"NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza\",\"provider_start_time\":\"2026-12-24T20:15:00.000-05:00\",\"provider_team\":\"HOU\",\"research_only\":true,\"schema\":\"NFL_OPPONENT_FEATURES_V2\",\"scoring_grid\":1.0,\"selected_probability\":0.8430073094326489,\"target\":\"RUSH_YDS\",\"team\":\"HOU\",\"training_support\":{\"current_season_history_games\":3.0,\"history_games\":7.0,\"position\":\"RB\",\"position_allowed\":true,\"rules\":{\"RUSH_ATT_L5\":{\"minimum\":2,\"value\":7.2}},\"source\":\"NFL_TRAINING_RULES_V1\",\"target\":\"RUSH_YDS\",\"verified\":true}}",
+        "injury": "",
+        "projection_id": "18359273",
+        "provider_game_id": "NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza",
+        "provider_start_time": "2026-12-24T20:15:00.000-05:00",
+        "provider_team": "HOU"
+      },
+      "game": {
+        "game_id": "2026_16_HOU_PHI",
+        "home": "PHI",
+        "away": "HOU",
+        "kickoff_utc": "2026-12-25T01:15:00+00:00",
+        "status": "scheduled",
+        "week": 16
+      },
+      "sha256": "5a9a0be0cd84ee4101444b4a1263ace9ebf564c9b731bf707c3577bb5afb4518"
+    },
+    {
+      "frozen_at": "2026-12-21T01:48:59.391623+00:00",
+      "prediction": {
+        "id": "3b4e3a71a327964172bd87b0e1a2ab2e12fc6b8f70e4f64eb77ede314298bd6c",
+        "game_id": "2026_16_HOU_PHI",
+        "player_id": "00-0039405",
+        "player": "Jawhar Jordan",
+        "team": "HOU",
+        "stat": "RUSH_YDS",
+        "line": 14.5,
+        "side": "More",
+        "start": "2026-12-25T01:15:00+00:00",
+        "captured_at": "2026-12-21T01:25:21.149246+00:00",
+        "observed_at": "2026-12-21T01:23:14.640574+00:00",
+        "projection": 26.587584595921193,
+        "raw_estimate": 0.7396032022276368,
+        "push_probability": 0.0,
+        "model": "NFL_ADVANCED_MARKET_V1",
+        "artifact": "bef1f9ab8d29677d95ae544a941d37dd0c5ebd99b27072cb89f90da9cfffe3bf",
+        "method": "NFL_MATCHUP_DISTRIBUTION_V3",
+        "provider_projection_id": "18359265",
+        "receipt_sha256": "5694cfab20583dac42c7714b7d4d8046fc807a8e6c0c5d5a886f6e15fc68aba9",
+        "validated": false
+      },
+      "row": {
+        "captured_at": "2026-12-21T01:25:21.149246+00:00",
+        "season": "2026",
+        "week": "16",
+        "game_id": "2026_16_HOU_PHI",
+        "player_id": "00-0039405",
+        "player": "Jawhar Jordan",
+        "position": "RB",
+        "team": "HOU",
+        "opponent": "PHI",
+        "stat": "Rush Yards",
+        "target": "RUSH_YDS",
+        "line": "14.5",
+        "odds_type": "goblin",
+        "proj": "26.587584595921193",
+        "pick": "More",
+        "model_pct": "73.96032022276367",
+        "p_more": "0.7396032022276368",
+        "p_less": "0.2603967977723635",
+        "p_push": "0.0",
+        "matchup_evidence": "{\"advanced_model\":{\"advanced_inputs\":{},\"feature_family\":\"robust_baseline\",\"feature_manifest\":{\"ratio_rule\":\"ratio of prior five observed-game sums; missing stays unknown\",\"routes_pressure_success_rate\":\"unavailable; not inferred from sacks or first downs\",\"source\":\"nflverse completed weekly player stats and verified PFR snaps\",\"temporal_rule\":\"completed game strictly before forecast season-week\",\"version\":\"NFL_ADVANCED_OPPORTUNITY_V1\",\"weather\":\"unavailable: no timestamped pregame weather snapshots\"},\"input_feature_count\":137,\"objective\":\"absolute_error\",\"schema\":\"NFL_ADVANCED_MODEL_V1\"},\"artifact_sha256\":\"bef1f9ab8d29677d95ae544a941d37dd0c5ebd99b27072cb89f90da9cfffe3bf\",\"calibrated\":false,\"captured_at\":\"2026-12-21T01:25:21.149246+00:00\",\"direction\":\"MORE\",\"game_id\":\"2026_16_HOU_PHI\",\"goblin_source_receipt\":{\"line\":14.5,\"observed_at\":\"2026-12-21T01:23:14.640574+00:00\",\"period\":\"full_game\",\"provider_game_id\":\"NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza\",\"provider_player_id\":\"286703\",\"provider_projection_id\":\"18359265\",\"provider_start_time\":\"2026-12-24T20:15:00.000-05:00\",\"provider_team\":\"HOU\",\"provider_updated_at\":\"2026-12-20T19:47:34.016-05:00\",\"schema\":\"NFL_GOBLIN_SOURCE_RECEIPT_V1\",\"scope\":{\"full_game\":true,\"pre_game\":true,\"promo\":false,\"single_player\":true},\"sha256\":\"5694cfab20583dac42c7714b7d4d8046fc807a8e6c0c5d5a886f6e15fc68aba9\",\"sides\":[\"More\"],\"source\":\"prizepicks_partner\",\"source_proof\":{\"allowed_wager_types\":\"over\",\"odds_type\":\"goblin\"},\"sport\":\"NFL\",\"stat\":\"Rush Yards\"},\"method\":\"NFL_MATCHUP_DISTRIBUTION_V3\",\"model_feature_names\":[\"ANY_TD_EWM\",\"ANY_TD_L3\",\"ANY_TD_L5\",\"ANY_TD_L5_MED\",\"ANY_TD_SZN\",\"AY_SHARE_EWM\",\"AY_SHARE_L3\",\"AY_SHARE_L5\",\"AY_SHARE_L5_MED\",\"AY_SHARE_SZN\",\"CARRY_SHARE_EWM\",\"CARRY_SHARE_L3\",\"CARRY_SHARE_L5\",\"CARRY_SHARE_L5_MED\",\"CARRY_SHARE_SZN\",\"DIV_GAME\",\"FPTS_EWM\",\"FPTS_L3\",\"FPTS_L5\",\"FPTS_L5_MED\",\"FPTS_SZN\",\"FPTS_SZN_STD\",\"GAME_TOTAL\",\"GP_CAREER\",\"GP_SZN\",\"IMPLIED_TOTAL\",\"IS_DOME\",\"IS_HOME\",\"OPP_ALLOW_FPTS_L6\",\"OPP_ALLOW_REC_L6\",\"OPP_ALLOW_REC_YDS_L6\",\"OPP_ALLOW_RUSH_YDS_L6\",\"OPP_IMPLIED\",\"PASS_ATT_EWM\",\"PASS_ATT_L3\",\"PASS_ATT_L5\",\"PASS_ATT_L5_MED\",\"PASS_ATT_SZN\",\"PASS_CMP_EWM\",\"PASS_CMP_L3\",\"PASS_CMP_L5\",\"PASS_CMP_L5_MED\",\"PASS_CMP_SZN\",\"PASS_INT_EWM\",\"PASS_INT_L3\",\"PASS_INT_L5\",\"PASS_INT_L5_MED\",\"PASS_INT_SZN\",\"PASS_RUSH_YDS_EWM\",\"PASS_RUSH_YDS_L3\",\"PASS_RUSH_YDS_L5\",\"PASS_RUSH_YDS_L5_MED\",\"PASS_RUSH_YDS_SZN\",\"PASS_TD_EWM\",\"PASS_TD_L3\",\"PASS_TD_L5\",\"PASS_TD_L5_MED\",\"PASS_TD_SZN\",\"PASS_TD_SZN_STD\",\"PASS_YDS_EWM\",\"PASS_YDS_L3\",\"PASS_YDS_L5\",\"PASS_YDS_L5_MED\",\"PASS_YDS_SZN\",\"PASS_YDS_SZN_STD\",\"POS_QB\",\"POS_RB\",\"POS_TE\",\"POS_WR\",\"REC_EWM\",\"REC_L3\",\"REC_L5\",\"REC_L5_MED\",\"REC_SZN\",\"REC_SZN_STD\",\"REC_TD_EWM\",\"REC_TD_L3\",\"REC_TD_L5\",\"REC_TD_L5_MED\",\"REC_TD_SZN\",\"REC_YDS_EWM\",\"REC_YDS_L3\",\"REC_YDS_L5\",\"REC_YDS_L5_MED\",\"REC_YDS_SZN\",\"REC_YDS_SZN_STD\",\"REST_DAYS\",\"RUSH_ATT_EWM\",\"RUSH_ATT_L3\",\"RUSH_ATT_L5\",\"RUSH_ATT_L5_MED\",\"RUSH_ATT_SZN\",\"RUSH_ATT_SZN_STD\",\"RUSH_REC_YDS_EWM\",\"RUSH_REC_YDS_L3\",\"RUSH_REC_YDS_L5\",\"RUSH_REC_YDS_L5_MED\",\"RUSH_REC_YDS_SZN\",\"RUSH_TD_EWM\",\"RUSH_TD_L3\",\"RUSH_TD_L5\",\"RUSH_TD_L5_MED\",\"RUSH_TD_SZN\",\"RUSH_YDS_EWM\",\"RUSH_YDS_L3\",\"RUSH_YDS_L5\",\"RUSH_YDS_L5_MED\",\"RUSH_YDS_SZN\",\"RUSH_YDS_SZN_STD\",\"SNAP_PCT_EWM\",\"SNAP_PCT_L3\",\"SNAP_PCT_L5\",\"SNAP_PCT_L5_MED\",\"SNAP_PCT_SZN\",\"SNAP_PCT_TREND\",\"TEAM_SPREAD\",\"TGT_EWM\",\"TGT_L3\",\"TGT_L5\",\"TGT_L5_MED\",\"TGT_SHARE_EWM\",\"TGT_SHARE_L3\",\"TGT_SHARE_L5\",\"TGT_SHARE_L5_MED\",\"TGT_SHARE_SZN\",\"TGT_SZN\",\"TGT_SZN_STD\",\"TOUCH_EWM\",\"TOUCH_L3\",\"TOUCH_L5\",\"TOUCH_L5_MED\",\"TOUCH_SZN\",\"WOPR_EWM\",\"WOPR_L3\",\"WOPR_L5\",\"WOPR_L5_MED\",\"WOPR_SZN\"],\"model_id\":\"NFL_ADVANCED_MARKET_V1\",\"modeled_less_probability\":0.2603967977723635,\"modeled_more_probability\":0.7396032022276368,\"modeled_push_probability\":0.0,\"observed_at\":\"2026-12-21T01:25:11.099364+00:00\",\"opponent\":\"PHI\",\"opponent_features\":{\"OPP_ALLOW_FPTS_L6\":20.933333333333334,\"OPP_ALLOW_REC_L6\":3.6666666666666665,\"OPP_ALLOW_REC_YDS_L6\":22.833333333333332,\"OPP_ALLOW_RUSH_YDS_L6\":99.83333333333333},\"original_line\":14.5,\"player_id\":\"00-0039405\",\"predictive_distribution\":{\"calibrated\":false,\"calibration_before\":[2025,13],\"calibration_from\":[2024,22],\"method\":\"conditional_residuals\",\"samples\":1105,\"schema\":\"NFL_PREDICTIVE_DISTRIBUTION_V1\",\"target\":\"RUSH_YDS\"},\"pregame_roster_guard\":{\"allowed\":true,\"depth_confirmed_asof\":\"2026-12-20T17:01:17+00:00\",\"game_id\":\"2026_16_HOU_PHI\",\"observed_at\":\"2026-12-21T01:23:14.299847+00:00\",\"player_id\":\"00-0039405\",\"playing_time_verified\":false,\"reason\":\"previous_week_active_with_fresh_depth\",\"roster_name\":\"Jawhar Jordan\",\"roster_status\":\"ACT\",\"roster_team\":\"HOU\",\"roster_week\":15,\"schema\":\"NFL_PREGAME_ROSTER_GUARD_V1\",\"season\":2026,\"source_sha256\":\"b9103f8d8591b24e28e894425d1c14bb3e0d82148e6f0fb3fb0e4cdcdf0db913\",\"source_url\":\"https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv\",\"target_week\":16,\"team\":\"HOU\"},\"probability_method\":\"chronological_conditional_residuals_scoring_grid\",\"provider_game_id\":\"NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza\",\"provider_start_time\":\"2026-12-24T20:15:00.000-05:00\",\"provider_team\":\"HOU\",\"research_only\":true,\"schema\":\"NFL_OPPONENT_FEATURES_V2\",\"scoring_grid\":1.0,\"selected_probability\":0.7396032022276368,\"target\":\"RUSH_YDS\",\"team\":\"HOU\",\"training_support\":{\"current_season_history_games\":3.0,\"history_games\":7.0,\"position\":\"RB\",\"position_allowed\":true,\"rules\":{\"RUSH_ATT_L5\":{\"minimum\":2,\"value\":7.2}},\"source\":\"NFL_TRAINING_RULES_V1\",\"target\":\"RUSH_YDS\",\"verified\":true}}",
+        "injury": "",
+        "projection_id": "18359265",
+        "provider_game_id": "NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza",
+        "provider_start_time": "2026-12-24T20:15:00.000-05:00",
+        "provider_team": "HOU"
+      },
+      "game": {
+        "game_id": "2026_16_HOU_PHI",
+        "home": "PHI",
+        "away": "HOU",
+        "kickoff_utc": "2026-12-25T01:15:00+00:00",
+        "status": "scheduled",
+        "week": 16
+      },
+      "sha256": "32457a470763e769285c3682d193c341c7daeeddebe043ea36e379aa29c6dd66"
+    },
+    {
+      "frozen_at": "2026-12-21T01:48:59.391623+00:00",
+      "prediction": {
+        "id": "b11afd4da3b0913369291c31209dbdecb1c67e690ffd9b1989ef34f8980afd35",
+        "game_id": "2026_16_HOU_PHI",
+        "player_id": "00-0039405",
+        "player": "Jawhar Jordan",
+        "team": "HOU",
+        "stat": "RUSH_ATT",
+        "line": 5.5,
+        "side": "More",
+        "start": "2026-12-25T01:15:00+00:00",
+        "captured_at": "2026-12-21T01:25:21.149246+00:00",
+        "observed_at": "2026-12-21T01:23:14.640574+00:00",
+        "projection": 8.357031471730444,
+        "raw_estimate": 0.758001982705313,
+        "push_probability": 0.0,
+        "model": "NFL_ADVANCED_MARKET_V1",
+        "artifact": "5390c974ca6fda6a89bf9319886634923d79c5c8aeec477c32978cb059624eeb",
+        "method": "NFL_MATCHUP_DISTRIBUTION_V3",
+        "provider_projection_id": "18359260",
+        "receipt_sha256": "7575067b275634c884320db2f06fa760103d521ff6e1339b91cb931db899816a",
+        "validated": false
+      },
+      "row": {
+        "captured_at": "2026-12-21T01:25:21.149246+00:00",
+        "season": "2026",
+        "week": "16",
+        "game_id": "2026_16_HOU_PHI",
+        "player_id": "00-0039405",
+        "player": "Jawhar Jordan",
+        "position": "RB",
+        "team": "HOU",
+        "opponent": "PHI",
+        "stat": "Rush Attempts",
+        "target": "RUSH_ATT",
+        "line": "5.5",
+        "odds_type": "goblin",
+        "proj": "8.357031471730444",
+        "pick": "More",
+        "model_pct": "75.80019827053131",
+        "p_more": "0.758001982705313",
+        "p_less": "0.24199801729468687",
+        "p_push": "0.0",
+        "matchup_evidence": "{\"advanced_model\":{\"advanced_inputs\":{},\"feature_family\":\"robust_baseline\",\"feature_manifest\":{\"ratio_rule\":\"ratio of prior five observed-game sums; missing stays unknown\",\"routes_pressure_success_rate\":\"unavailable; not inferred from sacks or first downs\",\"source\":\"nflverse completed weekly player stats and verified PFR snaps\",\"temporal_rule\":\"completed game strictly before forecast season-week\",\"version\":\"NFL_ADVANCED_OPPORTUNITY_V1\",\"weather\":\"unavailable: no timestamped pregame weather snapshots\"},\"input_feature_count\":137,\"objective\":\"absolute_error\",\"schema\":\"NFL_ADVANCED_MODEL_V1\"},\"artifact_sha256\":\"5390c974ca6fda6a89bf9319886634923d79c5c8aeec477c32978cb059624eeb\",\"calibrated\":false,\"captured_at\":\"2026-12-21T01:25:21.149246+00:00\",\"direction\":\"MORE\",\"game_id\":\"2026_16_HOU_PHI\",\"goblin_source_receipt\":{\"line\":5.5,\"observed_at\":\"2026-12-21T01:23:14.640574+00:00\",\"period\":\"full_game\",\"provider_game_id\":\"NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza\",\"provider_player_id\":\"286703\",\"provider_projection_id\":\"18359260\",\"provider_start_time\":\"2026-12-24T20:15:00.000-05:00\",\"provider_team\":\"HOU\",\"provider_updated_at\":\"2026-12-20T19:47:34.006-05:00\",\"schema\":\"NFL_GOBLIN_SOURCE_RECEIPT_V1\",\"scope\":{\"full_game\":true,\"pre_game\":true,\"promo\":false,\"single_player\":true},\"sha256\":\"7575067b275634c884320db2f06fa760103d521ff6e1339b91cb931db899816a\",\"sides\":[\"More\"],\"source\":\"prizepicks_partner\",\"source_proof\":{\"allowed_wager_types\":\"over\",\"odds_type\":\"goblin\"},\"sport\":\"NFL\",\"stat\":\"Rush Attempts\"},\"method\":\"NFL_MATCHUP_DISTRIBUTION_V3\",\"model_feature_names\":[\"ANY_TD_EWM\",\"ANY_TD_L3\",\"ANY_TD_L5\",\"ANY_TD_L5_MED\",\"ANY_TD_SZN\",\"AY_SHARE_EWM\",\"AY_SHARE_L3\",\"AY_SHARE_L5\",\"AY_SHARE_L5_MED\",\"AY_SHARE_SZN\",\"CARRY_SHARE_EWM\",\"CARRY_SHARE_L3\",\"CARRY_SHARE_L5\",\"CARRY_SHARE_L5_MED\",\"CARRY_SHARE_SZN\",\"DIV_GAME\",\"FPTS_EWM\",\"FPTS_L3\",\"FPTS_L5\",\"FPTS_L5_MED\",\"FPTS_SZN\",\"FPTS_SZN_STD\",\"GAME_TOTAL\",\"GP_CAREER\",\"GP_SZN\",\"IMPLIED_TOTAL\",\"IS_DOME\",\"IS_HOME\",\"OPP_ALLOW_FPTS_L6\",\"OPP_ALLOW_REC_L6\",\"OPP_ALLOW_REC_YDS_L6\",\"OPP_ALLOW_RUSH_YDS_L6\",\"OPP_IMPLIED\",\"PASS_ATT_EWM\",\"PASS_ATT_L3\",\"PASS_ATT_L5\",\"PASS_ATT_L5_MED\",\"PASS_ATT_SZN\",\"PASS_CMP_EWM\",\"PASS_CMP_L3\",\"PASS_CMP_L5\",\"PASS_CMP_L5_MED\",\"PASS_CMP_SZN\",\"PASS_INT_EWM\",\"PASS_INT_L3\",\"PASS_INT_L5\",\"PASS_INT_L5_MED\",\"PASS_INT_SZN\",\"PASS_RUSH_YDS_EWM\",\"PASS_RUSH_YDS_L3\",\"PASS_RUSH_YDS_L5\",\"PASS_RUSH_YDS_L5_MED\",\"PASS_RUSH_YDS_SZN\",\"PASS_TD_EWM\",\"PASS_TD_L3\",\"PASS_TD_L5\",\"PASS_TD_L5_MED\",\"PASS_TD_SZN\",\"PASS_TD_SZN_STD\",\"PASS_YDS_EWM\",\"PASS_YDS_L3\",\"PASS_YDS_L5\",\"PASS_YDS_L5_MED\",\"PASS_YDS_SZN\",\"PASS_YDS_SZN_STD\",\"POS_QB\",\"POS_RB\",\"POS_TE\",\"POS_WR\",\"REC_EWM\",\"REC_L3\",\"REC_L5\",\"REC_L5_MED\",\"REC_SZN\",\"REC_SZN_STD\",\"REC_TD_EWM\",\"REC_TD_L3\",\"REC_TD_L5\",\"REC_TD_L5_MED\",\"REC_TD_SZN\",\"REC_YDS_EWM\",\"REC_YDS_L3\",\"REC_YDS_L5\",\"REC_YDS_L5_MED\",\"REC_YDS_SZN\",\"REC_YDS_SZN_STD\",\"REST_DAYS\",\"RUSH_ATT_EWM\",\"RUSH_ATT_L3\",\"RUSH_ATT_L5\",\"RUSH_ATT_L5_MED\",\"RUSH_ATT_SZN\",\"RUSH_ATT_SZN_STD\",\"RUSH_REC_YDS_EWM\",\"RUSH_REC_YDS_L3\",\"RUSH_REC_YDS_L5\",\"RUSH_REC_YDS_L5_MED\",\"RUSH_REC_YDS_SZN\",\"RUSH_TD_EWM\",\"RUSH_TD_L3\",\"RUSH_TD_L5\",\"RUSH_TD_L5_MED\",\"RUSH_TD_SZN\",\"RUSH_YDS_EWM\",\"RUSH_YDS_L3\",\"RUSH_YDS_L5\",\"RUSH_YDS_L5_MED\",\"RUSH_YDS_SZN\",\"RUSH_YDS_SZN_STD\",\"SNAP_PCT_EWM\",\"SNAP_PCT_L3\",\"SNAP_PCT_L5\",\"SNAP_PCT_L5_MED\",\"SNAP_PCT_SZN\",\"SNAP_PCT_TREND\",\"TEAM_SPREAD\",\"TGT_EWM\",\"TGT_L3\",\"TGT_L5\",\"TGT_L5_MED\",\"TGT_SHARE_EWM\",\"TGT_SHARE_L3\",\"TGT_SHARE_L5\",\"TGT_SHARE_L5_MED\",\"TGT_SHARE_SZN\",\"TGT_SZN\",\"TGT_SZN_STD\",\"TOUCH_EWM\",\"TOUCH_L3\",\"TOUCH_L5\",\"TOUCH_L5_MED\",\"TOUCH_SZN\",\"WOPR_EWM\",\"WOPR_L3\",\"WOPR_L5\",\"WOPR_L5_MED\",\"WOPR_SZN\"],\"model_id\":\"NFL_ADVANCED_MARKET_V1\",\"modeled_less_probability\":0.24199801729468687,\"modeled_more_probability\":0.758001982705313,\"modeled_push_probability\":0.0,\"observed_at\":\"2026-12-21T01:25:11.099364+00:00\",\"opponent\":\"PHI\",\"opponent_features\":{\"OPP_ALLOW_FPTS_L6\":20.933333333333334,\"OPP_ALLOW_REC_L6\":3.6666666666666665,\"OPP_ALLOW_REC_YDS_L6\":22.833333333333332,\"OPP_ALLOW_RUSH_YDS_L6\":99.83333333333333},\"original_line\":5.5,\"player_id\":\"00-0039405\",\"predictive_distribution\":{\"calibrated\":false,\"calibration_before\":[2025,13],\"calibration_from\":[2024,22],\"method\":\"conditional_residuals\",\"samples\":1105,\"schema\":\"NFL_PREDICTIVE_DISTRIBUTION_V1\",\"target\":\"RUSH_ATT\"},\"pregame_roster_guard\":{\"allowed\":true,\"depth_confirmed_asof\":\"2026-12-20T17:01:17+00:00\",\"game_id\":\"2026_16_HOU_PHI\",\"observed_at\":\"2026-12-21T01:23:14.299847+00:00\",\"player_id\":\"00-0039405\",\"playing_time_verified\":false,\"reason\":\"previous_week_active_with_fresh_depth\",\"roster_name\":\"Jawhar Jordan\",\"roster_status\":\"ACT\",\"roster_team\":\"HOU\",\"roster_week\":15,\"schema\":\"NFL_PREGAME_ROSTER_GUARD_V1\",\"season\":2026,\"source_sha256\":\"b9103f8d8591b24e28e894425d1c14bb3e0d82148e6f0fb3fb0e4cdcdf0db913\",\"source_url\":\"https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv\",\"target_week\":16,\"team\":\"HOU\"},\"probability_method\":\"chronological_conditional_residuals_scoring_grid\",\"provider_game_id\":\"NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza\",\"provider_start_time\":\"2026-12-24T20:15:00.000-05:00\",\"provider_team\":\"HOU\",\"research_only\":true,\"schema\":\"NFL_OPPONENT_FEATURES_V2\",\"scoring_grid\":1.0,\"selected_probability\":0.758001982705313,\"target\":\"RUSH_ATT\",\"team\":\"HOU\",\"training_support\":{\"current_season_history_games\":3.0,\"history_games\":7.0,\"position\":\"RB\",\"position_allowed\":true,\"rules\":{\"RUSH_ATT_L5\":{\"minimum\":2,\"value\":7.2}},\"source\":\"NFL_TRAINING_RULES_V1\",\"target\":\"RUSH_ATT\",\"verified\":true}}",
+        "injury": "",
+        "projection_id": "18359260",
+        "provider_game_id": "NFL_game_gTLYDnYw6Pjr2H9HTO5Xkza",
+        "provider_start_time": "2026-12-24T20:15:00.000-05:00",
+        "provider_team": "HOU"
+      },
+      "game": {
+        "game_id": "2026_16_HOU_PHI",
+        "home": "PHI",
+        "away": "HOU",
+        "kickoff_utc": "2026-12-25T01:15:00+00:00",
+        "status": "scheduled",
+        "week": 16
+      },
+      "sha256": "729ef028ef9db2116586f00fae05149700cc499f2cbcff7d6e54a28b1644e810"
+    }
+  ],
+  "lineup_receipt": {
+    "game_id": "2026_16_HOU_PHI",
+    "gamebook": {
+      "away": "HOU",
+      "away_score": 17,
+      "game_id": "2026_16_HOU_PHI",
+      "game_page": "https://www.nfl.com/games/texans-at-eagles-2026-reg-16",
+      "home": "PHI",
+      "home_score": 13,
+      "kickoff_utc": "2026-12-25T01:15:00+00:00",
+      "lineups": {
+        "HOU": {
+          "did_not_play": [
+            {
+              "name": "D.Mills",
+              "number": 10,
+              "position": "QB"
+            },
+            {
+              "name": "J.Pitsenberger",
+              "number": 31,
+              "position": "RB"
+            }
+          ],
+          "not_active": [
+            {
+              "name": "T.Dell",
+              "number": 1,
+              "position": "WR"
+            },
+            {
+              "name": "H.To'oTo'o",
+              "number": 39,
+              "position": "LB"
+            },
+            {
+              "name": "E.Ingram",
+              "number": 69,
+              "position": "G"
+            },
+            {
+              "name": "T.Togiai",
+              "number": 72,
+              "position": "DT"
+            },
+            {
+              "name": "W.Teller",
+              "number": 75,
+              "position": "G"
+            },
+            {
+              "name": "M.Klein",
+              "number": 83,
+              "position": "TE"
+            },
+            {
+              "name": "J.Crumedy",
+              "number": 95,
+              "position": "DT"
+            }
+          ],
+          "starters": [
+            {
+              "name": "M.Harrison",
+              "number": 18,
+              "position": "WR"
+            },
+            {
+              "name": "D.Hunter",
+              "number": 55,
+              "position": "DE"
+            },
+            {
+              "name": "F.Moreau",
+              "number": 87,
+              "position": "TE"
+            },
+            {
+              "name": "K.McDonald",
+              "number": 93,
+              "position": "DT"
+            },
+            {
+              "name": "D.Schultz",
+              "number": 86,
+              "position": "TE"
+            },
+            {
+              "name": "S.Rankins",
+              "number": 98,
+              "position": "DT"
+            },
+            {
+              "name": "A.Ersery",
+              "number": 79,
+              "position": "LT"
+            },
+            {
+              "name": "W.Anderson",
+              "number": 51,
+              "position": "DE"
+            },
+            {
+              "name": "K.Rutledge",
+              "number": 66,
+              "position": "LG"
+            },
+            {
+              "name": "J.Hansen",
+              "number": 35,
+              "position": "LB"
+            },
+            {
+              "name": "E.Brown",
+              "number": 63,
+              "position": "C"
+            },
+            {
+              "name": "W.Woodaz",
+              "number": 30,
+              "position": "LB"
+            },
+            {
+              "name": "F.Nwaiwu",
+              "number": 64,
+              "position": "RG"
+            },
+            {
+              "name": "K.Lassiter",
+              "number": 3,
+              "position": "CB"
+            },
+            {
+              "name": "B.Smith",
+              "number": 71,
+              "position": "RT"
+            },
+            {
+              "name": "D.Stingley",
+              "number": 24,
+              "position": "CB"
+            },
+            {
+              "name": "N.Collins",
+              "number": 12,
+              "position": "WR"
+            },
+            {
+              "name": "R.Blankenship",
+              "number": 6,
+              "position": "S"
+            },
+            {
+              "name": "C.Stroud",
+              "number": 7,
+              "position": "QB"
+            },
+            {
+              "name": "C.Bullock",
+              "number": 2,
+              "position": "S"
+            },
+            {
+              "name": "W.Marks",
+              "number": 4,
+              "position": "RB"
+            },
+            {
+              "name": "J.Pitre",
+              "number": 5,
+              "position": "S"
+            }
+          ],
+          "substitutions": [
+            {
+              "name": "C.Stover",
+              "number": 8,
+              "position": "TE"
+            },
+            {
+              "name": "B.Jordan",
+              "number": 9,
+              "position": "TE"
+            },
+            {
+              "name": "T.Smith",
+              "number": 11,
+              "position": "CB"
+            },
+            {
+              "name": "K.Boutte",
+              "number": 14,
+              "position": "WR"
+            },
+            {
+              "name": "K.Fairbairn",
+              "number": 15,
+              "position": "K"
+            },
+            {
+              "name": "X.Hutchinson",
+              "number": 19,
+              "position": "WR"
+            },
+            {
+              "name": "E.Demercado",
+              "number": 21,
+              "position": "RB"
+            },
+            {
+              "name": "J.Smith",
+              "number": 22,
+              "position": "CB"
+            },
+            {
+              "name": "K.Ramsey",
+              "number": 27,
+              "position": "S"
+            },
+            {
+              "name": "M.Stewart",
+              "number": 29,
+              "position": "S"
+            },
+            {
+              "name": "K.Kroeger",
+              "number": 38,
+              "position": "P"
+            },
+            {
+              "name": "A.Brinkman",
+              "number": 40,
+              "position": "LS"
+            },
+            {
+              "name": "C.Johnson",
+              "number": 47,
+              "position": "LB"
+            },
+            {
+              "name": "C.Muma",
+              "number": 49,
+              "position": "LB"
+            },
+            {
+              "name": "K.Murray",
+              "number": 50,
+              "position": "LB"
+            },
+            {
+              "name": "S.Harsh",
+              "number": 54,
+              "position": "DE"
+            },
+            {
+              "name": "C.Barmore",
+              "number": 58,
+              "position": "DT"
+            },
+            {
+              "name": "J.Andrews",
+              "number": 60,
+              "position": "C"
+            },
+            {
+              "name": "T.Brown",
+              "number": 77,
+              "position": "T"
+            },
+            {
+              "name": "N.Thomas",
+              "number": 78,
+              "position": "T"
+            },
+            {
+              "name": "N.Remigio",
+              "number": 88,
+              "position": "WR"
+            },
+            {
+              "name": "J.Clowney",
+              "number": 90,
+              "position": "DE"
+            },
+            {
+              "name": "N.Jones",
+              "number": 91,
+              "position": "DT"
+            },
+            {
+              "name": "L.Hall",
+              "number": 96,
+              "position": "DT"
+            }
+          ]
+        },
+        "PHI": {
+          "did_not_play": [
+            {
+              "name": "C.Payton",
+              "number": 18,
+              "position": "QB"
+            }
+          ],
+          "not_active": [
+            {
+              "name": "T.Woolen",
+              "number": 2,
+              "position": "CB"
+            },
+            {
+              "name": "W.Shipley",
+              "number": 28,
+              "position": "RB"
+            },
+            {
+              "name": "J.Jones",
+              "number": 31,
+              "position": "CB"
+            },
+            {
+              "name": "L.Johnson",
+              "number": 65,
+              "position": "T"
+            },
+            {
+              "name": "A.Cornelius",
+              "number": 74,
+              "position": "T"
+            },
+            {
+              "name": "D.Cooper",
+              "number": 80,
+              "position": "WR"
+            },
+            {
+              "name": "G.Calcaterra",
+              "number": 81,
+              "position": "TE"
+            }
+          ],
+          "starters": [
+            {
+              "name": "E.Stowers",
+              "number": 87,
+              "position": "TE"
+            },
+            {
+              "name": "A.Ebiketie",
+              "number": 17,
+              "position": "OLB"
+            },
+            {
+              "name": "E.Ezukanma",
+              "number": 82,
+              "position": "WR"
+            },
+            {
+              "name": "M.Ojomo",
+              "number": 97,
+              "position": "DT"
+            },
+            {
+              "name": "D.Goedert",
+              "number": 88,
+              "position": "TE"
+            },
+            {
+              "name": "T.Robinson",
+              "number": 95,
+              "position": "DT"
+            },
+            {
+              "name": "J.Mailata",
+              "number": 68,
+              "position": "LT"
+            },
+            {
+              "name": "J.Carter",
+              "number": 98,
+              "position": "DT"
+            },
+            {
+              "name": "L.Dickerson",
+              "number": 69,
+              "position": "LG"
+            },
+            {
+              "name": "N.Smith",
+              "number": 3,
+              "position": "OLB"
+            },
+            {
+              "name": "D.Kendall",
+              "number": 66,
+              "position": "C"
+            },
+            {
+              "name": "J.Trotter",
+              "number": 54,
+              "position": "LB"
+            },
+            {
+              "name": "T.Steen",
+              "number": 56,
+              "position": "RG"
+            },
+            {
+              "name": "J.Campbell",
+              "number": 11,
+              "position": "LB"
+            },
+            {
+              "name": "M.Bell",
+              "number": 72,
+              "position": "RT"
+            },
+            {
+              "name": "C.DeJean",
+              "number": 33,
+              "position": "DB"
+            },
+            {
+              "name": "D.Smith",
+              "number": 6,
+              "position": "WR"
+            },
+            {
+              "name": "Q.Mitchell",
+              "number": 27,
+              "position": "CB"
+            },
+            {
+              "name": "T.McKee",
+              "number": 16,
+              "position": "QB"
+            },
+            {
+              "name": "M.Epps",
+              "number": 29,
+              "position": "S"
+            },
+            {
+              "name": "T.Bigsby",
+              "number": 8,
+              "position": "RB"
+            },
+            {
+              "name": "A.Mukuba",
+              "number": 24,
+              "position": "S"
+            }
+          ],
+          "substitutions": [
+            {
+              "name": "J.Elliott",
+              "number": 4,
+              "position": "K"
+            },
+            {
+              "name": "K.Ringo",
+              "number": 7,
+              "position": "CB"
+            },
+            {
+              "name": "M.Lemon",
+              "number": 9,
+              "position": "WR"
+            },
+            {
+              "name": "B.Mann",
+              "number": 10,
+              "position": "P"
+            },
+            {
+              "name": "E.Moore",
+              "number": 19,
+              "position": "WR"
+            },
+            {
+              "name": "M.McWilliams",
+              "number": 22,
+              "position": "CB"
+            },
+            {
+              "name": "K.Moore",
+              "number": 23,
+              "position": "DB"
+            },
+            {
+              "name": "A.Dillon",
+              "number": 34,
+              "position": "RB"
+            },
+            {
+              "name": "M.Carter",
+              "number": 35,
+              "position": "DB"
+            },
+            {
+              "name": "C.Steele",
+              "number": 36,
+              "position": "RB"
+            },
+            {
+              "name": "C.Wisniewski",
+              "number": 38,
+              "position": "S"
+            },
+            {
+              "name": "R.Underwood",
+              "number": 41,
+              "position": "LS"
+            },
+            {
+              "name": "S.Mondon",
+              "number": 42,
+              "position": "LB"
+            },
+            {
+              "name": "M.Reiger",
+              "number": 43,
+              "position": "OLB"
+            },
+            {
+              "name": "K.James-Newby",
+              "number": 50,
+              "position": "OLB"
+            },
+            {
+              "name": "A.Epenesa",
+              "number": 57,
+              "position": "OLB"
+            },
+            {
+              "name": "C.Campbell",
+              "number": 59,
+              "position": "LB"
+            },
+            {
+              "name": "W.Lampkin",
+              "number": 61,
+              "position": "C/G"
+            },
+            {
+              "name": "J.Ojukwu",
+              "number": 67,
+              "position": "T"
+            },
+            {
+              "name": "M.Morris",
+              "number": 76,
+              "position": "G"
+            },
+            {
+              "name": "Z.Wilson",
+              "number": 78,
+              "position": "DT"
+            },
+            {
+              "name": "J.Mundt",
+              "number": 83,
+              "position": "TE"
+            },
+            {
+              "name": "B.Covey",
+              "number": 85,
+              "position": "WR"
+            },
+            {
+              "name": "Z.Ertz",
+              "number": 86,
+              "position": "TE"
+            },
+            {
+              "name": "G.Hall",
+              "number": 96,
+              "position": "DT"
+            }
+          ]
+        }
+      },
+      "source_sha256": "1454b4ecc12889513655bf78c6c380077697928cdf9c7f5029792e077ba1581f",
+      "source_url": "https://static.www.nfl.com/image/upload/v1798172634/gamecenter/ac7f6e6e-4feb-11f1-abca-2c54536568a9.pdf"
+    },
+    "identity": {
+      "display_name": "Jawhar Jordan",
+      "gsis_id": "00-0039405",
+      "last_name": "Jordan",
+      "other_roster_players": [],
+      "pfr_id": "JordJa00"
+    },
+    "observed_at": "2026-12-25T04:42:36.217257+00:00",
+    "player": "Jawhar Jordan",
+    "player_id": "00-0039405",
+    "receipt_sha256": "3be3d232bf2ad1b1dd3278dcad3ec0ce84f868345c4cb615a0aff1231c201379",
+    "snap_records_for_player_game": 0,
+    "sources": {
+      "https://github.com/nflverse/nflverse-data/releases/download/players/players.csv": "740f88067f767541ad5bba5eca5834c38e54d38ca21303cb373eefcccb8a4ece",
+      "https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.csv": "a28930026f202acbb5279d85e7b8c078aa289158a90bc18cb8be7e27f7cda034",
+      "https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_2026.csv": "ebcbb83bfd043355bf531a69f5d4b0bb11017691805895da0082a6b84eb40726"
+    },
+    "standard_markets": [
+      {
+        "captured_at": "2026-12-22T00:24:43.439053+00:00",
+        "line": "8.5",
+        "pick": "More",
+        "target": "RUSH_ATT"
+      },
+      {
+        "captured_at": "2026-12-22T00:24:43.439053+00:00",
+        "line": "26.5",
+        "pick": "More",
+        "target": "RUSH_YDS"
+      }
+    ],
+    "team": "HOU",
+    "weekly_roster": {
+      "full_name": "Jawhar Jordan",
+      "game_type": "REG",
+      "gsis_id": "00-0039405",
+      "season": "2026",
+      "status": "DEV",
+      "team": "HOU",
+      "week": "16"
+    }
+  }
+}

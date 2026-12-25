@@ -3,6 +3,7 @@ import copy
 import datetime as dt
 import json
 import unittest
+from pathlib import Path
 
 from iphone_bot import nfl_goblin_evaluation as e
 from iphone_bot.tests.test_nfl_goblin_source import fixture,NOW,CAP
@@ -86,3 +87,66 @@ class NFLEvaluationTests(unittest.TestCase):
         self.assertEqual(e.settle(record,{gid:final},now,(grade,boxes,set(),set(),{}))["status"],"conflicting")
         self.assertEqual(e.settle(record,{gid:final},now,(grade,{gid:{}},set(),set(),{}))["status"],"pending")
         self.assertEqual(e.settle(record,{gid:final},now,(grade,{gid:{}},set(),{(gid,pid)},{}))["status"],"void")
+
+    def test_original_goblins_get_separate_verified_lineup_voids(self):
+        fixture=json.loads((Path(__file__).parent/"fixtures/nfl_goblin_final_lineup_void.json").read_text())
+        game=fixture["game"]
+        now=e.moment(fixture["now"])
+        gid=game["game_id"]
+        proof=fixture["lineup_receipt"]
+        pid=proof["player_id"]
+        records=fixture["records"]
+        frozen=copy.deepcopy(records)
+        original=copy.deepcopy(proof)
+        from scripts import reconcile_nfl_picks as grade
+        inputs=(grade,{gid:{}},set(),set(),{})
+        candidates={(gid,pid):[proof]}
+        self.assertEqual(len(records),3)
+        for record in records:
+            with self.subTest(stat=record["prediction"]["stat"],line=record["prediction"]["line"]):
+                self.assertEqual(e.settle(record,{gid:game},now,inputs)["status"],"pending")
+                got=e.settle(record,{gid:game},now,inputs,candidates)
+                self.assertEqual((got["status"],got["actual"],got["reason"]),
+                                 ("void",None,"verified_final_lineup_nonparticipation"))
+                self.assertEqual(got["final_evidence"]["source_receipt_sha256"],proof["receipt_sha256"])
+                self.assertEqual(got["final_evidence"]["original_frozen_sha256"],record["sha256"])
+                self.assertEqual(got["final_evidence"]["original_offer"]["id"],record["prediction"]["id"])
+                self.assertEqual(got["final_evidence_sha256"],e.source.digest(got["final_evidence"]))
+                self.assertEqual(e.summarize([got])["voids"],1)
+                self.assertIsNone(e.summarize([got])["hit_rate"])
+        self.assertEqual(frozen,records)
+        self.assertEqual(original,proof)
+
+    def test_lineup_void_fails_closed_on_wrong_identity_scope_or_unverified_final(self):
+        fixture=json.loads((Path(__file__).parent/"fixtures/nfl_goblin_final_lineup_void.json").read_text())
+        game=fixture["game"]
+        now=e.moment(fixture["now"])
+        proof=fixture["lineup_receipt"]
+        gid,pid=proof["game_id"],proof["player_id"]
+        record=fixture["records"][0]
+        from scripts import reconcile_nfl_picks as grade
+        inputs=(grade,{gid:{}},set(),set(),{})
+        def settle(candidate,current=record,box=inputs):
+            return e.settle(current,{gid:game},now,box,{(gid,pid):candidate})
+        def reseal(r):
+            r["receipt_sha256"]=e.source.digest({k:v for k,v in r.items() if k!="receipt_sha256"})
+            return r
+        changed=copy.deepcopy(record)
+        changed["prediction"]["line"]+=1
+        for candidate in ([],[dict(proof,player="Wrong Player")],
+                          [dict(proof,receipt_sha256="0"*64)],
+                          [dict(proof,team=game["home"])],
+                          [reseal(dict(proof,observed_at=(now+dt.timedelta(minutes=1)).isoformat()))],
+                          [reseal(dict(proof,standard_markets=[m for m in proof["standard_markets"]
+                              if m["target"]!=record["prediction"]["stat"]]))],
+                          [proof,copy.deepcopy(proof)]):
+            self.assertEqual(settle(candidate)["status"],"pending")
+        self.assertEqual(settle([proof],changed)["status"],"pending")
+        self.assertEqual(settle([proof],box=(grade,{gid:{}},{gid},set(),{}))["status"],"pending")
+        # A scoped supplemental player row is not independent evidence of
+        # absence and must not lead to this additional void.
+        supplemental={gid:{pid:{"standard_recovery_only":True}}}
+        self.assertEqual(settle([proof],box=(grade,supplemental,set(),set(),{}))["status"],"pending")
+        fantasy=copy.deepcopy(record)
+        fantasy["prediction"]["stat"]="FPTS"
+        self.assertIsNone(e.lineup_void_proof(fantasy,game,now,[proof]))

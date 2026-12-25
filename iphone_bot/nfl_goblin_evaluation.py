@@ -173,7 +173,70 @@ def final_inputs(root, games):
         sys.path.remove(path)
 
 
-def settle(r,games,now,inputs=None):
+def final_lineup_receipts(root):
+    """Read existing game-level nonparticipation evidence; never fetch it."""
+    path=Path(root)/"docs/nfl/data/verified_final_lineup_dnps_2026.json"
+    try:
+        doc=json.loads(path.read_text())
+    except (OSError,ValueError):
+        return {}
+    if (not isinstance(doc,dict) or doc.get("schema")!="NFL_OFFICIAL_COMPLETE_FINAL_LINEUP_DNP_V1"
+            or doc.get("season")!=2026 or not isinstance(doc.get("records"),list)):
+        return {}
+    indexed={}
+    for record in doc["records"]:
+        if isinstance(record,dict) and isinstance(record.get("game_id"),str) and isinstance(record.get("player_id"),str):
+            indexed.setdefault((record["game_id"],record["player_id"]),[]).append(record)
+    return indexed
+
+
+def lineup_void_proof(r,game,now,candidates):
+    """Independently bind proved final nonparticipation to an original Goblin.
+
+    The standard receipt remains standard-only. Revalidate its gamebook,
+    player identity and roster facts; derive a separate offered-side research
+    receipt for the exact frozen Goblin. No yardage zero or FPTS inference.
+    """
+    p=r["prediction"]
+    if not candidates or p["stat"] not in {"RUSH_ATT","RUSH_YDS","REC_YDS"}:
+        return None
+    path=str(ROOT/"scripts")
+    sys.path.insert(0,path)
+    try:
+        from recover_nfl_final_lineup_dnps import validate_record
+        # Do not rely on the source receipt's Standard scope to grade a
+        # different line: bind the independently validated participation
+        # facts to this exact original Goblin, restricted to the same stat.
+        validate_frozen(r,now)
+        verified=[]
+        for evidence in candidates:
+            try:
+                at=moment(evidence["observed_at"])
+                if (not at or at>now or any(evidence[k]!=p[k] for k in
+                        ("game_id","player_id","player","team"))
+                        or not any(m.get("target")==p["stat"] for m in evidence["standard_markets"])):
+                    continue
+                validate_record(evidence,game)
+                verified.append(evidence)
+            except (KeyError,TypeError,ValueError,AttributeError,IndexError,OverflowError):
+                continue
+        if len(verified)!=1:
+            return None
+        evidence=verified[0]
+        return dict(schema="NFL_GOBLIN_FINAL_LINEUP_VOID_V1",
+            source_receipt_sha256=evidence["receipt_sha256"],
+            source_url=evidence["gamebook"]["source_url"],
+            original_frozen_sha256=r["sha256"],
+            original_offer={k:p[k] for k in ("id","game_id","player_id","player","team",
+                "stat","line","side","start","captured_at","provider_projection_id","receipt_sha256")},
+            result="void",actual=None)
+    except (KeyError,TypeError,ValueError,AttributeError,IndexError,OverflowError):
+        return None
+    finally:
+        sys.path.remove(path)
+
+
+def settle(r,games,now,inputs=None,lineup_receipts=None):
     p=r["prediction"]
     g=games.get(p["game_id"])
     tip=moment(p["start"])
@@ -191,13 +254,20 @@ def settle(r,games,now,inputs=None):
     gid,pid=p["game_id"],p["player_id"]
     if gid in problems or gid not in boxes:
         return out(pending,"final_boxscore_unverified")
-    player=boxes[gid].get(pid)
+    raw_player=boxes[gid].get(pid)
+    player=raw_player
     if player and player.get("standard_recovery_only"):
         player=player.get("prior_verified_boxscore")
     if (gid,pid) in inactive:
         if player:return out("conflicting","inactive_conflicts_with_boxscore")
         return out("void","verified_inactive",proof=source.digest([gid,pid,"verified_inactive"]))
-    if not player:return out(pending,"player_absent_not_a_zero")
+    if not player:
+        # Do not override a later authentic or separately scoped boxscore.
+        proof=lineup_void_proof(r,g,now,(lineup_receipts or {}).get((gid,pid),[])) if raw_player is None else None
+        if proof:
+            return {**out("void","verified_final_lineup_nonparticipation",proof=source.digest(proof)),
+                    "final_evidence":proof}
+        return out(pending,"player_absent_not_a_zero")
     if player.get("team")!=p["team"] or str(player.get("player_id"))!=pid:
         return out("conflicting","final_player_team_mismatch")
     path=str(ROOT/"scripts")
@@ -230,7 +300,8 @@ def build(root,now,ledger,check=model_checks):
     current,holds,saved=enroll(ledger,matched,now,check)
     has_final=any(games.get(r["prediction"]["game_id"],{}).get("status")=="final" for r in saved.values())
     inputs=final_inputs(root,games) if has_final else None
-    outcomes=[settle(r,games,now,inputs) for r in saved.values()]
+    lineup_receipts=final_lineup_receipts(root) if has_final else {}
+    outcomes=[settle(r,games,now,inputs,lineup_receipts) for r in saved.values()]
     unique={}
     for row in sorted(outcomes,key=lambda r:(r["frozen_at"],-r["raw_estimate"],r["id"])):
         unique.setdefault((row["game_id"],row["player_id"],row["stat"]),row)
