@@ -1,5 +1,6 @@
 """Phone-width browser check using only checked-in files and an isolated game fixture."""
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from functools import partial
 import os
 import sys
@@ -59,23 +60,26 @@ def main():
             page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
 
             now=datetime.now(timezone.utc)
-            previous=(now.date()-timedelta(days=1)).isoformat()
-            old_day=(now.date()-timedelta(days=20)).isoformat()
+            today=datetime.now(ZoneInfo('America/New_York')).date().isoformat()
+            previous=(datetime.now(ZoneInfo('America/New_York')).date()-timedelta(days=1)).isoformat()
+            old_day=(datetime.now(ZoneInfo('America/New_York')).date()-timedelta(days=20)).isoformat()
             official_rows = []
             page.route("**/lagged_matchup_all_market_ledger.json", lambda route: route.fulfill(json={
                 "status":"FROZEN_NEW_AI_ALL_MARKET","records":official_rows
             }))
             current_wins = [3]
+            today_rows = []
+            today_goblin = {"day":today,"games":3,"offers":20,"win":1,"loss":0,"push":0,"void":0,"unresolved":19}
             page.route("**/nba_research_recent_results.json", lambda route: route.fulfill(json={
                 "schema":"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1","research_only":True,"generated_at":now.isoformat(),
                 "rows":[{"day":previous,"stat":"AST","result":"win","count":current_wins[0]},
                         {"day":previous,"stat":"AST","result":"loss","count":1},
-                        {"day":old_day,"stat":"AST","result":"loss","count":2}]
+                        {"day":old_day,"stat":"AST","result":"loss","count":2}]+today_rows
             }))
             page.route("**/nba_goblin_results.json",lambda route: route.fulfill(json={
                 "schema":"DAMES_NBA_GOBLIN_RESULTS_V1","generated_at":now.isoformat(),"days":[
                     {"day":previous,"games":10,"offers":535,"win":439,"loss":92,"push":0,"void":4,"unresolved":0},
-                    {"day":now.date().isoformat(),"games":3,"offers":20,"win":1,"loss":0,"push":0,"void":0,"unresolved":19}]
+                    today_goblin]
             }))
             page.goto(base+"/dames-picks/", wait_until="domcontentloaded")
             open_view(page,"results")
@@ -178,6 +182,22 @@ def main():
             expect(grade_counts.get_by_text("Voids", exact=True)).to_be_visible()
             expect(grade_counts.get_by_text("Pending", exact=True)).to_be_visible()
             assert_accounting(results, archived_nba=True)
+            daily=results.locator("#ds5-today-hit-rates")
+            expect(daily).to_be_visible()
+            expect(daily.locator("#ds5-today-standard")).to_contain_text("No graded comparisons yet")
+            expect(daily.locator("#ds5-today-goblins strong")).to_have_text("100.0%")
+            expect(daily.locator("#ds5-today-goblins")).to_contain_text("19 pending · Partial slate")
+            today_rows.extend([{"day":today,"stat":"PTS","result":"win","count":2},
+                               {"day":today,"stat":"PTS","result":"loss","count":1}])
+            today_goblin.update(win=3,loss=2,unresolved=15)
+            with page.expect_request("**/nba_research_recent_results.json"):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            expect(daily.locator("#ds5-today-standard strong")).to_have_text("66.7%")
+            expect(daily.locator("#ds5-today-standard")).to_contain_text("2–1")
+            expect(daily.locator("#ds5-today-goblins strong")).to_have_text("60.0%")
+            expect(daily.locator("#ds5-today-goblins")).to_contain_text("15 pending · Partial slate")
+            expect(goblin.locator("strong")).to_have_text("82.7%")
+            expect(goblin).to_contain_text("439–92")
             filters.locator(":scope > summary").click()
             results.get_by_label("Stat").select_option("AST")
             expect(grade_counts).to_be_visible()
@@ -190,6 +210,7 @@ def main():
             expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) .simple-results-headline")).to_be_visible(timeout=25000)
             expect(results.locator(".results-scorecard:not(#ds5-goblin-scorecard) h3")).to_have_text("Standard")
             expect(results.locator("#ds5-goblin-scorecard")).to_be_hidden()
+            expect(daily).to_be_hidden()
             expect(recent).to_be_visible()
             expect(thirty).to_have_attribute("aria-pressed","true")
             expect(results.locator("#nfl-results-qualification")).to_be_visible()

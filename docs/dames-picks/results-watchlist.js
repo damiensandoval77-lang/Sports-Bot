@@ -354,15 +354,56 @@ function install(){
  goblin.setAttribute("aria-live","polite");
  count.className=simple?"results-scorecard":"";
  scorecards.className="results-scorecards";scorecards.append(count,goblin);
+ const today=h("section"),todayHeading=h("h3","Today’s hit rates"),todayDate=h("p");
+ const todayStandard=h("p"),todayGoblin=h("p");
+ today.className="daily-results";today.id="ds5-today-hit-rates";today.hidden=true;
+ today.setAttribute("aria-labelledby","ds5-today-hit-rates-title");
+ todayHeading.id="ds5-today-hit-rates-title";
+ todayStandard.id="ds5-today-standard";todayGoblin.id="ds5-today-goblins";
+ todayStandard.setAttribute("aria-live","polite");todayGoblin.setAttribute("aria-live","polite");
+ today.append(todayHeading,todayDate,todayStandard,todayGoblin);
+ const beginToday=()=>{
+  const day=eastern.format(Date.now());
+  if(today.dataset.day!==day||today.hidden){
+   today.dataset.day=day;todayDate.textContent=day+" ET · All markets · Settled decisions only";
+   todayStandard.textContent="Standard forecast · Loading…";
+   todayGoblin.textContent="Combined Goblins · Loading…";
+  }
+  today.hidden=false;return day;
+ };
+ function paintTodayRow(row,label,r,empty,suffix){
+  row.replaceChildren(h("span",label+" · "));
+  if(r&&r.win+r.loss>0){
+   const rate=100*r.win/(r.win+r.loss);
+   row.append(h("strong",rate.toFixed(1)+"%"),h("span"," · "+r.win.toLocaleString()+"–"+r.loss.toLocaleString()));
+  }else row.append(h("span",empty));
+  if(suffix)row.append(h("small"," · "+suffix));
+ }
+ function drawTodayStandard(rows){
+  const day=beginToday();
+  paintTodayRow(todayStandard,"Standard forecast",rows&&summarize(rows,{from:day,to:day}),
+   rows===null?"Results unavailable":"No graded comparisons yet",
+   rows===null?"":"Graded so far; not official locked picks");
+ }
+ function drawTodayGoblin(snapshot){
+  const day=beginToday();
+  const r=snapshot.days.find(row=>row.day===day&&row.day<=dateET(snapshot.generated_at));
+  paintTodayRow(todayGoblin,"Combined Goblins",r,"No graded offers yet",
+   r?r.unresolved?r.unresolved.toLocaleString()+" pending · Partial slate":
+   "All saved offers resolved":"No saved slate for today");
+ }
  let goblinRequest=0, goblinLoaded=false;
  async function drawGoblin(sport,force){
   const request=++goblinRequest;
   goblin.hidden=!simple||sport!=="NBA";
-  if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();return;}
+  if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();today.hidden=true;return;}
+  beginToday();
   if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Loading results…"));
   try {
-   const r=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(goblinResultsSummary));
+   const data=await cachedResult("NBA:goblin-results",force,()=>get("nba_goblin_results.json").then(snapshot=>({snapshot,summary:goblinResultsSummary(snapshot)})));
    if(request!==goblinRequest||!active()||league.value!==sport)return;
+   drawTodayGoblin(data.snapshot);
+   const r=data.summary;
    const headline=h("p");headline.className="simple-results-headline";
    if(r.rate!==null)headline.append(h("strong",r.rate.toFixed(1)+"%"));
    goblin.replaceChildren(h("h3","Combined Goblins"),headline,h("p",
@@ -372,8 +413,10 @@ function install(){
     r.latest.win+"–"+r.latest.loss+" · "+r.latest.games+(r.latest.games===1?" game":" games")));
    if(r.pending)goblin.append(h("p",r.pending.toLocaleString()+" pending offers on incomplete slates covering "+r.pendingGames+" games; excluded from this hit rate."));
    goblinLoaded=true;
-  }catch{if(request===goblinRequest&&active()&&!goblinLoaded)
-   goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Results unavailable"));}
+  }catch{if(request===goblinRequest&&active()&&league.value===sport){
+   beginToday();paintTodayRow(todayGoblin,"Combined Goblins",null,"Results unavailable","");
+   if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Results unavailable"));
+  }}
  }
 
  const recent=h("div");recent.className="recent-results";recent.hidden=true;
@@ -417,7 +460,7 @@ function install(){
  resultsDisclosure.append(h("summary","Explore published results"));
  if(simple){
   diagnostics.append(scope,filterPanel,historyLink);
-  resultsDisclosure.append(scorecards,recent,diagnostics);
+  resultsDisclosure.append(today,scorecards,recent,diagnostics);
  }else {
   resultsDisclosure.append(definition,scope,filters,count,historyLink);
  }
@@ -453,7 +496,8 @@ function install(){
    let researchRows=null;
    if(compactNBA){
     researchRows=await loadNBARecentResearch(force).catch(()=>null);
-    if(id!==generation||!active())return;
+    if(id!==generation||!active()||league.value!==sport)return;
+    drawTodayStandard(researchRows);
     recentSport=sport;recentRows=researchRows;recentStat=requestedStat;renderRecent();
     if(!from.value||!to.value||from.value<=to.value){
      nbaCompactScorecard(researchRows,null,{stat:requestedStat,from:from.value,to:to.value},
