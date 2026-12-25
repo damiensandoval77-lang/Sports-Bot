@@ -1,0 +1,50 @@
+{
+  "scope": "RESEARCH_ONLY_DAILY_SHADOW_AGGREGATE",
+  "eastern_date": "2026-12-25",
+  "production_changed": false,
+  "official_picks": false,
+  "odds_provider_requests": 0,
+  "source_commit": "59781cc4e412d245c2c470050f9e05042ce809cf",
+  "source_published_at": "2026-12-25T13:55:53Z",
+  "source_git_blobs": {
+    "docs/ai_projection_fallback.json": "00b2b8f4ffd59145b82fd02eedb3511d0e2ef5a3",
+    "docs/verified_final_player_cache.json": "a553b81bebaec8d9e1f23419e068fe0fbb6fec69",
+    "docs/nba_schedule.json": "a27f6c6f105821fd05c669d6f17e8b03b6dabd7a",
+    "docs/official_nba_game_ids.json": "ee258a910a9a9ef87659a4ccc4ee83bc2bf0d7dc",
+    "docs/nba_odds_github_board.json": "bff5f8f0c8bf0828779c6e5747405102965b76fc"
+  },
+  "prior_slate": {
+    "date": "2026-12-24",
+    "state": "NO_NBA_GAMES_NO_PRIOR_NEW_SHADOW"
+  },
+  "today": {
+    "model_only": {
+      "sha256": "93b26469fd8299202734d076af9f85fcfa00eef1b45391fdc8517d114b8eb3ac",
+      "captured_at": "2026-12-25T13:59:42.846Z",
+      "first_tip": "2026-12-25T17:00:00+00:00",
+      "games": 5,
+      "market_counts": {
+        "PTS": 110,
+        "REB": 110,
+        "AST": 110,
+        "PRA": 110
+      },
+      "history_exclusions": {
+        "insufficient_verified_history": 60
+      },
+      "history_scope": "NBA CDN final rows with unique official game ID/date/teams crosswalk; same team, distinct prior dates"
+    },
+    "exact_standard": {
+      "same_line_pairs": 0,
+      "eligible_board": 219,
+      "verified_attachments": 208,
+      "held": {
+        "original_baseline_timestamp_not_identical": 208,
+        "no_attachment": 11
+      },
+      "note": "Current board attachments use earlier forecast timestamps; current model-only snapshot has different exact capture time. Original frozen archive was not retrievable via connector (transport closed) and earlier source commit was unavailable; do not equate later estimates with original comparisons. No direction grades, no exact promotion evidence."
+    }
+  },
+  "promotion_gate_met": false,
+  "note": "Five pretip games, 440 model-only research estimates; none line-backed. Formula unchanged from pinned workload ablation; no live promotion or retuning."
+}
