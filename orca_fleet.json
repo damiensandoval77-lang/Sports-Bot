@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.01,
-      "observed_at": "2026-12-25T09:17:48.640840+00:00",
+      "age_minutes": 2.68,
+      "observed_at": "2026-12-25T09:47:15.908467+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "ddf36fd22013a9f746ae6c8a1d86ff77ac39fe93e03fbc81e5ae2443eae0fca7",
+      "sha256": "97b284dd536262cbf4f48f06567f8bd882f7e6cb2285dffb2e3f5f8bb27816bc",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 4.88,
-      "observed_at": "2026-12-25T09:14:56.615389+00:00",
+      "age_minutes": 7.71,
+      "observed_at": "2026-12-25T09:42:13.807807+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "0930754c2723e4b453e8ec957370077700f8e441ae95be89329d5bbdbb35cff4",
+      "sha256": "e29fc5e164c6bdf7a03c21a7d95ad9f8a6e41870854a95e4f6e19d5fbc1caff0",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.02,
-      "observed_at": "2026-12-25T09:19:48.094866+00:00",
+      "age_minutes": 0.03,
+      "observed_at": "2026-12-25T09:49:55.039008+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "4e190021f4708b88044461335d6830f59632bcb54258ab99687e53a51bb0518f",
+      "sha256": "e1d3cd31778cf1f54f2745f6fba77b348609c3c869a8d1246c659854fb6bf603",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 7.12,
-      "observed_at": "2026-12-25T09:12:42.213648+00:00",
+      "age_minutes": 1.59,
+      "observed_at": "2026-12-25T09:48:21.517686+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "28014d0ff9bbacc351439c6f3356271b40b5b723cab1ea33781da48f7f792f97",
+      "sha256": "4a0314aec6777c94d083c1201fc04e24a1aaea628efbf0707a38c8e2e33a6746",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 7.12,
-      "observed_at": "2026-12-25T09:12:42.213648+00:00",
+      "age_minutes": 1.59,
+      "observed_at": "2026-12-25T09:48:21.517686+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "ad5fcbc18b016aab4e086cf26aa8c81638d6fdeba0fa22bf50b75077da78be54",
+      "sha256": "3ef386e8da9ae3739715f9330716fef1aad49b12969bb29da552b80fbc5563ec",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-25T09:19:49.476545+00:00",
+  "generated_at": "2026-12-25T09:49:56.632888+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,22 +75,25 @@
     },
     "method_selection": {
       "blocked_inputs": {
+        "No matching saved two-sided sportsbook prices": 177,
         "availability_hold": 708,
         "invalid_line_or_direction": 997,
-        "line_absent_from_latest_verified_response": 19,
+        "line_absent_from_latest_verified_response": 20,
         "missing_identity_or_provenance": 997,
         "missing_original_probability": 1013,
         "model_direction_mismatch": 997,
         "not_exact_standard_full_game_line": 997,
         "not_fresh_pregame_evidence": 997,
         "probability_identity_mismatch": 997,
-        "stale_quote": 511,
+        "stale_quote": 327,
         "unknown_or_inconsistent_push_probability": 997
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
-      "selected_methods": {},
+      "selected_methods": {
+        "pass": 177
+      },
       "validated_cohorts": 0
     },
     "prop_counts": {
@@ -1801,7 +1804,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-25T09:17:48.583885+00:00",
+        "collection_checked_at": "2026-12-25T09:47:15.871214+00:00",
         "collection_reason": "reference_not_due",
         "collection_status": "skipped",
         "coverage": {
