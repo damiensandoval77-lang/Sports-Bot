@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-25T19:40:14.879924+00:00",
+  "checked_at": "2026-12-25T19:42:19.064609+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -9,8 +9,8 @@
   "maximum_check_gap_minutes": 50,
   "source_checks": {
     "unified_artifacts": "2026-12-25T19:36:37.682769+00:00",
-    "public_unified_browser": "2026-12-25T19:34:29.032524+00:00",
-    "nba_production": "2026-12-25T19:40:10.581357+00:00",
+    "public_unified_browser": "2026-12-25T19:39:55.569123+00:00",
+    "nba_production": "2026-12-25T19:42:16.318629+00:00",
     "nba_capture": "2026-12-25T19:36:03.046838+00:00",
     "nba_grading": "2026-12-25T19:38:33.548866+00:00",
     "published_pick_settlement": "2026-12-25T19:38:30.011428+00:00"
@@ -40,6 +40,7 @@
     "unified_artifacts",
     "nba_production",
     "nba_capture",
+    "nba_grading",
     "nfl_grading"
   ],
   "checks": {
@@ -58,6 +59,8 @@
       "state": "DEGRADED",
       "issues": [
         "NBA_PRODUCTION_NOT_READY",
+        "NBA_FAILED_SCOREBOARD",
+        "NBA_FAILED_LIVE_PLAYER_STATS",
         "NBA_WAITING_PRIZEPICKS_LINES",
         "NBA_WAITING_PLAYER_MARKET_CAPTURE",
         "NBA_WAITING_PREGAME_CAPTURE",
@@ -71,8 +74,10 @@
       ]
     },
     "nba_grading": {
-      "state": "READY",
-      "issues": []
+      "state": "DEGRADED",
+      "issues": [
+        "GRADING_INCOMPLETE:2026-12-25"
+      ]
     },
     "published_pick_settlement": {
       "state": "READY",
