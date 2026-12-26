@@ -158,11 +158,13 @@ def pending_final_recovery_games(root, scheduled, already_observed, now):
     return result
 
 
-def run(root=ROOT, now=None, fetch=load, registry_text=None):
+def run(root=ROOT, now=None, fetch=load, registry_text=None, review_team=None, review_limit=18):
+    if review_team is not None and (not re.fullmatch(r"[A-Z]{2,3}",review_team) or not 1<=review_limit<=32):
+        raise ValueError("Invalid team or review request limit")
     now=now or datetime.now(timezone.utc)
     schedule=json.loads((root/'schedule_2026.json').read_text())
     if schedule.get('season')!=2026 or len(schedule.get('games',[]))!=272: raise ValueError('Incomplete schedule')
-    out=root/'boxscores/espn_verified_finals.json'
+    out=root/'boxscores'/('espn_review_finals.json' if review_team else 'espn_verified_finals.json')
     old=json.loads(out.read_text()) if out.exists() else {'season':2026,'games':[]}
     games={g['game_id']:g for g in old['games']}
     scheduled={g['game_id']:g for g in schedule['games']}
@@ -175,6 +177,10 @@ def run(root=ROOT, now=None, fetch=load, registry_text=None):
             timedelta(0)<=now-utc(g['kickoff_utc'])<=timedelta(days=3)]
     needed=sorted({g["game_id"]:g for g in recent+[scheduled[gid] for gid in recovery]}.values(),
                   key=lambda g:(g["game_id"] not in recovery,utc(g["kickoff_utc"])),reverse=False)[:32]
+    if review_team:
+        club=canonical_team(review_team)
+        needed=sorted((g for g in scheduled.values() if g.get("status")=="final" and g["game_id"] not in games and club in {canonical_team(g["home"]),canonical_team(g["away"])}),key=lambda g:utc(g["kickoff_utc"]),reverse=True)[:review_limit]
+        print("Manual team review:",club,len(needed),"bounded final games; separate review archive")
     print("NFL player-stat recovery: ",len(recovery),"older or covered final games with pending standard lines;",
           len(needed),"bounded source requests planned")
     if not needed: print('No recent final or unresolved standard player game needs supplemental observations');return
@@ -208,4 +214,10 @@ def run(root=ROOT, now=None, fetch=load, registry_text=None):
     print('Verified final supplements:',len(games),'games;',len(errors),'unresolved:',errors)
     if errors: raise RuntimeError('; '.join(errors))
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--review-team')
+    parser.add_argument('--review-limit',type=int,default=18)
+    args=parser.parse_args()
+    run(review_team=args.review_team,review_limit=args.review_limit)

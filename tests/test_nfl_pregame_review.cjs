@@ -11,7 +11,7 @@ test("same-team paired source scope and exact mismatch",()=>{
 });
 test("no fabricated values when data missing or nonnumeric",()=>{
  const x=m.compare(c,schedule,[g("a","LA",null)],[e("a","LA",20)],now);
- assert.equal(x.espn,null);assert.equal(x.hit_rate,null);assert.equal(x.status,"single_or_missing");
+ assert.equal(x.espn,null);assert.equal(x.espn_observed_total,20);assert.equal(x.hit_rate,null);assert.equal(x.status,"single_or_missing");
 });
 test("risk uses total exposure and cap; no bankroll guess",()=>{
  assert.equal(m.exposure(5000,80,25).status,"over_limit");
@@ -34,4 +34,15 @@ test("weather unknown and high wind explicitly flag review",()=>{
  assert.ok(m.checklist({},leg,now).some(s=>s.includes("weather")));
  const x=m.checklist({weather:{game_id:"a",roof:"outdoors",wind_mph:18,temp_f:45,rain:false,source:"NWS",observed_at:"2026-12-26T17:00:00Z",valid_from:"2026-12-26T19:00:00Z",valid_until:"2026-12-26T21:00:00Z"}},leg,now);
  assert.ok(x.some(s=>s.includes("weather risk")));
+});
+
+test("public book exact token and bid/ask depth, no trading",async()=>{
+ const calls=[];const f=async url=>{calls.push(url);return {ok:true,json:async()=>({market:"market-id",asset_id:"123",timestamp:String(now),asks:[{price:"0.60",size:"10"},{price:"0.50",size:"20"}],bids:[{price:"0.47",size:"10"},{price:"0.49",size:"30"}]})}};
+ const x=await m.bookReceipt(f,"123",now);
+ assert.equal(x.best_ask.price,.5);assert.equal(x.best_bid.price,.49);assert.equal(x.contract_verified,false);
+ assert.equal(calls.length,1);assert.ok(calls[0].startsWith("https://clob.polymarket.com/book?"));
+});
+test("NWS hourly receipt covers kickoff window but doesn't certify venue",async()=>{
+ const calls=[];const f=async url=>{calls.push(url);return {ok:true,json:async()=>url.includes("/points/")?{properties:{forecastHourly:"https://api.weather.gov/gridpoints/TEST/1,1/forecast/hourly"}}:{properties:{periods:[0,1,2].map(i=>({startTime:new Date(Date.parse(start)+i*3600000).toISOString(),endTime:new Date(Date.parse(start)+(i+1)*3600000).toISOString(),temperatureUnit:"F",temperature:50-i,windSpeed:i===1?"12 to 19 mph":"10 mph",shortForecast:i===1?"Rain Showers":"Cloudy"}))}}}};
+ const x=await m.weatherReceipt(f,40,-75,start,now);assert.equal(x.wind_mph,19);assert.equal(x.rain,true);assert.equal(x.venue_verified,false);assert.equal(calls.length,2);
 });

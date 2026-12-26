@@ -9,7 +9,7 @@ const targets={PASS_YDS:["passing_yards"],RUSH_YDS:["rushing_yards"],REC_YDS:["r
 function value(row,stat){const fields=targets[stat];return fields&&fields.every(k=>num(row?.[k]))?fields.reduce((a,k)=>a+row[k],0):null;}
 function compare(contract,schedule,primary,espn,now){
   const cutoff=Math.min(now,iso(contract.start)),stat=contract.stat,club=team(contract.team),pid=clean(contract.playerId);
-  const base={player:contract.player,team:club,stat,line:contract.line,pfr:null,pfr_status:"permission_required",espn:null,nflverse:null,matched_games:0,espn_games:0,nflverse_games:0,mismatches:[],prior_team_games:0,hit_rate:null,status:"unavailable"};
+  const base={player:contract.player,team:club,stat,line:contract.line,pfr:null,pfr_status:"permission_required",espn:null,nflverse:null,matched_games:0,espn_games:0,nflverse_games:0,espn_observed_total:null,nflverse_observed_total:null,mismatches:[],prior_team_games:0,hit_rate:null,status:"unavailable"};
   if(!pid||!club||!num(cutoff)||!targets[stat]||schedule?.season!==2026||!num(contract.line))return base;
   const finals=new Set((schedule.games||[]).filter(g=>g.status==="final"&&iso(g.kickoff_utc)<cutoff&&g.game_id).map(g=>g.game_id));
   const collect=(games,requireEspn)=>{const found=new Map(),old=new Set(),duplicates=new Set();
@@ -27,6 +27,7 @@ function compare(contract,schedule,primary,espn,now){
   const a=collect(primary,false),b=collect(espn,true);
   base.prior_team_games=new Set([...a.old,...b.old]).size;
   base.nflverse_games=a.found.size;base.espn_games=b.found.size;
+  for(const [label,data] of [["nflverse_observed_total",a.found],["espn_observed_total",b.found]])if(data.size)base[label]=[...data.values()].reduce((s,v)=>s+v,0);
   const matched=[...a.found].filter(([id])=>b.found.has(id));
   const threshold=stat.endsWith("_YDS")?5:0;
   base.matched_games=matched.length;
@@ -107,15 +108,40 @@ function marketReview(input,now){
 }
 async function loadDraft(contracts,fetcher,now){
   const path="../nfl/data/",get=async p=>{try{const r=await fetcher(path+p,{cache:"no-cache"});return r.ok?await r.json():null;}catch{return null;}};
-  const [schedule,manifest,espn]=await Promise.all([get("schedule_2026.json"),get("boxscores/manifest.json"),get("boxscores/espn_verified_finals.json")]);
+  const [schedule,manifest,espn,review]=await Promise.all([get("schedule_2026.json"),get("boxscores/manifest.json"),get("boxscores/espn_verified_finals.json"),get("boxscores/espn_review_finals.json")]);
   if(schedule?.season!==2026||!Array.isArray(schedule.games))return contracts.map(c=>compare(c,null,[],[],now));
   const known=new Set(manifest?.game_ids||[]);
   const weeks=[...new Set(schedule.games.filter(g=>g.status==="final"&&known.has(g.game_id)&&Number.isInteger(g.week)&&g.week>=1&&g.week<=18).map(g=>g.week))];
   // Only user-triggered, bounded static reads; no paid provider calls or timers.
   const files=await Promise.all(weeks.map(w=>get("boxscores/week_"+String(w).padStart(2,"0")+".json")));
   const source=files.flatMap(f=>f?.season===2026&&Array.isArray(f.games)?f.games:[]);
-  return contracts.map(c=>compare(c,schedule,source,espn?.season===2026?espn.games:[],now));
+  const es=new Map();for(const archive of [review,espn])if(archive?.season===2026&&Array.isArray(archive.games))for(const g of archive.games)es.set(g.game_id,g);
+  return contracts.map(c=>compare(c,schedule,source,[...es.values()],now));
 }
+/* Public GET-only diagnostics. Never sign, place, or request an RFQ. */
+async function weatherReceipt(fetcher,lat,lon,start,now=Date.now()){
+ if(!num(lat)||!num(lon)||Math.abs(lat)>90||Math.abs(lon)>180||!(iso(start)>now))throw Error("Valid stadium coordinates and future kickoff required");
+ const get=async url=>{const parsed=new URL(url);if(parsed.origin!=="https://api.weather.gov")throw Error("Unexpected weather origin");const r=await fetcher(url,{headers:{Accept:"application/geo+json"},cache:"no-cache"});if(!r.ok)throw Error("Weather HTTP "+r.status);return r.json();};
+ const point=await get("https://api.weather.gov/points/"+lat.toFixed(4)+","+lon.toFixed(4));
+ const forecast=await get(point.properties?.forecastHourly||"");
+ const periods=(forecast.properties?.periods||[]).filter(p=>iso(p.startTime)<iso(start)+3*3600000&&iso(p.endTime)>iso(start)).sort((a,b)=>iso(a.startTime)-iso(b.startTime));
+ const winds=periods.map(p=>{const m=String(p.windSpeed||"").match(/\d+(?:\.\d+)?/g);return m&&/mph/i.test(p.windSpeed)?Math.max(...m.map(Number)):null;});
+ if(!periods.length||iso(periods[0].startTime)>iso(start)||iso(periods.at(-1).endTime)<iso(start)+3*3600000||periods.some((p,i)=>i&&iso(p.startTime)!==iso(periods[i-1].endTime))||!periods.every(p=>p.temperatureUnit==="F"&&num(p.temperature)&&clean(p.shortForecast))||winds.some(v=>v===null))throw Error("Incomplete kickoff forecast window");
+ return {source:"NWS hourly forecast; user-supplied coordinates",observed_at:new Date(now).toISOString(),valid_from:periods[0].startTime,valid_until:periods.at(-1).endTime,wind_mph:Math.max(...winds),temp_f:Math.min(...periods.map(p=>p.temperature)),rain:periods.some(p=>/\b(?:rain|showers?|thunderstorms?)\b/i.test(p.shortForecast)),forecast:periods.map(p=>p.shortForecast),latitude:lat,longitude:lon,venue_verified:false};
+}
+async function bookReceipt(fetcher,token,now=Date.now()){
+ if(!/^(?:\d{1,100}|0x[0-9a-f]{1,100})$/i.test(token))throw Error("Exact public outcome token ID required");
+ const r=await fetcher("https://clob.polymarket.com/book?token_id="+encodeURIComponent(token),{cache:"no-cache"});
+ if(!r.ok)throw Error("Public order book HTTP "+r.status);
+ const x=await r.json();
+ if(String(x.asset_id)!==token||!clean(x.market))throw Error("Order-book identity mismatch");
+ const stamp=Number(x.timestamp),ms=stamp<1e12?stamp*1000:stamp;
+ if(!num(ms)||ms>now+5000||now-ms>120000)throw Error("Stale order book");
+ const levels=rows=>(Array.isArray(rows)?rows:[]).map(v=>({price:Number(v.price),size:Number(v.size)})).filter(v=>num(v.price)&&v.price>0&&v.price<1&&num(v.size)&&v.size>0);
+ const asks=levels(x.asks).sort((a,b)=>a.price-b.price),bids=levels(x.bids).sort((a,b)=>b.price-a.price);
+ return {source:"Polymarket public CLOB",observed_at:new Date(ms).toISOString(),token_id:token,condition_id:x.market,best_ask:asks[0]||null,best_bid:bids[0]||null,asks,bids,contract_verified:false,fees_verified:false};
+}
+
 function mount(host,snapshot,analyze){
   if(!root.document||!host||host.querySelector("[data-nfl-review]"))return;
   const d=root.document,el=(tag,txt)=>{const n=d.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;};
@@ -135,7 +161,7 @@ function mount(host,snapshot,analyze){
       const rows=await loadDraft(contracts,root.fetch.bind(root),Date.now());
       if(JSON.stringify((analyze()?.legs||[]).map(x=>x.contract).filter(c=>c.league==="NFL").map(c=>c.key))!==key){status.textContent="Selections changed; check again.";return;}
       tb.replaceChildren();
-      for(const r of rows){const row=el("tr");for(const text of [r.player+" / "+r.team+" / "+r.stat,"Unavailable (permission)",r.espn===null?"—":String(r.espn),r.nflverse===null?"—":String(r.nflverse),r.status+" · "+r.matched_games+" paired · "+r.prior_team_games+" former-team games excluded"+(r.hit_rate?" · "+r.hit_rate.over+"O/"+r.hit_rate.under+"U/"+r.hit_rate.push+"P in "+r.hit_rate.games+" current-team games":"")])row.append(el("td",text));tb.append(row);}
+      for(const r of rows){const row=el("tr");for(const text of [r.player+" / "+r.team+" / "+r.stat,"Unavailable (permission)",r.espn===null?(r.espn_observed_total===null?"—":r.espn_observed_total+" ("+r.espn_games+" observed, unpaired)"):String(r.espn),r.nflverse===null?(r.nflverse_observed_total===null?"—":r.nflverse_observed_total+" ("+r.nflverse_games+" observed, unpaired)"):String(r.nflverse),r.status+" · "+r.matched_games+" paired · "+r.prior_team_games+" former-team games excluded"+(r.hit_rate?" · "+r.hit_rate.over+"O/"+r.hit_rate.under+"U/"+r.hit_rate.push+"P in "+r.hit_rate.games+" current-team games":"")])row.append(el("td",text));tb.append(row);}
       table.hidden=false;status.textContent="Published-source review complete. No new market or wagering calls.";
     }catch{status.textContent="Review unavailable; do not assume verification.";}finally{button.disabled=false;}
   });
@@ -147,9 +173,19 @@ function mount(host,snapshot,analyze){
   const quotes=el("details"),qsum=el("summary","Separate positions / quoted combo review"),input=el("textarea"),run=el("button","Review imported quote JSON"),result=el("pre");input.rows=4;input.setAttribute("aria-label","Read-only quote and context JSON");input.placeholder='{"type":"separate","legs":[],"context":{}}';run.type="button";run.className="slip-builder-browse";
   run.addEventListener("click",()=>{try{const x=JSON.parse(input.value);if(bank.value.trim())x.bankroll=Number(bank.value);if(used.value.trim())x.already_at_risk=Number(used.value);const a=marketReview(x,Date.now());result.textContent=["Hypothetical only",...(a.issues||[]),"Player | Team | Prop | Line | Price | Payout | Stake",...(a.rows||[]).map(r=>[r.player,r.team,r.prop,r.line??"—",r.price??"—",r.payout===null?"—":r.payout.toFixed(2),r.stake??"—"].join(" | ")),...(a.notes||[])].join("\n");}catch{result.textContent="Invalid JSON; no quote evaluated.";}});
   quotes.append(qsum,el("p","Import exact quotes and timestamped context. Missing checks remain unresolved; no account connection or order placement."),input,run,result);
-  body.append(button,status,table,explain,l1,l2,check,risk,quotes);panel.append(body);host.append(panel);
+  const sources=el("details"),ss=el("summary","Public source diagnostics"),sourceOut=el("pre");
+  const token=el("input"),book=el("button","Read public order book");token.placeholder="Exact outcome token ID";token.setAttribute("aria-label","Outcome token ID");
+  const lat=el("input"),lon=el("input"),game=el("input"),weather=el("button","Read kickoff weather");
+  lat.placeholder="Stadium latitude";lon.placeholder="Stadium longitude";game.placeholder="Kickoff ISO with timezone";for(const [n,label] of [[lat,"Stadium latitude"],[lon,"Stadium longitude"],[game,"Kickoff timestamp"]])n.setAttribute("aria-label",label);
+  for(const b of [book,weather]){b.type="button";b.className="slip-builder-browse";}
+  const read=async(b,fn)=>{b.disabled=true;sourceOut.textContent="Reading public source…";try{sourceOut.textContent=JSON.stringify(await fn(),null,2);}catch(e){sourceOut.textContent=String(e.message||e)+"; source not verified.";}finally{b.disabled=false;}};
+  book.addEventListener("click",()=>read(book,()=>bookReceipt(root.fetch.bind(root),token.value.trim())));
+  weather.addEventListener("click",()=>read(weather,()=>weatherReceipt(root.fetch.bind(root),lat.value.trim()?Number(lat.value):null,lon.value.trim()?Number(lon.value):null,game.value.trim())));
+  sources.append(ss,el("p","Read-only, manual exact token / venue input. Verify contract, venue and roof independently. No account or order submission."),token,book,lat,lon,game,weather,sourceOut);
+
+  body.append(button,status,table,explain,l1,l2,check,risk,quotes,sources);panel.append(body);host.append(panel);
 }
-const api={compare,exposure,checklist,marketReview,loadDraft,mount};
+const api={compare,exposure,checklist,marketReview,loadDraft,weatherReceipt,bookReceipt,mount};
 if(typeof module==="object"&&module.exports)module.exports=api;
 root.DamesNFLReview=api;
 })(typeof window!=="undefined"?window:globalThis);
