@@ -5,6 +5,7 @@ backfill. These are reference prices for research, never offered DFS payouts.
 """
 import copy
 import datetime as dt
+from iphone_bot.odds_credit_policy import base_daily_limit, MONTHLY_LIMIT
 import hashlib
 import json
 import math
@@ -440,7 +441,7 @@ def collection_status(state, now, quotes=(), storage=None):
             closing_window_minutes=15,closing_quotes=sum(q.get("closing_window_observation") is True for q in rows),
             rejected=info.get("rejected",{}))
     return dict(schema=STATUS_SCHEMA, generated_at=now.isoformat(), research_only=True,
-        budget=dict(monthly_cap=450, daily_cap=12, provider_plan_credits=500,
+        budget=dict(monthly_cap=MONTHLY_LIMIT, daily_cap=base_daily_limit(now), provider_plan_credits=500,
             optional_daily_cap=2, protected_daily_credits=8,
             **reference_core_budget(state,now),
             optional_daily_reserved=sum(a.get("maximum_reserved", 1) for a in attempts),

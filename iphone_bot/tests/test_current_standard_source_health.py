@@ -271,6 +271,17 @@ class CurrentStandardSourceTests(unittest.TestCase):
                 if kind == "receipt": report["input_errors"] = ["INVALID_CALENDAR"]
                 self.assertEqual(check(board, schedule, report, NOW)["status"], "BLOCKED")
 
+    def test_permanent_fourteen_policy_respects_effective_date_and_monthly_cap(self):
+        from iphone_bot.current_standard_source_health import approved_credit_bounds
+        now=dt.datetime(2026,12,26,22,tzinfo=dt.timezone.utc)
+        caps={"day_utc":"2026-12-26","month_utc":"2026-12","monthly":449,
+              "daily":14,"daily_cap":14,"monthly_cap":450}
+        self.assertTrue(approved_credit_bounds({},caps,now))
+        for patch in ({"day_utc":"2026-12-25"},{"day_utc":"2026-12-27"},
+                      {"month_utc":"2027-01"},{"daily":15},{"monthly":451},
+                      {"daily_cap":15},{"monthly_cap":500}):
+            self.assertFalse(approved_credit_bounds({},dict(caps,**patch),now))
+
     def test_dated_owner_extension_is_accepted_only_with_exact_claim_evidence(self):
         from iphone_bot.current_standard_source_health import approved_credit_bounds
         now=dt.datetime(2026,12,14,22,tzinfo=dt.timezone.utc)

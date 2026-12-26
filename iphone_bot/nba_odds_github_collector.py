@@ -18,6 +18,7 @@ from iphone_bot.nba_odds_standard_source_probe import request, when, NoRedirect,
 from iphone_bot.nba_market_projection_join import attach_published_models, player_key
 from iphone_bot.nba_prospective_comparisons import freeze_board
 from iphone_bot.nba_standard_quote_archive import archive_quotes, retain_for_public_board, ET, PARTNER, BOARD_SOURCE, valid_quote
+from iphone_bot.odds_credit_policy import base_daily_limit, DAILY_LIMIT, POLICY_ID, LEGACY_DAY, MONTHLY_LIMIT
 from iphone_bot.market_quote_producer import (
     BOOKMAKERS, PRICE_FORMAT, COST_DOC, identity_pool, normalize_response,
     read_frozen_identity_rows, read_nfl_context, match_nfl_events, save_collections, collection_status,
@@ -29,8 +30,9 @@ SCHEDULE=ROOT/"docs/nba_schedule.json"
 WORKER="https://dames-picks-staging.damiensandoval77.workers.dev"
 UTC=dt.timezone.utc
 MIN=dt.timedelta(minutes=1)
-MAX_MONTH=450
-MAX_DAY=12
+MAX_MONTH=MONTHLY_LIMIT
+# Historical disabled-Worker handoff proof and dated approvals remain 12.
+MAX_DAY=LEGACY_DAY
 # Explicit owner approval on Dec 14: two additional credits, two named games,
 # no permanent cap change, no change to the disabled Worker's handoff proof.
 APPROVED_EXTRA_DAY=dt.date(2026,12,14)
@@ -94,7 +96,7 @@ def recovery_extension(state,now):
 def effective_daily_cap(now,state=None):
     if now.astimezone(UTC).date()==APPROVED_EXTRA_DAY:
         return MAX_DAY+APPROVED_EXTRA_CREDITS
-    return RECOVERY_CAP if recovery_extension(state,now) is not None else MAX_DAY
+    return RECOVERY_CAP if recovery_extension(state,now) is not None else base_daily_limit(now)
 
 def authorized_extra_games(state,now):
     recovery=recovery_extension(state,now)
@@ -229,7 +231,8 @@ def late_refresh(previous,now,cutoff):
     stamp=when(first.get("claimed_at"))
     return bool(first.get("outcome")=="verified" and not first.get("late_refresh")
         and (len(previous)==1 or retryable_claims(previous[:-1]))
-        and stamp and stamp<=now-REFRESH_MIN_AGE and when(first.get("cutoff"))==cutoff
+        and stamp and stamp<=now-(60*MIN if base_daily_limit(now)==DAILY_LIMIT else REFRESH_MIN_AGE)
+        and when(first.get("cutoff"))==cutoff
         and number(first.get("rows")) and first["rows"]>0
         and number(first.get("credits")) and first["credits"]<=first.get("maximum_reserved",0)
         and number(first.get("provider_used_before")) and number(first.get("provider_used_after"))
@@ -820,10 +823,11 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
     recovery=recovery_extension(state,now)
     state["credit_upper_bounds"]={"month_utc":now.strftime("%Y-%m"),"day_utc":now.date().isoformat(),
         "monthly":upper[0],"daily":upper[1],"monthly_cap":MAX_MONTH,"daily_cap":daily_cap}
-    extra_only=upper[1]>=MAX_DAY and daily_cap>MAX_DAY
+    ordinary_cap=base_daily_limit(now)
+    extra_only=upper[1]>=ordinary_cap and daily_cap>ordinary_cap
     # Do not let the temporary extension fund additional markets or another game.
     # Before ordinary budget is exhausted use only the ordinary allowance.
-    available=min(MAX_MONTH-upper[0],(daily_cap if extra_only else MAX_DAY)-upper[1],allowance[1]-1)
+    available=min(MAX_MONTH-upper[0],(daily_cap if extra_only else ordinary_cap)-upper[1],allowance[1]-1)
     if recovery is not None:
         # Unattributed new counter increments cannot be treated as authorized.
         # Reserve at most one new attempt per named game, even for zero bills.
@@ -904,7 +908,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
             return save_status(state,"reference_later_sport_reserved",persist)
         first_pass_reserve=len(core_first_pass_reserve(schedule,state,now,options[0][2],covered))
         core_budget=reference_core_budget(state,now)
-        if (extra_only or MAX_DAY-upper[1]-1<core_budget["protected_remaining_core_credits"]
+        if (extra_only or ordinary_cap-upper[1]-1<core_budget["protected_remaining_core_credits"]
                 or available-1<first_pass_reserve):
             reason="Optional request would reduce the remaining 8-credit daily core allocation or a larger scheduled first-pass reserve"
             reference_note(state,now,"skipped",reason)
@@ -960,6 +964,8 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
             claim["early_market_gap"]=True
     if refresh:
         claim["late_refresh"]=True
+    if not extra_only and ordinary_cap==DAILY_LIMIT:
+        claim["budget_policy_id"]=POLICY_ID
     if extra_only:
         claim["budget_authorization"]=RECOVERY_AUTH if recovery is not None else "owner-approved-2026-12-14-two-game-extension"
     attempts.append(claim)
@@ -1034,7 +1040,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
             claim["provider_used_after"]=used
             upper=credit_upper_bounds(state,used,captured)
             state["credit_upper_bounds"].update(monthly=upper[0],daily=upper[1])
-            if upper[0]>MAX_MONTH or upper[1]>(daily_cap if extra_only else MAX_DAY):
+            if upper[0]>MAX_MONTH or upper[1]>(daily_cap if extra_only else ordinary_cap):
                 claim["outcome"]="unexpected_external_credit_usage"
                 state["budget_halt"]=claim["outcome"]
             else:
@@ -1064,7 +1070,7 @@ def once(key,state,schedule,persist,get=request,worker=read_worker,now_fn=clock,
                     claim["reference_capture_at"]=captured.isoformat()
                     claim["reference_closing_quotes"]=sum(q["closing_window_observation"] for q in refs)
                     claim["reference_closing_counts_by_market"]=dict(Counter(q["provider_market"] for q in refs if q["closing_window_observation"]))
-                    if optional and MAX_DAY-upper[1]<core_budget["protected_remaining_core_credits"]:
+                    if optional and ordinary_cap-upper[1]<core_budget["protected_remaining_core_credits"]:
                         claim["core_reserve_reduced_by_concurrent_provider_usage"]=True
                     reference_note(state,captured,batch["status"],batch["reason"],
                         sport=selected_sport,
@@ -1126,8 +1132,8 @@ def persist(state):
         status.write_text(json.dumps(collection_status(state,now),indent=2)+"\n")
         reference_paths=[status]
     BOARD.write_text(json.dumps(state,indent=2,ensure_ascii=False)+"\n")
-    git("add",str(BOARD.relative_to(ROOT)),str(archive_path.relative_to(ROOT)),
-        *(str(path.relative_to(ROOT)) for path in quote_paths+reference_paths))
+    git("add",BOARD.relative_to(ROOT).as_posix(),archive_path.relative_to(ROOT).as_posix(),
+        *(path.relative_to(ROOT).as_posix() for path in quote_paths+reference_paths))
     git("commit","-m","Publish guarded NBA standard prop collector receipt")
     # Three successful rebases permit four pushes. The former loop performed
     # its last rebase then discarded that publishable snapshot without a push.
