@@ -1,23 +1,25 @@
 {
-  "alternative_tier_historical_grades_excluded": 32253,
-  "alternative_tier_pending_excluded": 905,
+  "alternative_tier_historical_grades_excluded": 32886,
+  "alternative_tier_pending_excluded": 1028,
   "archived_pregame_lines": 301076,
-  "expected_final_picks": 38852,
-  "final_games_with_frozen_picks": 88,
-  "frozen_final_pick_candidates": 38852,
-  "graded_picks": 36977,
+  "expected_final_picks": 39708,
+  "final_games_with_frozen_picks": 90,
+  "frozen_final_pick_candidates": 39708,
+  "graded_picks": 37680,
   "invalid_boxscore_games": [],
   "official_grading_scope": "FROZEN_STANDARD_LINE_ONLY",
-  "pending_picks": 929,
+  "pending_picks": 1082,
   "pending_reasons": {
-    "player_not_in_verified_boxscore": 905,
-    "quarantined_team_conflict": 24
+    "missing_required_player_stat": 24,
+    "player_not_in_verified_boxscore": 965,
+    "quarantined_team_conflict": 24,
+    "unsupported_exact_fantasy_scoring": 69
   },
   "pushes": 111,
   "rejected_non_pregame_or_invalid_lines": 0,
   "season": 2026,
   "source_snapshot_status": "verified",
-  "standard_expected_final_picks": 4912,
+  "standard_expected_final_picks": 5012,
   "standard_final_pick_game_ids": [
     "2026_09_BUF_MIN",
     "2026_10_BUF_NYJ",
@@ -98,10 +100,12 @@
     "2026_15_NYJ_ARI",
     "2026_15_SEA_PHI",
     "2026_15_SF_LAC",
+    "2026_16_BUF_DEN",
+    "2026_16_GB_CHI",
     "2026_16_HOU_PHI"
   ],
-  "standard_graded_picks_including_pushes": 4724,
-  "standard_hit_rate": 50.94,
+  "standard_graded_picks_including_pushes": 4794,
+  "standard_hit_rate": 51.1,
   "standard_invalid_fixture_records": [
     {
       "captured_at": "2026-11-13T01:53:39.545680+00:00",
@@ -449,22 +453,28 @@
     "2026_10_SEA_LV": 4,
     "2026_11_ARI_KC": 7,
     "2026_11_IND_HOU": 1,
-    "2026_11_LV_DEN": 4
+    "2026_11_LV_DEN": 4,
+    "2026_16_BUF_DEN": 17,
+    "2026_16_GB_CHI": 13
   },
   "standard_pending_by_market": {
-    "FPTS": 6,
+    "FPTS": 30,
     "PASS_ATT": 2,
     "PASS_CMP": 2,
     "PASS_INT": 2,
     "PASS_RUSH_YDS": 2,
     "PASS_YDS": 4,
-    "RUSH_ATT": 2,
-    "RUSH_YDS": 4
+    "REC_YDS": 2,
+    "RUSH_ATT": 3,
+    "RUSH_REC_YDS": 1,
+    "RUSH_YDS": 6
   },
-  "standard_pending_picks": 24,
-  "standard_pending_player_games": 6,
+  "standard_pending_picks": 54,
+  "standard_pending_player_games": 32,
   "standard_pending_reasons": {
-    "quarantined_team_conflict": 24
+    "player_not_in_verified_boxscore": 7,
+    "quarantined_team_conflict": 24,
+    "unsupported_exact_fantasy_scoring": 23
   },
   "standard_pregame_archive_coverage": {
     "games": {
@@ -484,7 +494,7 @@
         "by_model": {
           "NFL_ADVANCED_MARKET_V1": 222
         },
-        "game_status": "scheduled",
+        "game_status": "final",
         "kickoff_utc": "2026-12-25T21:30:00+00:00",
         "latest_capture_at": "2026-12-22T00:24:43.439053+00:00",
         "standard_contracts": 94,
@@ -528,7 +538,7 @@
         "by_model": {
           "NFL_ADVANCED_MARKET_V1": 176
         },
-        "game_status": "scheduled",
+        "game_status": "final",
         "kickoff_utc": "2026-12-25T18:00:00+00:00",
         "latest_capture_at": "2026-12-22T00:24:43.439053+00:00",
         "standard_contracts": 78,
@@ -589,6 +599,17 @@
         "standard_contracts": 4,
         "unattributed_versions": 0
       },
+      "2026_16_NYG_DET": {
+        "archive_versions": 27,
+        "by_model": {
+          "NFL_ADVANCED_MARKET_V1": 27
+        },
+        "game_status": "scheduled",
+        "kickoff_utc": "2026-12-29T01:15:00+00:00",
+        "latest_capture_at": "2026-12-22T00:24:43.439053+00:00",
+        "standard_contracts": 9,
+        "unattributed_versions": 0
+      },
       "2026_16_SF_KC": {
         "archive_versions": 12,
         "by_model": {
@@ -639,11 +660,11 @@
     "scope": "DURABLE_STANDARD_PREGAME_ARCHIVE"
   },
   "standard_quarantined_team_conflicts": 24,
-  "standard_retryable_pending": 0,
-  "standard_settled": 4615,
-  "standard_settlement_status": "QUARANTINED",
-  "standard_unresolved_excluding_invalid": 0,
+  "standard_retryable_pending": 30,
+  "standard_settled": 4685,
+  "standard_settlement_status": "AWAITING_VERIFIED_STATS",
+  "standard_unresolved_excluding_invalid": 30,
   "standard_void_picks": 164,
-  "standard_wins": 2351,
+  "standard_wins": 2394,
   "void_picks": 946
 }
