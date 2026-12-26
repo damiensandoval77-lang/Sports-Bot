@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-26T14:35:02.038980+00:00",
+  "checked_at": "2026-12-26T14:37:17.241833+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -8,10 +8,10 @@
   "required_consecutive_hours": 72,
   "maximum_check_gap_minutes": 50,
   "source_checks": {
-    "unified_artifacts": "2026-12-26T14:22:40.290333+00:00",
-    "public_unified_browser": "2026-12-26T14:24:35.479782+00:00",
-    "nba_production": "2026-12-26T14:34:55.982843+00:00",
-    "nba_capture": "2026-12-26T14:22:44.852977+00:00",
+    "unified_artifacts": "2026-12-26T14:36:24.863143+00:00",
+    "public_unified_browser": "2026-12-26T14:34:51.300780+00:00",
+    "nba_production": "2026-12-26T14:37:10.640847+00:00",
+    "nba_capture": "2026-12-26T14:36:25.247661+00:00",
     "nba_grading": "2026-12-26T14:23:11.776158+00:00",
     "published_pick_settlement": "2026-12-26T14:26:39.896347+00:00"
   },
@@ -19,11 +19,11 @@
     "nba_operational": false,
     "nba_primary_certified": false,
     "nba_slate": "2026-12-26",
-    "nba_saved_lines": 328,
-    "nba_frozen_comparisons": 572,
+    "nba_saved_lines": 327,
+    "nba_frozen_comparisons": 574,
     "nba_verified_history_exclusions_upcoming": 2,
     "nba_missing_due_games": 0,
-    "nba_waiting_games": 19,
+    "nba_waiting_games": 18,
     "nfl_pending_standard": 0,
     "nfl_invalid_fixtures": 24,
     "nfl_archived_ungraded": 24,
@@ -38,6 +38,7 @@
   },
   "blocking_checks": [
     "unified_artifacts",
+    "public_unified_browser",
     "nba_production",
     "nba_capture",
     "nfl_grading"
@@ -51,8 +52,10 @@
       ]
     },
     "public_unified_browser": {
-      "state": "READY",
-      "issues": []
+      "state": "DEGRADED",
+      "issues": [
+        "NBA_BROWSER_REPORTED_ISSUES"
+      ]
     },
     "nba_production": {
       "state": "WAITING",
