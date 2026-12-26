@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.86,
-      "observed_at": "2026-12-26T17:02:59.274300+00:00",
+      "age_minutes": 2.66,
+      "observed_at": "2026-12-26T17:32:42.395811+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "faa2274e2517ff5d293d8e22da5ce06b1682678f88fa5412c04c3a1333491579",
+      "sha256": "3abc6324d7fd14a77f88b0b1f15f8afadc9990c8c1d6a8a343fb30f1fb36da94",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 118.4,
+      "age_minutes": 147.92,
       "observed_at": "2026-12-26T15:07:26.981278+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,34 +32,34 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.01,
-      "observed_at": "2026-12-26T17:05:49.961334+00:00",
+      "age_minutes": 0.04,
+      "observed_at": "2026-12-26T17:35:19.673157+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "72f4df043e59aa297807e4039784b720195d92409f1dcde7c1b58aece52ba342",
+      "sha256": "7210f79f47b4bff36957aeed1ea43597ab57f4aa67a719189e8deeec1b07afeb",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 5.63,
-      "observed_at": "2026-12-26T17:00:12.852608+00:00",
+      "age_minutes": 7.25,
+      "observed_at": "2026-12-26T17:28:06.805746+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "7051c35b4a7d7517cd8794605860fa9c1a74ad2dcd5c3b933c00a958b736b338",
+      "sha256": "55ac507ae70352a3db656c084db59b880e18d28d6565497dc9e8c0c503dab8a3",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 5.63,
-      "observed_at": "2026-12-26T17:00:12.852608+00:00",
+      "age_minutes": 7.25,
+      "observed_at": "2026-12-26T17:28:06.805746+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "70916ba2c70ecdcf08b449c4b8d26d97aa4cca46c3e1ec1ccdf0df98637775f7",
+      "sha256": "42dbd610ca9b6ac94a824b8e39f9cbf4bec64862211ff7e66812b75c592e0207",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-26T17:05:50.840679+00:00",
+  "generated_at": "2026-12-26T17:35:21.983709+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,24 +70,24 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 284,
-        "availability_hold": 1280,
-        "invalid_line_or_direction": 1608,
-        "line_absent_from_latest_verified_response": 39,
-        "missing_identity_or_provenance": 1608,
-        "missing_original_probability": 1613,
-        "model_direction_mismatch": 1608,
-        "not_exact_standard_full_game_line": 1608,
-        "not_fresh_pregame_evidence": 1608,
-        "probability_identity_mismatch": 1608,
+        "No matching saved two-sided sportsbook prices": 286,
+        "availability_hold": 1276,
+        "invalid_line_or_direction": 1606,
+        "line_absent_from_latest_verified_response": 38,
+        "missing_identity_or_provenance": 1606,
+        "missing_original_probability": 1611,
+        "model_direction_mismatch": 1606,
+        "not_exact_standard_full_game_line": 1606,
+        "not_fresh_pregame_evidence": 1606,
+        "probability_identity_mismatch": 1606,
         "stale_quote": 162,
-        "unknown_or_inconsistent_push_probability": 1608
+        "unknown_or_inconsistent_push_probability": 1606
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 284
+        "pass": 286
       },
       "validated_cohorts": 0
     },
@@ -140,7 +140,7 @@
               {
                 "fixture": null,
                 "game": "2026_16_BUF_DEN",
-                "hours_since_start": 19.5,
+                "hours_since_start": 19.97,
                 "market": "Longest Reception",
                 "overdue": true,
                 "player": "Dawson Knox",
@@ -438,6 +438,49 @@
       "automatic_dispatch": false,
       "department": "Production Automation",
       "details": {
+        "episodes": 62,
+        "incident_state": "OPEN",
+        "owner": "website_agent"
+      },
+      "eligible_role_ids": [
+        "ops-nba-pilot",
+        "ops-nfl-pilot",
+        "ops-cohorts",
+        "ops-scheduler",
+        "ops-publication",
+        "ops-retry",
+        "ops-idempotence",
+        "ops-rollbacks",
+        "ops-alerts",
+        "ops-final-recovery",
+        "ops-capture-window",
+        "ops-health-repair",
+        "ops-model-version",
+        "ops-retention",
+        "ops-report-consistency",
+        "ops-artifact-integrity",
+        "ops-live-pacing",
+        "ops-week-rollover",
+        "ops-dependency-order",
+        "ops-dry-run"
+      ],
+      "evidence_sources": [
+        "/home/runner/work/_temp/intelligence-memory/latest.json"
+      ],
+      "id": "fleet-20b6658512b136843dda",
+      "key": "incident:release:public_unified_browser",
+      "market": null,
+      "priority": "P1",
+      "production_promotion_authorized": false,
+      "sport": null,
+      "state": "ready",
+      "title": "Existing incident: release:public_unified_browser"
+    },
+    {
+      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
+      "automatic_dispatch": false,
+      "department": "Production Automation",
+      "details": {
         "episodes": 2,
         "incident_state": "OPEN",
         "owner": "website_agent"
@@ -481,7 +524,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-26T17:02:58.991950+00:00",
+        "collection_checked_at": "2026-12-26T17:32:42.216571+00:00",
         "collection_reason": "Optional request would reduce the remaining 8-credit daily core allocation or a larger scheduled first-pass reserve",
         "collection_status": "skipped",
         "coverage": {
@@ -1442,7 +1485,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 9,
+    "ready": 10,
     "waiting_for_evidence": 22
   },
   "readiness": {
