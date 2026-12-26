@@ -14,6 +14,7 @@ from iphone_bot.nba_model_eligibility import short_history
 from iphone_bot.nba_market_projection_join import reviewed_match
 from iphone_bot.nba_partner_scope import audit_board as audit_partner_scope
 from iphone_bot.nba_partner_scope import returned_standard_evidence, retained_only
+from iphone_bot.odds_credit_policy import POLICY_START, DAILY_LIMIT
 from iphone_bot.nba_odds_github_collector import (MAX_DAY, MAX_MONTH, APPROVED_EXTRA_DAY,
     APPROVED_EXTRA_CREDITS, APPROVED_EXTRA_GAMES, RECOVERY_DAY, RECOVERY_CAP,
     RECOVERY_LIABILITY_BOUND, recovery_extension, credit_upper_bounds)
@@ -27,8 +28,8 @@ CAPTURE_DUE = dt.timedelta(minutes=30)
 def approved_credit_bounds(board, caps, now):
     """Verify a dated owner's extension, including its narrow durable claims.
 
-    The baseline collector/disabled-worker contract remains 12/day and
-    450/month. A persisted receipt from the approved date can still be read
+    The disabled-worker contract and historical baseline remain 12/day.
+    The owner approved 14/day from Dec 26, with 450/month unchanged. A persisted receipt from the approved date can still be read
     after midnight; it never authorizes a request on a different date.
     """
     if caps.get("monthly_cap") != MAX_MONTH:
@@ -50,6 +51,17 @@ def approved_credit_bounds(board, caps, now):
                     and caps["daily"]<=RECOVERY_LIABILITY_BOUND+len(scope))
         except (KeyError,ValueError,TypeError,AttributeError):
             return False
+    # The new persistent policy is date-bound; do not treat Dec 14's
+    # narrower 14-credit exception as general authorization.
+    if caps.get("daily_cap") == DAILY_LIMIT:
+        try:
+            day = dt.date.fromisoformat(caps.get("day_utc", ""))
+        except (TypeError, ValueError):
+            day = None
+        if day is not None and POLICY_START <= day <= now.date():
+            return (caps.get("month_utc") == day.strftime("%Y-%m")
+                    and all(type(caps.get(k)) is int and 0 <= caps[k] <= limit
+                            for k, limit in (("daily", DAILY_LIMIT), ("monthly", MAX_MONTH))))
     if caps.get("daily_cap") == MAX_DAY:
         # Keep the baseline contract and reject reported overspend.
         return all(k not in caps or type(caps[k]) is int and 0 <= caps[k] <= limit

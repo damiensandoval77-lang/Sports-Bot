@@ -299,6 +299,46 @@ class SharedCollectorTests(unittest.TestCase):
         self.assertEqual(self.state["credit_upper_bounds"],caps)
         self.assertFalse(self.state["attempts"])
 
+    def test_owner_daily_14_allows_one_remaining_credit_without_changing_worker_proof(self):
+        self.now=self.now.replace(day=26,hour=22)
+        self.tip=self.now+30*collector.MIN
+        self.fixture["start"]=self.tip.isoformat()
+        self.schedule["generated_at"]=self.now.isoformat()
+        self.event["commence_time"]=self.tip.isoformat()
+        self.data["commence_time"]=self.tip.isoformat()
+        self.data["bookmakers"][0]["markets"][0]["last_update"]=self.now.isoformat()
+        self.state["handoff_observation"].update(
+            first_observed_at=(self.now-21*collector.MIN).isoformat(),
+            last_observed_at=(self.now-collector.MIN).isoformat())
+        self.legacy["used_credits"]=0
+        self.used=13
+        self.assertEqual(self.run_once(),"verified")
+        self.assertEqual(self.state["credit_upper_bounds"]["daily"],14)
+        self.assertEqual(self.state["credit_upper_bounds"]["daily_cap"],14)
+        self.assertEqual(self.state["credit_upper_bounds"]["monthly_cap"],450)
+        self.assertEqual(self.state["attempts"][-1]["maximum_reserved"],1)
+        self.assertEqual(self.state["attempts"][-1]["budget_policy_id"],collector.POLICY_ID)
+        self.assertEqual(self.health["github_handoff"]["credit_caps"]["daily"],12)
+        self.event["id"]="b"*32
+        self.fixture["id"]="401910099"
+        self.data["id"]=self.event["id"]
+        self.assertEqual(self.run_once(),"internal_budget_blocked")
+        self.assertEqual(sum("/odds" in path for path in self.calls),1)
+
+    def test_owner_freshness_window_prioritizes_one_pretip_refresh(self):
+        now=dt.datetime(2026,12,26,22,tzinfo=dt.timezone.utc)
+        cutoff=now+30*collector.MIN
+        old=dict(outcome="verified", rows=1, credits=1, maximum_reserved=1,
+                 provider_used_before=10,provider_used_after=11,
+                 claimed_at=(now-61*collector.MIN).isoformat(),
+                 cutoff=cutoff.isoformat())
+        self.assertTrue(collector.late_refresh([old],now,cutoff))
+        self.assertFalse(collector.late_refresh([{**old,"claimed_at":(now-59*collector.MIN).isoformat()}],now,cutoff))
+        self.assertFalse(collector.late_refresh([{**old,"late_refresh":True}],now,cutoff))
+        self.assertFalse(collector.late_refresh([old],now+30*collector.MIN,cutoff))
+        self.assertEqual(collector.effective_daily_cap(now),14)
+        self.assertEqual(collector.effective_daily_cap(now.replace(day=25)),12)
+
     def test_daily_12_cap_still_allows_only_one_request_when_11_credits_are_used(self):
         self.legacy["used_credits"]=0
         self.used=11

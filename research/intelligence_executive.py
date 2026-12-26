@@ -3,6 +3,7 @@ from collections import Counter
 from hashlib import sha256
 import json
 from datetime import datetime, timedelta
+from iphone_bot.odds_credit_policy import base_daily_limit, MONTHLY_LIMIT
 from research.intelligence_team import HISTORICAL_PROOF, BROWSER_RECHECK, ODDS_BALANCE
 
 DEPARTMENTS = {
@@ -155,7 +156,7 @@ def audit(data, meta, prediction, team, reviews, plan, previous, now):
       "CFO":("audit_recovery_budget","budget_analyst",
          {"credit_spending_allowed":plan.get("credit_spending_allowed"),
           "approved_candidates":len(plan.get("candidates",[])),
-          "paid_calls_by_this_audit":0,"actual_provider_usage_verified":all(budget.get(k,{}).get("verified") is True for k in ("odds","prizepicks")),"quota_receipts":budget,"monthly_odds_limit":450,"daily_odds_limit":12,"daily_usage_verified":budget.get("odds_usage",{}).get("verified") is True,
+          "paid_calls_by_this_audit":0,"actual_provider_usage_verified":all(budget.get(k,{}).get("verified") is True for k in ("odds","prizepicks")),"quota_receipts":budget,"monthly_odds_limit":MONTHLY_LIMIT,"daily_odds_limit":base_daily_limit(now),"daily_usage_verified":budget.get("odds_usage",{}).get("verified") is True,
           "daily_budget_within_caps":budget.get("odds_usage",{}).get("within_caps") is True},[]),
       "CRO":("review_holdout_evidence","backtesting_analyst",
          {"markets":len(pred.get("market_memory") or {}),
