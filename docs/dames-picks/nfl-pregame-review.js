@@ -145,7 +145,7 @@ async function bookReceipt(fetcher,token,now=Date.now()){
 function mount(host,snapshot,analyze){
   if(!root.document||!host||host.querySelector("[data-nfl-review]"))return;
   const d=root.document,el=(tag,txt)=>{const n=d.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;};
-  const panel=el("details");panel.dataset.nflReview="1";panel.className="slip-builder slip-builder-details";
+  const panel=el("details");panel.dataset.nflReview="1";panel.className="nfl-review-panel";
   const title=el("summary","NFL pregame verification & risk");panel.append(title);
   const body=el("div");body.className="slip-builder-detail-content";
   const button=el("button","Check selected NFL props");button.type="button";button.className="slip-builder-browse";

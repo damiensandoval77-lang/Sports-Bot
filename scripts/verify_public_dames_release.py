@@ -20,7 +20,7 @@ PINNED_FILES=("classic.html","feeds.js","live_direct.js","dames_take.js","provis
 # The current compact app is a separate shell around the pinned Live
 # runtime. Check every local script/style it loads, so a current index cannot
 # conceal an older Today renderer, player detail, navigation, or stylesheet.
-SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js","slip-builder.js","slip-builder.css","goblin-lines.js","goblin-lines.css",
+SHELL_FILES=("index.html","simple-app.js","simple-app.css","simple-today.js","slip-builder.js","slip-builder.css","nfl-pregame-review.js","goblin-lines.js","goblin-lines.css",
              "model-learning.js","model-learning.css","slip-value.js","slip-value.css","market-intelligence.js","market-intelligence.css","player-detail.css","concept-3-connected.js","unified-shell.js",
              "ds5-v1.js","ds5-v1.css","model-card-evidence.js","game-lines.js",
              "game-lines.css","game-predictions.js","game-predictions.css","results-watchlist.js","results-watchlist.css",
