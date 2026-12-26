@@ -70,16 +70,17 @@ def main():
             current_wins = [3]
             today_rows = []
             today_goblin = {"day":today,"games":3,"offers":20,"win":1,"loss":0,"push":0,"void":0,"unresolved":19}
+            previous_goblin = {"day":previous,"games":10,"offers":535,"win":439,"loss":92,"push":0,"void":4,"unresolved":0}
             page.route("**/nba_research_recent_results.json", lambda route: route.fulfill(json={
                 "schema":"NBA_PROSPECTIVE_RESEARCH_DAY_STAT_V1","research_only":True,"generated_at":now.isoformat(),
                 "rows":[{"day":previous,"stat":"AST","result":"win","count":current_wins[0]},
                         {"day":previous,"stat":"AST","result":"loss","count":1},
                         {"day":old_day,"stat":"AST","result":"loss","count":2}]+today_rows
             }))
-            page.route("**/nba_goblin_results.json",lambda route: route.fulfill(json={
+            goblin_failure=[False]
+            page.route("**/nba_goblin_results.json",lambda route: route.fulfill(status=503,body="fixture unavailable") if goblin_failure[0] else route.fulfill(json={
                 "schema":"DAMES_NBA_GOBLIN_RESULTS_V1","generated_at":now.isoformat(),"days":[
-                    {"day":previous,"games":10,"offers":535,"win":439,"loss":92,"push":0,"void":4,"unresolved":0},
-                    today_goblin]
+                    previous_goblin,today_goblin]
             }))
             page.goto(base+"/dames-picks/", wait_until="domcontentloaded")
             open_view(page,"results")
@@ -187,6 +188,8 @@ def main():
             expect(daily.locator("#ds5-today-standard")).to_contain_text("No graded comparisons yet")
             expect(daily.locator("#ds5-today-goblins strong")).to_have_text("100.0%")
             expect(daily.locator("#ds5-today-goblins")).to_contain_text("19 pending · Partial slate")
+            previous_row=daily.locator("#ds5-previous-goblins")
+            expect(previous_row).to_be_hidden()
             today_rows.extend([{"day":today,"stat":"PTS","result":"win","count":2},
                                {"day":today,"stat":"PTS","result":"loss","count":1}])
             today_goblin.update(win=3,loss=2,unresolved=15)
@@ -198,6 +201,31 @@ def main():
             expect(daily.locator("#ds5-today-goblins")).to_contain_text("15 pending · Partial slate")
             expect(goblin.locator("strong")).to_have_text("82.7%")
             expect(goblin).to_contain_text("439–92")
+            # Simulate a rollover where the prior day's saved slate is incomplete.
+            previous_goblin.update(loss=90,unresolved=2)
+            with page.expect_request("**/nba_goblin_results.json"):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            expect(previous_row).to_be_visible()
+            expect(previous_row).to_contain_text("Previous slate still grading · "+previous+" ET")
+            expect(previous_row).to_contain_text("439–90")
+            expect(previous_row).to_contain_text("2 pending · Partial slate")
+            expect(daily.locator("#ds5-today-goblins strong")).to_have_text("60.0%")
+            expect(goblin).to_contain_text("No fully graded slate yet")
+            goblin_failure[0]=True
+            with page.expect_request("**/nba_goblin_results.json"):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            expect(previous_row).to_be_hidden()
+            expect(daily.locator("#ds5-today-goblins")).to_contain_text("Results unavailable")
+            goblin_failure[0]=False
+            with page.expect_request("**/nba_goblin_results.json"):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            expect(previous_row).to_be_visible()
+            expect(previous_row).to_contain_text("439–90")
+            previous_goblin.update(loss=92,unresolved=0)
+            with page.expect_request("**/nba_goblin_results.json"):
+                page.evaluate("() => window.__resultsRefreshTicks[0]()")
+            expect(previous_row).to_be_hidden()
+            expect(goblin.locator("strong")).to_have_text("82.7%")
             filters.locator(":scope > summary").click()
             results.get_by_label("Stat").select_option("AST")
             expect(grade_counts).to_be_visible()
