@@ -625,7 +625,7 @@
     summary=make("div","slip-builder-summary");summary.setAttribute("aria-live","polite");
     payouts=make("section","slip-builder-payouts");payouts.setAttribute("aria-label","Payouts");
     note=make("p","slip-builder-storage");details=make("details","slip-builder-details");details.append(make("summary","","Details"));
-    frame.append(head,list,controls,summary,payouts,details,note);host.prepend(frame);collectResearch();signature="";return true;
+    frame.append(head,list,controls,summary,payouts,details,note);host.prepend(frame);root.DamesNFLReview?.mount(host,()=>store.snapshot(),()=>store.analyze());collectResearch();signature="";return true;
   }
   render=()=>{
     if(!mount())return;
