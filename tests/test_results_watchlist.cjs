@@ -214,3 +214,18 @@ test("Combined Goblin headline totals completed saved slates without counting an
  assert.equal(result.rate.toFixed(2),"80.87");
  assert.throws(()=>goblinResultsSummary({...input,days:[...input.days,input.days[0]]}),/Invalid Goblin/);
 });
+
+test("unfinished prior Goblin slate remains visible across Eastern midnight without changing completed history",()=>{
+ const {previousPendingGoblinDay,goblinResultsSummary}=require("../docs/dames-picks/results-watchlist.js");
+ const complete={day:"2026-12-23",games:1,offers:10,win:7,loss:3,push:0,void:0,unresolved:0};
+ const christmas={day:"2026-12-25",games:5,offers:285,win:164,loss:66,push:0,void:0,unresolved:55};
+ const input={schema:"DAMES_NBA_GOBLIN_RESULTS_V1",generated_at:"2026-12-26T04:56:27Z",days:[complete,christmas]};
+ assert.equal(previousPendingGoblinDay(input,Date.parse("2026-12-26T04:59:59Z")),null);
+ assert.deepEqual(previousPendingGoblinDay(input,Date.parse("2026-12-26T05:00:00Z")),christmas);
+ assert.equal(goblinResultsSummary(input).win,7);
+ const done={...christmas,win:199,loss:86,unresolved:0};
+ const resolved={...input,generated_at:"2026-12-26T06:00:00Z",days:[complete,done]};
+ assert.equal(previousPendingGoblinDay(resolved,Date.parse("2026-12-26T06:01:00Z")),null);
+ assert.equal(goblinResultsSummary(resolved).win,206);
+ assert.throws(()=>previousPendingGoblinDay({...input,days:[christmas,christmas]},Date.parse("2026-12-26T05:00:00Z")),/Invalid Goblin/);
+});

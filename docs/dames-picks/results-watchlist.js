@@ -243,7 +243,14 @@ function goblinResultsSummary(snapshot){
  return {first,latest,games,win,loss,push,voided,pending,pendingGames,rate:win+loss?100*win/(win+loss):null};
 }
 function latestSettledGoblinDay(snapshot){return goblinResultsSummary(snapshot).latest;}
-if(typeof module==="object"&&module.exports){module.exports={goblinResultsSummary,latestDecisionDay,latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
+// Preserve one unfinished prior slate across the Eastern-date rollover without
+// adding its partial results to the completed-slate headline or Today's counts.
+function previousPendingGoblinDay(snapshot,now=Date.now()){
+ goblinResultsSummary(snapshot); // Reject malformed, duplicate or unbalanced rows.
+ const day=eastern.format(now),published=dateET(snapshot.generated_at);
+ return snapshot.days.reduce((latest,r)=>r.day<day&&r.day<=published&&r.unresolved>0&&(!latest||r.day>latest.day)?r:latest,null);
+}
+if(typeof module==="object"&&module.exports){module.exports={goblinResultsSummary,previousPendingGoblinDay,latestDecisionDay,latestSettledGoblinDay,invalidFixtures,fixtureBreakdown,nbaRows,nflRows,nflGradeBuckets,nflDecisionScope,summarize,recentSummary,nbaRecentResearchRows,exactGameProjections,exactGameModelOnly,dateET,nbaSummary,context};return;}
 window.DS5PublishedResults={nbaSummary,invalidFixtures};
 
 const h=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -355,19 +362,22 @@ function install(){
  count.className=simple?"results-scorecard":"";
  scorecards.className="results-scorecards";scorecards.append(count,goblin);
  const today=h("section"),todayHeading=h("h3","Today’s hit rates"),todayDate=h("p");
- const todayStandard=h("p"),todayGoblin=h("p");
+ const todayStandard=h("p"),todayGoblin=h("p"),previousGoblin=h("p");
+ previousGoblin.id="ds5-previous-goblins";previousGoblin.hidden=true;
+ previousGoblin.setAttribute("aria-live","polite");
  today.className="daily-results";today.id="ds5-today-hit-rates";today.hidden=true;
  today.setAttribute("aria-labelledby","ds5-today-hit-rates-title");
  todayHeading.id="ds5-today-hit-rates-title";
  todayStandard.id="ds5-today-standard";todayGoblin.id="ds5-today-goblins";
  todayStandard.setAttribute("aria-live","polite");todayGoblin.setAttribute("aria-live","polite");
- today.append(todayHeading,todayDate,todayStandard,todayGoblin);
+ today.append(todayHeading,todayDate,todayStandard,todayGoblin,previousGoblin);
  const beginToday=()=>{
   const day=eastern.format(Date.now());
   if(today.dataset.day!==day||today.hidden){
    today.dataset.day=day;todayDate.textContent=day+" ET · All markets · Settled decisions only";
    todayStandard.textContent="Standard forecast · Loading…";
    todayGoblin.textContent="Combined Goblins · Loading…";
+   previousGoblin.hidden=true;previousGoblin.replaceChildren();
   }
   today.hidden=false;return day;
  };
@@ -391,12 +401,17 @@ function install(){
   paintTodayRow(todayGoblin,"Combined Goblins",r,"No graded offers yet",
    r?r.unresolved?r.unresolved.toLocaleString()+" pending · Partial slate":
    "All saved offers resolved":"No saved slate for today");
+  const previous=previousPendingGoblinDay(snapshot);
+  previousGoblin.hidden=!previous;
+  if(previous)paintTodayRow(previousGoblin,"Previous slate still grading · "+previous.day+" ET · Combined Goblins",previous,
+   "No graded offers yet",previous.unresolved.toLocaleString()+" pending · Partial slate");
+  else previousGoblin.replaceChildren();
  }
  let goblinRequest=0, goblinLoaded=false;
  async function drawGoblin(sport,force){
   const request=++goblinRequest;
   goblin.hidden=!simple||sport!=="NBA";
-  if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();today.hidden=true;return;}
+  if(goblin.hidden){goblinLoaded=false;goblin.replaceChildren();today.hidden=true;previousGoblin.hidden=true;previousGoblin.replaceChildren();return;}
   beginToday();
   if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Loading results…"));
   try {
@@ -415,6 +430,7 @@ function install(){
    goblinLoaded=true;
   }catch{if(request===goblinRequest&&active()&&league.value===sport){
    beginToday();paintTodayRow(todayGoblin,"Combined Goblins",null,"Results unavailable","");
+   previousGoblin.hidden=true;previousGoblin.replaceChildren();
    if(!goblinLoaded)goblin.replaceChildren(h("h3","Combined Goblins"),h("p","Results unavailable"));
   }}
  }
