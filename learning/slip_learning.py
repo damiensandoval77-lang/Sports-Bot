@@ -18,7 +18,7 @@ import math
 from collections import Counter, defaultdict
 from zoneinfo import ZoneInfo
 
-from . import market_reference, slip_math, quote_currentness
+from . import market_reference, slip_math, quote_currentness, slip_review
 
 
 SCHEMA = "DAMES_SLIP_VALUE_V1"
@@ -656,7 +656,7 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
     malformed_cards = not isinstance(cards, list)
     if not isinstance(cards, list):
         cards = []
-    audit, eligible, method_choices = [], [], {}
+    audit, eligible, method_choices, review_cards = [], [], {}, {}
     current_quotes = quote_currentness.index(model_report.get("quote_currentness"), now)
     for q in cards:
         if not isinstance(q, dict):
@@ -669,6 +669,13 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
         audit.append(evidence)
         if leg:
             eligible.append(leg)
+            # Same source identity with different original evidence is ambiguous
+            # to the shadow reviewers, even if the existing baseline accepts it.
+            uid = leg["leg_id"]
+            if uid not in review_cards:
+                review_cards[uid] = q
+            elif review_cards[uid] != q:
+                review_cards[uid] = None
             if model_report.get("method_selection") is not None:
                 from . import method_selection
                 selected = method_selection.decision_for_card(q, model_report, now)
@@ -730,16 +737,19 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
             recommendation[sport] = max(matches, key=lambda x: x["expected_return"])
         else:
             reasons[sport, "no_qualified_positive_value_slip"] += 1
+    # Independent shadow review runs only on already-selected baseline comparisons.
+    # Never use review decisions to rank/select baseline candidates.
+    current_reviews = [slip_review.review(x, review_cards, model_report, now) for x in comparisons]
     keys = {x["key"] for x in state["records"]}
     contracts = {_contracts(x) for x in state["records"]}
     local_day = str(now.astimezone(ET).date())
-    for comparison in comparisons:
+    for comparison, review in zip(comparisons, current_reviews):
         key = "|".join((local_day, comparison["sport"], comparison["format"], comparison["strategy"], STRATEGY_VERSION))
         contract = _contracts(comparison)
         if key in keys or contract in contracts:
             continue
         record = dict(copy.deepcopy(comparison), key=key, id=digest(key), frozen_at=now.isoformat(),
-                      strategy_version=STRATEGY_VERSION, stake_units=1.0)
+                      strategy_version=STRATEGY_VERSION, stake_units=1.0, five_review=review)
         record["selection_digest"] = digest(record)
         record["settlement_history"] = []
         state["records"].append(record)
@@ -757,6 +767,7 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
         pass_reasons=[dict(sport=sport, code=reason, message=reason.replace("_", " "), count=count) for (sport, reason), count in sorted(reasons.items())],
         candidates=audit, repeated_observations=duplicates, conflicting_observations=len(conflicts),
         comparisons=comparisons, recommendation=recommendation, slips=public_slips,
+        five_review=slip_review.summarize(current_reviews, state["records"], now),
         performance=_performance(state["records"]), probability_quality=_probability_quality(state["candidate_records"], state["records"], finals, now),
         payout_receipts=dict(received=len(receipts), rejected=len(receipt_reasons),
             status="invalid_receipts_withheld" if receipt_reasons else "available_for_exact_match" if receipts else "unavailable"),
@@ -771,3 +782,4 @@ def build(now, model_report, ledger=None, finals=None, payout_quotes=None):
             "Format comparisons reuse legs; cumulative paper units are not independent bankroll results.",
             "DNP and reboot probabilities are not estimated. Verified final exclusions change settlement according to the payout rules."])
     return state, public
+
