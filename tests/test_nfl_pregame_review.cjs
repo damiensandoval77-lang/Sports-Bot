@@ -46,3 +46,19 @@ test("NWS hourly receipt covers kickoff window but doesn't certify venue",async(
  const calls=[];const f=async url=>{calls.push(url);return {ok:true,json:async()=>url.includes("/points/")?{properties:{forecastHourly:"https://api.weather.gov/gridpoints/TEST/1,1/forecast/hourly"}}:{properties:{periods:[0,1,2].map(i=>({startTime:new Date(Date.parse(start)+i*3600000).toISOString(),endTime:new Date(Date.parse(start)+(i+1)*3600000).toISOString(),temperatureUnit:"F",temperature:50-i,windSpeed:i===1?"12 to 19 mph":"10 mph",shortForecast:i===1?"Rain Showers":"Cloudy"}))}}}};
  const x=await m.weatherReceipt(f,40,-75,start,now);assert.equal(x.wind_mph,19);assert.equal(x.rain,true);assert.equal(x.venue_verified,false);assert.equal(calls.length,2);
 });
+
+test("stale or absent prediction board cannot certify currentness",()=>{
+ assert.equal(m.captureHealth({season:2026,rows:10,captured_at:"2026-12-21T18:00:00Z"},now).status,"stale");
+ assert.equal(m.captureHealth(null,now).status,"unavailable");
+ assert.equal(m.captureHealth({season:2026,rows:10,captured_at:start},now).status,"unavailable");
+});
+test("historical lookup works without any forecast or live quote",()=>{
+ const p={game_id:"a",players:[{player:"Test Player",player_id:"00-1",team:"LA",receiving_yards:60}]};
+ const x={schedule,source:[p],espn:[],health:{status:"stale"}};
+ const found=m.findHistoricalPlayer(x,"Test Player","LAR","REC_YDS",50,now);
+ assert.equal(found.status,"history_only");assert.equal(found.contract.playerId,"00-1");
+ assert.equal(m.compare(found.contract,schedule,[p],[],now).hit_rate.games,1);
+ assert.equal(m.findHistoricalPlayer(x,"Test Player","SF","REC_YDS",50,now).status,"no_observed_player");
+ const dup={...p,players:[...p.players,{...p.players[0],player_id:"00-2"}]};
+ assert.equal(m.findHistoricalPlayer({...x,source:[dup]},"Test Player","LA","REC_YDS",50,now).status,"ambiguous_player");
+});

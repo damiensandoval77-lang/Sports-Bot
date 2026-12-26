@@ -11,3 +11,5 @@ For bounded independent ESPN archive expansion, run `python scripts/export_nfl_r
 Release repair: the new script is included in public and staging asset gates, the staging build, and existing browser CI. Review stays inside the existing Details section to preserve the mobile disclosure contract.
 
 The production settlement writer and freshness audit remain unchanged. The optional review archive collector never writes grading files and has no scheduled workflow. Keep stale forecast availability separate from historical research availability.
+
+Historical fallback: the independent selected-team lookup accepts an exact published player name or GSIS ID, team, stat and reference line even if no private forecast is present. Ambiguous identities fail closed, and old board timestamps are shown as stale. Historical frequencies are never a live prediction or a verified roster claim.

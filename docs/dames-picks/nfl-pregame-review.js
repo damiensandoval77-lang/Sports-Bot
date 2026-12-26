@@ -106,17 +106,49 @@ function marketReview(input,now){
   // No automatic recommendation, payout eligibility, or cash-out assurance.
   return {status:"hypothetical_review_only",issues:[...new Set(issues)],rows:out,risk,combo_return:kind!=="separate"&&num(input.combo_decimal)&&num(input.stake)?input.combo_decimal*input.stake:null,weakest_leg:null,notes:["Gross returns before fees; executable fill and settlement not guaranteed.","Fair odds and weakest leg unavailable without calibrated exact-market forecasts and joint evidence."]};
 }
-async function loadDraft(contracts,fetcher,now){
-  const path="../nfl/data/",get=async p=>{try{const r=await fetcher(path+p,{cache:"no-cache"});return r.ok?await r.json():null;}catch{return null;}};
-  const [schedule,manifest,espn,review]=await Promise.all([get("schedule_2026.json"),get("boxscores/manifest.json"),get("boxscores/espn_verified_finals.json"),get("boxscores/espn_review_finals.json")]);
-  if(schedule?.season!==2026||!Array.isArray(schedule.games))return contracts.map(c=>compare(c,null,[],[],now));
-  const known=new Set(manifest?.game_ids||[]);
-  const weeks=[...new Set(schedule.games.filter(g=>g.status==="final"&&known.has(g.game_id)&&Number.isInteger(g.week)&&g.week>=1&&g.week<=18).map(g=>g.week))];
-  // Only user-triggered, bounded static reads; no paid provider calls or timers.
+// The historical reader is deliberately independent of the private projection
+// board. An old or absent forecast cannot stop retrospective source review.
+function captureHealth(manifest,now){
+  const stamp=iso(manifest?.captured_at);
+  if(manifest?.season!==2026||!num(stamp)||stamp>now||!Number.isInteger(manifest?.rows)||manifest.rows<=0)
+    return {status:"unavailable",age_hours:null,captured_at:null};
+  const hours=(now-stamp)/3600000;
+  return {status:hours>36?"stale":"observed",age_hours:hours,captured_at:manifest.captured_at};
+}
+async function loadReviewContext(fetcher,now){
+  const path="../nfl/data/",get=async p=>{try{const r=await fetcher(path+p,{cache:"no-cache",signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null;}catch{return null;}};
+  const [schedule,manifest,espn,review,capture]=await Promise.all([get("schedule_2026.json"),get("boxscores/manifest.json"),get("boxscores/espn_verified_finals.json"),get("boxscores/espn_review_finals.json"),get("latest_2026.json")]);
+  const health=captureHealth(capture,now);
+  if(schedule?.season!==2026||!Array.isArray(schedule.games))return {schedule:null,source:[],espn:[],health};
+  const known=new Set(manifest?.season===2026&&Array.isArray(manifest.game_ids)?manifest.game_ids:[]);
+  const finals=new Map(schedule.games.filter(g=>g.status==="final"&&iso(g.kickoff_utc)<now&&g.game_id).map(g=>[g.game_id,g]));
+  const weeks=[...new Set([...finals.values()].filter(g=>known.has(g.game_id)&&Number.isInteger(g.week)&&g.week>=1&&g.week<=18).map(g=>g.week))];
   const files=await Promise.all(weeks.map(w=>get("boxscores/week_"+String(w).padStart(2,"0")+".json")));
-  const source=files.flatMap(f=>f?.season===2026&&Array.isArray(f.games)?f.games:[]);
-  const es=new Map();for(const archive of [review,espn])if(archive?.season===2026&&Array.isArray(archive.games))for(const g of archive.games)es.set(g.game_id,g);
-  return contracts.map(c=>compare(c,schedule,source,[...es.values()],now));
+  const source=files.flatMap((f,i)=>f?.season===2026&&f.week===weeks[i]&&Array.isArray(f.games)?f.games.filter(g=>known.has(g.game_id)&&finals.get(g.game_id)?.week===weeks[i]):[]);
+  const es=new Map();for(const archive of [review,espn])if(archive?.season===2026&&Array.isArray(archive.games))for(const g of archive.games)if(finals.has(g.game_id))es.set(g.game_id,g);
+  return {schedule,source,espn:[...es.values()],health};
+}
+function findHistoricalPlayer(context,query,club,stat,line,now){
+  const q=clean(query).toLowerCase(),t=team(club);
+  if(!q||!/^[A-Z]{2,3}$/.test(t)||!targets[stat]||!num(line)||line<0)
+    return {status:"invalid_input"};
+  const matches=new Map();
+  const finals=new Set((context.schedule?.games||[]).filter(g=>g.status==="final"&&iso(g.kickoff_utc)<now).map(g=>g.game_id));
+  for(const g of [...(context.source||[]),...(context.espn||[])]){
+    if(!finals.has(g.game_id))continue;
+    for(const p of g.players||[]){
+      const name=clean(p.player),id=clean(p.player_id);
+      if(team(p.team)!==t||!id||!name||(q!==name.toLowerCase()&&q!==id.toLowerCase()))continue;
+      matches.set(id,name);
+    }
+  }
+  if(matches.size!==1)return {status:matches.size?"ambiguous_player":"no_observed_player"};
+  const [playerId,player]=matches.entries().next().value;
+  return {status:"history_only",contract:{playerId,player,team:t,stat,line,start:new Date(now).toISOString()}};
+}
+async function loadDraft(contracts,fetcher,now){
+  const x=await loadReviewContext(fetcher,now);
+  return contracts.map(c=>compare(c,x.schedule,x.source,x.espn,now));
 }
 /* Public GET-only diagnostics. Never sign, place, or request an RFQ. */
 async function weatherReceipt(fetcher,lat,lon,start,now=Date.now()){
@@ -153,16 +185,42 @@ function mount(host,snapshot,analyze){
   const table=el("table"),head=el("thead"),tr=el("tr");for(const label of ["Player / team / stat","PFR","ESPN","nflverse","Coverage / mismatch"])tr.append(el("th",label));head.append(tr);const tb=el("tbody");table.append(head,tb);
   table.hidden=true;
   const explain=el("p","Totals use paired observed games only; not full-season totals. PFR requires authorized use. The ESPN archive is partial. Missing data never counts as zero.");
+  const health=el("p","Prediction freshness: not checked. History is not a model forecast.");
+  const freshness=x=>{health.textContent=x.status==="unavailable"?"Prediction board unavailable. Historical review only.": "Published prediction board: "+x.age_hours.toFixed(1)+" hours old"+(x.status==="stale"?"; STALE — historical review only.":"; observed timestamp, not qualification.");};
+  const renderRows=rows=>{
+    tb.replaceChildren();
+    for(const r of rows){const row=el("tr");for(const text of [r.player+" / "+r.team+" / "+r.stat,"Unavailable (permission)",r.espn===null?(r.espn_observed_total===null?"—":r.espn_observed_total+" ("+r.espn_games+" observed, unpaired)"):String(r.espn),r.nflverse===null?(r.nflverse_observed_total===null?"—":r.nflverse_observed_total+" ("+r.nflverse_games+" observed, unpaired)"):String(r.nflverse),r.status+" · "+r.matched_games+" paired · "+r.prior_team_games+" former-team games excluded"+(r.hit_rate?" · "+r.hit_rate.over+"O/"+r.hit_rate.under+"U/"+r.hit_rate.push+"P in "+r.hit_rate.games+" selected-team games":"")])row.append(el("td",text));tb.append(row);}
+    table.hidden=false;
+  };
+  const manual=el("details"),manualTitle=el("summary","Historical lookup (no prediction required)");
+  const player=el("input"),club=el("input"),stat=el("select"),line=el("input"),go=el("button","Review published history");
+  player.placeholder="Exact player name or GSIS ID";club.placeholder="Team abbreviation";line.type="number";line.min="0";line.step=".5";line.placeholder="Historical reference line";
+  for(const [n,label] of [[player,"Player name or GSIS ID"],[club,"Team abbreviation"],[stat,"Stat type"],[line,"Historical reference line"]])n.setAttribute("aria-label",label);
+  for(const name of Object.keys(targets)){const o=el("option",name);o.value=name;stat.append(o);}stat.value="REC_YDS";
+  go.type="button";go.className="slip-builder-browse";
+  go.addEventListener("click",async()=>{
+    if(!line.value.trim()){status.textContent="Enter a reference line.";return;}
+    const args=[player.value,club.value,stat.value,Number(line.value)],now=Date.now();
+    go.disabled=true;button.disabled=true;table.hidden=true;status.textContent="Checking historical sources…";
+    try{
+      const x=await loadReviewContext(root.fetch.bind(root),now);freshness(x.health);
+      const found=findHistoricalPlayer(x,...args,now);
+      if(found.status!=="history_only"){status.textContent="Historical lookup: "+found.status.replaceAll("_"," ")+". No match guessed.";return;}
+      renderRows([compare(found.contract,x.schedule,x.source,x.espn,now)]);
+      status.textContent="Historical selected-team observations only. Current roster, live line and forecast not verified.";
+    }catch{status.textContent="Historical review unavailable."; }finally{go.disabled=false;button.disabled=false;}
+  });
+  manual.append(manualTitle,el("p","Works without a current prop board. Enter the team you want to review; the source does not establish the current roster."),player,club,stat,line,go);
+
   button.addEventListener("click",async()=>{
     const analysis=analyze(),contracts=(analysis?.legs||[]).map(x=>x.contract).filter(c=>c.league==="NFL");
     if(!contracts.length){status.textContent="No NFL selections.";table.hidden=true;return;}
     const key=JSON.stringify(contracts.map(c=>c.key));button.disabled=true;status.textContent="Checking published data…";table.hidden=true;
     try{
-      const rows=await loadDraft(contracts,root.fetch.bind(root),Date.now());
-      if(JSON.stringify((analyze()?.legs||[]).map(x=>x.contract).filter(c=>c.league==="NFL").map(c=>c.key))!==key){status.textContent="Selections changed; check again.";return;}
-      tb.replaceChildren();
-      for(const r of rows){const row=el("tr");for(const text of [r.player+" / "+r.team+" / "+r.stat,"Unavailable (permission)",r.espn===null?(r.espn_observed_total===null?"—":r.espn_observed_total+" ("+r.espn_games+" observed, unpaired)"):String(r.espn),r.nflverse===null?(r.nflverse_observed_total===null?"—":r.nflverse_observed_total+" ("+r.nflverse_games+" observed, unpaired)"):String(r.nflverse),r.status+" · "+r.matched_games+" paired · "+r.prior_team_games+" former-team games excluded"+(r.hit_rate?" · "+r.hit_rate.over+"O/"+r.hit_rate.under+"U/"+r.hit_rate.push+"P in "+r.hit_rate.games+" current-team games":"")])row.append(el("td",text));tb.append(row);}
-      table.hidden=false;status.textContent="Published-source review complete. No new market or wagering calls.";
+      const now=Date.now(),x=await loadReviewContext(root.fetch.bind(root),now);freshness(x.health);
+      if(JSON.stringify((analyze()?.legs||[]).map(c=>c.contract).filter(c=>c.league==="NFL").map(c=>c.key))!==key){status.textContent="Selections changed; check again.";return;}
+      renderRows(contracts.map(c=>compare(c,x.schedule,x.source,x.espn,now)));
+      status.textContent="Published-source review complete. No new market or wagering calls.";
     }catch{status.textContent="Review unavailable; do not assume verification.";}finally{button.disabled=false;}
   });
   const bank=el("input"),used=el("input");for(const n of [bank,used]){n.type="number";n.min="0";n.step=".01";n.inputMode="decimal";}
@@ -183,9 +241,9 @@ function mount(host,snapshot,analyze){
   weather.addEventListener("click",()=>read(weather,()=>weatherReceipt(root.fetch.bind(root),lat.value.trim()?Number(lat.value):null,lon.value.trim()?Number(lon.value):null,game.value.trim())));
   sources.append(ss,el("p","Read-only, manual exact token / venue input. Verify contract, venue and roof independently. No account or order submission."),token,book,lat,lon,game,weather,sourceOut);
 
-  body.append(button,status,table,explain,l1,l2,check,risk,quotes,sources);panel.append(body);host.append(panel);
+  body.append(button,manual,status,health,table,explain,l1,l2,check,risk,quotes,sources);panel.append(body);host.append(panel);
 }
-const api={compare,exposure,checklist,marketReview,loadDraft,weatherReceipt,bookReceipt,mount};
+const api={compare,exposure,checklist,marketReview,captureHealth,loadReviewContext,findHistoricalPlayer,loadDraft,weatherReceipt,bookReceipt,mount};
 if(typeof module==="object"&&module.exports)module.exports=api;
 root.DamesNFLReview=api;
 })(typeof window!=="undefined"?window:globalThis);
