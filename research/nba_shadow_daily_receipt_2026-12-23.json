@@ -1,0 +1,61 @@
+{
+  "scope": "RESEARCH_ONLY_DAILY_SHADOW_AGGREGATE",
+  "eastern_date": "2026-12-23",
+  "official_picks": false,
+  "production_changed": false,
+  "odds_provider_requests": 0,
+  "source_commit": "d48cf578875a5e0e21fc975da6f4235f5c0d51aa",
+  "source_published_at": "2026-12-23T14:06:49Z",
+  "source_git_blobs": {
+    "docs/ai_projection_fallback.json": "b8ce9e58e83fe3d659a3ae2b6658ecbc90519230",
+    "docs/verified_final_player_cache.json": "64f9ca77561494f82ef2be319a613091c8c28c6b",
+    "docs/nba_schedule.json": "f6210e385449be75ae270a52a5e6c0b96daf8ead",
+    "docs/official_nba_game_ids.json": "1af49d2a327226fd5f90f27998db0628d463b2e3",
+    "docs/nba_odds_github_board.json": "74bc72bdea08e6d7acbea8164add5a455dbf2dec"
+  },
+  "prior_slate": {
+    "date": "2026-12-22",
+    "state": "UNRESOLVED_ORIGINAL_PRIVATE_SNAPSHOT_NOT_AVAILABLE_IN_CURRENT_WORKSPACE",
+    "frozen_rows": 252,
+    "expected_sha256": "978d78d94fe1c1f8336b8ce614f57605019a53a95bd23a3226800b4aba6e32a0",
+    "note": "Original raw forecast unavailable after worker reprovisioning and Library dated search; no reconstruction or grades inferred."
+  },
+  "today": {
+    "model_only": {
+      "sha256": "02167a1dfa86ecbaebcb9084aa770ff0329bb78dc96c9b77de50979f129c8c21",
+      "captured_at": "2026-12-23T14:08:02.923Z",
+      "first_tip": "2026-12-24T00:00:00+00:00",
+      "games": 15,
+      "market_counts": {
+        "AST": 328,
+        "PRA": 328,
+        "PTS": 328,
+        "REB": 328
+      },
+      "history_exclusions": {
+        "insufficient_verified_history": 184
+      },
+      "history_scope": "NBA CDN final rows with unique official game ID/date/teams crosswalk; same team, distinct prior dates"
+    },
+    "exact_standard": {
+      "sha256": "1d549b6acd128404ad239594fc51f6bd19cf5b76c11c5e9a5a1a95ebde14cc8e",
+      "captured_at": "2026-12-23T14:09:11.974Z",
+      "games": 15,
+      "market_counts": {
+        "PTS": 52,
+        "REB": 54,
+        "AST": 28,
+        "PRA": 58
+      },
+      "same_line_pairs": 192,
+      "held": {
+        "not_current_or_not_verified_history": 172,
+        "baseline_not_identical": 379,
+        "not_eligible_standard_attachment": 18
+      },
+      "offered_rows": 761,
+      "note": "Current board includes past and future rows; these are 192 exact fresh same-baseline rows, not the full offered board."
+    }
+  },
+  "note": "Raw sealed forecasts persisted in private owner Library, not repository. Separate point-error and same-line direction cohorts. No grades or promotion today."
+}

@@ -1,0 +1,417 @@
+{
+  "created_at": "2026-12-14T14:02:00.421361+00:00",
+  "date_eastern": "2026-12-14",
+  "experiment_notes": [
+    "The 13-game NFL cohort used already archived lines, not a fresh provider board; 153 decisions are below the 500-decision and 20-game promotion gate. Catch-rate result is diagnostic among several variants, not a promotion recommendation.",
+    "A small verified NBA model-only error change is not a standard-line hit-rate change. No calibrated percentages were created.",
+    "Targeted NBA workload, shot and shadow fixture guards: 10 tests passed."
+  ],
+  "nba_model_only_freeze": {
+    "captured_at": "2026-12-14T13:59:39.725131+00:00",
+    "first_slate_tip": "2026-12-15T00:00:00+00:00",
+    "games_covered": 11,
+    "priority_candidate_by_market": {
+      "AST": "needs_separate_validation",
+      "PRA": "needs_separate_validation",
+      "PTS": "needs_separate_validation",
+      "REB": "frozen_blend"
+    },
+    "row_counts": {
+      "AST": 211,
+      "PRA": 211,
+      "PTS": 211,
+      "REB": 211
+    },
+    "selection": "All exact eligible games with >=8 verified prior NBA CDN same-team rows; REB blend only preregistered candidate",
+    "snapshot_sha256": "6a75f1e959876e91930a4c69008f4e4abb45078d50317cd26b53f7034900e631",
+    "source_hashes": {
+      "current_pinned": "be77c6060cab6eac01fa81f4589f88d8dca5e406592078b1d7786fbf498f9148",
+      "full_cache": "41be8ee331bddeaf25e063f271691ff07f969877fae5d9f0975b5e026a20f150",
+      "today_schedule": "ebee8e341b6a085e766f51a1ed52d897bf86c9c08489680a574a15ec28d8ebe0"
+    },
+    "source_observed_at": "2026-12-14T13:56:01Z"
+  },
+  "nba_pre_slate_top5_lock": "not attempted: no fresh verified pretip line pool at check time; do not construct one from projection-only rows",
+  "nba_prior_slate": {
+    "date_eastern": "2026-12-13",
+    "exact_assist_pass": {
+      "absolute_025": {
+        "loss": 2,
+        "pass": 1,
+        "win": 1
+      },
+      "predeclared_scaled": {
+        "loss": 2,
+        "pass": 1,
+        "win": 1
+      },
+      "raw": {
+        "loss": 2,
+        "win": 2
+      },
+      "scope": "NBA_ASSISTS_EXACT_LINE_RESEARCH_ONLY"
+    },
+    "independently_crosschecked_finals": 4,
+    "joint": {
+      "counts": {
+        "final_sources_conflict": 37,
+        "no_matched_played_row": 10,
+        "paired": 64,
+        "verified_dnp": 5
+      },
+      "hit_rate": null,
+      "markets": {
+        "AST": {
+          "combined": 1.22695,
+          "minutes_only": 1.24219,
+          "opportunity_only": 1.22695,
+          "recomposed_baseline_control": 1.24219,
+          "unchanged_baseline": 1.24219,
+          "workload_only_control": 1.22247
+        },
+        "PRA": {
+          "combined": 5.62272,
+          "minutes_only": 5.74219,
+          "opportunity_only": 5.62272,
+          "recomposed_baseline_control": 5.74219,
+          "unchanged_baseline": 5.78125,
+          "workload_only_control": 5.67064
+        },
+        "PTS": {
+          "combined": 4.90966,
+          "minutes_only": 5.0125,
+          "opportunity_only": 4.90966,
+          "recomposed_baseline_control": 5.0125,
+          "unchanged_baseline": 5.0125,
+          "workload_only_control": 4.94073
+        },
+        "REB": {
+          "combined": 1.82008,
+          "minutes_only": 1.84375,
+          "opportunity_only": 1.82008,
+          "recomposed_baseline_control": 1.84375,
+          "unchanged_baseline": 1.84375,
+          "workload_only_control": 1.82638
+        }
+      },
+      "scored_games": 4
+    },
+    "overlap_warning": "Rebound, shot volume, and joint cohorts overlap; not independent. Excluded from paired errors when no verified played row.",
+    "points_shot_volume": {
+      "frozen": 138,
+      "hit_rate": null,
+      "mae": {
+        "frozen": 4.8236,
+        "shot_blend": 4.7148,
+        "shot_volume_proxy": 4.6621
+      },
+      "paired": 72,
+      "scope": "PROSPECTIVE_POINTS_MODEL_ONLY",
+      "unresolved_or_not_played": 66
+    },
+    "rebound": {
+      "cup": {
+        "AST": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        },
+        "PRA": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        },
+        "PTS": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        },
+        "REB": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        }
+      },
+      "frozen": 117,
+      "hit_rate": null,
+      "production_changed": false,
+      "regular": {
+        "AST": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        },
+        "PRA": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        },
+        "PTS": {
+          "dates": 0,
+          "games": 0,
+          "mae": {
+            "combined": null,
+            "frozen": null,
+            "frozen_blend": null,
+            "minutes_only": null,
+            "rate_only": null,
+            "stable_minutes_rate": null
+          },
+          "paired": 0,
+          "paired_slate_bootstrap_delta_95pct": {}
+        },
+        "REB": {
+          "dates": 1,
+          "games": 4,
+          "mae": {
+            "combined": 1.8317,
+            "frozen": 1.82462,
+            "frozen_blend": 1.79839,
+            "minutes_only": 1.80936,
+            "rate_only": 1.82615,
+            "stable_minutes_rate": 1.80624
+          },
+          "paired": 65,
+          "paired_slate_bootstrap_delta_95pct": {}
+        }
+      },
+      "scope": "PROSPECTIVE_REBOUND_MODEL_ONLY",
+      "unresolved": {
+        "no_unique_played_final_or_not_played": 52
+      }
+    },
+    "scheduled_finals": 6,
+    "withheld_source_conflicts": [
+      "401910102",
+      "401910103"
+    ]
+  },
+  "new_standard_line_comparisons": 0,
+  "nfl_receiving_shadow": {
+    "capture_sha256": "1e8b10e95527563d75bd4eddf8157ddb08b9a9f515b02fb81daaee41e7768a4b",
+    "counts": {
+      "decision": 153,
+      "pending_no_verified_actual": 4,
+      "void": 8
+    },
+    "games_with_verified_actuals": 13,
+    "grading_commit": "81b88438d3320b892d3db670a225263cefc09675",
+    "markets": {
+      "REC": {
+        "games_with_verified_actuals": 13,
+        "models": {
+          "baseline": {
+            "hit_rate": 0.5757575757575758,
+            "losses": 14,
+            "mae": 2.1514161750814327,
+            "wins": 19
+          },
+          "long_chain": {
+            "hit_rate": 0.5151515151515151,
+            "losses": 16,
+            "mae": 2.1691816161348867,
+            "wins": 17
+          },
+          "recent_all": {
+            "hit_rate": 0.5151515151515151,
+            "losses": 16,
+            "mae": 2.1835488683243587,
+            "wins": 17
+          },
+          "recent_catch_rate_only": {
+            "hit_rate": 0.5757575757575758,
+            "losses": 14,
+            "mae": 2.1731887552867732,
+            "wins": 19
+          },
+          "recent_pass_volume_only": {
+            "hit_rate": 0.6363636363636364,
+            "losses": 12,
+            "mae": 2.1306555173599695,
+            "wins": 21
+          },
+          "recent_target_share_only": {
+            "hit_rate": 0.48484848484848486,
+            "losses": 17,
+            "mae": 2.2833241619927307,
+            "wins": 16
+          },
+          "recent_yards_per_catch_only": {
+            "hit_rate": 0.5151515151515151,
+            "losses": 16,
+            "mae": 2.1691816161348867,
+            "wins": 17
+          }
+        },
+        "statuses": {
+          "decision": 33,
+          "pending_no_verified_actual": 1,
+          "void": 2
+        }
+      },
+      "REC_YDS": {
+        "games_with_verified_actuals": 13,
+        "models": {
+          "baseline": {
+            "hit_rate": 0.42857142857142855,
+            "losses": 60,
+            "mae": 19.410939426206728,
+            "wins": 45
+          },
+          "long_chain": {
+            "hit_rate": 0.5523809523809524,
+            "losses": 47,
+            "mae": 20.018637485768647,
+            "wins": 58
+          },
+          "recent_all": {
+            "hit_rate": 0.5238095238095238,
+            "losses": 50,
+            "mae": 19.408712374314565,
+            "wins": 55
+          },
+          "recent_catch_rate_only": {
+            "hit_rate": 0.6190476190476191,
+            "losses": 40,
+            "mae": 19.134702565792608,
+            "wins": 65
+          },
+          "recent_pass_volume_only": {
+            "hit_rate": 0.5523809523809524,
+            "losses": 47,
+            "mae": 19.902618765683282,
+            "wins": 58
+          },
+          "recent_target_share_only": {
+            "hit_rate": 0.49523809523809526,
+            "losses": 53,
+            "mae": 20.64911058210102,
+            "wins": 52
+          },
+          "recent_yards_per_catch_only": {
+            "hit_rate": 0.5619047619047619,
+            "losses": 46,
+            "mae": 20.262364433416693,
+            "wins": 59
+          }
+        },
+        "statuses": {
+          "decision": 105,
+          "pending_no_verified_actual": 3,
+          "void": 6
+        }
+      },
+      "TGT": {
+        "games_with_verified_actuals": 2,
+        "models": {
+          "baseline": {
+            "hit_rate": 0.4,
+            "losses": 9,
+            "mae": 2.5386963764484753,
+            "wins": 6
+          },
+          "long_chain": {
+            "hit_rate": 0.26666666666666666,
+            "losses": 11,
+            "mae": 2.93512971331749,
+            "wins": 4
+          },
+          "recent_all": {
+            "hit_rate": 0.26666666666666666,
+            "losses": 11,
+            "mae": 2.7737744144307803,
+            "wins": 4
+          },
+          "recent_catch_rate_only": {
+            "hit_rate": 0.26666666666666666,
+            "losses": 11,
+            "mae": 2.93512971331749,
+            "wins": 4
+          },
+          "recent_pass_volume_only": {
+            "hit_rate": 0.26666666666666666,
+            "losses": 11,
+            "mae": 3.1054442582069055,
+            "wins": 4
+          },
+          "recent_target_share_only": {
+            "hit_rate": 0.4,
+            "losses": 9,
+            "mae": 2.6404351419453165,
+            "wins": 6
+          },
+          "recent_yards_per_catch_only": {
+            "hit_rate": 0.26666666666666666,
+            "losses": 11,
+            "mae": 2.93512971331749,
+            "wins": 4
+          }
+        },
+        "statuses": {
+          "decision": 15
+        }
+      }
+    },
+    "promotion_eligible": false,
+    "scope": "NFL_RECEIVING_SHADOW_REDACTED_SETTLEMENT"
+  },
+  "production_changed": false,
+  "promoted": false,
+  "provider_credits_spent": 0,
+  "scope": "MODEL_RESEARCH_ONLY",
+  "source_ref": "81b88438d3320b892d3db670a225263cefc09675"
+}
