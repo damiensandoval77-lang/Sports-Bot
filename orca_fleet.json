@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 4.73,
-      "observed_at": "2026-12-26T22:18:28.092101+00:00",
+      "age_minutes": 12.97,
+      "observed_at": "2026-12-26T22:32:53.749789+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "961afa96a7a82327acd256c930a2842194f02bc550945d74515a1eb255143a68",
+      "sha256": "aca95080877cdf84ea65fd8c1aec2d0a853d60aa2fa6e3543d084310b7a935ed",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 167.3,
+      "age_minutes": 189.96,
       "observed_at": "2026-12-26T19:35:54.208286+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -33,33 +33,33 @@
     },
     "intelligence": {
       "age_minutes": 0.02,
-      "observed_at": "2026-12-26T22:23:10.671997+00:00",
+      "observed_at": "2026-12-26T22:45:50.849387+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "4b25724ac5da833364bf37b2182952823745b56613c65c84a71ca2a0962acbaf",
+      "sha256": "e1b4897ffa8d46ab3e58e31349022c61e6877bd6018a7498c6ca1df263ef0447",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 14.35,
-      "observed_at": "2026-12-26T22:08:51.089324+00:00",
+      "age_minutes": 1.79,
+      "observed_at": "2026-12-26T22:44:04.414926+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "48962793a4ef014d66021a7bc29a62480cca4c9badf29c57097487d25b91312e",
+      "sha256": "81a91f4c1783b7548d11de19ec9d198b15fcb6dc32d6ab06f79fb21e59f03731",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 14.35,
-      "observed_at": "2026-12-26T22:08:51.089324+00:00",
+      "age_minutes": 1.79,
+      "observed_at": "2026-12-26T22:44:04.414926+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "fd9b77c503b686df3f19e40b4faba33c90b9c7ab075d540b23eade562393f59e",
+      "sha256": "fbbc924c99a97380f3cbcdac5bcbf6ad029700941da3a9347af11263b8777ebb",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-26T22:23:11.910825+00:00",
+  "generated_at": "2026-12-26T22:45:52.041363+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,24 +70,26 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 166,
-        "availability_hold": 1128,
-        "invalid_line_or_direction": 1462,
-        "line_absent_from_latest_verified_response": 32,
-        "missing_identity_or_provenance": 1462,
-        "missing_original_probability": 1466,
-        "model_direction_mismatch": 1462,
-        "not_exact_standard_full_game_line": 1462,
-        "not_fresh_pregame_evidence": 1462,
-        "probability_identity_mismatch": 1462,
+        "No matching saved two-sided sportsbook prices": 158,
+        "availability_hold": 1084,
+        "different threshold": 1,
+        "different threshold; stale or misaligned price": 3,
+        "invalid_line_or_direction": 1449,
+        "line_absent_from_latest_verified_response": 33,
+        "missing_identity_or_provenance": 1449,
+        "missing_original_probability": 1453,
+        "model_direction_mismatch": 1449,
+        "not_exact_standard_full_game_line": 1449,
+        "not_fresh_pregame_evidence": 1449,
+        "probability_identity_mismatch": 1449,
         "stale_quote": 128,
-        "unknown_or_inconsistent_push_probability": 1462
+        "unknown_or_inconsistent_push_probability": 1449
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 166
+        "pass": 170
       },
       "validated_cohorts": 0
     },
@@ -139,7 +141,7 @@
               {
                 "fixture": null,
                 "game": "2026_16_BUF_DEN",
-                "hours_since_start": 24.65,
+                "hours_since_start": 25.23,
                 "market": "Longest Reception",
                 "overdue": true,
                 "player": "Dawson Knox",
@@ -566,7 +568,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-26T22:18:27.975268+00:00",
+        "collection_checked_at": "2026-12-26T22:32:53.683169+00:00",
         "collection_reason": "reference_daily_limit",
         "collection_status": "skipped",
         "coverage": {
@@ -1489,11 +1491,40 @@
       "sport": null,
       "state": "waiting_for_evidence",
       "title": "Verify incident evidence: comparison:401910192"
+    },
+    {
+      "action": "Let verified finals settle original paired decisions; investigate only overdue or conflicting finals.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "paired_frozen": 159,
+        "paired_settled": 148
+      },
+      "eligible_role_ids": [
+        "validation-nba-pts",
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/market_intelligence.json"
+      ],
+      "id": "fleet-57415d44be8c27e86f1c",
+      "key": "market_finals:NBA",
+      "market": "PTS",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NBA",
+      "state": "waiting_for_evidence",
+      "title": "NBA paired sportsbook finals"
     }
   ],
   "queue_summary": {
     "ready": 11,
-    "waiting_for_evidence": 21
+    "waiting_for_evidence": 22
   },
   "readiness": {
     "manifest": "configured",
