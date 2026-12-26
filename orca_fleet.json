@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.66,
-      "observed_at": "2026-12-26T05:47:54.740183+00:00",
+      "age_minutes": 2.14,
+      "observed_at": "2026-12-26T06:17:39.318023+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "9ab0cbfda7241b19a9e6eac6cee4c9c5e2bf7877d3ba8faf63fbf36eab63991f",
+      "sha256": "d07f8667bf65921254f70ec03ecb1f6839179b217733c315e1bfdbaa1bb0294c",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 6.11,
-      "observed_at": "2026-12-26T05:44:27.711436+00:00",
+      "age_minutes": 26.43,
+      "observed_at": "2026-12-26T05:53:22.181905+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "60b3a50511cbb0f5803114818f49b8c807973cd3f290b5e73d44e88749defff4",
+      "sha256": "7aad7433592df497267b7ee1f07a741b45004160bdc0cbf56d25257083162c71",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.03,
-      "observed_at": "2026-12-26T05:50:32.312893+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-26T06:19:46.661255+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "e99abe7d5f0776120cd880c5c4f82d6ca2f7bfc7e675d16162ccecb5bca07e10",
+      "sha256": "8cd81c32904eac977d4a722292b5432c60a5c5c552a06ca2683aa6845dc97265",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 4.69,
-      "observed_at": "2026-12-26T05:45:52.607961+00:00",
+      "age_minutes": 7.44,
+      "observed_at": "2026-12-26T06:12:21.453038+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "ba93469678b8d8a5c37f8482cf2ea2b213c2010f81d8e5331a825d31e7ae84c3",
+      "sha256": "20a7a08c472c10b78d35dae05bd5a6222dc36ed1c1acbeb07d822c861fffcc3d",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 4.69,
-      "observed_at": "2026-12-26T05:45:52.607961+00:00",
+      "age_minutes": 7.44,
+      "observed_at": "2026-12-26T06:12:21.453038+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "89324cf3fdb46dc256823954fa44bf2563d0ae356215b1326574dfa5fa2633c9",
+      "sha256": "90d686af709e12c757ac9eeb796bf2afdb16e272f1373bdddfbe329b7aa159cf",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-26T05:50:34.135280+00:00",
+  "generated_at": "2026-12-26T06:19:47.909402+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -98,9 +98,10 @@
       "validated_cohorts": 0
     },
     "prop_counts": {
-      "excluded": 1695,
-      "settled": 7622,
-      "unresolved": 147,
+      "excluded": 1735,
+      "overdue": 13,
+      "settled": 7690,
+      "unresolved": 39,
       "upcoming": 1554
     },
     "prop_validation": {
@@ -129,6 +130,242 @@
   "production_predictions_changed": false,
   "provider_requests": 0,
   "queue": [
+    {
+      "action": "Run the strict evidence audit and repair the named source or settlement discrepancy; preserve original decisions.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "alerts": [
+          {
+            "action": "Inspect exact player/game/market identity and the authoritative final publisher",
+            "code": "overdue_verified_finals",
+            "count": 13,
+            "examples": [
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "D'Andre Swift",
+                "player_id": "00-0036275",
+                "reason": "awaiting_verified_final",
+                "record_id": "03cdbb911be20a084d7b943ad01139f5",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "CHI"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Kalif Raymond",
+                "player_id": "00-0032464",
+                "reason": "awaiting_verified_final",
+                "record_id": "06a22779dd6e74d98cb88b1ff514e2bf",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "CHI"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Jordan Love",
+                "player_id": "00-0036264",
+                "reason": "awaiting_verified_final",
+                "record_id": "1bc2de123f17f5db86dc319369fcdd58",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "GB"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "RUSH_YDS",
+                "overdue": true,
+                "player": "Chris Brooks",
+                "player_id": "00-0038685",
+                "reason": "awaiting_verified_final",
+                "record_id": "1f630416b6cc63c3e160b2f8d92e4b45",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "GB"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Josh Jacobs",
+                "player_id": "00-0035700",
+                "reason": "awaiting_verified_final",
+                "record_id": "23fa2850b12aee54ba99d2b438086889",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "GB"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Rome Odunze",
+                "player_id": "00-0039919",
+                "reason": "awaiting_verified_final",
+                "record_id": "34122e463e2e2ff693aa6f4a51d74015",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "CHI"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Caleb Williams",
+                "player_id": "00-0039918",
+                "reason": "awaiting_verified_final",
+                "record_id": "3a7525e17d01a65de4180b26c07aef21",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "CHI"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Luther Burden III",
+                "player_id": "00-0040735",
+                "reason": "awaiting_verified_final",
+                "record_id": "71491cbdce4dbceef766ab8565ef6b2b",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "CHI"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Christian Watson",
+                "player_id": "00-0038124",
+                "reason": "awaiting_verified_final",
+                "record_id": "850f956ed8a578c27659265a2d7148e6",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "GB"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "REC_YDS",
+                "overdue": true,
+                "player": "Chris Brooks",
+                "player_id": "00-0038685",
+                "reason": "awaiting_verified_final",
+                "record_id": "85375df81bdda8f229457f58dc585f70",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "GB"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Savion Williams",
+                "player_id": "00-0040009",
+                "reason": "awaiting_verified_final",
+                "record_id": "d8529ff5c08150b540577dd34865b367",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "GB"
+              },
+              {
+                "fixture": null,
+                "game": "2026_16_GB_CHI",
+                "hours_since_start": 12.21,
+                "market": "FPTS",
+                "overdue": true,
+                "player": "Kyle Monangai",
+                "player_id": "00-0040236",
+                "reason": "awaiting_verified_final",
+                "record_id": "f532ba3dae3b1eaf9da40f94fe601cf0",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-25T18:00:00+00:00",
+                "team": "CHI"
+              }
+            ],
+            "severity": "error"
+          }
+        ],
+        "status": "action_required"
+      },
+      "eligible_role_ids": [
+        "validation-nba-pts",
+        "validation-nba-reb",
+        "validation-nba-ast",
+        "validation-nba-pra",
+        "validation-nba-fantasy",
+        "validation-nba-3pm",
+        "validation-nba-ml",
+        "validation-nba-spread",
+        "validation-nba-total",
+        "validation-nfl-pass-yds",
+        "validation-nfl-rush-yds",
+        "validation-nfl-rec-yds",
+        "validation-nfl-receptions",
+        "validation-nfl-longest-rec",
+        "validation-nfl-kicking-points",
+        "validation-nfl-fantasy",
+        "validation-nfl-ml",
+        "validation-nfl-spread",
+        "validation-nfl-total",
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/model_learning.json"
+      ],
+      "id": "fleet-2455392057d71beffc7d",
+      "key": "props:evidence_reconciliation",
+      "market": null,
+      "priority": "P0",
+      "production_promotion_authorized": false,
+      "sport": null,
+      "state": "ready",
+      "title": "Reconcile prediction evidence"
+    },
     {
       "action": "Review the terminal result; a revised candidate needs a separate future trial. Keep this trial unchanged.",
       "automatic_dispatch": false,
@@ -1507,7 +1744,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-26T05:47:54.673283+00:00",
+        "collection_checked_at": "2026-12-26T06:17:39.209538+00:00",
         "collection_reason": "reference_not_due",
         "collection_status": "skipped",
         "coverage": {
@@ -1562,7 +1799,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 8,
+    "ready": 9,
     "waiting_for_evidence": 28
   },
   "readiness": {
