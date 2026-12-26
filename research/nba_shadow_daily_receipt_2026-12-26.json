@@ -1,0 +1,135 @@
+{
+  "scope": "RESEARCH_ONLY_DAILY_SHADOW_AGGREGATE",
+  "eastern_date": "2026-12-26",
+  "production_changed": false,
+  "official_picks": false,
+  "odds_provider_requests": 0,
+  "source_commit": "3ddfc7ec79e387c7c70db3642b6caaf125762ed6",
+  "source_published_at": "2026-12-26T14:05:13Z",
+  "source_git_blobs": {
+    "docs/ai_projection_fallback.json": "8da3d3c50d547a6804c2abca39877daa665e7ed6",
+    "docs/verified_final_player_cache.json": "2b79823330cad6cd346bb4e289a71e2bc56718e0",
+    "docs/nba_schedule.json": "ad8cf095e1b087c60e09dbc7262526ba7ed11740",
+    "docs/official_nba_game_ids.json": "12974cc970199fed77a8f78fcae2c9bf2d51df26",
+    "docs/nba_odds_github_board.json": "b11539166358ba539acb7fad45c79f51d5cfcdf5"
+  },
+  "prior_slate": {
+    "date": "2026-12-25",
+    "scope": "MODEL_ONLY_NO_LINES",
+    "original_snapshot_sha256": "93b26469fd8299202734d076af9f85fcfa00eef1b45391fdc8517d114b8eb3ac",
+    "original_schedule_blob": "a27f6c6f105821fd05c669d6f17e8b03b6dabd7a",
+    "final_cache_blob": "2b79823330cad6cd346bb4e289a71e2bc56718e0",
+    "crosswalk": "exact original event ID, start and ordered teams; unique official NBA CDN ID by Eastern date and ordered teams; exact person/team/opponent/stat; no ESPN name-only substitution",
+    "frozen": 440,
+    "played": 388,
+    "dnp": 12,
+    "unresolved": 40,
+    "per_market": {
+      "PTS": {
+        "counts": {
+          "played": 97,
+          "missing_verified_final": 10,
+          "dnp": 3
+        },
+        "games": 5,
+        "mae": {
+          "frozen": 5.18582,
+          "stable_minutes_rate": 4.59496,
+          "minutes_only": 4.65564,
+          "rate_only": 4.67733,
+          "combined": 4.74115,
+          "frozen_blend": 4.89449
+        }
+      },
+      "REB": {
+        "counts": {
+          "played": 97,
+          "missing_verified_final": 10,
+          "dnp": 3
+        },
+        "games": 5,
+        "mae": {
+          "frozen": 1.7075,
+          "stable_minutes_rate": 1.68224,
+          "minutes_only": 1.68243,
+          "rate_only": 1.70463,
+          "combined": 1.70965,
+          "frozen_blend": 1.7015
+        }
+      },
+      "AST": {
+        "counts": {
+          "played": 97,
+          "missing_verified_final": 10,
+          "dnp": 3
+        },
+        "games": 5,
+        "mae": {
+          "frozen": 1.36265,
+          "stable_minutes_rate": 1.36283,
+          "minutes_only": 1.36522,
+          "rate_only": 1.35279,
+          "combined": 1.35468,
+          "frozen_blend": 1.34841
+        }
+      },
+      "PRA": {
+        "counts": {
+          "played": 97,
+          "missing_verified_final": 10,
+          "dnp": 3
+        },
+        "games": 5,
+        "mae": {
+          "frozen": 6.55214,
+          "stable_minutes_rate": 5.84714,
+          "minutes_only": 5.95816,
+          "rate_only": 5.91935,
+          "combined": 6.03052,
+          "frozen_blend": 6.2626
+        }
+      }
+    },
+    "exact_standard_pairs": 0,
+    "promotion_gate_met": false
+  },
+  "today": {
+    "model_only": {
+      "sha256": "3aad5381dba9357cac9448b57c75735786243aa0666f5b46da95a5deecfb6ed7",
+      "captured_at": "2026-12-26T14:07:11.226125+00:00",
+      "first_tip": "2026-12-26T18:00:00+00:00",
+      "games": 8,
+      "market_counts": {
+        "AST": 169,
+        "PRA": 169,
+        "PTS": 169,
+        "REB": 169
+      },
+      "history_exclusions": {
+        "insufficient_verified_history": 104
+      },
+      "history_scope": "NBA CDN final rows with unique official game ID/date/teams crosswalk; same team, distinct prior dates"
+    },
+    "exact_standard": {
+      "sha256": "e60e533cc481f690b21448ebb2e4898badc78bf7cfedd54e2fd1ee95f60c906b",
+      "same_line_pairs": 83,
+      "eligible_board": 350,
+      "market_counts": {
+        "PRA": 24,
+        "PTS": 22,
+        "REB": 29,
+        "AST": 8
+      },
+      "games": 8,
+      "held": {
+        "baseline_timestamp_mismatch": 247,
+        "no_attachment": 3,
+        "no_matched_history_projection": 17
+      },
+      "note": "Only exact original timestamp and model/error reference, fixture, player/team/stat, quote source and chronology; original unclipped projection matches. Duplicate exact-line quotes are not multiple decisions."
+    }
+  },
+  "settlement_and_pairing_guard_tests": 9,
+  "promotion_gate_met": false,
+  "note": "No paired exact line outcomes on December 25; all four preregistered primary model-only candidates had lower MAE on 97 played person-events per market, one date only. Forty unresolved fields excluded identically across arms. No hit-rate or generalization claim. Current pretip sample frozen on identical source inputs, no retuning or live change."
+}
