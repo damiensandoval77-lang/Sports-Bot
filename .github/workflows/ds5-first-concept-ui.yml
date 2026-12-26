@@ -10,6 +10,8 @@ on:
       - 'docs/dames-picks/simple-app.css'
       - 'docs/dames-picks/simple-today.js'
       - 'docs/dames-picks/slip-builder.*'
+      - 'docs/dames-picks/nfl-pregame-review.js'
+      - 'tests/test_nfl_pregame_review.cjs'
       - 'docs/dames-picks/goblin-lines.*'
       - 'tests/test_goblin*'
       - 'tests/test_slip_builder.cjs'
@@ -57,6 +59,8 @@ on:
       - 'docs/dames-picks/simple-app.css'
       - 'docs/dames-picks/simple-today.js'
       - 'docs/dames-picks/slip-builder.*'
+      - 'docs/dames-picks/nfl-pregame-review.js'
+      - 'tests/test_nfl_pregame_review.cjs'
       - 'docs/dames-picks/goblin-lines.*'
       - 'tests/test_goblin*'
       - 'tests/test_slip_builder.cjs'
@@ -123,6 +127,8 @@ jobs:
           node --check docs/dames-picks/slip-builder.js
           node --check docs/dames-picks/goblin-lines.js
           node --test tests/test_goblin*.cjs
+          node --check docs/dames-picks/nfl-pregame-review.js
+          node --test tests/test_nfl_pregame_review.cjs
           node --test tests/test_slip_builder.cjs
           node --test tests/test_player_lookup.cjs
           node tests/test_simple_today_data.js

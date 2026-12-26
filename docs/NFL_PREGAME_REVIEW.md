@@ -7,3 +7,5 @@ Context keys: official_inactives, offensive_line, defensive_injuries, skill_usag
 Run: node --test tests/test_nfl_pregame_review.cjs
 
 For bounded independent ESPN archive expansion, run `python scripts/export_nfl_espn_finals.py --review-team TEAM --review-limit 18` for the relevant current team. This optional, manual mode writes a separate `espn_review_finals.json` (never changes the production settlement supplement) and uses existing verified final identity and schedule checks. No automatic scheduling. Publish the validated artifact through the ordinary review/release flow before the dashboard can use it.
+
+Release repair: the new script is included in public and staging asset gates, the staging build, and existing browser CI. Review stays inside the existing Details section to preserve the mobile disclosure contract.

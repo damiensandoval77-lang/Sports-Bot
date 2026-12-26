@@ -19,6 +19,7 @@ const required = [
  "dames-picks/unified-shell.js","nba_schedule.json","current_form.json",
  "dames-picks/game-predictions.js","dames-picks/game-predictions.css",
  "dames-picks/goblin-lines.js","dames-picks/goblin-lines.css",
+ "dames-picks/nfl-pregame-review.js",
  "lagged_matchup_all_market_ledger.json","prizepicks_pregame_line_archive.json",
  "nba_confidence_calibration.json","nfl/data/latest_2026.json"
 ];
