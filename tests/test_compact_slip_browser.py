@@ -102,6 +102,8 @@ def verify_builder(browser, viewport, base):
         expect(nav.locator('[data-app-view="slip"]')).to_contain_text("1")
         open_view(page, "slip")
         source_details = page.locator(".slip-builder-details")
+        expect(source_details.locator("[data-nfl-review]")).to_have_count(1)
+        expect(source_details.locator("[data-nfl-review]")).to_be_hidden()
         expect(source_details).to_be_visible()
         expect(source_details.locator(":scope > summary")).to_have_text("Details")
         assert not source_details.evaluate("node => node.open")
