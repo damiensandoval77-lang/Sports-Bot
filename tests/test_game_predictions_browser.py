@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import sys
 import threading
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -113,6 +114,32 @@ def verify(browser, viewport, base, report, output):
         drawer.get_by_role("button", name="Close", exact=True).click()
         expect(nba).to_be_focused()
 
+        # Today/Tomorrow deliberately has no NFL games on some weekdays.
+        # On those days exercise an actual published upcoming matchup in a
+        # simulated local pregame clock, retaining the original model values.
+        # Freshness timestamps below belong only to this browser fixture.
+        original_clock = dt.datetime.fromisoformat(report["generated_at"].replace("Z", "+00:00"))
+        eastern = ZoneInfo("America/New_York")
+        today = original_clock.astimezone(eastern).date()
+        upcoming = sorted((row for row in report["games"]
+            if row["sport"] == "NFL" and row.get("status") == "ready"
+            and row.get("forecast_kind") == "current" and row.get("projection")
+            and millis(row["captured_at"]) <= millis(report["generated_at"]) < millis(row["start"])),
+            key=lambda row: millis(row["start"]))
+        assert upcoming, "No published upcoming NFL full-game forecast available for acceptance"
+        first = upcoming[0]
+        next_day = dt.datetime.fromisoformat(first["start"].replace("Z", "+00:00")).astimezone(eastern).date()
+        nfl_clock_fixture = next_day > today + dt.timedelta(days=1)
+        if nfl_clock_fixture:
+            simulated = dt.datetime.fromisoformat(first["start"].replace("Z", "+00:00")) - dt.timedelta(minutes=90)
+            simulated_row = copy.deepcopy(first)
+            simulated_row["captured_at"] = simulated.isoformat()
+            result["nfl_offday_fixture"] = {"game_id": first["game_id"], "source_captured_at": first["captured_at"],
+                                             "simulated_clock": simulated.isoformat(), "test_only": True}
+            served["report"] = {**report, "generated_at": simulated.isoformat(), "games": [simulated_row]}
+            before = page.evaluate("DS5GamePredictions.version()")
+            page.evaluate("at => {window.gameForecastAcceptanceClock=at;DS5GamePredictions.refresh();}", millis(simulated.isoformat()))
+            page.wait_for_function("n => DS5GamePredictions.version()>n", arg=before)
         select_sport(page, "NFL")
         # League selection changes before the NFL archive and dates finish loading.
         # Choose the day from a real ready fixture, not an early empty DOM.
@@ -150,6 +177,12 @@ def verify(browser, viewport, base, report, output):
         result["nfl_detail"] = model.inner_text()
         result["screenshots"].append(screenshot(page, output, "nfl-detail"))
         drawer.get_by_role("button", name="Close", exact=True).click()
+
+        if nfl_clock_fixture:
+            served["report"] = copy.deepcopy(report)
+            before = page.evaluate("DS5GamePredictions.version()")
+            page.evaluate("at => {window.gameForecastAcceptanceClock=at;DS5GamePredictions.refresh();}", millis(report["generated_at"]))
+            page.wait_for_function("n => DS5GamePredictions.version()>n", arg=before)
 
         open_view(page, "results")
         panel = page.locator("#game-prediction-results")
