@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 3.58,
-      "observed_at": "2026-12-27T13:03:09.750577+00:00",
+      "age_minutes": 3.85,
+      "observed_at": "2026-12-27T13:33:12.881940+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "271f9bdd85f0e6d1f9af1c36c4c78bafdd89aa725e68d611fa09b9377c13e0ff",
+      "sha256": "423aba0a2aad771d963dcf75b417e6a1a80ad6f2abc2f9fddf8adc7e25d560ce",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 190.66,
+      "age_minutes": 220.98,
       "observed_at": "2026-12-27T09:56:05.377813+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,34 +32,34 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.05,
-      "observed_at": "2026-12-27T13:06:41.885964+00:00",
+      "age_minutes": 0.04,
+      "observed_at": "2026-12-27T13:37:01.675302+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "e44e42f7b9140495c45b766e205bd87ace18d8847ec01ab68515c6d8d1646585",
+      "sha256": "d3de376e1837f171be3a7e06f5d5b22da6ee28ea102f44525dc0cde14d89c48b",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 10.43,
-      "observed_at": "2026-12-27T12:56:18.857525+00:00",
+      "age_minutes": 10.07,
+      "observed_at": "2026-12-27T13:26:59.844372+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "d65a169ac9932b66ac8298c9c4ca0e978aba57af862d675befbf1b92476f5de0",
+      "sha256": "4ed208d0d88a791cf54cdf345322d696f13aa38ee8f79395053368e8be380276",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 10.43,
-      "observed_at": "2026-12-27T12:56:18.857525+00:00",
+      "age_minutes": 10.07,
+      "observed_at": "2026-12-27T13:26:59.844372+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "f834e9f4a77efd3b0ac355ee05434bfec801f12c03a148a15cf908ab56f59f54",
+      "sha256": "80c2045d841d06ad8149c1bc3fc6819b2d8585b7ef05fbedb54d3aa26abd7a05",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-27T13:06:44.801941+00:00",
+  "generated_at": "2026-12-27T13:37:04.002636+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,30 +70,30 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 210,
+        "No matching saved two-sided sportsbook prices": 216,
         "availability_hold": 988,
-        "invalid_line_or_direction": 1071,
-        "line_absent_from_latest_verified_response": 41,
-        "missing_identity_or_provenance": 1071,
-        "missing_original_probability": 1075,
-        "model_direction_mismatch": 1071,
-        "not_exact_standard_full_game_line": 1071,
-        "not_fresh_pregame_evidence": 1071,
-        "probability_identity_mismatch": 1071,
+        "invalid_line_or_direction": 1059,
+        "line_absent_from_latest_verified_response": 46,
+        "missing_identity_or_provenance": 1059,
+        "missing_original_probability": 1063,
+        "model_direction_mismatch": 1059,
+        "not_exact_standard_full_game_line": 1059,
+        "not_fresh_pregame_evidence": 1059,
+        "probability_identity_mismatch": 1059,
         "stale_quote": 105,
-        "unknown_or_inconsistent_push_probability": 1071
+        "unknown_or_inconsistent_push_probability": 1059
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 210
+        "pass": 216
       },
       "validated_cohorts": 0
     },
     "prop_counts": {
       "excluded": 1899,
-      "overdue": 35,
+      "overdue": 58,
       "settled": 8368,
       "unresolved": 58,
       "upcoming": 1693
@@ -134,12 +134,27 @@
           {
             "action": "Inspect exact player/game/market identity and the authoritative final publisher",
             "code": "overdue_verified_finals",
-            "count": 35,
+            "count": 58,
             "examples": [
               {
                 "fixture": null,
+                "game": "2026_16_WAS_MIN",
+                "hours_since_start": 12.45,
+                "market": "REC_YDS",
+                "overdue": true,
+                "player": "Aaron Jones",
+                "player_id": "00-0033293",
+                "reason": "awaiting_verified_final",
+                "record_id": "0155dbfbf070ac6057300324b36ada81",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-27T01:00:00+00:00",
+                "team": "MIN"
+              },
+              {
+                "fixture": null,
                 "game": "2026_16_BUF_DEN",
-                "hours_since_start": 39.44,
+                "hours_since_start": 39.95,
                 "market": "Longest Reception",
                 "overdue": true,
                 "player": "Dawson Knox",
@@ -153,8 +168,23 @@
               },
               {
                 "fixture": null,
+                "game": "2026_16_WAS_MIN",
+                "hours_since_start": 12.45,
+                "market": "REC_YDS",
+                "overdue": true,
+                "player": "Myles Price",
+                "player_id": "00-0040506",
+                "reason": "awaiting_verified_final",
+                "record_id": "0d9124baede34f9921f935648dbb23ba",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-27T01:00:00+00:00",
+                "team": "MIN"
+              },
+              {
+                "fixture": null,
                 "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
+                "hours_since_start": 15.95,
                 "market": "RUSH_YDS",
                 "overdue": true,
                 "player": "Seth McGowan",
@@ -168,8 +198,23 @@
               },
               {
                 "fixture": null,
+                "game": "2026_16_WAS_MIN",
+                "hours_since_start": 12.45,
+                "market": "RUSH_REC_YDS",
+                "overdue": true,
+                "player": "Aaron Jones",
+                "player_id": "00-0033293",
+                "reason": "awaiting_verified_final",
+                "record_id": "19c8b86ebe362b747b6f19847a055883",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-27T01:00:00+00:00",
+                "team": "MIN"
+              },
+              {
+                "fixture": null,
                 "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
+                "hours_since_start": 15.95,
                 "market": "REC",
                 "overdue": true,
                 "player": "Ja'Marr Chase",
@@ -183,8 +228,23 @@
               },
               {
                 "fixture": null,
+                "game": "2026_16_WAS_MIN",
+                "hours_since_start": 12.45,
+                "market": "RUSH_YDS",
+                "overdue": true,
+                "player": "Jordan Mason",
+                "player_id": "00-0037525",
+                "reason": "awaiting_verified_final",
+                "record_id": "288510b0ce0288032d2c108be9388c29",
+                "source_statuses": [],
+                "sport": "NFL",
+                "start": "2026-12-27T01:00:00+00:00",
+                "team": "MIN"
+              },
+              {
+                "fixture": null,
                 "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
+                "hours_since_start": 15.95,
                 "market": "REC_YDS",
                 "overdue": true,
                 "player": "Mike Gesicki",
@@ -199,7 +259,7 @@
               {
                 "fixture": null,
                 "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
+                "hours_since_start": 15.95,
                 "market": "FPTS",
                 "overdue": true,
                 "player": "Mike Gesicki",
@@ -214,7 +274,7 @@
               {
                 "fixture": null,
                 "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
+                "hours_since_start": 15.95,
                 "market": "REC_YDS",
                 "overdue": true,
                 "player": "Drew Sample",
@@ -229,7 +289,7 @@
               {
                 "fixture": null,
                 "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
+                "hours_since_start": 15.95,
                 "market": "FPTS",
                 "overdue": true,
                 "player": "Tee Higgins",
@@ -243,78 +303,18 @@
               },
               {
                 "fixture": null,
-                "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
-                "market": "FPTS",
+                "game": "2026_16_WAS_MIN",
+                "hours_since_start": 12.45,
+                "market": "RUSH_REC_YDS",
                 "overdue": true,
-                "player": "Tyler Warren",
-                "player_id": "00-0040128",
+                "player": "Austin Ekeler",
+                "player_id": "00-0033699",
                 "reason": "awaiting_verified_final",
-                "record_id": "4577dd17e1edb5b2b7c537c44d4dd7f5",
+                "record_id": "3e55439375f16ccfaa1b35a9c5d23ae3",
                 "source_statuses": [],
                 "sport": "NFL",
-                "start": "2026-12-26T21:30:00+00:00",
-                "team": "IND"
-              },
-              {
-                "fixture": null,
-                "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
-                "market": "REC_YDS",
-                "overdue": true,
-                "player": "Tee Higgins",
-                "player_id": "00-0036410",
-                "reason": "awaiting_verified_final",
-                "record_id": "5292d276d8c2093914358d07d59fb71b",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-26T21:30:00+00:00",
-                "team": "CIN"
-              },
-              {
-                "fixture": null,
-                "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
-                "market": "PASS_INT",
-                "overdue": true,
-                "player": "Anthony Richardson",
-                "player_id": "00-0039164",
-                "reason": "awaiting_verified_final",
-                "record_id": "578cfd03f6ecd63495f2c674f783bee7",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-26T21:30:00+00:00",
-                "team": "IND"
-              },
-              {
-                "fixture": null,
-                "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
-                "market": "REC",
-                "overdue": true,
-                "player": "Anthony Gould",
-                "player_id": "00-0039816",
-                "reason": "awaiting_verified_final",
-                "record_id": "5a5b7de73ea55906612489169cacc850",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-26T21:30:00+00:00",
-                "team": "IND"
-              },
-              {
-                "fixture": null,
-                "game": "2026_16_CIN_IND",
-                "hours_since_start": 15.44,
-                "market": "REC",
-                "overdue": true,
-                "player": "Tee Higgins",
-                "player_id": "00-0036410",
-                "reason": "awaiting_verified_final",
-                "record_id": "60bcb8d8c0f43406915fc595833e6e95",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-26T21:30:00+00:00",
-                "team": "CIN"
+                "start": "2026-12-27T01:00:00+00:00",
+                "team": "WAS"
               }
             ],
             "severity": "error"
@@ -645,7 +645,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-27T13:03:09.593235+00:00",
+        "collection_checked_at": "2026-12-27T13:33:12.683792+00:00",
         "collection_reason": "reference_daily_limit",
         "collection_status": "skipped",
         "coverage": {
