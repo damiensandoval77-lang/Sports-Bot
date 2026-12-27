@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-12-27T10:30:13.555255+00:00",
   "status": "THIRD_PARTY_NBA_SCHEDULE_ONLY",
-  "source": "Cached verified NBA published full-season baseline",
+  "generated_at": "2026-12-27T12:06:34.931145+00:00",
+  "source": "sportsdataverse hoopR 2026-27 ESPN-sourced season schedule",
+  "source_url": "https://raw.githubusercontent.com/sportsdataverse/hoopR-nba-data/main/nba/schedules/parquet/nba_schedule_2027.parquet",
+  "source_records_rejected": 0,
   "timezone": "America/New_York",
   "dates_eastern": [
     "2026-12-27",
     "2026-12-28"
   ],
-  "total_games": 16,
   "games": [
     {
       "id": "401910195",
@@ -266,24 +267,20 @@
       "status_detail": null
     }
   ],
-  "source_records_rejected": 0,
+  "total_games": 16,
+  "coverage_complete": true,
   "has_sportsbook_props": false,
   "has_verified_player_availability": false,
-  "limitation": "Independent schedule including started/completed games. Prop board requires separately verified pregame markets; players without published lines are not invented.",
-  "coverage_complete": true,
-  "season_baseline_status": "VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE",
-  "season_baseline_total": 1231,
-  "baseline_recovered": 16,
-  "source_failures": [
-    "NBA schedule unavailable: TimeoutError:, TimeoutError:",
-    "ESPN:HTTPError(403)",
-    "Odds cache:Cached odds contained no qualifying fixtures"
+  "limitations": [
+    "Season schedule and dates only; neither player prop lines nor injuries",
+    "A season file cannot guarantee late postponements or last-minute time changes"
   ],
-  "source_mode": "auto",
   "official_fixture_reconciliation": {
     "status": "NO_COUNT_REFERENCE",
     "verified_daily_counts": {},
     "newly_recovered": [],
     "official_daily_schedule_url": "https://www.nba.com/games?date=2026-11-09"
-  }
+  },
+  "season_baseline_status": "VERIFIED_PUBLISHED_NBA_2026_27_SEASON_BASELINE",
+  "season_baseline_total": 1231
 }
