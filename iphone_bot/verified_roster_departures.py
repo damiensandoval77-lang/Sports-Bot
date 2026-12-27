@@ -22,7 +22,7 @@ def valid_departure(receipt, now):
     effective, observed = (when(receipt.get(key)) for key in ("effective_at", "observed_at"))
     player_id = receipt.get("player_id")
     sources = receipt.get("sources")
-    if (receipt.get("status") != "OFFICIAL_TRADE_VERIFIED"
+    if (receipt.get("status") not in {"OFFICIAL_TRADE_VERIFIED", "OFFICIAL_WAIVER_SIGNING_VERIFIED"}
             or not isinstance(player_id, str) or not re.fullmatch(r"\d+", player_id)
             or not isinstance(receipt.get("player"), str) or not receipt["player"].strip()
             or not all(isinstance(receipt.get(key), str) and re.fullmatch(r"[A-Z]{3}", receipt[key])
@@ -35,7 +35,14 @@ def valid_departure(receipt, now):
                 if (match := re.fullmatch(r"https://www\.nba\.com/([a-z0-9-]+)/news/[^?#\s]+", url))}
     profile = any(re.fullmatch(r"https://www\.nba\.com/player/" + player_id + r"/[a-z0-9-]+", url)
                   for url in sources)
-    return len(releases) >= 2 and profile
+    if receipt["status"] == "OFFICIAL_TRADE_VERIFIED":
+        return len(releases) >= 2 and profile
+    # A waiver followed by a signing has no two-team trade release. Require
+    # the reviewed league transaction register, a signing team release and
+    # the exact numeric player profile instead. Other receipt types cannot
+    # use this route; neither route implies new-team forecast eligibility.
+    transactions = "https://www.nba.com/players/transactions" in sources
+    return len(releases) >= 1 and transactions and profile
 
 
 def merge_departures(*reports, now=None):
