@@ -623,7 +623,8 @@ body[data-app-shell="simple"] #slip-builder-mount .slip-builder-leg{background:#
  grid-column:1/-1;font-size:11px;line-height:1.4;margin:0;
 }
 #app-today .compact-prop-board .unified-model-note{color:#a8c49e!important}
-#app-today .compact-prop-board .simple-forecast-tile .ds5-nfl-market-values{grid-template-columns:1fr}
+#app-today .compact-prop-board .simple-forecast-tile .ds5-nfl-market-values{grid-template-columns:57px 71px}
+#app-today .compact-prop-board .simple-forecast-tile .ds5-nfl-market-values>div{grid-column:2}
 #app-today .compact-prop-board .simple-card-actions{
  padding:0 8px;margin:0;align-items:center;border-top:1px solid #292e28;
 }
@@ -632,21 +633,21 @@ body[data-app-shell="simple"] #slip-builder-mount .slip-builder-leg{background:#
 #app-today .compact-prop-board .simple-card-actions .simple-card-details[open]{padding:0 0 8px}
 #app-today .compact-prop-board .ds5-nfl-lean-neutral{background:#242824;border-color:#434c3f;color:#d2ddcc}
 #app-today .compact-prop-board .ds5-nfl-lean-over{color:#39ff14;background:#10220c}
-#app-today .compact-prop-board .ds5-nfl-lean-under{color:#ff7e85;background:#30171a}
+#app-today .compact-prop-board .ds5-nfl-lean-under{color:#ff5260;background:#30171a}
 @media(min-width:721px){
  #app-today .simple-games .simple-game{flex-basis:205px}
  #app-today .board-rank-preview small{flex-basis:auto;margin-left:auto}
  #app-today .compact-prop-board .ds5-projection-player-head{grid-template-columns:34px minmax(0,1fr) auto;padding:10px 14px}
  #app-today .compact-prop-board .board-market-guide{grid-template-columns:minmax(0,1fr) 100px 130px 52px;gap:12px;padding-inline:14px}
  #app-today .compact-prop-board .ds5-nfl-market-tile{grid-template-columns:minmax(0,1fr) 242px 52px;column-gap:12px;padding-inline:14px}
- #app-today .compact-prop-board .ds5-nfl-market-values{grid-template-columns:100px 130px;gap:12px}
+ #app-today .compact-prop-board .ds5-nfl-market-values,#app-today .compact-prop-board .simple-forecast-tile .ds5-nfl-market-values{grid-template-columns:100px 130px;gap:12px}
  #app-today .compact-prop-board .ds5-nfl-market-heading h5{font-size:15px}
  #app-today .compact-prop-board .ds5-nfl-hit-estimate{font-size:12px}
 }
 @media(max-width:360px){
  #app-today .compact-prop-board .board-market-guide{grid-template-columns:minmax(0,1fr) 48px 60px 44px;gap:5px;padding-inline:4px}
  #app-today .compact-prop-board .ds5-nfl-market-tile{grid-template-columns:minmax(0,1fr) 113px 44px;column-gap:5px;padding-inline:4px}
- #app-today .compact-prop-board .ds5-nfl-market-values{grid-template-columns:48px 60px;gap:5px}
+ #app-today .compact-prop-board .ds5-nfl-market-values,#app-today .compact-prop-board .simple-forecast-tile .ds5-nfl-market-values{grid-template-columns:48px 60px;gap:5px}
  #app-today .compact-prop-board .ds5-nfl-market-heading h5{font-size:13px}
  #app-today .compact-prop-board .ds5-nfl-market-values dd{font-size:17px}
 }
