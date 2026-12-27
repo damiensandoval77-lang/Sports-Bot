@@ -46,3 +46,12 @@ test("NFL target codes join without substituting the display label",()=>{
  const k={...king,league:"NFL",stat:"REC_YDS",line:50.5},g={...f,league:"NFL"},q={...p,sport:"NFL",stat:"Receiving Yards",target:"REC_YDS",line:50.5,projection:54};
  assert.equal(m.reportFor(m.normalize(wrap("sportsking",[k]),now),g,[q],null,now)[0].baseline.REC_YDS,54);
 });
+
+test("copy request uses exact fixture and one canonical player only",()=>{
+ const player={...p,player:"Example"},x={fixture:f,picks:[player],playerId:"42"};
+ const prompt=m.requestText(x,"sportsking");
+ assert.ok(prompt.includes('"player_id":"42"'));assert.ok(prompt.includes('"line":20.5'));
+ assert.ok(prompt.includes("Do not fabricate"));assert.equal(m.requestText({...x,playerId:"43"},"courtai"),null);
+ assert.equal(m.requestText({fixture:f,picks:[player,{...player,playerId:"43"}]},"sportsking"),null);
+ assert.equal(m.requestText({...x,fixture:{...f,league:"NFL"}},"courtai"),null);
+});

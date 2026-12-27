@@ -33,3 +33,5 @@ Freeze is local-only, requires receipt before kickoff, includes SHA-256 integrit
 Connect the official SportsKing custom MCP on desktop with OAuth and Discord; the user must complete consent. CourtAI's official authenticated connector should be configured through its own site. Request a small authorized personal response for the selected player/game only, then map the output to the normalized schema with the existing verified Dame's Picks identifiers. Do not ask the agent to manufacture missing IDs, data, observations or source timestamps. Neither a connector installed in ChatGPT nor a local import automatically authorizes a deployed server to fetch, republish, or schedule source queries.
 
 Run tests: node --test tests/test_partner_research.cjs tests/test_partner_research_local.cjs. No credentials required for fixtures. Browser/production and live API access need separate verification.
+
+Manage sources includes Copy CourtAI request and Copy SportsKing request for one exact selected player and at most four full-game lines. These buttons prepare the request, not execute the connector. Use authorized outputs and actual source timestamps only.

@@ -128,6 +128,29 @@ const vendors={
  bestbook:{name:"BestBook",purpose:"Market prices",url:"https://bestbook.app/api",access:"Existing licensed API only"},
  sportsking:{name:"SportsKing",purpose:"Model comparison",url:"https://thesportsking.win/mcp/connect#chatgpt",access:"Personal MCP; no background queries"}
 };
+function fixturePicks(x){
+ const f=x?.fixture;
+ return !f?[]:(Array.isArray(x.picks)?x.picks:[]).filter(p=>p.sport===f.league&&String(p.gameId)===String(f.id)&&stamp(p.start)===f.start&&short(String(p.playerId??""),40)&&short(p.player,100)&&[team(f.away),team(f.home)].includes(team(p.team)));
+}
+function requestText(x,source,playerId){
+ const f=x?.fixture,requested=playerId||x?.playerId;
+ if(!f||!["courtai","sportsking"].includes(source)||source==="courtai"&&f.league!=="NBA")return null;
+ const picks=fixturePicks(x).filter(p=>!requested||String(p.playerId)===String(requested));
+ if(new Set(picks.map(p=>String(p.playerId))).size!==1)return null;
+ const p=picks[0],markets=[];
+ for(const q of picks){const stat=q.sport==="NFL"?q.target||q.stat:q.stat;
+  if(allowedStat(f.league,stat)&&num(q.line)&&q.line>=0&&!markets.some(m=>m.stat===stat&&m.line===q.line))markets.push({stat,line:q.line});
+ }
+ const core={league:f.league,game_id:String(f.id),player_id:String(p.playerId),player:p.player,team:team(p.team),away:team(f.away),home:team(f.home),start:new Date(f.start).toISOString()};
+ if(!markets.length)return null;
+ const format=source==="courtai"?
+  'One record, with context containing only returned fields: projected_minutes, minutes_low, minutes_high, usage_percent, defense_rank, note, optional projections keyed by canonical stat.':
+  'At most four full-game records for these exact stat/line pairs. Include stat, line, period:"full", scenario:"baseline" or "what_if", source_reference, and only returned projection, over_probability (0–1 for Over on that exact line), draws, note.';
+ return ["Use my already authorized "+vendors[source].name+" connector for a small personal research request only. No bulk queries, wagering, recurring job, public sharing or subscription.",
+  "Confirm player, team, opponent, fixture and source observation timestamp. If unavailable, stop. Do not fabricate IDs, stats, timestamps or probabilities.",
+  "Dame's canonical mapping: "+JSON.stringify(core),"Exact full-game markets: "+JSON.stringify(markets.slice(0,4)),format,
+  "Return JSON with schema:"+JSON.stringify(SCHEMA)+", source:"+JSON.stringify(source)+", authorized_local_use:true only if permitted, records:[...]. Every record must contain the canonical mapping and its actual source observed_at with timezone. Save only as a private local JSON file for the Research context import."].join("\n");
+}
 function mount(host,context,before=null){
  if(!root.document||!host)return ()=>{};
  const doc=root.document,e=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
@@ -152,13 +175,24 @@ function mount(host,context,before=null){
  const clear=e("button","Clear private research");clear.type="button";
  const note=e("p");note.setAttribute("role","status");
  const hint=e("p","Import one authorized, exact-game JSON file. Nothing is uploaded or persisted; values are never used as live scores or automatic picks.");
- manage.append(sourceLinks,hint,input,clear,note);
+ const requests=e("div");requests.className="partner-controls";
+ const fallback=e("textarea");fallback.hidden=true;fallback.readOnly=true;fallback.rows=5;fallback.setAttribute("aria-label","Private research request");
+ for(const [key,label] of [["courtai","Copy CourtAI request"],["sportsking","Copy SportsKing request"]]){
+  const copy=e("button",label);copy.type="button";
+  copy.addEventListener("click",async()=>{
+   const text=requestText(context(),key,playerSelect.value);
+   if(!text){note.textContent="Choose one player with a matched current or saved line first. CourtAI is NBA only.";return;}
+   try{await root.navigator.clipboard.writeText(text);note.textContent="Copied a private research request for your authorized connector.";}
+   catch{fallback.hidden=false;fallback.value=text;fallback.select();note.textContent="Copy the request from the text area below.";}
+  });requests.append(copy);
+ }
+ manage.append(sourceLinks,requests,fallback,hint,input,clear,note);
  area.append(status,toolbar,body,manage);if(before&&before.parentElement===host)host.insertBefore(area,before);else host.append(area);
  let prior="";
  function render(){
   const x=context()||{},now=Date.now();
   const all=[...bundles.values()].flatMap(b=>reportFor(b,x.fixture,x.picks,x.playerId,now));
-  const choices=new Map(all.map(v=>[v.record.player_id,v.record.player]));
+  const choices=new Map([...fixturePicks(x).map(p=>[String(p.playerId),p.player]),...all.map(v=>[v.record.player_id,v.record.player])]);
   const keep=playerSelect.value;
   playerSelect.hidden=!!x.playerId||choices.size<2;
   const choiceKey=JSON.stringify([...choices]);
@@ -178,7 +212,7 @@ function mount(host,context,before=null){
   body.replaceChildren();
   if(!rows.length){
    body.append(e("p",x.fixture?"No matching private research. Existing data remains available.":"Select a player or live game to compare research."));
-   toolbar.hidden=true;return;
+   toolbar.hidden=!!x.playerId||choices.size<2;return;
   }
   toolbar.hidden=false;
   for(const v of rows.slice(0,8)){
@@ -230,6 +264,6 @@ function mount(host,context,before=null){
  });
  clear.addEventListener("click",()=>{bundles.clear();note.textContent="Private imports cleared.";for(const fn of panels)fn();});render();return render;
 }
-const api={SCHEMA,normalize,ageState,fixtureMatches,matchingPicks,baseline,noVig,reportFor,mount};
+const api={SCHEMA,normalize,ageState,fixtureMatches,matchingPicks,baseline,noVig,reportFor,requestText,mount};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.DS5PartnerResearch=api;
 })(typeof window!=="undefined"?window:globalThis);
