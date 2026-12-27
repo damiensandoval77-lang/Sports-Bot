@@ -1,0 +1,299 @@
+{
+  "schema": "FORECAST_ARCHIVE_REPLAY_20261226_V1",
+  "source_commit": "93e7f1c51fc009b0eba025f5bec271368ab2850a",
+  "source_paths": {
+    "nba": "docs/verified_final_player_cache.json",
+    "nfl": "docs/nfl/data/boxscores/espn_verified_finals.json",
+    "schedule": "docs/nfl/data/schedule_2026.json"
+  },
+  "production_approval": false,
+  "tests": {
+    "passed": 7,
+    "failed": 0,
+    "fixture_type": "synthetic guardrail tests"
+  },
+  "nba": {
+    "source_rows": 10496,
+    "usable": 6231,
+    "excluded": 4265,
+    "conflicting": 0,
+    "repeated": 0,
+    "minutes": {
+      "n": 2518,
+      "games": 167,
+      "dates": 28,
+      "arms": {
+        "baseline": {
+          "mae": 4.619577839555189,
+          "rmse": 6.08065822224785,
+          "delta_mae_ci95": null,
+          "production_approved": false
+        },
+        "v3_rotation_only": {
+          "mae": 4.768372489608162,
+          "rmse": 6.2643820247839095,
+          "delta_mae_ci95": [
+            0.10613478940135111,
+            0.1868245364212053
+          ],
+          "production_approved": false
+        },
+        "last5": {
+          "mae": 4.695836449563159,
+          "rmse": 6.173068365851245,
+          "delta_mae_ci95": [
+            0.03463860185185196,
+            0.11862441677044416
+          ],
+          "production_approved": false
+        },
+        "median10": {
+          "mae": 4.718883220810169,
+          "rmse": 6.291616376685025,
+          "delta_mae_ci95": [
+            0.008041738035264446,
+            0.17436593204775025
+          ],
+          "production_approved": false
+        },
+        "conservative_blend": {
+          "mae": 4.599581403891974,
+          "rmse": 6.098195727143645,
+          "delta_mae_ci95": [
+            -0.06638107179663345,
+            0.019589075456053085
+          ],
+          "production_approved": false
+        }
+      }
+    },
+    "stats": {
+      "PTS": {
+        "n": 2518,
+        "games": 167,
+        "dates": 28,
+        "arms": {
+          "baseline": {
+            "mae": 4.968943606036532,
+            "rmse": 6.399107612526595,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "minutes_rate": {
+            "mae": 4.777114356616412,
+            "rmse": 6.141473611145848,
+            "delta_mae_ci95": [
+              -0.25445169785841426,
+              -0.11134590195792753
+            ],
+            "production_approved": false
+          }
+        }
+      },
+      "REB": {
+        "n": 2518,
+        "games": 167,
+        "dates": 28,
+        "arms": {
+          "baseline": {
+            "mae": 2.011040508339946,
+            "rmse": 2.627335377046286,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "minutes_rate": {
+            "mae": 1.9549045287247013,
+            "rmse": 2.5475850844374617,
+            "delta_mae_ci95": [
+              -0.07872065013942274,
+              -0.03107922733323
+            ],
+            "production_approved": false
+          }
+        }
+      },
+      "AST": {
+        "n": 2518,
+        "games": 167,
+        "dates": 28,
+        "arms": {
+          "baseline": {
+            "mae": 1.4441620333598035,
+            "rmse": 1.930022820015961,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "minutes_rate": {
+            "mae": 1.387895429726677,
+            "rmse": 1.8475168280216427,
+            "delta_mae_ci95": [
+              -0.07851811941509973,
+              -0.0385568543373402
+            ],
+            "production_approved": false
+          }
+        }
+      },
+      "PRA": {
+        "n": 2518,
+        "games": 167,
+        "dates": 28,
+        "arms": {
+          "baseline": {
+            "mae": 6.3580619539316885,
+            "rmse": 8.088825777717787,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "minutes_rate": {
+            "mae": 6.158314841447379,
+            "rmse": 7.82501111496302,
+            "delta_mae_ci95": [
+              -0.26979243829328736,
+              -0.12814214976656305
+            ],
+            "production_approved": false
+          }
+        }
+      }
+    },
+    "pra_intervals": {
+      "n": 2260,
+      "games": 134,
+      "dates": 20,
+      "arms": {
+        "independent": {
+          "coverage": 0.8504424778761062,
+          "mean_width": 22.070353982300883,
+          "mean_interval_score": 34.185398230088495,
+          "delta_score_ci95": null,
+          "production_approved": false
+        },
+        "joint": {
+          "coverage": 0.8765486725663717,
+          "mean_width": 23.522566371681418,
+          "mean_interval_score": 33.39867256637168,
+          "delta_score_ci95": [
+            -1.25177304964539,
+            -0.36542056074766355
+          ],
+          "production_approved": false
+        }
+      }
+    },
+    "limitations": [
+      "Retrospectively reconstructed forecasts only; original forecast and settlement timestamps are absent.",
+      "Same-team positive-minute players conditional on actual participation; no DNP or pretip roster availability forecast.",
+      "Three-day calendar embargo excludes near-date outcomes; does not prove when data became available historically.",
+      "V3 rotation arm excludes injury adjustment without pregame labels. Minute values use the existing verified final cache, not mixed-format raw logs.",
+      "Joint and independent simulations compare the same historical residual population and target rows; no reconstructed sportsbook lines or real-line calibration claim."
+    ]
+  },
+  "nfl": {
+    "source_games": 85,
+    "eligible_player_games": 1303,
+    "conflicting": 0,
+    "repeated": 0,
+    "markets": {
+      "targets": {
+        "n": 64,
+        "games": 12,
+        "dates": 5,
+        "arms": {
+          "baseline": {
+            "mae": 2.1281249999999994,
+            "rmse": 2.7806249297594956,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "opportunity_proxy": {
+            "mae": 2.094791666666667,
+            "rmse": 2.7723961757937037,
+            "delta_mae_ci95": [
+              -0.08055555555555562,
+              0.03020833333333329
+            ],
+            "production_approved": false
+          },
+          "blend50": {
+            "mae": 2.0968750000000003,
+            "rmse": 2.76680157803595,
+            "delta_mae_ci95": [
+              -0.05879629629629619,
+              -0.0020114942528735484
+            ],
+            "production_approved": false
+          }
+        }
+      },
+      "receptions": {
+        "n": 64,
+        "games": 12,
+        "dates": 5,
+        "arms": {
+          "baseline": {
+            "mae": 1.4499999999999995,
+            "rmse": 1.9650063613128588,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "opportunity_proxy": {
+            "mae": 1.4823120161196366,
+            "rmse": 1.9802590444258854,
+            "delta_mae_ci95": [
+              -0.017055967209996227,
+              0.07035644069304274
+            ],
+            "production_approved": false
+          },
+          "blend50": {
+            "mae": 1.458600150571895,
+            "rmse": 1.9664845794070958,
+            "delta_mae_ci95": [
+              -0.01672677269321884,
+              0.03161347245805316
+            ],
+            "production_approved": false
+          }
+        }
+      },
+      "yards": {
+        "n": 64,
+        "games": 12,
+        "dates": 5,
+        "arms": {
+          "baseline": {
+            "mae": 20.79375,
+            "rmse": 28.61374232776971,
+            "delta_mae_ci95": null,
+            "production_approved": false
+          },
+          "opportunity_proxy": {
+            "mae": 20.500814929421075,
+            "rmse": 28.331977963430973,
+            "delta_mae_ci95": [
+              -1.140885972981785,
+              0.6648114420239605
+            ],
+            "production_approved": false
+          },
+          "blend50": {
+            "mae": 20.620148648006413,
+            "rmse": 28.422520587328144,
+            "delta_mae_ci95": [
+              -0.6307574185467373,
+              0.31206546127172097
+            ],
+            "production_approved": false
+          }
+        }
+      }
+    },
+    "limitations": [
+      "Conditional on explicit final WR/TE/RB receiving observations; missing and null are not zero.",
+      "Strict timestamp cutoff for observed historical final-stat receipts, but candidate forecasts reconstructed now, not originally frozen.",
+      "No verified complete snap or route counts in ESPN partial-stat archive, no inferred team pass totals or route data.",
+      "The opportunity proxy estimates player targets and conversion rates; it is not a route model or a live production comparison."
+    ]
+  }
+}
