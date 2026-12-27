@@ -1,0 +1,473 @@
+{
+  "scope": "RESEARCH_ONLY_DAILY_SHADOW_AGGREGATE",
+  "eastern_date": "2026-12-27",
+  "production_changed": false,
+  "official_picks": false,
+  "odds_provider_requests": 0,
+  "source_commit": "b0aa7ba3160a13b511d06e35c35bb86e7abd9c7f",
+  "source_published_at": "2026-12-27T13:57:47Z",
+  "source_git_blobs": {
+    "docs/ai_projection_fallback.json": "d6a777ae7727040066755089d48e864945f96b03",
+    "docs/verified_final_player_cache.json": "72bf6889c4a67c98cf5b645d935b87b33ce5943e",
+    "docs/nba_schedule.json": "ce1dbc9954e3db80a650e6c1edf6b23ccec98694",
+    "docs/official_nba_game_ids.json": "2cbd379596d002da8bf9fcc549dbb06b561dcc32",
+    "docs/nba_odds_github_board.json": "9f57dcb47e3f1a2a78b49c22f010772fab97e7b4"
+  },
+  "prior_slate": {
+    "date": "2026-12-26",
+    "model_only_sha256": "3aad5381dba9357cac9448b57c75735786243aa0666f5b46da95a5deecfb6ed7",
+    "exact_sha256": "e60e533cc481f690b21448ebb2e4898badc78bf7cfedd54e2fd1ee95f60c906b",
+    "original_schedule_blob": "ad8cf095e1b087c60e09dbc7262526ba7ed11740",
+    "final_cache_blob": "72bf6889c4a67c98cf5b645d935b87b33ce5943e",
+    "crosswalk": "unique ordered team/date, frozen exact ESPN event and start, official CDN ID, verified player/team/opponent",
+    "model_only": {
+      "frozen": 676,
+      "scope": "FROZEN_FOUR_MARKET_ABLATION_RESEARCH_ONLY",
+      "per_market": {
+        "PTS": {
+          "counts": {
+            "played": 144,
+            "missing_verified_final": 12,
+            "dnp": 13
+          },
+          "games": 8,
+          "mae": {
+            "frozen": 5.29214,
+            "stable_minutes_rate": 4.81582,
+            "minutes_only": 4.82505,
+            "rate_only": 4.82268,
+            "combined": 4.83473,
+            "frozen_blend": 5.08521
+          }
+        },
+        "REB": {
+          "counts": {
+            "played": 144,
+            "missing_verified_final": 12,
+            "dnp": 13
+          },
+          "games": 8,
+          "mae": {
+            "frozen": 2.02465,
+            "stable_minutes_rate": 2.05939,
+            "minutes_only": 2.03904,
+            "rate_only": 2.02664,
+            "combined": 2.0064,
+            "frozen_blend": 2.01388
+          }
+        },
+        "AST": {
+          "counts": {
+            "played": 144,
+            "missing_verified_final": 12,
+            "dnp": 13
+          },
+          "games": 8,
+          "mae": {
+            "frozen": 1.31541,
+            "stable_minutes_rate": 1.3044,
+            "minutes_only": 1.31036,
+            "rate_only": 1.31688,
+            "combined": 1.31975,
+            "frozen_blend": 1.30886
+          }
+        },
+        "PRA": {
+          "counts": {
+            "played": 144,
+            "missing_verified_final": 12,
+            "dnp": 13
+          },
+          "games": 8,
+          "mae": {
+            "frozen": 6.97678,
+            "stable_minutes_rate": 6.37506,
+            "minutes_only": 6.31859,
+            "rate_only": 6.37767,
+            "combined": 6.33149,
+            "frozen_blend": 6.68904
+          }
+        }
+      },
+      "played": 576,
+      "dnp": 52,
+      "unresolved": 48
+    },
+    "exact_standard": {
+      "frozen": 83,
+      "scope": "FROZEN_EXACT_STANDARD_LINE_WORKLOAD_ABLATION_RESEARCH_ONLY",
+      "per_market": {
+        "PTS": {
+          "counts": {
+            "played": 20,
+            "dnp": 2
+          },
+          "games": 8,
+          "mae": {
+            "frozen": 7.25106,
+            "stable_minutes_rate": 5.95,
+            "minutes_only": 6.00286,
+            "rate_only": 5.85932,
+            "combined": 5.89499,
+            "frozen_blend": 6.70345
+          },
+          "direction": {
+            "frozen": {
+              "paired_decisions": 20,
+              "baseline_wins": 9,
+              "candidate_wins": 9,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                0,
+                0
+              ]
+            },
+            "stable_minutes_rate": {
+              "paired_decisions": 20,
+              "baseline_wins": 9,
+              "candidate_wins": 12,
+              "corrected": 6,
+              "newly_wrong": 3,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.1,
+                0.5
+              ]
+            },
+            "minutes_only": {
+              "paired_decisions": 20,
+              "baseline_wins": 9,
+              "candidate_wins": 13,
+              "corrected": 8,
+              "newly_wrong": 4,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.09091,
+                0.5
+              ]
+            },
+            "rate_only": {
+              "paired_decisions": 20,
+              "baseline_wins": 9,
+              "candidate_wins": 11,
+              "corrected": 5,
+              "newly_wrong": 3,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.125,
+                0.36364
+              ]
+            },
+            "combined": {
+              "paired_decisions": 20,
+              "baseline_wins": 9,
+              "candidate_wins": 12,
+              "corrected": 6,
+              "newly_wrong": 3,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.125,
+                0.36364
+              ]
+            },
+            "frozen_blend": {
+              "paired_decisions": 20,
+              "baseline_wins": 9,
+              "candidate_wins": 10,
+              "corrected": 3,
+              "newly_wrong": 2,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.15789,
+                0.36364
+              ]
+            }
+          }
+        },
+        "REB": {
+          "counts": {
+            "played": 27,
+            "dnp": 2,
+            "actual_push": 1
+          },
+          "games": 7,
+          "mae": {
+            "frozen": 2.6173,
+            "stable_minutes_rate": 2.65185,
+            "minutes_only": 2.61908,
+            "rate_only": 2.68674,
+            "combined": 2.6525,
+            "frozen_blend": 2.62905
+          },
+          "direction": {
+            "frozen": {
+              "paired_decisions": 26,
+              "baseline_wins": 11,
+              "candidate_wins": 11,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                0,
+                0
+              ]
+            },
+            "stable_minutes_rate": {
+              "paired_decisions": 26,
+              "baseline_wins": 11,
+              "candidate_wins": 13,
+              "corrected": 3,
+              "newly_wrong": 1,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.0625,
+                0.25
+              ]
+            },
+            "minutes_only": {
+              "paired_decisions": 26,
+              "baseline_wins": 11,
+              "candidate_wins": 12,
+              "corrected": 2,
+              "newly_wrong": 1,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.09091,
+                0.14815
+              ]
+            },
+            "rate_only": {
+              "paired_decisions": 26,
+              "baseline_wins": 11,
+              "candidate_wins": 11,
+              "corrected": 2,
+              "newly_wrong": 2,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.18182,
+                0.13333
+              ]
+            },
+            "combined": {
+              "paired_decisions": 26,
+              "baseline_wins": 11,
+              "candidate_wins": 12,
+              "corrected": 2,
+              "newly_wrong": 1,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.09091,
+                0.14815
+              ]
+            },
+            "frozen_blend": {
+              "paired_decisions": 26,
+              "baseline_wins": 11,
+              "candidate_wins": 12,
+              "corrected": 2,
+              "newly_wrong": 1,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.09091,
+                0.14815
+              ]
+            }
+          }
+        },
+        "AST": {
+          "counts": {
+            "played": 6,
+            "dnp": 2,
+            "actual_push": 1
+          },
+          "games": 1,
+          "mae": {
+            "frozen": 1.9038,
+            "stable_minutes_rate": 2.26667,
+            "minutes_only": 2.24623,
+            "rate_only": 2.13648,
+            "combined": 2.1131,
+            "frozen_blend": 1.97358
+          },
+          "direction": {
+            "frozen": {
+              "paired_decisions": 5,
+              "baseline_wins": 2,
+              "candidate_wins": 2,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0
+            },
+            "stable_minutes_rate": {
+              "paired_decisions": 4,
+              "baseline_wins": 2,
+              "candidate_wins": 1,
+              "corrected": 0,
+              "newly_wrong": 1,
+              "candidate_ties": 1
+            },
+            "minutes_only": {
+              "paired_decisions": 5,
+              "baseline_wins": 2,
+              "candidate_wins": 1,
+              "corrected": 0,
+              "newly_wrong": 1,
+              "candidate_ties": 0
+            },
+            "rate_only": {
+              "paired_decisions": 5,
+              "baseline_wins": 2,
+              "candidate_wins": 2,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0
+            },
+            "combined": {
+              "paired_decisions": 5,
+              "baseline_wins": 2,
+              "candidate_wins": 2,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0
+            },
+            "frozen_blend": {
+              "paired_decisions": 5,
+              "baseline_wins": 2,
+              "candidate_wins": 2,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0
+            }
+          }
+        },
+        "PRA": {
+          "counts": {
+            "played": 21,
+            "dnp": 3
+          },
+          "games": 7,
+          "mae": {
+            "frozen": 8.1193,
+            "stable_minutes_rate": 8.06825,
+            "minutes_only": 7.97988,
+            "rate_only": 8.04875,
+            "combined": 7.95779,
+            "frozen_blend": 7.99824
+          },
+          "direction": {
+            "frozen": {
+              "paired_decisions": 21,
+              "baseline_wins": 10,
+              "candidate_wins": 10,
+              "corrected": 0,
+              "newly_wrong": 0,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                0,
+                0
+              ]
+            },
+            "stable_minutes_rate": {
+              "paired_decisions": 21,
+              "baseline_wins": 10,
+              "candidate_wins": 9,
+              "corrected": 4,
+              "newly_wrong": 5,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.21429,
+                0
+              ]
+            },
+            "minutes_only": {
+              "paired_decisions": 21,
+              "baseline_wins": 10,
+              "candidate_wins": 8,
+              "corrected": 3,
+              "newly_wrong": 5,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.30769,
+                0
+              ]
+            },
+            "rate_only": {
+              "paired_decisions": 21,
+              "baseline_wins": 10,
+              "candidate_wins": 9,
+              "corrected": 3,
+              "newly_wrong": 4,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.44444,
+                0.12821
+              ]
+            },
+            "combined": {
+              "paired_decisions": 21,
+              "baseline_wins": 10,
+              "candidate_wins": 10,
+              "corrected": 4,
+              "newly_wrong": 4,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                -0.44444,
+                0.20513
+              ]
+            },
+            "frozen_blend": {
+              "paired_decisions": 21,
+              "baseline_wins": 10,
+              "candidate_wins": 11,
+              "corrected": 1,
+              "newly_wrong": 0,
+              "candidate_ties": 0,
+              "single_slate_game_bootstrap_delta_95pct": [
+                0,
+                0.07692
+              ]
+            }
+          }
+        }
+      },
+      "played": 74,
+      "dnp": 9,
+      "unresolved": 0
+    }
+  },
+  "today": {
+    "model_only": {
+      "sha256": "b0c8bb62d9e40d87fa0feeb7585993545849cea4a91c37cdd53a8df6c4cf1b0f",
+      "captured_at": "2026-12-27T14:00:02.781155+00:00",
+      "first_tip": "2026-12-27T20:30:00+00:00",
+      "games": 12,
+      "market_counts": {
+        "AST": 259,
+        "PRA": 259,
+        "PTS": 259,
+        "REB": 259
+      },
+      "held": {
+        "insufficient_verified_history": 116
+      },
+      "library_file_id": "libfile_9fd851a5a6d48191b276ed25d64dfba1"
+    },
+    "exact_standard": {
+      "sha256": "cacdf53483fcad67ed6eb4deb7cb2dbae1fe92ceb126dd5c79cdcffdee0a6e93",
+      "same_line_pairs": 0,
+      "games": 0,
+      "market_counts": {},
+      "eligible_board": 494,
+      "held": {
+        "baseline_timestamp_mismatch": 462,
+        "no_attachment": 22,
+        "no_matched_history_projection": 10
+      },
+      "library_file_id": "libfile_d9105b905a0c8191a527329afd826b87"
+    }
+  },
+  "settlement_and_pairing_guard_tests": 6,
+  "promotion_gate_met": false
+}
