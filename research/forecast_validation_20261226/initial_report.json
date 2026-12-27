@@ -1,0 +1,2513 @@
+{
+  "schema": "FORECAST_VALIDATION_20261226_V1",
+  "production_changed": false,
+  "production_approval": false,
+  "source_note": "Archived research baseline, not confirmed live production predictions. UTC date-blocked evaluation; missing settlement timestamps permit embargoed retrospective analysis only.",
+  "nba_calibration": {
+    "eligible": 1510,
+    "excluded": {
+      "not_verified_half_point_standard": 232,
+      "not_verified_graded": 133,
+      "repeated": 463
+    },
+    "strict": {
+      "status": "INSUFFICIENT_TIMESTAMPED_TRAINING_DATA",
+      "strict_settlement_receipts": true,
+      "retrospective_embargo_hours": null,
+      "markets": {
+        "PTS": {
+          "available": 532,
+          "folds": [],
+          "metrics": {
+            "raw": {
+              "n": 0
+            },
+            "flat": {
+              "n": 0
+            },
+            "logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 532
+        },
+        "PRA": {
+          "available": 510,
+          "folds": [],
+          "metrics": {
+            "raw": {
+              "n": 0
+            },
+            "flat": {
+              "n": 0
+            },
+            "logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 510
+        },
+        "AST": {
+          "available": 181,
+          "folds": [],
+          "metrics": {
+            "raw": {
+              "n": 0
+            },
+            "flat": {
+              "n": 0
+            },
+            "logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 181
+        },
+        "REB": {
+          "available": 287,
+          "folds": [],
+          "metrics": {
+            "raw": {
+              "n": 0
+            },
+            "flat": {
+              "n": 0
+            },
+            "logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 287
+        }
+      },
+      "pooled_descriptive": {
+        "raw": {
+          "n": 0
+        },
+        "flat": {
+          "n": 0
+        },
+        "logistic": {
+          "n": 0
+        },
+        "beta": {
+          "n": 0
+        },
+        "isotonic": {
+          "n": 0
+        },
+        "adaptive_logistic": {
+          "n": 0
+        }
+      },
+      "promotion_authorized": false
+    },
+    "retrospective": {
+      "status": "WALK_FORWARD_RESEARCH",
+      "strict_settlement_receipts": false,
+      "retrospective_embargo_hours": 72,
+      "markets": {
+        "PTS": {
+          "available": 532,
+          "folds": [
+            {
+              "date": "2026-11-15",
+              "cutoff": "2026-11-14T05:24:11.017Z",
+              "train_n": 117,
+              "train_dates": 2,
+              "test_n": 91,
+              "last_training_game": "2026-11-11T04:00:00.000Z"
+            },
+            {
+              "date": "2026-11-16",
+              "cutoff": "2026-11-15T21:56:14.096Z",
+              "train_n": 221,
+              "train_dates": 3,
+              "test_n": 29,
+              "last_training_game": "2026-11-12T03:00:00.000Z"
+            }
+          ],
+          "metrics": {
+            "raw": {
+              "n": 120,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.2634442830833333,
+              "log_loss": 0.7215744622397006,
+              "ece": 0.08420916666666672,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 85,
+                  "predicted": 0.5471882352941178,
+                  "observed": 0.49411764705882355
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 26,
+                  "predicted": 0.6426923076923077,
+                  "observed": 0.5769230769230769
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 8,
+                  "predicted": 0.719725,
+                  "observed": 0.25
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 1,
+                  "predicted": 0.8737,
+                  "observed": 1
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ]
+            },
+            "flat": {
+              "n": 120,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.25,
+              "log_loss": 0.6931471805599461,
+              "ece": 0,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 120,
+                  "predicted": 0.5,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ]
+            },
+            "logistic": {
+              "n": 120,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.252991819990443,
+              "log_loss": 0.6991677139820104,
+              "ece": 0.032380124778621296,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 9,
+                  "predicted": 0.4933559811051975,
+                  "observed": 0.4444444444444444
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 109,
+                  "predicted": 0.534014480866058,
+                  "observed": 0.5045871559633027
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 2,
+                  "predicted": 0.6189163645437281,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 120,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.2551590897281071,
+              "log_loss": 0.7035639472066594,
+              "ece": 0.06005424428505057,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 1,
+                  "predicted": 0.49885694462574937,
+                  "observed": 1
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 108,
+                  "predicted": 0.53881328877229,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 10,
+                  "predicted": 0.6255176507428887,
+                  "observed": 0.4
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 1,
+                  "predicted": 0.7416454360043835,
+                  "observed": 1
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 120,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.24971907265008897,
+              "log_loss": 0.6910888382007943,
+              "ece": 0.04498878164346039,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 28,
+                  "predicted": 0.48760575230201164,
+                  "observed": 0.5357142857142857
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 90,
+                  "predicted": 0.527129054018573,
+                  "observed": 0.4888888888888889
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 1,
+                  "predicted": 0.6,
+                  "observed": 0
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 1,
+                  "predicted": 0.99,
+                  "observed": 1
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 120,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.2529646221651343,
+              "log_loss": 0.6991076461534339,
+              "ece": 0.03327902047454533,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 9,
+                  "predicted": 0.4955675488694088,
+                  "observed": 0.4444444444444444
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 109,
+                  "predicted": 0.5347015369704128,
+                  "observed": 0.5045871559633027
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 2,
+                  "predicted": 0.6254534936728824,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 412
+        },
+        "PRA": {
+          "available": 510,
+          "folds": [
+            {
+              "date": "2026-11-15",
+              "cutoff": "2026-11-14T05:24:11.017Z",
+              "train_n": 109,
+              "train_dates": 2,
+              "test_n": 83,
+              "last_training_game": "2026-11-11T04:00:00.000Z"
+            },
+            {
+              "date": "2026-11-16",
+              "cutoff": "2026-11-15T21:56:14.096Z",
+              "train_n": 215,
+              "train_dates": 3,
+              "test_n": 29,
+              "last_training_game": "2026-11-12T03:00:00.000Z"
+            }
+          ],
+          "metrics": {
+            "raw": {
+              "n": 112,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.25352553642857145,
+              "log_loss": 0.7025137515356439,
+              "ece": 0.04879285714285721,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 68,
+                  "predicted": 0.5463191176470589,
+                  "observed": 0.5441176470588235
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 35,
+                  "predicted": 0.6380057142857143,
+                  "observed": 0.5428571428571428
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 5,
+                  "predicted": 0.73088,
+                  "observed": 0.6
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 4,
+                  "predicted": 0.832625,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ]
+            },
+            "flat": {
+              "n": 112,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.25,
+              "log_loss": 0.6931471805599461,
+              "ece": 0.044642857142857095,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 112,
+                  "predicted": 0.5,
+                  "observed": 0.5446428571428571
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ]
+            },
+            "logistic": {
+              "n": 112,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.24929170414788546,
+              "log_loss": 0.6930044068485355,
+              "ece": 0.04253007561687157,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 11,
+                  "predicted": 0.48798821123207436,
+                  "observed": 0.36363636363636365
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 66,
+                  "predicted": 0.5571241014976275,
+                  "observed": 0.5606060606060606
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 28,
+                  "predicted": 0.6371142157842764,
+                  "observed": 0.5714285714285714
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 7,
+                  "predicted": 0.7609272574886392,
+                  "observed": 0.5714285714285714
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 112,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.2504533767532457,
+              "log_loss": 0.6956902897758982,
+              "ece": 0.04560125154921115,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 10,
+                  "predicted": 0.4906995081321459,
+                  "observed": 0.3
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 61,
+                  "predicted": 0.5550855829474605,
+                  "observed": 0.5573770491803278
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 34,
+                  "predicted": 0.6362168480773206,
+                  "observed": 0.5882352941176471
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 4,
+                  "predicted": 0.7514753810607532,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 3,
+                  "predicted": 0.807763764371123,
+                  "observed": 0.6666666666666666
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 112,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.26591284087326283,
+              "log_loss": 0.7644858738009074,
+              "ece": 0.12975498876178013,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 19,
+                  "predicted": 0.4838709677419358,
+                  "observed": 0.6842105263157895
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 49,
+                  "predicted": 0.5477646143423496,
+                  "observed": 0.4897959183673469
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 21,
+                  "predicted": 0.664078144078144,
+                  "observed": 0.5238095238095238
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 17,
+                  "predicted": 0.7058823529411764,
+                  "observed": 0.5294117647058824
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 6,
+                  "predicted": 0.9900000000000001,
+                  "observed": 0.6666666666666666
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 112,
+              "games": 11,
+              "dates": 2,
+              "brier": 0.24921429653303445,
+              "log_loss": 0.6929575503607551,
+              "ece": 0.04980854408272533,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 11,
+                  "predicted": 0.4853491997024506,
+                  "observed": 0.36363636363636365
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 67,
+                  "predicted": 0.558507132526802,
+                  "observed": 0.5671641791044776
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 27,
+                  "predicted": 0.6414778330316402,
+                  "observed": 0.5555555555555556
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 7,
+                  "predicted": 0.762827446854247,
+                  "observed": 0.5714285714285714
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 398
+        },
+        "AST": {
+          "available": 181,
+          "folds": [],
+          "metrics": {
+            "raw": {
+              "n": 0
+            },
+            "flat": {
+              "n": 0
+            },
+            "logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 0,
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 181
+        },
+        "REB": {
+          "available": 287,
+          "folds": [
+            {
+              "date": "2026-11-16",
+              "cutoff": "2026-11-15T21:56:14.096Z",
+              "train_n": 106,
+              "train_dates": 3,
+              "test_n": 7,
+              "last_training_game": "2026-11-12T03:00:00.000Z"
+            }
+          ],
+          "metrics": {
+            "raw": {
+              "n": 7,
+              "games": 3,
+              "dates": 1,
+              "brier": 0.2884707957142857,
+              "log_loss": 0.7731340708938107,
+              "ece": 0.2820428571428571,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 3,
+                  "predicted": 0.5289,
+                  "observed": 0.6666666666666666
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 4,
+                  "predicted": 0.64025,
+                  "observed": 0.25
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ]
+            },
+            "flat": {
+              "n": 7,
+              "games": 3,
+              "dates": 1,
+              "brier": 0.25,
+              "log_loss": 0.6931471805599453,
+              "ece": 0.07142857142857147,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 7,
+                  "predicted": 0.5,
+                  "observed": 0.42857142857142855
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ]
+            },
+            "logistic": {
+              "n": 7,
+              "games": 3,
+              "dates": 1,
+              "brier": 0.2836282240560787,
+              "log_loss": 0.7631505683013697,
+              "ece": 0.27084570078215603,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 3,
+                  "predicted": 0.5605494526466569,
+                  "observed": 0.6666666666666666
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 4,
+                  "predicted": 0.6443920658537657,
+                  "observed": 0.25
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "beta": {
+              "n": 7,
+              "games": 3,
+              "dates": 1,
+              "brier": 0.2848963476901157,
+              "log_loss": 0.7659999487699426,
+              "ece": 0.2726715487562022,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 3,
+                  "predicted": 0.5619347331196886,
+                  "observed": 0.6666666666666666
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 4,
+                  "predicted": 0.6486262601631203,
+                  "observed": 0.25
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "isotonic": {
+              "n": 7,
+              "games": 3,
+              "dates": 1,
+              "brier": 0.3130060585470812,
+              "log_loss": 0.8285837826622088,
+              "ece": 0.246305418719212,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 6,
+                  "predicted": 0.6666666666666669,
+                  "observed": 0.5
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 1,
+                  "predicted": 0.7241379310344828,
+                  "observed": 0
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            },
+            "adaptive_logistic": {
+              "n": 7,
+              "games": 3,
+              "dates": 1,
+              "brier": 0.28432212276719093,
+              "log_loss": 0.7647052327232131,
+              "ece": 0.27152144200217265,
+              "bins": [
+                {
+                  "lower": 0,
+                  "upper": 0.1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.1,
+                  "upper": 0.2,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.2,
+                  "upper": 0.3,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.3,
+                  "upper": 0.4,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.4,
+                  "upper": 0.5,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.5,
+                  "upper": 0.6,
+                  "n": 3,
+                  "predicted": 0.5621693850554065,
+                  "observed": 0.6666666666666666
+                },
+                {
+                  "lower": 0.6,
+                  "upper": 0.7,
+                  "n": 4,
+                  "predicted": 0.646789562295357,
+                  "observed": 0.25
+                },
+                {
+                  "lower": 0.7,
+                  "upper": 0.8,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.8,
+                  "upper": 0.9,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                },
+                {
+                  "lower": 0.9,
+                  "upper": 1,
+                  "n": 0,
+                  "predicted": null,
+                  "observed": null
+                }
+              ],
+              "delta_brier_ci95": null,
+              "screen_pass": false,
+              "promotion_gate": false
+            }
+          },
+          "unscored": 280
+        }
+      },
+      "pooled_descriptive": {
+        "raw": {
+          "n": 239,
+          "games": 11,
+          "dates": 2,
+          "brier": 0.25952916158995815,
+          "log_loss": 0.7141523604059118,
+          "ece": 0.06889121338912131,
+          "bins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 156,
+              "predicted": 0.5464576923076923,
+              "observed": 0.5192307692307693
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 65,
+              "predicted": 0.6400184615384616,
+              "observed": 0.5384615384615384
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 13,
+              "predicted": 0.7240153846153845,
+              "observed": 0.38461538461538464
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 5,
+              "predicted": 0.84084,
+              "observed": 0.6
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            }
+          ]
+        },
+        "flat": {
+          "n": 239,
+          "games": 11,
+          "dates": 2,
+          "brier": 0.25,
+          "log_loss": 0.6931471805599466,
+          "ece": 0.01882845188284521,
+          "bins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 239,
+              "predicted": 0.5,
+              "observed": 0.5188284518828452
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            }
+          ]
+        },
+        "logistic": {
+          "n": 239,
+          "games": 11,
+          "dates": 2,
+          "brier": 0.2521551750284891,
+          "log_loss": 0.6981534444476432,
+          "ece": 0.039533813646719825,
+          "bins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 20,
+              "predicted": 0.4904037076749798,
+              "observed": 0.4
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 178,
+              "predicted": 0.5430304352313691,
+              "observed": 0.5280898876404494
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 34,
+              "predicted": 0.6368999716018313,
+              "observed": 0.5294117647058824
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 7,
+              "predicted": 0.7609272574886392,
+              "observed": 0.5714285714285714
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            }
+          ]
+        },
+        "beta": {
+          "n": 239,
+          "games": 11,
+          "dates": 2,
+          "brier": 0.25382486777224755,
+          "log_loss": 0.7017028692932609,
+          "ece": 0.04935399417815765,
+          "bins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 11,
+              "predicted": 0.491441093267928,
+              "observed": 0.36363636363636365
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 172,
+              "predicted": 0.5449875578288456,
+              "observed": 0.5232558139534884
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 48,
+              "predicted": 0.6350219663064641,
+              "observed": 0.5208333333333334
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 5,
+              "predicted": 0.7495093920494792,
+              "observed": 0.6
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 3,
+              "predicted": 0.807763764371123,
+              "observed": 0.6666666666666666
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            }
+          ]
+        },
+        "isotonic": {
+          "n": 239,
+          "games": 11,
+          "dates": 2,
+          "brier": 0.2591613778478899,
+          "log_loss": 0.7295111503281684,
+          "ece": 0.09052447895217199,
+          "bins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 47,
+              "predicted": 0.4860959457777257,
+              "observed": 0.5957446808510638
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 139,
+              "predicted": 0.5344034601758756,
+              "observed": 0.4892086330935252
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 28,
+              "predicted": 0.6623443223443225,
+              "observed": 0.5
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 18,
+              "predicted": 0.7068965517241378,
+              "observed": 0.5
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "n": 7,
+              "predicted": 0.9900000000000001,
+              "observed": 0.7142857142857143
+            }
+          ]
+        },
+        "adaptive_logistic": {
+          "n": 239,
+          "games": 11,
+          "dates": 2,
+          "brier": 0.25212556791165824,
+          "log_loss": 0.6981468611208331,
+          "ece": 0.04052578057384832,
+          "bins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 20,
+              "predicted": 0.4899474568275818,
+              "observed": 0.4
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 179,
+              "predicted": 0.5440723662806531,
+              "observed": 0.5307262569832403
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 33,
+              "predicted": 0.6411505069206509,
+              "observed": 0.5151515151515151
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 7,
+              "predicted": 0.762827446854247,
+              "observed": 0.5714285714285714
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            }
+          ]
+        }
+      },
+      "promotion_authorized": false
+    }
+  },
+  "nba_injury_minutes": {
+    "excluded": {
+      "not_settled_research": 3,
+      "repeated": 0
+    },
+    "comparison": {
+      "n": 70,
+      "games": 9,
+      "dates": 2,
+      "arms": {
+        "baseline": {
+          "mae": 3.9499999999999993,
+          "rmse": 4.749571409235635,
+          "mae_delta_ci95": null,
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        },
+        "scenario": {
+          "mae": 4.618571428571428,
+          "rmse": 5.771766256033391,
+          "mae_delta_ci95": null,
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        },
+        "shrink25": {
+          "mae": 4.005,
+          "rmse": 4.813446567392523,
+          "mae_delta_ci95": null,
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        },
+        "shrink50": {
+          "mae": 4.118571428571428,
+          "rmse": 5.0165084613560795,
+          "mae_delta_ci95": null,
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        }
+      }
+    }
+  },
+  "nfl_receiving_yards": {
+    "excluded": {
+      "invalid_market_values": 3,
+      "not_final": 4,
+      "repeated": 183
+    },
+    "comparison": {
+      "n": 175,
+      "games": 17,
+      "dates": 6,
+      "arms": {
+        "baseline": {
+          "mae": 21.964195277101087,
+          "rmse": 28.694485386860244,
+          "mae_delta_ci95": null,
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        },
+        "long": {
+          "mae": 22.40302413325234,
+          "rmse": 28.978678089043004,
+          "mae_delta_ci95": [
+            -0.3247472685774843,
+            3.9953562173780113
+          ],
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        },
+        "recent": {
+          "mae": 22.86538712520781,
+          "rmse": 29.77005721576764,
+          "mae_delta_ci95": [
+            0.28183844107994765,
+            3.873196791515134
+          ],
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        },
+        "shrink50": {
+          "mae": 22.229666895715063,
+          "rmse": 28.51781890317787,
+          "mae_delta_ci95": [
+            -0.014256429075463544,
+            1.6339050409505331
+          ],
+          "interval90": {
+            "n": 0,
+            "coverage": null,
+            "mean_width": null
+          },
+          "screen_pass": false,
+          "promotion_gate": false
+        }
+      }
+    }
+  },
+  "nfl_probability_existing_audit": {
+    "summary": {
+      "rows": 4565,
+      "games": 82,
+      "players": 1201,
+      "wins": 2283,
+      "losses": 2177,
+      "pushes": 105,
+      "settled_hit_rate": 0.5118834080717489,
+      "predicted_unconditional_win": 0.5835567771398129,
+      "observed_unconditional_win": 0.5001095290251917,
+      "brier_unconditional": 0.26461718438268234
+    },
+    "bins": [
+      {
+        "lower": 0,
+        "upper": 0.5,
+        "rows": 306,
+        "games": 66,
+        "players": 270,
+        "wins": 128,
+        "losses": 128,
+        "pushes": 50,
+        "settled_hit_rate": 0.5,
+        "predicted_unconditional_win": 0.4511112551026612,
+        "observed_unconditional_win": 0.41830065359477125,
+        "brier_unconditional": 0.24386786060473553
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "rows": 2725,
+        "games": 82,
+        "players": 1002,
+        "wins": 1400,
+        "losses": 1294,
+        "pushes": 31,
+        "settled_hit_rate": 0.5196733481811433,
+        "predicted_unconditional_win": 0.5444041150869523,
+        "observed_unconditional_win": 0.5137614678899083,
+        "brier_unconditional": 0.25178351206087163
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "rows": 1092,
+        "games": 82,
+        "players": 656,
+        "wins": 543,
+        "losses": 534,
+        "pushes": 15,
+        "settled_hit_rate": 0.5041782729805014,
+        "predicted_unconditional_win": 0.6405373729362103,
+        "observed_unconditional_win": 0.49725274725274726,
+        "brier_unconditional": 0.27208154475825513
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "rows": 308,
+        "games": 79,
+        "players": 214,
+        "wins": 143,
+        "losses": 159,
+        "pushes": 6,
+        "settled_hit_rate": 0.4735099337748344,
+        "predicted_unconditional_win": 0.7391732936840116,
+        "observed_unconditional_win": 0.4642857142857143,
+        "brier_unconditional": 0.3249274188910674
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "rows": 103,
+        "games": 53,
+        "players": 76,
+        "wins": 53,
+        "losses": 47,
+        "pushes": 3,
+        "settled_hit_rate": 0.53,
+        "predicted_unconditional_win": 0.8366946986218107,
+        "observed_unconditional_win": 0.5145631067961165,
+        "brier_unconditional": 0.354887410046389
+      },
+      {
+        "lower": 0.9,
+        "upper": 1,
+        "rows": 31,
+        "games": 17,
+        "players": 17,
+        "wins": 16,
+        "losses": 15,
+        "pushes": 0,
+        "settled_hit_rate": 0.5161290322580645,
+        "predicted_unconditional_win": 0.9381835584132244,
+        "observed_unconditional_win": 0.5161290322580645,
+        "brier_unconditional": 0.4354747053798903
+      }
+    ],
+    "source": "docs/nfl/data/prospective_calibration_2026.json",
+    "refit": null,
+    "refit_blocker": "Raw 104 MB graded CSV not supplied to this execution; aggregate bins cannot be used for chronological model fitting."
+  },
+  "nfl_opportunity_replay": null,
+  "remaining_blockers": [
+    "No independently timestamped historical NBA lineup availability or complete verified pretip roster supplied for rotation replay.",
+    "No normalized, authorized full player route/snap history supplied for opportunity replay.",
+    "No independently frozen matched residual vectors supplied for joint simulation replay.",
+    "Standard-only archived observations: no verified comparable Goblin thresholds in this evaluation.",
+    "No untouched prospective confirmation after experimental model selection."
+  ],
+  "source_commit": "93e7f1c51fc009b0eba025f5bec271368ab2850a",
+  "source_paths": {
+    "nba": "docs/lagged_matchup_all_market_ledger.json",
+    "injury": "docs/injury_minutes_ledger.json",
+    "nflPaired": "docs/nfl/data/recent_catch_rate_paired_2026.json",
+    "schedule": "docs/nfl/data/schedule_2026.json",
+    "nflAudit": "docs/nfl/data/prospective_calibration_2026.json"
+  },
+  "guardrail_tests": {
+    "passed": 19,
+    "failed": 0,
+    "fixture_type": "synthetic guardrail checks; not live accuracy"
+  }
+}
