@@ -13,9 +13,8 @@ on:
       - 'docs/dames-picks/nfl-pregame-review.js'
       - 'docs/dames-picks/partner-research.js'
       - 'tests/test_partner_research.cjs'
-      - 'scripts/bestbook_research.py'
-      - 'scripts/partner_shadow_eval.py'
-      - 'tests/test_partner_research.py'
+      - 'scripts/partner-research-local.cjs'
+      - 'tests/test_partner_research_local.cjs'
       - 'tests/test_nfl_pregame_review.cjs'
       - 'docs/dames-picks/goblin-lines.*'
       - 'tests/test_goblin*'
@@ -67,9 +66,8 @@ on:
       - 'docs/dames-picks/nfl-pregame-review.js'
       - 'docs/dames-picks/partner-research.js'
       - 'tests/test_partner_research.cjs'
-      - 'scripts/bestbook_research.py'
-      - 'scripts/partner_shadow_eval.py'
-      - 'tests/test_partner_research.py'
+      - 'scripts/partner-research-local.cjs'
+      - 'tests/test_partner_research_local.cjs'
       - 'tests/test_nfl_pregame_review.cjs'
       - 'docs/dames-picks/goblin-lines.*'
       - 'tests/test_goblin*'
@@ -141,7 +139,8 @@ jobs:
           node --test tests/test_nfl_pregame_review.cjs
           node --check docs/dames-picks/partner-research.js
           node --test tests/test_partner_research.cjs
-          python -m unittest discover -s tests -p 'test_partner_research.py' -v
+          node --check scripts/partner-research-local.cjs
+          node --test tests/test_partner_research_local.cjs
           node --test tests/test_slip_builder.cjs
           node --test tests/test_player_lookup.cjs
           node tests/test_simple_today_data.js

@@ -53,13 +53,14 @@ function validMarket(r){
 const identity=r=>JSON.stringify([r.league,r.game_id,r.player_id,team(r.team),stamp(r.start),team(r.away),team(r.home)]);
 const rowKey=(r,source)=>identity(r)+(source==="courtai"?"":JSON.stringify([r.stat,r.period,r.line,r.scenario||"baseline"]));
 function normalize(payload,now=Date.now()){
- if(!object(payload)||payload.schema!==SCHEMA||!["courtai","bestbook","sportsking"].includes(payload.source)||payload.authorized_local_use!==true||!Array.isArray(payload.records)||payload.records.length<1||payload.records.length>500)throw Error("Unsupported or unauthorized research file");
+ if(!object(payload)||payload.schema!==SCHEMA||!["courtai","bestbook","sportsking"].includes(payload.source)||payload.authorized_local_use!==true||!Array.isArray(payload.records)||payload.records.length<1||payload.records.length>(payload.source==="sportsking"?20:100))throw Error("Unsupported or unauthorized research file");
  const seen=new Set();
  const records=payload.records.map(r=>{
   if(!core(r)||stamp(r.observed_at)>now||!((payload.source==="courtai"?validCourt:payload.source==="sportsking"?validKing:validMarket)(r)))throw Error("Invalid identity, timestamp or source values");
   const k=rowKey(r,payload.source);if(seen.has(k))throw Error("Duplicate source contract");seen.add(k);
   // Keep only documented display fields; never accept HTML, secrets or arbitrary metadata.
   const v={league:r.league,game_id:r.game_id,player_id:r.player_id,player:r.player,team:team(r.team),away:team(r.away),home:team(r.home),start:r.start,observed_at:r.observed_at};
+  if(short(r.official_game_id,100))v.official_game_id=r.official_game_id;
   if(payload.source==="courtai"){
    v.context=Object.fromEntries(Object.entries(r.context).filter(([k])=>["projected_minutes","minutes_low","minutes_high","usage_percent","defense_rank","note","projections"].includes(k)));
   }else if(payload.source==="sportsking"){
@@ -127,7 +128,7 @@ const vendors={
  bestbook:{name:"BestBook",purpose:"Market prices",url:"https://bestbook.app/api",access:"Existing licensed API only"},
  sportsking:{name:"SportsKing",purpose:"Model comparison",url:"https://thesportsking.win/mcp/connect#chatgpt",access:"Personal MCP; no background queries"}
 };
-function mount(host,context){
+function mount(host,context,before=null){
  if(!root.document||!host)return ()=>{};
  const doc=root.document,e=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
  const area=e("details");area.className="partner-research";area.dataset.partnerResearch="1";
@@ -152,7 +153,7 @@ function mount(host,context){
  const note=e("p");note.setAttribute("role","status");
  const hint=e("p","Import one authorized, exact-game JSON file. Nothing is uploaded or persisted; values are never used as live scores or automatic picks.");
  manage.append(sourceLinks,hint,input,clear,note);
- area.append(status,toolbar,body,manage);host.append(area);
+ area.append(status,toolbar,body,manage);if(before&&before.parentElement===host)host.insertBefore(area,before);else host.append(area);
  let prior="";
  function render(){
   const x=context()||{},now=Date.now();

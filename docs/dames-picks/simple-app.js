@@ -158,8 +158,8 @@
    if(!g||!p.playerId)return {picks:s.picks};
    return {fixture:{league:s.league,id:String(g.id),start:Date.parse(g.start),away:g.away_code||g.away,home:g.home_code||g.home},playerId:p.playerId,picks:s.picks};
   };
-  const updatePartnerPlayer=window.DS5PartnerResearch?.mount(panels.players,()=>partnerContext(null,true));
-  const updatePartnerLive=window.DS5PartnerResearch?.mount(panels.live,()=>partnerContext(nativePick));
+  const updatePartnerPlayer=window.DS5PartnerResearch?.mount(panels.players,()=>partnerContext(null,true),playerDetail);
+  const updatePartnerLive=window.DS5PartnerResearch?.mount(liveDetail,()=>partnerContext(nativePick),detailPlayers);
   const normalizeName=value=>String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const validActual=value=>typeof value==="number"&&Number.isFinite(value);
   function clearNativeLive(restore=false){
