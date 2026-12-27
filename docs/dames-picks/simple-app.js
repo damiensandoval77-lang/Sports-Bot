@@ -151,15 +151,21 @@
   panels.live.append(liveStatus,liveDetail,liveBoard,tracker);
   let nativePick=null,liveBox=null,boxAt=0,boxBusy=null,nativeLimit=10,nativeSignature="",liveTrigger=null,nativeCarry=null,nativeCarryCache=null;
   const partnerContext=(route,player=false)=>{
-   const s=window.DS5DashboardSource?.();if(!s)return {};
-   if(route)return {fixture:route,picks:s.picks};
-   const p=s.selectedPick;if(!player||!p)return {picks:s.picks};
+   const s=window.DS5DashboardSource?.();if(!s)return {league:sport()};
+   if(route)return {fixture:route,picks:s.picks,league:s.league};
+   const p=s.selectedPick;if(!player||!p||playerMissing)return {picks:s.picks,league:s.league};
    const g=(s.games||[]).find(g=>String(g.id)===String(p.gameId)&&Date.parse(g.start)===Date.parse(p.start));
-   if(!g||!p.playerId)return {picks:s.picks};
+   if(!g||!p.playerId)return {picks:s.picks,league:s.league};
    return {fixture:{league:s.league,id:String(g.id),start:Date.parse(g.start),away:g.away_code||g.away,home:g.home_code||g.home},playerId:p.playerId,picks:s.picks};
   };
-  const updatePartnerPlayer=window.DS5PartnerResearch?.mount(panels.players,()=>partnerContext(null,true),playerDetail);
-  const updatePartnerLive=window.DS5PartnerResearch?.mount(liveDetail,()=>partnerContext(nativePick),detailPlayers);
+  function partnerSlate(liveOnly=false){
+   const s=window.DS5DashboardSource?.();
+   return {league:s?.league||sport(),games:s?.games||[],picks:s?.picks||[],day:liveOnly?null:$("#app-day")?.value,liveOnly};
+  }
+  let updatePartnerToday=null;
+  const updatePartnerPlayer=window.DS5PartnerResearch?.mount(panels.players,()=>partnerContext(null,true),playerDetail,{view:"players"});
+  const updatePartnerLive=window.DS5PartnerResearch?.mount(panels.live,()=>nativePick?partnerContext(nativePick):partnerSlate(true),liveDetail,{view:"live"});
+
   const normalizeName=value=>String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const validActual=value=>typeof value==="number"&&Number.isFinite(value);
   function clearNativeLive(restore=false){
@@ -452,14 +458,14 @@
    document.body.classList.remove("unified-tool-mode");document.body.dataset.appView=view;
    for(const key of Object.keys(names)){panels[key].hidden=key!==view;navButtons[key].classList.toggle("selected",key===view);
     if(key===view)navButtons[key].setAttribute("aria-current","page");else navButtons[key].removeAttribute("aria-current");}
-   if(view==="live"){drawLive();if(tracker.open)loadLive();}
+   if(view==="live"){drawLive();updatePartnerLive?.();if(tracker.open)loadLive();}
    else{
     if(nativePick)clearNativeLive();
     if(tracker.open){tracker.open=false;closeTracker();}
    }
    if(view==="results")window.DS5ResultsView?.open();
-   if(view==="today")window.DamesToday?.refresh?.();
-   if(view==="players")updatePlayer();
+   if(view==="today"){window.DamesToday?.refresh?.();updatePartnerToday?.();}
+   if(view==="players"){updatePlayer();updatePartnerPlayer?.();}
    if(view==="slip"){window.DamesSlipBuilder?.refresh?.();updateSlipCount();}
    requestAnimationFrame(()=>{
     // A same-view player selection must never steal focus from a search.
@@ -478,11 +484,11 @@
    setPlayerQuery(name);open("players");
    if(playerMissing)searchStatus.textContent="Player details are not available in the loaded "+sport()+" data. The quote remains on Today.";
   }
-  window.DamesSimpleApp={open,current:()=>current,selectPlayer,version:"simple-20261218"};
+  window.DamesSimpleApp={open,current:()=>current,selectPlayer,version:"simple-intelligence-20261227"};
   window.DamesUnifiedUI={open:(view)=>open(normalize(view)),current:()=>current==="players"?"player":current==="live"?"live":current==="results"?"saved":current==="slip"?"slip":"board",version:"simple-20261218"};
   brand.addEventListener("click",e=>{e.preventDefault();open("today");});
   function sync(){
-   updatePlayer();updatePartnerPlayer?.();if(current==="live"){if(nativePick&&nativePick.league!==sport())clearNativeLive();drawLive();paintNativeLive();syncFrame();}updateSlipCount();
+   updatePlayer();if(current==="today")updatePartnerToday?.();if(current==="players")updatePartnerPlayer?.();if(current==="live"){if(nativePick&&nativePick.league!==sport())clearNativeLive();drawLive();updatePartnerLive?.();paintNativeLive();syncFrame();}updateSlipCount();
    for(const button of leagueNav?.querySelectorAll("button")||[])button.setAttribute("aria-pressed",String(button.textContent.trim()===sport()));
    topDisclosure.hidden=!topCards?.querySelector(".ds5-top-card");
   }
@@ -499,7 +505,10 @@
   const requested=new URLSearchParams(location.search).get("league");
   if(requested==="NFL"&&sport()!=="NFL")[...leagueNav.querySelectorAll("button")].find(b=>b.textContent==="NFL")?.click();
   restoringHistory=false;
-  window.DamesToday?.install(panels.today);panels.today.append(more);
+  window.DamesToday?.install(panels.today);
+  updatePartnerToday=window.DS5PartnerResearch?.mount(panels.today,()=>partnerSlate(),panels.today.querySelector(".simple-games"),{view:"today"});
+  $("#app-day")?.addEventListener("change",()=>updatePartnerToday?.());
+  panels.today.append(more);
   document.body.classList.add("simple-ready");sync();
   history.replaceState({...history.state,appView:initial},"",urlFor(initial));open(initial,{history:false,focus:false});
  }
