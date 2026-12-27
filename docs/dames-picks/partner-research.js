@@ -29,6 +29,15 @@ function validCourt(r){
  if(c.projections!=null&&(!object(c.projections)||Object.entries(c.projections).some(([k,v])=>!nbaStats.has(k)||!num(v)||v<0||v>200)))return false;
  return Object.keys(ranges).some(k=>c[k]!=null)||!!clean(c.note)||Object.keys(c.projections||{}).length>0;
 }
+function validKing(r){
+ if(!allowedStat(r.league,r.stat)||r.period!=="full"||!num(r.line)||r.line<0||
+  !["baseline","what_if"].includes(r.scenario)||!short(r.source_reference,200))return false;
+ if(r.projection!=null&&(!num(r.projection)||r.projection<0||r.projection>1000))return false;
+ if(r.over_probability!=null&&(!num(r.over_probability)||r.over_probability<0||r.over_probability>1))return false;
+ if(r.draws!=null&&(!Number.isSafeInteger(r.draws)||r.draws<1||r.draws>10000000))return false;
+ if(r.note!=null&&!short(r.note,350))return false;
+ return r.projection!=null||r.over_probability!=null||!!clean(r.note);
+}
 const exchanges=new Set(["kalshi","polymarket","novig","novigp","px"]);
 function validMarket(r){
  if(!allowedStat(r.league,r.stat)||r.period!=="full"||!num(r.line)||r.line<0||!short(r.provider_line_id,300)||!short(r.provider_event_id,160)||!short(r.provider_player_id,160)||!Array.isArray(r.prices)||r.prices.length<1||r.prices.length>80)return false;
@@ -42,17 +51,20 @@ function validMarket(r){
  return true;
 }
 const identity=r=>JSON.stringify([r.league,r.game_id,r.player_id,team(r.team),stamp(r.start),team(r.away),team(r.home)]);
-const rowKey=(r,source)=>identity(r)+(source==="bestbook"?JSON.stringify([r.stat,r.period,r.line]):"");
+const rowKey=(r,source)=>identity(r)+(source==="courtai"?"":JSON.stringify([r.stat,r.period,r.line,r.scenario||"baseline"]));
 function normalize(payload,now=Date.now()){
- if(!object(payload)||payload.schema!==SCHEMA||!["courtai","bestbook"].includes(payload.source)||payload.authorized_local_use!==true||!Array.isArray(payload.records)||payload.records.length<1||payload.records.length>500)throw Error("Unsupported or unauthorized research file");
+ if(!object(payload)||payload.schema!==SCHEMA||!["courtai","bestbook","sportsking"].includes(payload.source)||payload.authorized_local_use!==true||!Array.isArray(payload.records)||payload.records.length<1||payload.records.length>500)throw Error("Unsupported or unauthorized research file");
  const seen=new Set();
  const records=payload.records.map(r=>{
-  if(!core(r)||stamp(r.observed_at)>now||!((payload.source==="courtai"?validCourt:validMarket)(r)))throw Error("Invalid identity, timestamp or source values");
+  if(!core(r)||stamp(r.observed_at)>now||!((payload.source==="courtai"?validCourt:payload.source==="sportsking"?validKing:validMarket)(r)))throw Error("Invalid identity, timestamp or source values");
   const k=rowKey(r,payload.source);if(seen.has(k))throw Error("Duplicate source contract");seen.add(k);
   // Keep only documented display fields; never accept HTML, secrets or arbitrary metadata.
   const v={league:r.league,game_id:r.game_id,player_id:r.player_id,player:r.player,team:team(r.team),away:team(r.away),home:team(r.home),start:r.start,observed_at:r.observed_at};
   if(payload.source==="courtai"){
    v.context=Object.fromEntries(Object.entries(r.context).filter(([k])=>["projected_minutes","minutes_low","minutes_high","usage_percent","defense_rank","note","projections"].includes(k)));
+  }else if(payload.source==="sportsking"){
+   Object.assign(v,{stat:r.stat,line:r.line,period:r.period,scenario:r.scenario,source_reference:r.source_reference,
+    projection:r.projection??null,over_probability:r.over_probability??null,draws:r.draws??null,note:r.note??null});
   }else Object.assign(v,{stat:r.stat,line:r.line,period:r.period,provider_line_id:r.provider_line_id,provider_event_id:r.provider_event_id,provider_player_id:r.provider_player_id,
     prices:r.prices.map(p=>({book:p.book,side:p.side,prob:p.prob,fee:p.fee??null,size:p.size??null}))});
   return v;
@@ -71,7 +83,7 @@ function matchingPicks(r,picks){
  return (Array.isArray(picks)?picks:[]).filter(p=>p.sport===r.league&&String(p.gameId)===r.game_id&&String(p.playerId)===r.player_id&&team(p.team)===r.team&&stamp(p.start)===stamp(r.start));
 }
 function baseline(r,picks,stat,line=null){
- const rows=matchingPicks(r,picks).filter(p=>p.stat===stat&&(line===null||p.line===line)&&num(p.projection)&&
+ const rows=matchingPicks(r,picks).filter(p=>(p.stat===stat||p.sport==="NFL"&&p.target===stat)&&(line===null||p.line===line)&&num(p.projection)&&
   stamp(p.captured)<=stamp(r.observed_at)&&stamp(p.captured)<stamp(r.start));
  const latest=Math.max(...rows.map(p=>stamp(p.captured)));
  const matching=rows.filter(p=>stamp(p.captured)===latest);
@@ -99,7 +111,10 @@ function reportFor(bundle,fixture,picks,playerId,now){
   if(bundle.source==="courtai"){
    for(const stat of Object.keys(r.context.projections||{}))result.baseline[stat]=baseline(r,picks,stat);
   }else{
-   result.baseline[r.stat]=baseline(r,picks,r.stat,r.line);result.fair=noVig(r);
+   result.baseline[r.stat]=baseline(r,picks,r.stat,r.line);
+   if(bundle.source==="bestbook")result.fair=noVig(r);
+   // Conditional simulations are context, never a substitute for pregame baseline.
+   if(bundle.source==="sportsking"&&r.scenario!=="baseline")result.baseline={};
   }
   return result;
  });
@@ -107,54 +122,112 @@ function reportFor(bundle,fixture,picks,playerId,now){
 // No network, storage, model promotion, wager actions, or scheduled jobs.
 // Imports remain in RAM and can be cleared from either of the existing views.
 const bundles=new Map(),panels=new Set();
+const vendors={
+ courtai:{name:"CourtAI",purpose:"Role & matchup",url:"https://www.courtai.app/",access:"Use authorized personal exports"},
+ bestbook:{name:"BestBook",purpose:"Market prices",url:"https://bestbook.app/api",access:"Existing licensed API only"},
+ sportsking:{name:"SportsKing",purpose:"Model comparison",url:"https://thesportsking.win/mcp/connect#chatgpt",access:"Personal MCP; no background queries"}
+};
 function mount(host,context){
  if(!root.document||!host)return ()=>{};
  const doc=root.document,e=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
  const area=e("details");area.className="partner-research";area.dataset.partnerResearch="1";
- area.append(e("summary","CourtAI & BestBook research"),e("p","Private authorized imports only. Existing live scores, predictions and grades stay independent."));
- const links=e("p");for(const [label,url] of [["CourtAI","https://www.courtai.app/"],["BestBook","https://bestbook.app/"],["BestBook API","https://bestbook.app/api"]]){
-  const a=e("a",label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";links.append(a);
+ const title=e("summary","Research context");area.append(title);
+ const toolbar=e("div");toolbar.className="partner-controls";
+ const sourceSelect=e("select");sourceSelect.setAttribute("aria-label","Research source");
+ for(const [key,label] of [["all","All sources"],...Object.entries(vendors).map(([k,v])=>[k,v.name])]){
+  const o=e("option",label);o.value=key;sourceSelect.append(o);
  }
- const input=e("input");input.type="file";input.accept=".json,application/json";input.setAttribute("aria-label","Import authorized CourtAI or BestBook research JSON");
- const erase=e("button","Clear private research");erase.type="button";
- const state=e("p","CourtAI: not connected. BestBook: not connected (subscription required).");state.setAttribute("role","status");
+ const playerSelect=e("select");playerSelect.setAttribute("aria-label","Research player");playerSelect.hidden=true;
+ toolbar.append(sourceSelect,playerSelect);
+ const status=e("div");status.className="partner-status";
  const body=e("div");body.className="partner-research-data";
+ const manage=e("details");manage.className="partner-manage";manage.append(e("summary","Manage sources"));
+ const sourceLinks=e("div");sourceLinks.className="partner-source-links";
+ for(const [key,v] of Object.entries(vendors)){
+  const a=e("a",v.name+" · "+v.purpose);a.href=v.url;a.target="_blank";a.rel="noopener noreferrer";
+  const group=e("div");group.append(a,e("small",v.access));sourceLinks.append(group);
+ }
+ const input=e("input");input.type="file";input.accept=".json,application/json";input.setAttribute("aria-label","Import authorized private research JSON");
+ const clear=e("button","Clear private research");clear.type="button";
  const note=e("p");note.setAttribute("role","status");
- area.append(links,input,erase,state,note,body);host.append(area);
+ const hint=e("p","Import one authorized, exact-game JSON file. Nothing is uploaded or persisted; values are never used as live scores or automatic picks.");
+ manage.append(sourceLinks,hint,input,clear,note);
+ area.append(status,toolbar,body,manage);host.append(area);
  let prior="";
  function render(){
   const x=context()||{},now=Date.now();
-  const status=["courtai","bestbook"].map(key=>{const b=bundles.get(key);return (key==="courtai"?"CourtAI":"BestBook")+": "+(b?b.records.length+" local observations (not a live connection)":"not connected"+(key==="bestbook"?" (subscription required)":""));}).join(" · ");
-  const rows=[...bundles.values()].flatMap(b=>reportFor(b,x.fixture,x.picks,x.playerId,now));
-  const key=JSON.stringify([status,rows,!!x.fixture]);if(key===prior)return;prior=key;
-  state.textContent=status;body.replaceChildren();
-  if(!rows.length){body.append(e("p",x.fixture?"No exact player/game research match. Unmatched imports remain excluded.":"Select a player or a live game to review matched research."));return;}
-  for(const v of rows.slice(0,24)){
-   const r=v.record,p=e("article");p.append(e("strong",r.player+" · "+r.team+" · "+(v.source==="courtai"?"CourtAI":"BestBook")));
-   p.append(e("small",v.status==="stale"?"Stale import — values withheld":"Imported observation, "+new Date(stamp(r.observed_at)).toLocaleString()+" · not independently verified"));
+  const all=[...bundles.values()].flatMap(b=>reportFor(b,x.fixture,x.picks,x.playerId,now));
+  const choices=new Map(all.map(v=>[v.record.player_id,v.record.player]));
+  const keep=playerSelect.value;
+  playerSelect.hidden=!!x.playerId||choices.size<2;
+  const choiceKey=JSON.stringify([...choices]);
+  if(playerSelect.dataset.choices!==choiceKey){
+   playerSelect.replaceChildren();const o=e("option","All matched players");o.value="";playerSelect.append(o);
+   for(const [id,name] of [...choices].sort((a,b)=>a[1].localeCompare(b[1]))){const item=e("option",name);item.value=id;playerSelect.append(item);}
+   playerSelect.value=choices.has(keep)?keep:"";playerSelect.dataset.choices=choiceKey;
+  }
+  const rows=all.filter(r=>(sourceSelect.value==="all"||r.source===sourceSelect.value)&&(!playerSelect.value||r.record.player_id===playerSelect.value));
+  const states=Object.keys(vendors).map(k=>{
+   const b=bundles.get(k),matched=all.filter(v=>v.source===k);
+   return [k,!b?"Not connected":matched.some(v=>v.status==="recent_import")?"Local evidence":matched.length?"Stale":"Imported · unmatched"];
+  });
+  const key=JSON.stringify([states,rows,!!x.fixture]);if(key===prior)return;prior=key;
+  title.textContent="Research context"+(all.length?" · "+all.length+" matched":"");
+  status.replaceChildren(...states.map(([k,s])=>{const v=e("div");v.append(e("strong",vendors[k].name),e("small",s));return v;}));
+  body.replaceChildren();
+  if(!rows.length){
+   body.append(e("p",x.fixture?"No matching private research. Existing data remains available.":"Select a player or live game to compare research."));
+   toolbar.hidden=true;return;
+  }
+  toolbar.hidden=false;
+  for(const v of rows.slice(0,8)){
+   const r=v.record,article=e("article");
+   const heading=e("div");heading.className="partner-row-head";
+   heading.append(e("strong",r.player+" · "+r.team),e("small",vendors[v.source].name));article.append(heading);
+   article.append(e("small",v.status==="stale"?"Stale import — values withheld":"Imported "+new Date(stamp(r.observed_at)).toLocaleTimeString()+" · not independently verified"));
    if(v.status==="recent_import"){
+    const line=e("p");
     if(v.source==="courtai"){
-     const c=r.context,fields=[["Projected minutes",c.projected_minutes],["Minutes low",c.minutes_low],["Minutes high",c.minutes_high],["Usage %",c.usage_percent],["Defense rank (source definition)",c.defense_rank]];
-     for(const [k,value] of fields)if(num(value))p.append(e("p",k+": "+value));
-     for(const [k,value] of Object.entries(c.projections||{}))p.append(e("p",k+": source "+value+(num(v.baseline[k])?" · existing model "+v.baseline[k]:" · no comparable frozen baseline")));
-     if(c.note)p.append(e("p",c.note));
+     const c=r.context,parts=[];
+     if(num(c.projected_minutes))parts.push(c.projected_minutes+" min projected");
+     if(num(c.minutes_low)&&num(c.minutes_high))parts.push(c.minutes_low+"–"+c.minutes_high+" min range");
+     if(num(c.usage_percent))parts.push(c.usage_percent+"% usage");
+     if(num(c.defense_rank))parts.push("Defense rank "+c.defense_rank+" (source definition)");
+     line.textContent=parts.join(" · ");article.append(line);
+     for(const [k,value] of Object.entries(c.projections||{}).slice(0,4))article.append(e("p",k+" "+value+(num(v.baseline[k])?" · Dame's model "+v.baseline[k]:" · no comparable baseline")));
+     if(c.note)article.append(e("small",c.note));
+    }else if(v.source==="sportsking"){
+     line.textContent=r.stat+" "+r.line+" · "+(r.scenario==="what_if"?"What-if simulation":"Source baseline");
+     article.append(line);
+     const parts=[];
+     if(num(r.projection))parts.push("Source projection "+r.projection);
+     if(num(v.baseline[r.stat]))parts.push("Dame's "+v.baseline[r.stat]);
+     if(num(r.over_probability))parts.push("Source Over "+(r.over_probability*100).toFixed(1)+"%");
+     if(num(r.draws))parts.push(r.draws+" simulations");
+     article.append(e("p",parts.join(" · ")));
+     if(r.note)article.append(e("small",r.note));
     }else{
-     p.append(e("p",r.stat+" "+r.line+" · full game"+(num(v.baseline[r.stat])?" · existing projection "+v.baseline[r.stat]:"")));
-     for(const q of r.prices.slice(0,12))p.append(e("p",q.book+" "+(q.side==="yes"?"Over":"Under")+" "+(q.prob*100).toFixed(1)+"% implied"+(q.fee!==null?" · fee per $1 "+q.fee:"")+(q.size!==null?" · size "+q.size:"")));
-     for(const f of v.fair.slice(0,6))p.append(e("small",f.book+" two-sided no-vig: "+(f.over*100).toFixed(1)+"% Over / "+(f.under*100).toFixed(1)+"% Under"));
+     article.append(e("p",r.stat+" "+r.line+" · full game"+(num(v.baseline[r.stat])?" · Dame's "+v.baseline[r.stat]:"")));
+     const prices=e("div");prices.className="partner-prices";
+     for(const q of r.prices.slice(0,6))prices.append(e("span",q.book+" "+(q.side==="yes"?"O":"U")+" "+(q.prob*100).toFixed(1)+"%"+(q.fee!==null?" +fee":"")));
+     article.append(prices);
+     for(const f of v.fair.slice(0,3))article.append(e("small",f.book+" no-vig: O "+(f.over*100).toFixed(1)+"% / U "+(f.under*100).toFixed(1)+"%"));
+     article.append(e("small","Imported prices, not executable quotes. Check the operator."));
     }
    }
-   body.append(p);
+   body.append(article);
   }
-  if(rows.length>24)body.append(e("p","Showing 24 matched observations. Filter to one player for a smaller view."));
+  if(rows.length>8)body.append(e("p","Showing 8 of "+rows.length+" observations. Select a player or source to narrow."));
  }
- panels.add(render);input.addEventListener("change",async()=>{
+ panels.add(render);
+ sourceSelect.addEventListener("change",()=>{prior="";render();});playerSelect.addEventListener("change",()=>{prior="";render();});
+ input.addEventListener("change",async()=>{
   const f=input.files?.[0];if(!f)return;
-  try{if(f.size>MAX_BYTES)throw Error("Research file exceeds 2 MB");const b=normalize(JSON.parse(await f.text()));bundles.set(b.source,b);note.textContent="Loaded "+b.records.length+" authorized local observations; no upload.";for(const fn of panels)fn();}
+  try{if(f.size>MAX_BYTES)throw Error("Research file exceeds 2 MB");const b=normalize(JSON.parse(await f.text()));bundles.set(b.source,b);note.textContent="Loaded "+b.records.length+" private observations. No upload.";for(const fn of panels)fn();}
   catch(err){note.textContent="Import rejected: "+String(err.message||err).slice(0,180);}
   finally{input.value="";}
  });
- erase.addEventListener("click",()=>{bundles.clear();note.textContent="Private imports cleared.";for(const fn of panels)fn();});render();return render;
+ clear.addEventListener("click",()=>{bundles.clear();note.textContent="Private imports cleared.";for(const fn of panels)fn();});render();return render;
 }
 const api={SCHEMA,normalize,ageState,fixtureMatches,matchingPicks,baseline,noVig,reportFor,mount};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.DS5PartnerResearch=api;

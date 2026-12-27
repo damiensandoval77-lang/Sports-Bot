@@ -32,3 +32,17 @@ test("future baseline and mismatched fixture do not join",()=>{
  assert.equal(m.reportFor(x,f,[{...p,captured:start}],null,now)[0].baseline.PTS,null);
  assert.equal(m.reportFor(x,f,[p],null,now+7*3600000)[0].status,"stale");
 });
+
+const king={...r,stat:"PTS",period:"full",line:20.5,scenario:"baseline",source_reference:"user-authorized MCP response",projection:23.2,over_probability:.58,draws:10000};
+test("SportsKing matches the exact full-game line and separates scenario",()=>{
+ const x=m.reportFor(m.normalize(wrap("sportsking",[king]),now),f,[p],null,now)[0];
+ assert.equal(x.record.projection,23.2);assert.equal(x.baseline.PTS,22);assert.deepEqual(x.fair,[]);
+ const what=m.normalize(wrap("sportsking",[{...king,scenario:"what_if"}]),now);
+ assert.deepEqual(m.reportFor(what,f,[p],null,now)[0].baseline,{});
+ assert.throws(()=>m.normalize(wrap("sportsking",[{...king,over_probability:1.5}]),now));
+ assert.throws(()=>m.normalize(wrap("sportsking",[{...king,source_reference:""}]),now));
+});
+test("NFL target codes join without substituting the display label",()=>{
+ const k={...king,league:"NFL",stat:"REC_YDS",line:50.5},g={...f,league:"NFL"},q={...p,sport:"NFL",stat:"Receiving Yards",target:"REC_YDS",line:50.5,projection:54};
+ assert.equal(m.reportFor(m.normalize(wrap("sportsking",[k]),now),g,[q],null,now)[0].baseline.REC_YDS,54);
+});
