@@ -173,20 +173,21 @@ function mount(host,context,before=null,options={}){
  const doc=root.document,e=(tag,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
  const wrapper=e("section");wrapper.className="partner-research intelligence-desk";wrapper.dataset.partnerResearch="1";wrapper.dataset.partnerView=options.view||"player";
  wrapper.setAttribute("aria-label",options.view==="today"?"Today's intelligence":"Player and game intelligence");
- const header=e("div");header.className="intelligence-heading";
- const title=e("h2",options.view==="today"?"Intelligence":"Research context");
- const stateLabel=e("small","Private research");stateLabel.className="intelligence-state";header.append(title,stateLabel);
+ const stateLabel=e("small","Not connected");stateLabel.className="intelligence-state";
  const status=e("div");status.className="partner-status";status.setAttribute("role","group");status.setAttribute("aria-label","Research sources");
  const area=e("details");area.className="partner-drawer";
  const panelId="partner-drawer-"+(++deskSequence);
  area.id=panelId;
- const summary=e("summary","Research & sources");summary.className="partner-drawer-summary";area.append(summary);
+ const summary=e("summary");summary.className="partner-drawer-summary";
+ const label=e("span");label.className="research-row-label";
+ const title=e("strong","Research");const sourceNames=e("small","CourtAI · BestBook · SportsKing");
+ label.append(title,sourceNames);summary.append(label,stateLabel);area.append(summary);
  const chips=new Map();
  for(const [k,v] of Object.entries(vendors)){
   const button=e("button");button.type="button";button.className="partner-source";button.dataset.partnerSource=k;
   button.setAttribute("aria-label",v.name+" research");button.setAttribute("aria-controls",panelId);
   const caption=e("small","Not connected");caption.className="partner-chip-state";
-  button.append(e("strong",v.name),e("small",k==="courtai"?"Role & matchup":k==="bestbook"?"Markets":"Simulations"),caption);
+  button.append(e("strong",v.name),caption);
   chips.set(k,{button,caption});status.append(button);
  }
  const gameSelect=e("select");gameSelect.setAttribute("aria-label","Research game");gameSelect.hidden=true;
@@ -227,7 +228,7 @@ function mount(host,context,before=null,options={}){
   });requests.append(copy);
  }
  manage.append(sourceLinks,requests,fallback,hint,input,clear,note);
- area.append(toolbar,body,manage);wrapper.append(header,status,area);
+ area.append(status,toolbar,body,manage);wrapper.append(area);
  if(before&&before.parentElement===host)host.insertBefore(wrapper,before);else host.append(wrapper);
  let prior="";
  function render(){
@@ -243,9 +244,9 @@ function mount(host,context,before=null,options={}){
    c.button.dataset.sourceState=s==="Local import"?"local":s==="Not connected"?"offline":"unavailable";
   }
   const n=[...bundles.values()].filter(b=>b.records.some(r=>r.league===league&&ageState(r,b.source,now)==="recent_import")).length;
-  stateLabel.textContent=n?n+" sources · local imports":"Personal research · no live connection";
+  stateLabel.textContent=n?n+" local source"+(n===1?"":"s"):"Not connected";
   // Closed panels do no fixture scanning or data matching.
-  if(!area.open)return;
+  if(!area.open){title.textContent="Research";return;}
   const fixtures=raw.fixture?[]:slateFixtures(raw),gameChoices=fixtures.map(g=>[fixtureKey(g),g.away+" @ "+g.home+" · "+new Date(g.start).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"})+" ET"]);
   const gameKey=JSON.stringify(gameChoices),oldGame=gameSelect.value;
   gameSelect.hidden=!!raw.fixture||!Array.isArray(raw.games);
@@ -272,7 +273,7 @@ function mount(host,context,before=null,options={}){
    return [k,!b?"Not connected":matched.some(v=>v.status==="recent_import")?"Local evidence":matched.length?"Stale":"Imported · unmatched"];
   });
   const key=JSON.stringify([states,rows,!!x.fixture,choices.size,sourceSelect.value,playerSelect.value,gameSelect.value]);if(key===prior)return;prior=key;
-  summary.textContent="Research & sources"+(all.length?" · "+all.length+" matched":"");
+  title.textContent="Research"+(all.length?" · "+all.length+" matched":"");
   for(const [k,s] of states)if(chips.get(k)&&!(k==="courtai"&&league==="NFL")&&(x.fixture||s==="Not connected"))chips.get(k).caption.textContent=s;
   body.replaceChildren();toolbar.hidden=false;
   if(!rows.length){
@@ -321,7 +322,7 @@ function mount(host,context,before=null,options={}){
  panels.add(render);
  for(const [key,c] of chips)c.button.addEventListener("click",()=>{
   const same=area.open&&sourceSelect.value===key;
-  if(same){area.open=false;prior="";render();return;}
+  if(same){sourceSelect.value="all";prior="";render();return;}
   sourceSelect.value=key;area.open=true;
   if(!bundles.has(key))manage.open=true;
   prior="";render();

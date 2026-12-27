@@ -822,17 +822,23 @@
    const detail=doc.getElementById("app-player-detail");
    if(detail){
     let playerLines=doc.getElementById("unified-player-lines");
-    if(!playerLines){playerLines=node("div","simple-prop-grid");playerLines.id="unified-player-lines";detail.prepend(playerLines);}
+    if(!playerLines){
+     playerLines=node("div","simple-prop-grid");playerLines.id="unified-player-lines";
+     playerLines.setAttribute("aria-label","Saved player markets");
+     const overview=detail.querySelector(":scope > #intelligence");if(overview)overview.after(playerLines);else detail.prepend(playerLines);
+    }
     const selected=norm(source.selectedPlayer);
     const matches=source.league==="NBA"&&selected?slate.groups.filter(g=>norm(g.player)===selected&&g.playerId):[];
     const ids=new Set(matches.map(g=>String(g.playerId)));
     const playerGroups=ids.size===1?matches.filter(g=>g.records.some(r=>r.kind==="quote")):[];
-    const playerSignature=JSON.stringify([source.league,playerGroups,root.DS5Learning?.version(),typeof root.DS5PlayerMarketCard]);
+    const selectedId=source.selectedPick?.playerId;
+    const compact=!!selectedId&&ids.size===1&&ids.has(String(selectedId))&&!!detail.querySelector(":scope > #intelligence");
+    const playerSignature=JSON.stringify([source.league,playerGroups,compact,root.DS5Learning?.version(),typeof root.DS5PlayerMarketCard]);
     playerLines.hidden=!playerGroups.length;
     if(playerSignature!==lastPlayerLines){
      lastPlayerLines=playerSignature;
      slipControls=slipControls.filter(({button})=>!playerLines.contains(button)&&button.isConnected);
-     playerLines.replaceChildren(...(typeof root.DS5PlayerMarketCard==="function"?playerGroups.map(g=>card(g,source.league)):[]));
+     playerLines.replaceChildren(...(typeof root.DS5PlayerMarketCard==="function"?playerGroups.map(g=>{const item=card(g,source.league);if(compact)item.classList.add("selected-player-markets");return item;}):[]));
     }
    }
    slipControls=slipControls.filter(({button})=>button.isConnected);

@@ -379,3 +379,143 @@ body[data-app-shell="simple"] .simple-disclosure a{color:#39ff14}
 .simple-prop-grid .ds5-nfl-hit-estimate strong{color:#e6ede2}
 .simple-prop-grid .simple-slip-add{border-color:#567747;color:#e7f4e1;background:#172812}
 @media(max-width:380px){.intelligence-desk{padding:9px}.intelligence-heading .intelligence-state{font-size:9px}.simple-app .intelligence-desk .partner-source{padding:7px 5px;min-height:65px}.intelligence-desk .partner-source strong{font-size:11px}.intelligence-desk .partner-source small{font-size:9px}}
+
+
+/* Readability pass: one flat 44px research disclosure, not a new dashboard.
+   Keep source state and all authorized actions available on demand. */
+#app-today>.intelligence-desk,#app-players>.intelligence-desk,#app-live>.intelligence-desk{
+ margin:0 0 9px;padding:0;border:0;border-bottom:1px solid #303830;border-radius:0;background:transparent;box-shadow:none;
+}
+.intelligence-desk .partner-drawer{margin:0;padding:0;min-width:0}
+.intelligence-desk .partner-drawer>summary{box-sizing:border-box;min-height:44px;padding:4px 0;gap:9px;align-items:center}
+.intelligence-desk .research-row-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;flex:1;min-width:0;color:#f2f4f1}
+.intelligence-desk .research-row-label strong{font-size:13px;font-weight:750}
+.intelligence-desk .research-row-label small{font-size:11px;line-height:1.4;color:#b7c2b2;margin:0}
+.intelligence-desk .intelligence-state{font-size:11px;line-height:1.4;color:#b1b8ad;margin:0;white-space:nowrap;text-align:right}
+.intelligence-desk .partner-drawer>summary::after{content:"›";font-size:20px;color:#95be83;margin:0;flex:none}
+.intelligence-desk .partner-drawer[open]>summary::after{content:"⌄"}
+.intelligence-desk .partner-drawer[open]{padding-bottom:10px}
+.intelligence-desk .partner-status{display:flex;gap:4px;align-items:stretch;margin:6px 0}
+.simple-app .intelligence-desk .partner-source{
+ flex:1 1 0;width:auto;min-width:0;min-height:44px;max-width:100%;padding:5px 3px;border-radius:5px;border:0;
+ border-bottom:1px solid #414c3e;background:transparent;align-items:center;text-align:center;
+}
+.simple-app .intelligence-desk .partner-source strong{font-size:12px;color:#e2ecd9}
+.simple-app .intelligence-desk .partner-source[aria-pressed=true]{border:0;border-bottom:2px solid #39ff14;background:#172011}
+.intelligence-desk .partner-chip-state{font-size:11px;line-height:1.35}
+.intelligence-desk .partner-controls{margin:7px 0}
+.intelligence-desk .partner-source-links{gap:0}
+.intelligence-desk .partner-source-links>div{padding:4px 0;border-top:1px solid #292e28}
+.intelligence-desk .partner-source-links small{font-size:12px}
+.intelligence-desk .partner-manage>summary{font-size:13px}
+@media(max-width:400px){
+ .intelligence-desk .research-row-label{display:block}
+ .intelligence-desk .research-row-label strong{display:block}
+ .intelligence-desk .research-row-label small{font-size:11px}
+}
+@media(max-width:350px){.intelligence-desk .intelligence-state{font-size:10px}}
+
+/* Today: market name, saved line and projection are the reading order.
+   Preserve red/green sides, uncertainty labels and the 44px Add target. */
+#app-today .simple-player-card .ds5-nfl-market-tile{padding:10px 0;row-gap:4px}
+#app-today .simple-player-card .ds5-nfl-market-values dt{font-size:12px;color:#c1c5bf}
+#app-today .simple-player-card .ds5-nfl-hit-estimate{font-size:12px;line-height:1.4}
+#app-today .simple-player-card .ds5-nfl-hit-estimate strong{font-size:14px;font-variant-numeric:tabular-nums}
+#app-today .simple-player-card .unified-model-note{font-size:12px;color:#b8d0ae;line-height:1.4}
+#app-today .simple-game .simple-game-market{font-size:11px;line-height:1.35;color:#c1c6bf}
+#app-today .simple-game[data-state=live] .simple-game-time{font-weight:750}
+#app-today .simple-game-value{font-size:15px}
+#app-today .simple-browse-status>.simple-card-meta{color:#c4c7c2}
+#app-today .simple-top-picks-body{font-size:13px}
+#app-today .simple-top-pick-copy>span,#app-today .simple-top-pick-proj{color:#c9d0c6}
+@media(max-width:400px){#app-today .simple-game{flex-basis:138px}}
+
+/* Players: lead with the existing verified identity, then compact saved
+   markets and the existing projection/history. No duplicate player portrait. */
+#app-players .simple-player-detail{gap:12px;margin:10px 0}
+#app-players #unified-player-lines{margin:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#app-players #unified-player-lines .selected-player-markets{border:0;border-block:1px solid #303830;border-radius:0;padding:9px 0;background:transparent;box-shadow:none}
+#app-players #unified-player-lines .selected-player-markets .ds5-projection-player-head{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#app-players #unified-player-lines .selected-player-markets .simple-player-avatar{display:none}
+#app-players #unified-player-lines .selected-player-markets .simple-player-identity h4{
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+#app-players #unified-player-lines .selected-player-markets .simple-player-identity>span{font-size:13px;line-height:1.4;color:#c3c9bf}
+#app-players #unified-player-lines .selected-player-markets .ds5-nfl-market-grid{gap:0;margin-top:7px}
+#app-players #unified-player-lines .selected-player-markets .ds5-nfl-market-tile{border:0;border-top:1px solid #343a32;border-radius:0;background:none;padding:9px 0}
+#app-players #unified-player-lines .selected-player-markets .simple-card-actions{display:block;margin-top:3px}
+#app-players #unified-player-lines .selected-player-markets .simple-card-actions>button{display:none}
+#app-players #unified-player-lines .selected-player-markets .simple-card-details summary{text-align:left}
+body[data-app-shell="simple"].player-detail-simple #app-players #intelligence{box-shadow:none;border-radius:11px;padding:12px!important}
+body[data-app-shell="simple"].player-detail-simple #app-players #lab{box-shadow:none;border-radius:11px}
+
+/* Slip: flatten the nested surfaces and use the same neutral type colors
+   as the player board. Keep exact saved values and unvalidated labels. */
+body[data-app-shell="simple"] #slip-builder-mount .slip-builder{color:#f2f3f0}
+body[data-app-shell="simple"] #slip-builder-mount .slip-builder-leg{background:#111311;border-color:#343b32;padding:11px 12px;border-radius:9px}
+#slip-builder-mount :is(.slip-builder-identity>span,.slip-builder-badge,.slip-builder-validation,.slip-builder-reason,.slip-builder-payout-label,.slip-builder-detail-content){color:#c0c5bc;font-size:13px}
+#slip-builder-mount .slip-builder-chance{color:#c5cbc1;font-size:13px}
+#slip-builder-mount .slip-builder-chance>strong{color:#f3f5ef;font-size:15px}
+#slip-builder-mount .slip-builder-chance[data-state=review]{color:#e2cda7}
+#slip-builder-mount .slip-builder-summary,#slip-builder-mount .slip-builder-details{border-color:#343b32}
+#slip-builder-mount .slip-builder-details>summary{color:#d7e5cf}
+#slip-builder-mount .slip-builder-payouts :is(th,td){border-color:#343b32}
+#slip-builder-mount .slip-builder-payouts :is(thead th,td span){color:#c2c8bd}
+#slip-builder-mount .slip-builder-metrics>div{background:transparent;border:0;border-left:1px solid #343b32;border-radius:0;padding:6px 8px}
+#slip-builder-mount .slip-builder-metrics>div:first-child{border-left:0}
+#slip-builder-mount .slip-builder-metrics :is(dt,dd){color:#dce7d5}
+#slip-builder-mount .slip-builder-detail-content table{background:transparent;max-width:100%;font-size:12px}
+#slip-builder-mount .slip-builder-detail-content :is(th,td){border-color:#343b32;color:#dce4d7}
+
+/* Native live: readable score and player rows with no additional
+   nested stat panels. The legacy advanced tracker remains opt-in. */
+#app-live .simple-live-status{font-size:13px;color:#c1c7be;padding:6px 0}
+#app-live .simple-live-board{gap:6px;margin:5px 0 12px}
+#app-live .simple-live-board .simple-live-game{border-radius:8px;min-height:55px;background:#111311}
+#app-live .simple-live-game-score{font-size:20px}
+#app-live .simple-live-game-status{font-size:12px;color:#c5cbc1}
+#app-live .simple-native-live{border:0;border-top:1px solid #303830;padding:10px 0;margin:0}
+#app-live .simple-native-live-score{font-size:22px;letter-spacing:-.4px;color:#eaf4e4}
+#app-live .simple-native-live-player{border:0;border-top:1px solid #333b31;border-radius:0;background:transparent;padding:9px 2px}
+#app-live .simple-native-live-player h3{font-size:16px}
+#app-live .simple-native-live-player ul{gap:10px;margin:5px 0}
+#app-live .simple-native-live-player li{background:transparent;padding:0;color:#f1f5ee;font-size:13px}
+#app-live .simple-native-live-market{font-size:14px;line-height:1.45;color:#d0d8cc;font-variant-numeric:tabular-nums}
+#app-live .simple-native-live-team{font-size:12px;color:#c0c7bc}
+#app-live .simple-native-live-players{gap:6px}
+
+/* Results: one readable list at phone widths, not two narrow columns of
+   paragraphs. Every original denominator, date and pending note stays. */
+#app-results #ds5-official-results{padding:12px;margin-bottom:12px}
+#app-results #ds5-official-results .daily-results{
+ background:transparent;border:0;border-bottom:1px solid #343b32;border-radius:0;padding:3px 0 10px;margin:0;
+}
+#app-results #ds5-official-results .results-scorecards{gap:0}
+#app-results #ds5-official-results .results-scorecard{
+ border:0;border-bottom:1px solid #343b32;border-radius:0;background:transparent;padding:12px 0;min-width:0
+}
+#app-results #ds5-official-results .results-scorecard h3{font-size:15px;line-height:1.4}
+#app-results #ds5-official-results .results-scorecard .simple-results-headline{margin:4px 0;min-width:0}
+#app-results #ds5-official-results .results-scorecard .simple-results-headline strong{font-size:30px;color:#95ec7f}
+#app-results #ds5-official-results :is(.results-scorecard,.daily-results) p{font-size:13px;color:#cbd0c8;line-height:1.5}
+#app-results #ds5-official-results .recent-results{margin:8px 0}
+#app-results #ds5-official-results .recent-results-value small{font-size:12px;line-height:1.5}
+#app-results .ds5-extra-panel summary{color:#d7e5cf}
+#app-results .ds5-extra-panel :is(input,select,button){background:#171917;border-color:#495344;color:#f2f5ef}
+#app-results .ds5-extra-panel :is(dt,p,li){color:#c1c7be}
+@media(min-width:721px){
+ #app-results #ds5-official-results .results-scorecards{gap:14px}
+}
+@media(max-width:720px){
+ #app-results #ds5-official-results .results-scorecards{grid-template-columns:minmax(0,1fr)}
+ #app-results #ds5-official-results .results-scorecard{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 12px;
+ }
+ #app-results #ds5-official-results .results-scorecard[hidden]{display:none}
+ #app-results #ds5-official-results .results-scorecard>h3{grid-column:1}
+ #app-results #ds5-official-results .results-scorecard>.simple-results-headline{grid-column:2;grid-row:1;text-align:right;justify-content:flex-end}
+ #app-results #ds5-official-results .results-scorecard>p:not(.simple-results-headline),
+ #app-results #ds5-official-results .results-scorecard>details,
+ #app-results #ds5-official-results .results-scorecard>button{grid-column:1/-1}
+ #app-results #ds5-official-results .results-scorecard .simple-results-headline strong{font-size:27px}
+}
