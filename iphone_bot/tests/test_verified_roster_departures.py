@@ -92,6 +92,28 @@ class RosterDepartureTests(unittest.TestCase):
         self.assertEqual(len(merged["roster_departures"]), 4)
         self.assertTrue(departed_before(self.row["player_id"], self.row["team"], self.row["start"], [merged], self.now))
 
+    def test_waiver_signing_requires_register_team_release_and_identity(self):
+        now = datetime(2026, 12, 27, 7, tzinfo=timezone.utc)
+        receipt = next(row for row in EVIDENCE["roster_departures"] if row["player_id"] == "1629018")
+        self.assertTrue(valid_departure(receipt, now))
+        for source in receipt["sources"]:
+            self.assertFalse(valid_departure({**receipt, "sources":[s for s in receipt["sources"] if s != source]}, now))
+        self.assertFalse(valid_departure({**receipt, "status":"OFFICIAL_TRADE_VERIFIED"}, now))
+        self.assertFalse(valid_departure(receipt, datetime(2026, 12, 27, 6, tzinfo=timezone.utc)))
+        tip = "2026-12-27T23:00:00+00:00"
+        self.assertTrue(departed_before("1629018", "MIL", tip, [EVIDENCE], now))
+        self.assertFalse(departed_before("1629018", "POR", tip, [EVIDENCE], now))
+        self.assertFalse(departed_before("1629018", "MIL", "2026-12-25T23:00:00Z", [EVIDENCE], now))
+        rows = [{"player_id":"1629018", "team":team, "start":tip, "stat":stat,
+                 "game":team+" game", "captured_at":"2026-12-27T04:38:11.879242+00:00"}
+                for team in ("MIL", "POR") for stat in ("PTS", "REB", "AST", "PRA")]
+        original = {"predictions":rows, "status":"PREGAME_PROJECTIONS_NO_LINES"}
+        snapshot = copy.deepcopy(original)
+        filtered = apply_departures(original, EVIDENCE, now)
+        self.assertEqual(filtered["roster_departure_rows_withheld"], 4)
+        self.assertEqual({row["team"] for row in filtered["predictions"]}, {"POR"})
+        self.assertEqual(original, snapshot)
+
     def test_new_team_still_requires_five_actual_same_team_games(self):
         now = datetime(2026, 12, 20, 20, tzinfo=timezone.utc)
         form = {"season":"2026-27", "updated_at":now.isoformat(),
