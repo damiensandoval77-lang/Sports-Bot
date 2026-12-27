@@ -1,6 +1,6 @@
 # Private partner research — CourtAI, BestBook, SportsKing
 
-The existing Dame's Picks five-view app remains unchanged in navigation. Players and the selected Live game have one compact Research context disclosure. Source and player filters, stale-data handling, and a collapsed Manage sources area replace separate provider dashboards. Imported observations remain in browser RAM; no localStorage, network upload, public data file, automatic pick, or score/grade override.
+The existing Dame's Picks five-view app remains unchanged in navigation. Today, Players and Live each have a visible three-source intelligence strip with one expandable research drawer. Today has a day-scoped exact game selector; Live has an exact live-game selector or the already selected fixture. All sources remain in the same five navigation destinations. Source and player filters, stale-data handling, and a collapsed Manage sources area replace separate provider dashboards. Imported observations remain in browser RAM; no localStorage, network upload, public data file, automatic pick, or score/grade override.
 
 ## Access and data rights
 
@@ -35,3 +35,5 @@ Connect the official SportsKing custom MCP on desktop with OAuth and Discord; th
 Run tests: node --test tests/test_partner_research.cjs tests/test_partner_research_local.cjs. No credentials required for fixtures. Browser/production and live API access need separate verification.
 
 Manage sources includes Copy CourtAI request and Copy SportsKing request for one exact selected player and at most four full-game lines. These buttons prepare the request, not execute the connector. Use authorized outputs and actual source timestamps only.
+
+Visible intelligence release: the three sources are reachable immediately from the homepage. Source buttons open the shared research drawer and expose the existing private import and connector requests. Closed drawers do not scan fixtures or make requests. Browser CI checks visible touch targets, source actions, expanded content and no horizontal overflow at both desktop and phone sizes.

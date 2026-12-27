@@ -66,6 +66,32 @@ def save_screenshot(page,name):
     engine=os.environ.get("DAMES_BROWSER","chromium")
     page.screenshot(path=str(out/f"{engine}-{width}-{name}.png"),full_page=True)
 
+def verify_visible_intelligence(page):
+    desk=page.locator('#app-today [data-partner-view="today"]')
+    expect(desk).to_have_count(1)
+    expect(desk.get_by_role("heading",name="Intelligence",exact=True)).to_be_visible()
+    for source in ("CourtAI","BestBook","SportsKing"):
+        button=desk.get_by_role("button",name=source+" research",exact=True)
+        expect(button).to_be_visible()
+        box=button.bounding_box()
+        assert box and box["height"]>=44 and box["width"]>=44
+    drawer=desk.locator(".partner-drawer")
+    assert not drawer.evaluate("e=>e.open")
+    expect(desk.locator(".partner-chip-state")).to_have_text(["Not connected","Not connected","Not connected"])
+    # The homepage opens a real source workflow, not another navigation tab.
+    desk.get_by_role("button",name="SportsKing research").click()
+    assert drawer.evaluate("e=>e.open")
+    expect(desk.get_by_role("combobox",name="Research game")).to_be_visible()
+    expect(desk.get_by_role("link",name="SportsKing · Model comparison")).to_be_visible()
+    expect(desk.get_by_role("button",name="Copy SportsKing request")).to_be_visible()
+    expect(desk.locator('input[type="file"]')).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    save_screenshot(page,"intelligence-expanded")
+    desk.get_by_role("button",name="SportsKing research").click()
+    assert not drawer.evaluate("e=>e.open")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def open_filters(page):
     panel=page.locator("#app-today .simple-filter-panel")
     if not panel.evaluate("el=>el.open"):
@@ -1271,6 +1297,7 @@ def main():
                 page.goto(url,wait_until="domcontentloaded",timeout=60000)
                 assert_simple_shell(page)
                 expect(page.locator("#app-legacy")).to_be_hidden()
+                verify_visible_intelligence(page)
                 page.screenshot(path=str(out/f"ds5-{name}-today.png"),full_page=True)
                 if production:
                     verify_public_game_cards(page,"NBA",name)
@@ -1292,7 +1319,10 @@ def main():
                         print(f"PASS public {name}: "+results.locator(".results-scorecards").inner_text().replace("\n"," | "),flush=True)
                 for view in ("players","slip","results","today"):
                     open_view(page,view)
+                    if view=="players":
+                        expect(page.locator('#app-players [data-partner-view="players"]')).to_be_visible()
                 open_live_frame(page)
+                expect(page.locator('#app-live [data-partner-view="live"]')).to_be_visible()
                 open_view(page,"today")
                 assert not errors,errors
                 page.close()

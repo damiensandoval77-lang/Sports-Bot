@@ -341,3 +341,41 @@ body[data-app-shell="simple"] .simple-disclosure a{color:#39ff14}
 .partner-manage{border-top:1px solid #333;margin-top:9px}.partner-manage summary{font-size:12px;color:#b8b8b8}
 .partner-source-links{display:grid;gap:4px}
 @media(max-width:380px){.partner-status>div{padding:6px 4px}.partner-status strong{font-size:11px}}
+
+/* Intelligence-first refresh. One compact source strip on each relevant
+   destination; all long details remain user-controlled. */
+.intelligence-desk{padding:12px;margin:0 0 12px;border:1px solid #35472b;background:linear-gradient(125deg,#111a0e,#0b0b0b 68%);border-radius:13px;box-shadow:none;min-width:0}
+.intelligence-heading{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin:0 0 8px}
+.intelligence-heading h2{font-size:17px;line-height:1.25;margin:0;color:#f2f6ef;font-weight:800;letter-spacing:-.35px}
+.intelligence-heading .intelligence-state{margin:0;font-size:10px;color:#a5b49d;text-align:right}
+.intelligence-desk .partner-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.simple-app .intelligence-desk .partner-source{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;min-width:0;width:100%;padding:8px 7px;min-height:68px;margin:0;border:1px solid #303a2c;background:#121611;border-radius:8px;overflow-wrap:anywhere}
+.intelligence-desk .partner-source strong{font-size:12px;font-weight:800;color:#d8f6c9}
+.intelligence-desk .partner-source small{font-size:10px;line-height:1.3;margin:0;color:#b3bcb0}
+.intelligence-desk .partner-source .partner-chip-state{font-size:10px;color:#a4a4a4}
+.intelligence-desk .partner-source[data-source-state="local"] .partner-chip-state{color:#99ea68}
+.simple-app .intelligence-desk .partner-source[aria-pressed=true]{border-color:#39ff14;background:#1b2b12}
+.simple-app .intelligence-desk .partner-source:disabled{opacity:.65;cursor:default}
+.partner-drawer>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:8px 2px 0;font-size:13px;color:#c7edb6}
+.partner-drawer>summary::-webkit-details-marker{display:none}
+.partner-drawer>summary::after{content:"+";font-size:17px;font-weight:600;margin-left:6px}
+.partner-drawer[open]>summary::after{content:"−"}
+.intelligence-desk .partner-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.intelligence-desk .partner-controls select{font-size:13px;min-width:0;width:100%;padding:7px}
+.intelligence-desk .partner-controls select[aria-label="Research game"]{grid-column:1/-1}
+.intelligence-desk .partner-controls button{font-size:12px;min-width:0;padding:7px}
+.intelligence-desk textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;border:1px solid #444;background:#151515;color:#f5f5f5;padding:8px;border-radius:7px}
+.intelligence-desk .partner-manage{margin-top:8px}
+.intelligence-desk .partner-source-links a{color:#a7ee81}
+#app-live>.intelligence-desk,#app-players>.intelligence-desk{margin-top:6px}
+/* Keep the homepage visual hierarchy consistent: flat charcoal cards,
+   lime projection figures and red Under values; no extra visual chrome. */
+.simple-prop-grid .ds5-projection-player{background:#101110;border-color:#2d352b;border-top-color:#435e35;box-shadow:none}
+.simple-prop-grid .ds5-nfl-market-tile{background:#151715;border-color:#30372e}
+.simple-prop-grid .ds5-nfl-market-values>div:last-child dt{color:#b5c9ab}
+.simple-prop-grid .ds5-nfl-market-values>div:last-child dd{color:#b3ee9e}
+.simple-prop-grid .simple-player-team{background:#1a2419;border-color:#46583d;color:#c5dfba}
+.simple-player-identity>span,.simple-card-meta,.simple-card-details summary,.simple-card-details li,.simple-prop-grid .ds5-nfl-hit-estimate{color:#b6bdb3}
+.simple-prop-grid .ds5-nfl-hit-estimate strong{color:#e6ede2}
+.simple-prop-grid .simple-slip-add{border-color:#567747;color:#e7f4e1;background:#172812}
+@media(max-width:380px){.intelligence-desk{padding:9px}.intelligence-heading .intelligence-state{font-size:9px}.simple-app .intelligence-desk .partner-source{padding:7px 5px;min-height:65px}.intelligence-desk .partner-source strong{font-size:11px}.intelligence-desk .partner-source small{font-size:9px}}

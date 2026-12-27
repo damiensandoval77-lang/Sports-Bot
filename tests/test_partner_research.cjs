@@ -55,3 +55,13 @@ test("copy request uses exact fixture and one canonical player only",()=>{
  assert.equal(m.requestText({fixture:f,picks:[player,{...player,playerId:"43"}]},"sportsking"),null);
  assert.equal(m.requestText({...x,fixture:{...f,league:"NFL"}},"courtai"),null);
 });
+
+test("home selector admits exact unique games on selected day or live only",()=>{
+ const game={id:"g",start,away_code:"ATL",home_code:"MIA",state:"live"};
+ const next={...game,id:"h",start:"2026-12-28T01:00:00Z",state:"upcoming"};
+ const bad={...game,id:"bad",away_code:"MIA"};
+ const games=[game,next,bad,{...game,id:"dup"},{...game,id:"dup"}];
+ assert.deepEqual(m.slateFixtures({league:"NBA",games,day:"2026-12-26"}),[f]);
+ assert.deepEqual(m.slateFixtures({league:"NBA",games,liveOnly:true}),[f]);
+ assert.deepEqual(m.slateFixtures({league:"NBA",games,day:"2026-12-25"}),[]);
+});
