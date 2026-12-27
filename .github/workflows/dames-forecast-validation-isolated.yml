@@ -1,0 +1,35 @@
+name: Isolated Dame's Picks forecasting validation
+on:
+  push:
+    branches: ['research/forecast-validation-20261226']
+    paths:
+      - 'research/forecast_validation_20261226/snap_replay.cjs'
+      - '.github/workflows/dames-forecast-validation-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            research/forecast_validation_20261226
+            docs/nfl/data/schedule_2026.json
+          sparse-checkout-cone-mode: false
+      - name: Test checked-in research modules
+        run: |
+          set -euo pipefail
+          for module in lab archive_replay nfl_recalibration prospective_shadow snap_replay; do
+            node research/forecast_validation_20261226/$module.cjs --selftest
+          done
+      - name: Download existing free NFL snap-count source and replay
+        run: |
+          set -euo pipefail
+          curl --fail --location --max-time 60 --retry 1 --proto '=https' 'https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.csv' -o "$RUNNER_TEMP/snap_counts.csv"
+          node research/forecast_validation_20261226/snap_replay.cjs "$RUNNER_TEMP/snap_counts.csv" docs/nfl/data/schedule_2026.json > "$RUNNER_TEMP/snap_replay_report.json"
+          node -e 'const r=require(process.argv[1]); if(!r.leakage_check || r.production_approved || r.paired_forecasts===0) throw Error("no safe nonempty replay"); console.log("SNAP_REPLAY_SUMMARY="+JSON.stringify({source:r.source,raw_rows:r.raw_rows,eligible_rows:r.eligible_rows,excluded:r.excluded,paired_forecasts:r.paired_forecasts,unique_games:r.unique_games,weeks:r.weeks,overall:r.overall,by_position:r.by_position,route_status:r.route_status,production_approved:r.production_approved,tests:r.tests}))' "$RUNNER_TEMP/snap_replay_report.json"
+          rm -f "$RUNNER_TEMP/snap_counts.csv"
