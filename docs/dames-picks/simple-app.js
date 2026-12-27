@@ -150,6 +150,16 @@
   liveDetail.append(detailHead,detailScore,detailNote,detailPlayers,detailMore);
   panels.live.append(liveStatus,liveDetail,liveBoard,tracker);
   let nativePick=null,liveBox=null,boxAt=0,boxBusy=null,nativeLimit=10,nativeSignature="",liveTrigger=null,nativeCarry=null,nativeCarryCache=null;
+  const partnerContext=(route,player=false)=>{
+   const s=window.DS5DashboardSource?.();if(!s)return {};
+   if(route)return {fixture:route,picks:s.picks};
+   const p=s.selectedPick;if(!player||!p)return {picks:s.picks};
+   const g=(s.games||[]).find(g=>String(g.id)===String(p.gameId)&&Date.parse(g.start)===Date.parse(p.start));
+   if(!g||!p.playerId)return {picks:s.picks};
+   return {fixture:{league:s.league,id:String(g.id),start:Date.parse(g.start),away:g.away_code||g.away,home:g.home_code||g.home},playerId:p.playerId,picks:s.picks};
+  };
+  const updatePartnerPlayer=window.DS5PartnerResearch?.mount(panels.players,()=>partnerContext(null,true),playerDetail);
+  const updatePartnerLive=window.DS5PartnerResearch?.mount(liveDetail,()=>partnerContext(nativePick),detailPlayers);
   const normalizeName=value=>String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const validActual=value=>typeof value==="number"&&Number.isFinite(value);
   function clearNativeLive(restore=false){
@@ -159,7 +169,7 @@
     const button=[...liveBoard.querySelectorAll("button")].find(b=>b.dataset.ds5GameId===liveTrigger);
     (button||$("#app-live-title"))?.focus({preventScroll:true});
    }
-   liveTrigger=null;
+   liveTrigger=null;updatePartnerLive?.();
   }
   detailBack.addEventListener("click",()=>clearNativeLive(true));
   detailMore.addEventListener("click",()=>{nativeLimit+=12;paintNativeLive()});
@@ -209,6 +219,7 @@
   function paintNativeLive(){
    const route=nativePick,source=window.DS5DashboardSource?.(),now=Date.now(),m=window.DamesPicksModel;
    if(!route||source?.league!==route.league||!m)return;
+   updatePartnerLive?.();
    const fixture=source.games?.find(g=>String(g.id)===route.id&&Date.parse(g.start)===route.start);
    const row=liveScoreCards(source,now).find(r=>r.id===route.id&&r.start===route.start);
    const observed=source.liveGame?.(route,liveBox,now);
@@ -471,7 +482,7 @@
   window.DamesUnifiedUI={open:(view)=>open(normalize(view)),current:()=>current==="players"?"player":current==="live"?"live":current==="results"?"saved":current==="slip"?"slip":"board",version:"simple-20261218"};
   brand.addEventListener("click",e=>{e.preventDefault();open("today");});
   function sync(){
-   updatePlayer();if(current==="live"){if(nativePick&&nativePick.league!==sport())clearNativeLive();drawLive();paintNativeLive();syncFrame();}updateSlipCount();
+   updatePlayer();updatePartnerPlayer?.();if(current==="live"){if(nativePick&&nativePick.league!==sport())clearNativeLive();drawLive();paintNativeLive();syncFrame();}updateSlipCount();
    for(const button of leagueNav?.querySelectorAll("button")||[])button.setAttribute("aria-pressed",String(button.textContent.trim()===sport()));
    topDisclosure.hidden=!topCards?.querySelector(".ds5-top-card");
   }
