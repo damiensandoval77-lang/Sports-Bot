@@ -1,6 +1,6 @@
 {
   "schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1",
-  "checked_at": "2026-12-28T07:04:37.966949+00:00",
+  "checked_at": "2026-12-28T07:20:43.087502+00:00",
   "source_file": "docs/nba_odds_github_board.json",
   "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
   "research_only": true,
@@ -12,7 +12,7 @@
   "new_comparisons": 0,
   "collapsed_verified_crossfeed_duplicates": 0,
   "new_prospective_records": 0,
-  "prospective_records": 8492,
+  "prospective_records": 8503,
   "status": "READY_FOR_RESEARCH",
   "reason": null,
   "upcoming_games": [
@@ -109,14 +109,48 @@
     }
   ],
   "missing_due_games": [],
-  "eligible_quotes": 147,
-  "current_comparisons": 147,
-  "quote_only_rows": 0,
-  "source_generated_at": "2026-12-28T06:48:01.380804+00:00",
+  "eligible_quotes": 149,
+  "current_comparisons": 148,
+  "quote_only_rows": 1,
+  "source_generated_at": "2026-12-28T07:17:56.340097+00:00",
   "schedule_generated_at": "2026-12-28T06:36:36.603779+00:00",
   "next_capture_window_at": "2026-12-28T18:30:00+00:00",
-  "quote_only_diagnostics": [],
-  "quote_only_by_reason": {},
-  "verified_history_exclusions": 0,
+  "quote_only_diagnostics": [
+    {
+      "canonical_game_id": "401910210",
+      "player": "Rui Hachimura",
+      "market_key": "player_points",
+      "line": 12.5,
+      "quote_captured_at": "2026-12-28T07:17:56.279526+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+      "verified_model_pass": {
+        "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+        "quote_id": "628663dd948debce1dc969f42df36ce077c2449a718e6f1d19612da8e0bc13e0",
+        "player": "Rui Hachimura",
+        "player_id": "1629060",
+        "team": "DEN",
+        "stat": "PTS",
+        "appearances": 3,
+        "required": 5,
+        "days_since_last_game": 5,
+        "form_at": "2026-12-28T06:36:37.933822+00:00",
+        "earlier_stat_discrepancies": [],
+        "verified_game_ids": [
+          "0022600399",
+          "0022600419",
+          "0022600435"
+        ]
+      }
+    }
+  ],
+  "quote_only_by_reason": {
+    "INSUFFICIENT_SAME_TEAM_HISTORY": 1
+  },
+  "verified_history_exclusions": 1,
   "unresolved_quote_only_rows": 0
 }
