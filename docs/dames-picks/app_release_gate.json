@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-28T09:20:28.485444+00:00",
+  "checked_at": "2026-12-28T09:25:06.752317+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -8,11 +8,11 @@
   "required_consecutive_hours": 72,
   "maximum_check_gap_minutes": 50,
   "source_checks": {
-    "unified_artifacts": "2026-12-28T09:11:40.276033+00:00",
+    "unified_artifacts": "2026-12-28T09:25:06.467941+00:00",
     "public_unified_browser": "2026-12-28T09:12:38.220556+00:00",
-    "nba_production": "2026-12-28T09:20:10.616061+00:00",
+    "nba_production": "2026-12-28T09:24:52.777496+00:00",
     "nba_capture": "2026-12-28T09:09:13.894687+00:00",
-    "nba_grading": "2026-12-28T09:11:06.379274+00:00",
+    "nba_grading": "2026-12-28T09:24:52.648956+00:00",
     "published_pick_settlement": "2026-12-28T09:17:00.404080+00:00"
   },
   "evidence": {
@@ -24,16 +24,12 @@
     "nba_verified_history_exclusions_upcoming": 2,
     "nba_missing_due_games": 0,
     "nba_waiting_games": 13,
-    "nfl_pending_standard": 0,
+    "nfl_pending_standard": 3,
     "nfl_invalid_fixtures": 24,
-    "nfl_archived_ungraded": 24,
+    "nfl_archived_ungraded": 27,
     "nfl_conflicts": 24,
-    "nfl_retryable": 0,
-    "nfl_decision_evidence": {
-      "supported": 4220,
-      "withheld": 400,
-      "legacy": 132
-    },
+    "nfl_retryable": 3,
+    "nfl_decision_evidence": null,
     "nfl_missing_provenance_reported": 400
   },
   "blocking_checks": [
@@ -80,6 +76,8 @@
       "state": "DEGRADED",
       "issues": [
         "NFL_INVALID_FIXTURES_QUARANTINED",
+        "NFL_PENDING_GRADES_UNRESOLVED",
+        "NFL_DECISION_EVIDENCE_NOT_RECONCILED",
         "NFL_HISTORICAL_PREGAME_EVIDENCE_MISSING"
       ]
     }
