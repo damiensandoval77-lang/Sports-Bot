@@ -1,0 +1,131 @@
+{
+  "schema": "RECENT_RESIDUAL_RESEARCH_V1",
+  "research_only": true,
+  "production_applied": false,
+  "fit_before": "2026-12-11T00:00:00.000Z",
+  "holdout": [
+    "2026-12-13T00:00:00.000Z",
+    "2026-12-19T03:00:00.000Z"
+  ],
+  "train": 16056,
+  "holdoutCount": 4320,
+  "excludedConflict": 0,
+  "trainGames": 201,
+  "holdoutGames": 54,
+  "overall": {
+    "n": 4320,
+    "old_mae": 3.5273591982952106,
+    "candidate_mae": 3.5174629006530704,
+    "improvement_pct": 0.280558261458687
+  },
+  "byMarket": {
+    "PTS": {
+      "n": 1080,
+      "old_mae": 4.665968839884152,
+      "candidate_mae": 4.6421580645143745,
+      "improvement_pct": 0.5103072092176512
+    },
+    "REB": {
+      "n": 1080,
+      "old_mae": 1.9270341026469662,
+      "candidate_mae": 1.9071459521755574,
+      "improvement_pct": 1.0320601199579444
+    },
+    "AST": {
+      "n": 1080,
+      "old_mae": 1.3736614319890235,
+      "candidate_mae": 1.3723086339829105,
+      "improvement_pct": 0.09848118136025868
+    },
+    "PRA": {
+      "n": 1080,
+      "old_mae": 6.142772418660664,
+      "candidate_mae": 6.148238951939485,
+      "improvement_pct": -0.08899130402769956
+    }
+  },
+  "exact": {
+    "n": 1510,
+    "conflicts": 0,
+    "all": {
+      "n": 1510,
+      "old_mae": 4.27748909864261,
+      "candidate_mae": 4.3131011283076,
+      "improvement_pct": -0.8325451881640142,
+      "push": 12,
+      "baseline_pass": 0,
+      "candidate_pass": 0,
+      "common_decided": 1498,
+      "baseline_wins": 811,
+      "candidate_wins": 787,
+      "flips": 240
+    },
+    "byMarket": {
+      "PTS": {
+        "n": 548,
+        "old_mae": 5.033075356604333,
+        "candidate_mae": 5.058386550176214,
+        "improvement_pct": -0.5028971707858123,
+        "push": 0,
+        "baseline_pass": 0,
+        "candidate_pass": 0,
+        "common_decided": 548,
+        "baseline_wins": 293,
+        "candidate_wins": 279,
+        "flips": 90
+      },
+      "REB": {
+        "n": 349,
+        "old_mae": 2.0825449765188,
+        "candidate_mae": 2.096023151822013,
+        "improvement_pct": -0.6471973213151373,
+        "push": 4,
+        "baseline_pass": 0,
+        "candidate_pass": 0,
+        "common_decided": 345,
+        "baseline_wins": 183,
+        "candidate_wins": 183,
+        "flips": 70
+      },
+      "AST": {
+        "n": 194,
+        "old_mae": 1.7473676260869695,
+        "candidate_mae": 1.7349758206479493,
+        "improvement_pct": 0.7091699110146717,
+        "push": 8,
+        "baseline_pass": 0,
+        "candidate_pass": 0,
+        "common_decided": 186,
+        "baseline_wins": 92,
+        "candidate_wins": 96,
+        "flips": 22
+      },
+      "PRA": {
+        "n": 419,
+        "old_mae": 6.288987415907477,
+        "candidate_mae": 6.378733854549718,
+        "improvement_pct": -1.4270411547530588,
+        "push": 0,
+        "baseline_pass": 0,
+        "candidate_pass": 0,
+        "common_decided": 419,
+        "baseline_wins": 243,
+        "candidate_wins": 229,
+        "flips": 58
+      }
+    }
+  },
+  "source_commit": "7e7dd53f46744792abe72ee2b82625883baa0923",
+  "input_blobs": {
+    "docs/ai_forecast_actual_ledger.json": "8eb53fe037cb6dbc60d168583004a5349d9eb303",
+    "data/nba/research/exact_line_model_comparisons.json": "1136bcf45d136714435f4c573340def4f038ecff",
+    "docs/nba_prospective_comparison_audit.json": "929795849ff1259edb5a69d13eac4bb8f7043f03"
+  },
+  "decision": "REJECT_CANDIDATE_NO_PRODUCTION_PROMOTION",
+  "limitations": [
+    "Retrospective replay of saved projections; no proof all final receipts were available at simulated fitting cutoff.",
+    "Original model revisions may differ across historical forecasts.",
+    "Projection-implied direction comparison, not original probability-selected side or placed wagers.",
+    "Fixed research correction only; no test-set tuning, no actual future-game validation."
+  ]
+}
