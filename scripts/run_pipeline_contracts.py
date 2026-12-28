@@ -8,6 +8,9 @@ import yaml
 
 QUARANTINE={}
 EXTRA=[
+    "python -m unittest tests.test_nfl_grade_storage -v",
+    "node --test tests/test_nfl_csv_storage.cjs",
+    "node --test tests/test_nfl_grade_browser_storage.cjs",
     "python -m unittest iphone_bot.tests.test_pj_final_correction -v",
     "node --test iphone_bot/tests/test_nba_quote_freshness.cjs",
     "node --test tests/test_dames_forward_pass.cjs",
@@ -59,3 +62,4 @@ def main():
     print("contract commands:",len(calls),"failed:",len(failed),"quarantined:",len(skipped))
     return 1 if failed else 0
 if __name__=="__main__":sys.exit(main())
+

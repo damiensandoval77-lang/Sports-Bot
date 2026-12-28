@@ -2,6 +2,7 @@
  * private-data publishing, recurring requests or production model promotion. */
 "use strict";
 const research=require("../docs/dames-picks/partner-research.js");
+const {readBytes}=require("./nfl_csv_storage.cjs");
 const TYPES={
  NBA:{PTS:"player_points",REB:"player_rebounds",AST:"player_assists",PRA:"player_points_rebounds_assists",FG3M:"player_threes",PR:"player_points_rebounds",PA:"player_points_assists",RA:"player_rebounds_assists",STL:"player_steals",BLK:"player_blocks",TOV:"player_turnovers"},
  NFL:{PASS_YDS:"player_pass_yds",RUSH_YDS:"player_rush_yds",REC_YDS:"player_rec_yds",REC:"player_receptions",PASS_ATT:"player_pass_attempts",PASS_CMP:"player_pass_completions",PASS_TD:"player_pass_tds",PASS_INT:"player_interceptions_thrown",RUSH_ATT:"player_rush_attempts",RUSH_REC_YDS:"player_rush_rec_yds",PASS_RUSH_YDS:"player_pass_rush_yds",LONGEST_REC:"player_longest_reception",KICK_PTS:"player_kicking_points"}
@@ -125,7 +126,7 @@ function finalRows(root,fs,path){
  }
  const schedule=read("docs/nfl/data/schedule_2026.json");
  const games=new Map((schedule.games||[]).filter(g=>g.status==="final"&&num(g.home_score)&&num(g.away_score)).map(g=>[g.game_id,g]));
- for(const r of csv(fs.readFileSync(path.join(root,"docs/nfl/data/pp_graded_2026.csv"),"utf8"))){
+ for(const r of csv(readBytes(path.join(root,"docs/nfl/data/pp_graded_2026.csv")).toString("utf8"))){
   const g=games.get(r.game_id);if(!g||r.grade_status!=="graded"||r.odds_type!=="standard"||![g.home,g.away].includes(r.team))continue;
   const p=[n(r.p_more),n(r.p_less),n(r.p_push)],prob=p.every(x=>num(x)&&x>=0&&x<=1)&&Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-6?p[0]:null;
   out.push({verified_final:true,league:"NFL",game_id:r.game_id,player_id:r.player_id,team:r.team,start:g.kickoff_utc,stat:r.target,line:n(r.line),captured_at:r.captured_at,projection:n(r.proj),actual:n(r.actual),over_probability:prob});

@@ -11,6 +11,10 @@ import math
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+try:
+    from .nfl_csv_storage import open_csv, logical_sha256
+except ImportError:
+    from nfl_csv_storage import open_csv, logical_sha256
 
 
 def number(x):
@@ -118,8 +122,9 @@ def build(rows, schedule):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--data-dir',default='docs/nfl/data');args=parser.parse_args()
     base=Path(args.data_dir); source=base/'pp_graded_2026.csv';schedule=base/'schedule_2026.json'
-    report=build(list(csv.DictReader(source.open())),json.loads(schedule.read_text()))
-    report['source_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
+    with open_csv(source) as stream:
+        report=build(list(csv.DictReader(stream)),json.loads(schedule.read_text()))
+    report['source_sha256']=logical_sha256(source)
     report['schedule_sha256']=hashlib.sha256(schedule.read_bytes()).hexdigest()
     (base/'prospective_calibration_2026.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     print(json.dumps(report['summary']))

@@ -26,6 +26,9 @@ on:
       - 'tests/fixtures/nfl_reviewed_gamebook_settlements.json'
       - 'scripts/export_nfl_espn_finals.py'
       - 'scripts/reconcile_nfl_picks.py'
+      - 'scripts/nfl_csv_storage.py'
+      - 'scripts/nfl_csv_storage.cjs'
+      - 'tests/test_nfl_grade_storage.py'
       - 'tests/test_nfl_public_grading.py'
       - 'docs/nfl/data/verified_inactives_2026.json'
       - 'docs/nfl/data/verified_zero_snap_stats_2026.json'
@@ -60,6 +63,9 @@ on:
       - 'tests/fixtures/nfl_reviewed_gamebook_settlements.json'
       - 'scripts/export_nfl_espn_finals.py'
       - 'scripts/reconcile_nfl_picks.py'
+      - 'scripts/nfl_csv_storage.py'
+      - 'scripts/nfl_csv_storage.cjs'
+      - 'tests/test_nfl_grade_storage.py'
       - 'tests/test_nfl_public_grading.py'
       - 'tests/test_nfl_archive_storage.py'
       - '.github/workflows/nfl-pick-grading.yml'
@@ -227,8 +233,8 @@ jobs:
             if [ -f docs/nfl/data/verified_automatic_no_offensive_snap_2026.json ]; then
               git add docs/nfl/data/verified_automatic_no_offensive_snap_2026.json
             fi
-            git add 'docs/nfl/data/frozen_pick_history_2026.csv*' \
-                    docs/nfl/data/pp_graded_2026.csv \
+            git add -A 'docs/nfl/data/frozen_pick_history_2026.csv*' \
+                    'docs/nfl/data/pp_graded_2026.csv*' \
                     docs/nfl/data/pp_grading_pending_2026.csv \
                     docs/nfl/data/grading_health_2026.json \
                     docs/nfl/data/standard_results_breakdown_2026.json \
@@ -265,3 +271,4 @@ jobs:
         run: |
           echo "::error::Some official inactive, explicit DNP or PBP evidence could not be refreshed. Prior verified records were retained."
           exit 1
+

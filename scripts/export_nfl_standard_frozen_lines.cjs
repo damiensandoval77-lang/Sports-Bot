@@ -3,7 +3,7 @@
 // Read-only transformation of the existing public NFL settlement inputs. The
 // only permitted output is stdout or the explicitly named compact derivative.
 const fs = require("node:fs");
-const {execFileSync}=require("node:child_process");
+const {readBytes,gitBytes}=require("./nfl_csv_storage.cjs");
 const {createHash}=require("node:crypto");
 const path = require("node:path");
 require("../docs/dames-picks/feeds.js");
@@ -55,7 +55,7 @@ function dated(date,commit) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)|| !/^[0-9a-f]{40}$/.test(commit))
     throw Error("Expected yyyy-mm-dd and exact Git commit");
   const sources=["schedule_2026.json","pp_graded_2026.csv","pp_grading_pending_2026.csv"];
-  const bytes=sources.map(file=>execFileSync("git",["show",commit+":docs/nfl/data/"+file],{maxBuffer:64*1024*1024}));
+  const bytes=sources.map(file=>gitBytes(commit,"docs/nfl/data/"+file));
   const out=build(JSON.parse(bytes[0].toString("utf8")),csvSource(bytes[1].toString("utf8")),csvSource(bytes[2].toString("utf8")));
   if (!out.records.length) throw Error("No validated NFL frozen rows for dated snapshot");
   return {snapshot_date:date,source_commit:commit,
@@ -69,7 +69,7 @@ function main() {
 
   const directory=path.resolve(__dirname,"../docs/nfl/data");
   const filename=path.join(directory,"standard_frozen_line_history_2026.json");
-  const read=(f)=>fs.readFileSync(path.join(directory,f),"utf8");
+  const read=(f)=>readBytes(path.join(directory,f)).toString("utf8");
   const out=build(JSON.parse(read("schedule_2026.json")),
     csvSource(read("pp_graded_2026.csv")),csvSource(read("pp_grading_pending_2026.csv")));
   if (!out.records.length) throw Error("No validated NFL frozen rows; refusing empty replacement");

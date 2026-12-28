@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from scripts.nfl_csv_storage import open_csv
 
 ROOT=Path(__file__).resolve().parents[1]
 DOCS=ROOT/"docs"
@@ -100,10 +101,10 @@ def load_nfl_detail(detail,directory):
         return {}
     try:
         for name in ("pp_graded_2026.csv","pp_grading_pending_2026.csv","schedule_2026.json","grading_health_2026.json"):
-            with (directory/name).open("rb") as stream:
+            with open_csv(directory/name, binary=True) as stream:
                 if hashlib.file_digest(stream,"sha256").hexdigest()!=hashes.get(name):
                     return {}
-    except OSError:
+    except (OSError, ValueError, EOFError):
         return {}
     return detail
 

@@ -6,12 +6,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from reconcile_nfl_picks import closing, read_csv, VOID_STATUSES
+from nfl_csv_storage import open_csv
 
 ROOT = Path("docs/nfl/data")
 
 
 def rows(path):
-    with path.open(newline="", encoding="utf-8") as handle:
+    with open_csv(path) as handle:
         return list(csv.DictReader(handle))
 
 

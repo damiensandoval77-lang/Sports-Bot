@@ -8,6 +8,7 @@ import datetime as dt
 import io
 import json
 from pathlib import Path
+from scripts.nfl_csv_storage import open_csv, stored_csv
 
 ROOT=Path(__file__).resolve().parents[1]
 DOCS=ROOT/"docs"
@@ -181,12 +182,12 @@ def evaluate(root=DOCS, now=None):
             fail("NBA","CURRENT_SHARED_SOURCE_INPUTS_INVALID")
     for key,path in CORE_NFL.items():
         file=root/path
-        if not file.is_file():
-            fail("NFL","MISSING_"+key.upper())
-            continue
         try:
+            if not stored_csv(file).is_file():
+                fail("NFL","MISSING_"+key.upper())
+                continue
             if path.endswith(".csv"):
-                with file.open(encoding="utf-8",newline="") as stream:
+                with open_csv(file) as stream:
                     if not csv.DictReader(stream).fieldnames:
                         fail("NFL","CSV_HEADER_INVALID:"+key)
             else:
@@ -202,7 +203,7 @@ def evaluate(root=DOCS, now=None):
                                 fail("NFL","MISSING_PROP_SHARD")
                 if key=="schedule" and (not isinstance(obj.get("games"),list) or not obj["games"]):
                     fail("NFL","NFL_SCHEDULE_INVALID")
-        except (ValueError,UnicodeError,OSError):
+        except (ValueError,UnicodeError,OSError,EOFError):
             fail("NFL","CORRUPT_"+key.upper())
     app_ready=not sections["app"]
     sports={sport:{"state":"READY" if not issues else "DEGRADED","issues":issues}
