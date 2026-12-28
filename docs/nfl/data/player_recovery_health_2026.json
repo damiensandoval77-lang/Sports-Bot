@@ -1,22 +1,24 @@
 {
   "by_status": {
-    "RECOVERED_EXACT_PLAY_STATS": 2
+    "NO_VERIFIED_POSITIVE_OFFENSIVE_SNAPS": 3,
+    "RECOVERED_EXACT_PLAY_STATS": 1
   },
-  "candidate_player_games": 2,
-  "fantasy_player_stats_sha256": null,
-  "fantasy_player_stats_source": null,
+  "candidate_player_games": 4,
+  "fantasy_player_stats_sha256": "f46ff482ec3e02e49e352c87062141c775fd8ca0de1a54cacd0d3a1085083aea",
+  "fantasy_player_stats_source": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.csv",
   "fantasy_source_error": null,
   "new_scoped_actuals": 2,
   "note": "Only reconciled plays and verified positive snaps can supply missing counting/yardage actuals. Fantasy also requires all extra scoring components to reconcile. No inferred DNP or injury/Reboot settlement.",
-  "observed_at": "2026-12-26T12:10:06.781168+00:00",
+  "observed_at": "2026-12-28T09:22:36.927247+00:00",
   "records": [
     {
-      "fantasy_extra_components": "NOT_REQUIRED",
-      "game_id": "2026_16_BUF_DEN",
+      "fantasy_extra_components": "VERIFIED_ZERO_RESIDUAL",
+      "game_id": "2026_16_CIN_IND",
       "pending_markets": [],
-      "player": "Dawson Knox",
-      "player_id": "00-0035689",
+      "player": "Andrei Iosivas",
+      "player_id": "00-0038619",
       "recovered_markets": [
+        "FPTS",
         "REC_YDS"
       ],
       "status": "RECOVERED_EXACT_PLAY_STATS",
@@ -27,29 +29,40 @@
       ]
     },
     {
-      "fantasy_extra_components": "NOT_REQUIRED",
-      "game_id": "2026_16_LA_SEA",
-      "pending_markets": [],
-      "player": "Tory Horton",
-      "player_id": "00-0040648",
-      "recovered_markets": [
+      "game_id": "2026_16_CLE_BAL",
+      "pending_markets": [
         "REC_YDS"
       ],
-      "status": "RECOVERED_EXACT_PLAY_STATS",
-      "verified_groups": [
-        "passing",
-        "receiving",
-        "rushing"
-      ]
+      "player": "Rashod Bateman",
+      "player_id": "00-0036550",
+      "status": "NO_VERIFIED_POSITIVE_OFFENSIVE_SNAPS"
+    },
+    {
+      "game_id": "2026_16_JAX_DAL",
+      "pending_markets": [
+        "REC_YDS"
+      ],
+      "player": "Josh Cameron",
+      "player_id": "00-0041100",
+      "status": "NO_VERIFIED_POSITIVE_OFFENSIVE_SNAPS"
+    },
+    {
+      "game_id": "2026_16_TB_ATL",
+      "pending_markets": [
+        "REC_YDS"
+      ],
+      "player": "Jalen McMillan",
+      "player_id": "00-0039855",
+      "status": "NO_VERIFIED_POSITIVE_OFFENSIVE_SNAPS"
     }
   ],
   "schema": "NFL_PLAYER_RECOVERY_DIAGNOSTICS_V1",
   "season": 2026,
   "source_sha256": {
-    "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz": "1adc6a40245cb76dc441b226da8fcd55bec0b4498fce6aba80ece2169521638f",
-    "https://github.com/nflverse/nflverse-data/releases/download/players/players.csv": "f056ad58acef08a76cac6405332c599f9758d3000fa171c4925365ec940cfbd2",
-    "https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.csv": "355a6e9516f9e8de538857a58890af2cfe7bdfd7f139277ff20b44c383907a76",
-    "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv": "49bb62b2743dba6db32a8b227923138e83a26131f098772317bd76785678c425"
+    "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz": "474fa0225ca708f7fd406faef1b8c18079be7d3e1edb3e316b9a086e28f944a7",
+    "https://github.com/nflverse/nflverse-data/releases/download/players/players.csv": "e978b399a0f600b796e356ff8be4f40e544e081fac0cd696bc76f88675526d57",
+    "https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.csv": "bba31e05eb70ff2cce40cd0f70a506a842313cf2dcd2ca207bb3dd473a7cf7e6",
+    "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv": "3428db110efb243c481a7b77715fcee7490dc711f10e2f6f494352db04a6947c"
   },
-  "total_scoped_actuals": 46
+  "total_scoped_actuals": 48
 }
