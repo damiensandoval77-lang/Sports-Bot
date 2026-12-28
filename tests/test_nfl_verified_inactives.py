@@ -163,5 +163,19 @@ class TestOfficialInactives(unittest.TestCase):
                 e.merge_saved_evidence(saved, root)
 
 
+class ExemptReceipt(unittest.TestCase):
+ def test_exact_reviewed_game_only(self):
+  row=json.loads((Path(__file__).resolve().parents[1]/'docs/nfl/data/verified_inactives_2026.json').read_text())
+  receipt=next(r for r in row['inactives'] if r['game_id']=='2026_16_CLE_BAL' and r['player_id']=='00-0036550')
+  game={'game_id':'2026_16_CLE_BAL','season':2026,'week':16,'kickoff_utc':'2026-12-27T18:00:00Z','home':'BAL','away':'CLE','home_score':23,'away_score':20,'status':'final'}
+  self.assertTrue(e.validate_record(receipt,game))
+  for change in [{'game_id':'wrong'},{'week':15},{'status':'live'},{'home_score':24},{'kickoff_utc':'2026-12-27T18:05:00Z'}]:
+   self.assertFalse(e.validate_record(receipt,{**game,**change}))
+  for change in [{'player_id':'wrong'},{'team':'CLE'},{'source_url':'https://example.invalid'},{'published_at':'2026-12-28T00:00:00Z'}]:
+   self.assertFalse(e.validate_record({**receipt,**change},game))
+  tampered=copy.deepcopy(receipt);tampered['evidence']['status']='REINSTATED'
+  self.assertFalse(e.validate_record(tampered,game))
+
 if __name__ == "__main__":
     unittest.main()
+
