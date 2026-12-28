@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 0.16,
-      "observed_at": "2026-12-28T12:02:55.374692+00:00",
+      "age_minutes": 7.18,
+      "observed_at": "2026-12-28T12:18:02.643082+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "44c6b35f156da094734cca975185e4a0a9c86caa9664f6d94c9bfeeb2d8bac90",
+      "sha256": "e4692a3e0f2deac873dd3018c11fbb5c7a22762289b58144f6fc971af532be12",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 194.41,
+      "age_minutes": 216.55,
       "observed_at": "2026-12-28T08:48:40.574690+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,34 +32,34 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-28T12:03:02.511351+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-28T12:25:12.144502+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "d31156bcca23aa89627c42f400b4adf2aa9e626cf2e2aeb14bcb35cf8b359716",
+      "sha256": "ec7e44743cfb5607ba698482f3c5a3b11a9684644341a677c28c373fdadc0994",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 4.53,
-      "observed_at": "2026-12-28T11:58:33.372603+00:00",
+      "age_minutes": 4.52,
+      "observed_at": "2026-12-28T12:20:42.407529+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "e17ee93b98005b7c75650b033afe4d394d0c880be9d08153c005165bac97f261",
+      "sha256": "ee068bee8b8f8c7caee81d63374c2979fb825400e36c62ce5a70a6f975534487",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 4.53,
-      "observed_at": "2026-12-28T11:58:33.372603+00:00",
+      "age_minutes": 4.52,
+      "observed_at": "2026-12-28T12:20:42.407529+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "ce347b9a915e673a7c1be39280e914045e3180e3d93459522ff7ae6de5e45320",
+      "sha256": "a251611917479414fde10da3a09c41865064df4e8095b13d8c4d13ecae691ba2",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-28T12:03:04.900795+00:00",
+  "generated_at": "2026-12-28T12:25:13.414501+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,7 +70,7 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 82,
+        "No matching saved two-sided sportsbook prices": 81,
         "availability_hold": 1116,
         "invalid_line_or_direction": 1149,
         "line_absent_from_latest_verified_response": 28,
@@ -87,15 +87,15 @@
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 82
+        "pass": 81
       },
       "validated_cohorts": 0
     },
     "prop_counts": {
       "excluded": 2157,
-      "overdue": 2,
-      "settled": 9473,
-      "unresolved": 3,
+      "overdue": 1,
+      "settled": 9475,
+      "unresolved": 1,
       "upcoming": 1321
     },
     "prop_validation": {
@@ -134,12 +134,12 @@
           {
             "action": "Inspect exact player/game/market identity and the authoritative final publisher",
             "code": "overdue_verified_finals",
-            "count": 2,
+            "count": 1,
             "examples": [
               {
                 "fixture": null,
                 "game": "2026_16_BUF_DEN",
-                "hours_since_start": 62.48,
+                "hours_since_start": 62.85,
                 "market": "Longest Reception",
                 "overdue": true,
                 "player": "Dawson Knox",
@@ -150,21 +150,6 @@
                 "sport": "NFL",
                 "start": "2026-12-25T21:30:00+00:00",
                 "team": "BUF"
-              },
-              {
-                "fixture": null,
-                "game": "2026_16_TB_ATL",
-                "hours_since_start": 17.98,
-                "market": "REC_YDS",
-                "overdue": true,
-                "player": "Jalen McMillan",
-                "player_id": "00-0039855",
-                "reason": "awaiting_verified_final",
-                "record_id": "9b033bec2342e466cebbf0082ba668a0",
-                "source_statuses": [],
-                "sport": "NFL",
-                "start": "2026-12-27T18:00:00+00:00",
-                "team": "TB"
               }
             ],
             "severity": "error"
@@ -495,7 +480,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-28T11:47:57.315067+00:00",
+        "collection_checked_at": "2026-12-28T12:18:02.599563+00:00",
         "collection_reason": "reference_daily_limit",
         "collection_status": "skipped",
         "coverage": {
@@ -585,7 +570,7 @@
       "title": "Calibration: NFL PASS_YDS|NFL_ADVANCED_MARKET_V1"
     },
     {
-      "action": "Collect at least 77 more verified training predictions.",
+      "action": "Collect at least 75 more verified training predictions.",
       "automatic_dispatch": false,
       "department": "Independent Validation",
       "details": {
@@ -594,7 +579,7 @@
         "requirements": {
           "holdout_examples_needed": 50,
           "holdout_games_needed": 8,
-          "train_examples_needed": 77,
+          "train_examples_needed": 75,
           "train_games_needed": 0
         },
         "status": "awaiting_training_evidence"
