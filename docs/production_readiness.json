@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-28T10:36:11.820373+00:00",
+  "checked_at": "2026-12-28T10:39:45.552596+00:00",
   "game_date_eastern": "2026-12-28",
   "status": "WAITING_FOR_CAPTURE",
   "operationally_ready": false,
@@ -16,43 +16,43 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 214.8
+      "age_minutes": 218.4
     },
     "schedule": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 49.4,
+      "age_minutes": 53.0,
       "verified_no_game_day": false
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 49.4,
+      "age_minutes": 52.9,
       "artifact_generated_at": "2026-12-28T09:46:48.926673+00:00",
-      "artifact_age_minutes": 49.4,
+      "artifact_age_minutes": 52.9,
       "oldest_upcoming_capture": "2026-12-28T09:46:48.926673+00:00",
-      "oldest_row_age_minutes": 49.4,
+      "oldest_row_age_minutes": 52.9,
       "verified_upcoming_rows": 412
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 5.6
+      "age_minutes": 0.5
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.4
+      "age_minutes": 4.0
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.5,
+      "age_minutes": 2.2,
       "upstream_error": null,
       "supplemental_official_scores": 0,
       "verified_tip_transition_games": []
@@ -67,7 +67,7 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 11.7,
+      "age_minutes": 0.4,
       "shared_evidence": {
         "date_eastern": "2026-12-27",
         "games": 12,
@@ -91,7 +91,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 3.1,
+      "age_minutes": 6.7,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -112,14 +112,12 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 11.9
+      "age_minutes": 0.6
     },
     "current_standard_model_comparisons": {
-      "state": "WAITING",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "WAITING_FOR_COMPARISON_CAPTURE_WINDOW"
-      ],
+      "reasons": [],
       "age_minutes": null,
       "source_quotes": 139,
       "frozen_research_comparisons": 134,
@@ -128,10 +126,10 @@
       "retained_saved_only_quotes": 22,
       "reviewed_after_capture": 0,
       "quotes_without_forecast": 5,
-      "verified_history_exclusions": 2,
-      "eligible_quotes": 137,
-      "unresolved_quotes": 3,
-      "deferred_unresolved_quotes": 3,
+      "verified_history_exclusions": 5,
+      "eligible_quotes": 134,
+      "unresolved_quotes": 0,
+      "deferred_unresolved_quotes": 0,
       "calibrated_probability_verified": false,
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
@@ -140,8 +138,7 @@
   "degraded_components": [],
   "waiting_components": [
     "prizepicks_lines",
-    "pregame_capture",
-    "current_standard_model_comparisons"
+    "pregame_capture"
   ],
   "active_standard_source": {
     "status": "WAITING_FOR_CAPTURE",
@@ -390,6 +387,54 @@
               "0022600419",
               "0022600435"
             ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "9338aacdb4f51e66c6285b1fb92f4932cd3112b3e8948a3f07cdded04155469e",
+            "player": "Donte DiVincenzo",
+            "player_id": "1628978",
+            "team": "MIN",
+            "stat": "PRA",
+            "appearances": 1,
+            "required": 5,
+            "days_since_last_game": 3,
+            "form_at": "2026-12-28T09:46:47.388760+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600013"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "c662e06aa5010aeecb8d876ca74b0fdfce0f68881c2143a9cb4e58abe099df34",
+            "player": "Donte DiVincenzo",
+            "player_id": "1628978",
+            "team": "MIN",
+            "stat": "PTS",
+            "appearances": 1,
+            "required": 5,
+            "days_since_last_game": 3,
+            "form_at": "2026-12-28T09:46:47.388760+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600013"
+            ]
+          },
+          {
+            "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+            "quote_id": "4c199026c4adeceab539688f5479fe71f07d8ae8232859a4e4948db6978eceda",
+            "player": "Donte DiVincenzo",
+            "player_id": "1628978",
+            "team": "MIN",
+            "stat": "REB",
+            "appearances": 1,
+            "required": 5,
+            "days_since_last_game": 3,
+            "form_at": "2026-12-28T09:46:47.388760+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600013"
+            ]
           }
         ],
         "reviewed_after_capture": 0,
@@ -398,11 +443,7 @@
           "f08703705273c646e78dbc34b7ef0f63742bdeca2ed23f0072f28a628a2060e6",
           "7ff9e734dc14871124cf79ce50bfc50ea2198d1e1f6251c0f76688c8d5c75ed8"
         ],
-        "unresolved_quote_ids": [
-          "9338aacdb4f51e66c6285b1fb92f4932cd3112b3e8948a3f07cdded04155469e",
-          "c662e06aa5010aeecb8d876ca74b0fdfce0f68881c2143a9cb4e58abe099df34",
-          "4c199026c4adeceab539688f5479fe71f07d8ae8232859a4e4948db6978eceda"
-        ],
+        "unresolved_quote_ids": [],
         "resolved_quote_ids": [
           "81c86b643950333547e5639baac48f6117f69cbe61a1282bda45747ecac7c23b",
           "c738a2d4efb91f9734d1c97d3b2dc2e0769a509e35ac044cbc6c2e59c4f724b0",
@@ -426,19 +467,22 @@
           "5ce38893339f5fd4359729fd4fc7c1d78a1c7be60544c6a3072b36988ee8074b",
           "e3b1aac7954d784a2b8668903423e0c2cb9a96ee85d276f50fe6da5ab7b99a7a",
           "d868b90cfb14f5085d386169f8cc291003c232769abf4ecb12cab5c19a777029",
+          "9338aacdb4f51e66c6285b1fb92f4932cd3112b3e8948a3f07cdded04155469e",
+          "c662e06aa5010aeecb8d876ca74b0fdfce0f68881c2143a9cb4e58abe099df34",
+          "4c199026c4adeceab539688f5479fe71f07d8ae8232859a4e4948db6978eceda",
           "046cce4c62f2b4933b2bee93ebcb9c3d5a52b20c7a127ec911721600bbcbdcf0"
         ],
-        "unresolved_quotes": 3,
+        "unresolved_quotes": 0,
         "status": "WAITING_FOR_CAPTURE_WINDOW"
       }
     ],
     "missing_due_games": 0,
     "waiting_games": 4,
     "source_quotes": 139,
-    "verified_history_exclusions": 2,
+    "verified_history_exclusions": 5,
     "retained_saved_only_quotes": 22,
     "reviewed_after_capture": 0,
-    "unresolved_quotes": 3,
+    "unresolved_quotes": 0,
     "frozen_research_comparisons": 134,
     "rejected_quotes": {
       "UPCOMING_SAVED_QUOTE_TOO_OLD_FOR_CURRENT_COVERAGE": 7
@@ -500,7 +544,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 61240.8
+      "age_minutes": 61244.4
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -511,7 +555,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 11.9
+      "age_minutes": 0.6
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -519,13 +563,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 11.9
+      "age_minutes": 0.6
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 11.9
+      "age_minutes": 0.6
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -536,7 +580,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 72644.0
+      "age_minutes": 72647.5
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -550,11 +594,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 20363.6
+      "age_minutes": 20367.2
     }
   },
   "required_checks": 10,
-  "passing_required_checks": 7,
+  "passing_required_checks": 8,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
@@ -4425,7 +4469,7 @@
     "401910207": {
       "game_id": "401910207",
       "start": "2026-12-29T00:30:00+00:00",
-      "checked_at": "2026-12-28T10:36:11.820373+00:00",
+      "checked_at": "2026-12-28T10:39:45.552596+00:00",
       "resolved_quote_ids": [
         "5021ef99dec6fa881be94da7568ad1965992bf5923e20f3b81c280c416ce7b3c",
         "2beca47c1dab902d797004728503211cbe56108ec1a5289db49eac2a745b5fbf",
@@ -4472,7 +4516,7 @@
     "401910208": {
       "game_id": "401910208",
       "start": "2026-12-29T01:00:00+00:00",
-      "checked_at": "2026-12-28T10:36:11.820373+00:00",
+      "checked_at": "2026-12-28T10:39:45.552596+00:00",
       "resolved_quote_ids": [
         "86b3b34f5e3eb145e439cfeb193e172d2199610aa3053ddd408757877c2ffcd7",
         "69d2e82986e3e035b87a29aeac00c0f9f2e677d61f1984bdff19b6e29bcdf57a",
@@ -4522,7 +4566,7 @@
     "401910209": {
       "game_id": "401910209",
       "start": "2026-12-29T02:00:00+00:00",
-      "checked_at": "2026-12-28T10:36:11.820373+00:00",
+      "checked_at": "2026-12-28T10:39:45.552596+00:00",
       "resolved_quote_ids": [
         "d0e896c15c57b545e6dd3532337c2859ecb618d9e5fceaf60ffee63bea34f776",
         "a33c41903961d9f95f75abdaafd29e2e22200af36e8ba7daa223ef8cb835fdf4",
@@ -4562,30 +4606,34 @@
     "401910210": {
       "game_id": "401910210",
       "start": "2026-12-29T03:30:00+00:00",
-      "checked_at": "2026-12-28T09:30:48.031576+00:00",
+      "checked_at": "2026-12-28T10:39:45.552596+00:00",
       "resolved_quote_ids": [
-        "d3048e1a04595fb6bc3b63c0d41a61a6f286a337102744a0e2d280725cebb8b3",
-        "686947b8ab3aa0d944b73961ed8b00aa89f56f48520bc0c6471813b05992c939",
-        "bd35c258b1ddd093b190bda65d40252f9451eaf1022cbab0a2f281f85a414bd5",
-        "45bfbd85a5c7a2e278400d69aa2aff3a6b18171fe14e69baf9effbaa867b738c",
-        "a304dc2495b0a446fe819d119d677534dbafd017c5ab7f58f320bf0058ac98e5",
-        "36e7d05d5b98be187d802915604911a4751247d455768a74e050327fc9d31075",
-        "60326612ac62273911f9ef8cb611ccd1fdcf1b6a64b95d146a3731667b9d3484",
-        "ce1bc7931b168f13a404623b38091a647c7154209a292aa6675ba973f2502bf9",
-        "c5a6e3ddbfa6fdf56059fc798bc458dcb4e0809a0b55e892fa86ab1554ffbff0",
-        "9b43afc17f1df0c9994653bd1e18d82b808bec590f236c08db70aa9de7d0d0ef",
-        "a961301dbcc22da1c1c65f0c1c1076836acdcecf3eb00e5238020766b61be449",
+        "81c86b643950333547e5639baac48f6117f69cbe61a1282bda45747ecac7c23b",
+        "c738a2d4efb91f9734d1c97d3b2dc2e0769a509e35ac044cbc6c2e59c4f724b0",
+        "43f44d0605261de769601db2edd331e106000535181d745fb20b9d2762030948",
+        "ac0d707aa5f6ef95318ca97a11cca9497864dd817a27378b0947744ddba43eb5",
+        "441bb5d65fc778ead81c29e15d0db225ee7f8645de9983399ff02643d5e88da5",
+        "20d821d1896522ec212a753c9f7f9e2940e6621da032a712ecdbb0860e8906d6",
+        "c0200ef0e92a2da9c0e80a2b3b32bbf0ddb02ddfe4944263890cbc70b4a97115",
+        "ea4f5c94ae542716360e8c95a62fd30e80d507b2d5af281b6d0f2760851b7401",
+        "2aeb43b0d2c8cac66f99670ee2bd3573492e3f92798cf26a5f008b1da770669c",
+        "ffd05aa8cd820923a65511e942c15f99e38691c45eac7bc02d0a3853ca0fa260",
+        "3d90bf0f7d39ed2fa2b60ba6bb3556fbe7d2c1211580517f828103c6287deddf",
         "d1b3a76947de5a0e137b05b57bb96e1aa0f4e1c41053edb64cb1d3434d5fa2a5",
-        "fab4701c9bd8f742d9cf7d317fd9514bd46385bbbfad5002b37cc4e39a5867cb",
-        "2613b75df43524a8e525108bb67e27b440425542c24148774beadc8febbd3327",
-        "c202e87312a10d7c42c07e1e8ebcdbbb9e627e4263f1885da46782af946fc9f8",
-        "a6646ea691904865cd74a81d4dc53a8c8cee831f3d73b91f347b08f30c7c0a32",
-        "bc76b8851a714d064322bd0049c1e7ae00b7d76a30bd8270e784b81c532dde0f",
-        "f044ddfe8d5f45a7799431dbbf0239e2f051e9deb1a5fb0b9a4ed38a4cf8ed53",
-        "1d30263cc525d8467776a3da81afb6f672ffe5c9d468f742dfd6707c3ad31c68",
-        "b5f12b5b925a30ebd1c56ef08ff10702c5af423c3196b539e95f4d479282041c",
-        "43ba0435f7b674f3e8605aa3da458b7db2daebddd5f6799e93a482efd18ad25d",
-        "f0bcd66b6b8d04aba2512150b1649898eb0b5b11bc3b654734c2da9b51b74948"
+        "72bf12353c0f0d5ff38c56a98e305bd78e3f42064935b178c8d63c621fe19c72",
+        "151a1fd2b09c576f752eb905235a88491761ec97e060d04d8ea01d3397c36b58",
+        "ce58f08e3ff62289513c6d45a414bcbcd7fc06d9f15f10d15c191ad064f201dc",
+        "730fb11bb44824d41a2f0b9231a49f0a677a9de9f6e2a0facce89d98b436e5b4",
+        "e89c1b52275a297254029694e8e6c4f8e3d27e77c3f6d8741c6a816de50f94de",
+        "a3bcad635e7490e96e5fa2e81789b1e93692ee117848f8e6aeb1f2ff1a7b5d71",
+        "b356bb34067ab628bca08c42c52a15d1bc2a5e1c767769291c8106f2f64a9f2d",
+        "5ce38893339f5fd4359729fd4fc7c1d78a1c7be60544c6a3072b36988ee8074b",
+        "e3b1aac7954d784a2b8668903423e0c2cb9a96ee85d276f50fe6da5ab7b99a7a",
+        "d868b90cfb14f5085d386169f8cc291003c232769abf4ecb12cab5c19a777029",
+        "9338aacdb4f51e66c6285b1fb92f4932cd3112b3e8948a3f07cdded04155469e",
+        "c662e06aa5010aeecb8d876ca74b0fdfce0f68881c2143a9cb4e58abe099df34",
+        "4c199026c4adeceab539688f5479fe71f07d8ae8232859a4e4948db6978eceda",
+        "046cce4c62f2b4933b2bee93ebcb9c3d5a52b20c7a127ec911721600bbcbdcf0"
       ],
       "unresolved_quotes": 0
     }
