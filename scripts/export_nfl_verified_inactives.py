@@ -231,8 +231,35 @@ def collect_inactives(candidates, games, reports, registry):
     return list(result.values())
 
 
+# This distinct source-reviewed receipt pins an exact known league-ineligible
+# player and final fixture. Absence from a boxscore or any future exempt-list
+# report by itself cannot qualify for a void. New receipts require review.
+REVIEWED_LEAGUE_INELIGIBLE = {"2026_16_CLE_BAL:00-0036550": "5d99b1c9846535f0c877d393892ab838c37a618763bef3e52f2d9160c874dc0d"} 
+def validate_league_ineligible(row, game):
+    if not isinstance(game, dict) or game.get("status") != "final":
+        return False
+    proof = row.get("evidence") or {}
+    key = str(row.get("game_id")) + ":" + str(row.get("player_id"))
+    recorded = REVIEWED_LEAGUE_INELIGIBLE.get(key)
+    if not recorded:
+        return False
+    try:
+        digest = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        kickoff = datetime.fromisoformat(game["kickoff_utc"].replace("Z", "+00:00"))
+        source_kickoff = datetime.fromisoformat(proof["kickoff_utc"].replace("Z", "+00:00"))
+        published = datetime.fromisoformat(row["published_at"].replace("Z", "+00:00"))
+        observed = datetime.fromisoformat(proof["observed_at"].replace("Z", "+00:00"))
+        return (digest == recorded and game["game_id"] == row["game_id"]
+                and game["week"] == proof["week"] and row["team"] in {game["away"], game["home"]}
+                and all(game[k] == proof[k] for k in ("away", "home", "away_score", "home_score"))
+                and source_kickoff == kickoff and published < kickoff < observed <= datetime.now(timezone.utc))
+    except (TypeError, KeyError, ValueError):
+        return False
+
 def validate_record(row, game):
     proof = row.get("evidence")
+    if proof and proof.get("schema") == "OFFICIAL_LEAGUE_INELIGIBLE_EXACT_FIXTURE_V1":
+        return validate_league_ineligible(row, game)
     if not proof or proof.get("schema") != SCHEMA:
         return False
     if not game or game.get("status") != "final":
