@@ -8,6 +8,8 @@ import subprocess
 
 
 DATA_PREFIX = "docs/nfl/data/"
+# Display-only scoreboard written by fetch_nfl_live.py; never grading evidence.
+LIVE_DISPLAY_PATH = DATA_PREFIX + "live_2026.json"
 PROTECTED_PREFIXES = ("docs/nfl/", "scripts/", "requirements", "package")
 PROTECTED_FILES = {
     ".github/workflows/nfl-private-sync.yml",
@@ -43,7 +45,18 @@ def publish(repo=Path("."), attempts=4):
         if not own or any(not path.startswith(DATA_PREFIX) for path in own):
             print("NFL publish commit contains changes outside NFL data; regenerate")
             return 75
-        validated_tree = git("rev-parse", "HEAD:docs/nfl/data").stdout.strip()
+        def validated_data(ref):
+            # Compare modes, object IDs, and paths for every data blob except the
+            # independently refreshed display feed. Preserve it from the incoming
+            # main separately, and do not permit overlap with our own commit.
+            rows = git("ls-tree", "-r", "-z", ref, "--", DATA_PREFIX).stdout.split("\0")
+            return tuple(row for row in rows if row and row.split("\t", 1)[1] != LIVE_DISPLAY_PATH)
+
+        def live_entry(ref):
+            return git("ls-tree", "-z", ref, "--", LIVE_DISPLAY_PATH).stdout
+
+        validated_tree = validated_data("HEAD")
+        original_live = live_entry("HEAD")
         for attempt in range(attempts):
             if git("push", "origin", "HEAD:main", check=False).returncode == 0:
                 print("Validated NFL data commit published")
@@ -56,18 +69,26 @@ def publish(repo=Path("."), attempts=4):
                 print("NFL publish has more than one local commit; regenerate")
                 return 75
             incoming = paths(base, "origin/main")
+            display_only = incoming.intersection({LIVE_DISPLAY_PATH})
+            if display_only.intersection(own):
+                print("Concurrent NFL display feed overlap; regenerate")
+                return 75
+            remaining = incoming - display_only
             if not incoming or any(path in PROTECTED_FILES or path.startswith(PROTECTED_PREFIXES)
-                                   for path in incoming):
+                                   for path in remaining):
                 print("Incoming main changed NFL data or validation dependencies; regenerate")
                 return 75
-            # Only one generated commit is replayed, after proving no NFL data
-            # or validation dependency changed. Never reuse conflict resolutions.
+            # Only one generated commit is replayed, after proving no grading
+            # evidence or validation dependency changed. Never reuse conflicts.
+            expected_live = original_live if LIVE_DISPLAY_PATH in own else live_entry("origin/main")
             if git("-c", "rerere.enabled=false", "rebase", "--onto", "origin/main", base,
                    check=False).returncode:
                 git("rebase", "--abort", check=False)
                 print("NFL publish rebase could not preserve the commit; regenerate")
                 return 75
-            if git("rev-parse", "HEAD:docs/nfl/data").stdout.strip() != validated_tree:
+            if (validated_data("HEAD") != validated_tree or
+                    live_entry("HEAD") != expected_live or
+                    paths("HEAD^", "HEAD") != own):
                 print("NFL data tree changed during rebase; regenerate")
                 return 75
             print("Preserved validated NFL data across unrelated main changes")

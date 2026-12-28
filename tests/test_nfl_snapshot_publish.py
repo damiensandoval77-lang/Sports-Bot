@@ -61,6 +61,28 @@ class SnapshotPublishTests(unittest.TestCase):
         self.assertEqual(self.git(self.other, "show", "origin/main:docs/nfl/data/latest_2026.json"), "validated NFL\n")
         self.assertEqual(self.git(self.other, "show", "origin/main:docs/nba_live.json"), "new NBA\n")
 
+    def test_independent_live_scoreboard_writer_preserves_both(self):
+        self.competing_change("docs/nfl/data/live_2026.json", "fresh live scoreboard\n")
+        self.assertEqual(MODULE.publish(self.worker), 0)
+        self.git(self.other, "fetch", "origin", "main")
+        self.assertEqual(self.git(self.other, "show", "origin/main:docs/nfl/data/latest_2026.json"), "validated NFL\n")
+        self.assertEqual(self.git(self.other, "show", "origin/main:docs/nfl/data/live_2026.json"), "fresh live scoreboard\n")
+
+    def test_live_scoreboard_overlap_refuses_to_replay(self):
+        self.git(self.worker, "reset", "--hard", "HEAD^")
+        self.write(self.worker, "docs/nfl/data/live_2026.json", "local live scoreboard\n")
+        self.commit(self.worker, "local live snapshot")
+        original = self.git(self.worker, "rev-parse", "HEAD").strip()
+        self.competing_change("docs/nfl/data/live_2026.json", "competing scoreboard\n")
+        self.assertEqual(MODULE.publish(self.worker), 75)
+        self.assertEqual(self.git(self.worker, "rev-parse", "HEAD").strip(), original)
+
+    def test_scoreboard_plus_changed_boxscores_still_requires_regeneration(self):
+        self.write(self.other, "docs/nfl/data/live_2026.json", "fresh live scoreboard\n")
+        self.competing_change("docs/nfl/data/final_boxscores_2026.json", "changed final evidence\n")
+        self.assertEqual(MODULE.publish(self.worker), 75)
+        self.assertEqual(self.git(self.worker, "rev-parse", "HEAD").strip(), self.original)
+
     def test_incoming_nfl_history_requires_full_regeneration(self):
         self.competing_change("docs/nfl/data/frozen_pick_history_2026.csv", "new frozen evidence\n")
         self.assertEqual(MODULE.publish(self.worker), 75)
