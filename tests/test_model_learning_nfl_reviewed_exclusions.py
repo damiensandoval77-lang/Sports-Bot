@@ -45,4 +45,25 @@ class ReviewedResearchExclusions(unittest.TestCase):
         self.box["players"].append({"player_id":"00-0037291","team":"LV","receptions":1,
                                     "receiving_yards":5,"receiving_tds":0,"completions":0,"passing_yards":0})
         self.assertEqual(len(self.run_check()),4)
+    def test_knox_exact_starter_no_reception_needs_reconciled_final(self):
+        now=stamp("2026-12-28T12:17:00+00:00")
+        gid="2026_16_BUF_DEN";self.manifest["game_ids"].append(gid)
+        self.manifest["updated_at"]="2026-12-28T11:00:00+00:00"
+        self.box16={k:v for k,v in self.games[gid].items() if k not in ("kickoff_utc","status")}
+        self.box16["players"]=[
+            {"player_id":"00-0051001","team":"BUF","receptions":26,"receiving_yards":291,"completions":0,"passing_yards":0,"receiving_tds":3},
+            {"player_id":"00-0051002","team":"BUF","receptions":0,"receiving_yards":0,"completions":26,"passing_yards":291,"receiving_tds":0}
+        ]
+        def write16():
+            (self.root/"week_16.json").write_text(json.dumps({"season":2026,"week":16,"games":[self.box16]}))
+        write16(); result=self.run_check(now)
+        knox=("NFL",gid,stamp("2026-12-25T21:30:00Z"),"BUF","00-0035689","Longest Reception")
+        self.assertEqual(result.get(knox),"VERIFIED_NO_QUALIFYING_PLAY");self.assertEqual(len(result),6)
+        self.assertNotIn((*knox[:-1],"Receiving Yards"),result)
+        self.box16["players"][0]["receptions"]=25;write16()
+        self.assertNotIn(knox,self.run_check(now))
+        self.box16["players"][0]["receptions"]=25
+        self.box16["players"][0]["receiving_yards"]=290
+        self.box16["players"].append({"player_id":"00-0035689","team":"BUF","receptions":1,"receiving_yards":1,"completions":0,"passing_yards":0,"receiving_tds":0})
+        write16();self.assertNotIn(knox,self.run_check(now))
 if __name__=="__main__":unittest.main()
