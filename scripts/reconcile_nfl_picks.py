@@ -18,6 +18,10 @@ import re
 from datetime import datetime,timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
+try:
+    from .nfl_csv_storage import open_csv, stored_csv
+except ImportError:
+    from nfl_csv_storage import open_csv, stored_csv
 
 ROOT=Path("docs/nfl/data")
 ARCHIVE_COMPRESS_BYTES=80*1024*1024
@@ -46,13 +50,8 @@ VOID_STATUSES={"void_verified_inactive", "void_verified_no_offensive_snap"}
 
 def read_csv(path):
     path=Path(path)
-    compressed=path.with_suffix(path.suffix+".gz")
-    if path.name==ARCHIVE.name and compressed.exists():
-        if path.exists():raise ValueError("Ambiguous NFL archive: both CSV and gzip exist")
-        with gzip.open(compressed,"rt",newline="",encoding="utf-8") as file:
-            return list(csv.DictReader(file))
-    if not path.exists():return []
-    with path.open(newline="",encoding="utf-8") as file:
+    if not stored_csv(path).exists():return []
+    with open_csv(path) as file:
         return list(csv.DictReader(file))
 
 def utc(value):
@@ -701,7 +700,7 @@ def write_csv_if_changed(path,rows,fields):
     # Keep the append-only history losslessly while avoiding GitHub's 100 MiB
     # blob limit. Once migrated, remain compressed even if input size changes.
     compressed=file.with_suffix(file.suffix+".gz")
-    if file.name==ARCHIVE.name and (compressed.exists() or len(content.encode("utf-8")) >= ARCHIVE_COMPRESS_BYTES):
+    if file.name in (ARCHIVE.name, GRADES.name) and (compressed.exists() or len(content.encode("utf-8")) >= ARCHIVE_COMPRESS_BYTES):
         payload=gzip.compress(content.encode("utf-8"),mtime=0)
         if len(payload)>=90*1024*1024:
             raise ValueError("Compressed NFL archive requires partitioning before publication")

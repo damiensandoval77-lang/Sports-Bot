@@ -8,7 +8,8 @@ function proofGroup(row,start){
  return nflFutureEvidenceVerified(row,start)?"supported":"withheld";
 }
 const dir=path.join(__dirname,"../docs/nfl/data");
-const read=name=>fs.readFileSync(path.join(dir,name),"utf8");
+const {readBytes}=require("./nfl_csv_storage.cjs");
+const read=name=>readBytes(path.join(dir,name)).toString("utf8");
 const base={schema:"NFL_FROZEN_STANDARD_DAY_STAT_V1",season:2026};
 function build(){
  const names=["pp_graded_2026.csv","pp_grading_pending_2026.csv","schedule_2026.json","grading_health_2026.json"];

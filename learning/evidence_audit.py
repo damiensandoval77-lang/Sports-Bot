@@ -10,6 +10,7 @@ import csv
 import math
 
 from .feeds import DOCS, dt, read, stamp
+from scripts.nfl_csv_storage import open_csv
 
 
 SCHEMA = "DAMES_PREDICTION_EVIDENCE_AUDIT_V1"
@@ -268,7 +269,7 @@ def from_repository(now, store, finals, *, final_market_state=None, **kwargs):
     """Read existing local source receipts only; never call a provider or alter data."""
     from .nfl import NFLDIR
     games = {row["game_id"]: row for row in read(NFLDIR / "schedule_2026.json")["games"]}
-    with (NFLDIR / "pp_graded_2026.csv").open() as stream:
+    with open_csv(NFLDIR / "pp_graded_2026.csv") as stream:
         sources = source_statuses(read(DOCS / "ai_forecast_actual_ledger.json")["records"],
                                   csv.DictReader(stream), games)
     from .nfl_final_markets import final_no_play

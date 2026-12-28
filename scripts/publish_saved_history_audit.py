@@ -18,6 +18,7 @@ from pathlib import Path
 from iphone_bot import nba_prospective_comparisons as exact
 from iphone_bot import publish_goblin_candidates as goblin
 from scripts.audit_nfl_prospective_calibration import observation
+from scripts.nfl_csv_storage import open_csv
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = Path("docs/dames-picks/history-audit")
@@ -293,7 +294,7 @@ def nfl_rows(root):
     invalid={nfl_key(x) for x in read(root,NFL_HEALTH).get("standard_invalid_fixture_records",[])}
     rows=defaultdict(list)
     for path in NFL_FILES:
-        with (root/path).open(newline="",encoding="utf-8") as stream:
+        with open_csv(root/path) as stream:
             for i,r in enumerate(csv.DictReader(stream),1):
                 game=games.get(r.get("game_id"),{})
                 tier=r.get("odds_type") if r.get("odds_type") in ("standard","goblin","demon") else "unknown"

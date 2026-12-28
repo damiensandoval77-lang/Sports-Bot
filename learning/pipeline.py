@@ -10,6 +10,7 @@ from . import nba, nfl, policy, memory, shadow, nba_sparse_shadow, market_refere
 from iphone_bot.nba_prospective_comparisons import valid_comparison, finite
 from iphone_bot import nba_prospective_comparisons as comparison
 from scripts.audit_nfl_prospective_calibration import observation, number
+from scripts.nfl_csv_storage import open_csv
 from scripts.recent_catch_rate_receipt import valid_point_only
 
 
@@ -227,7 +228,7 @@ def labels(games, groups, now, examples=None, final_market_state=None):
         ):
             final[k] = r["actual"]
             residuals[k] = r["actual"] - r["projection"]
-    with (nfl.NFLDIR / "pp_graded_2026.csv").open() as f:
+    with open_csv(nfl.NFLDIR / "pp_graded_2026.csv") as f:
         for r in csv.DictReader(f):
             g = games.get(r["game_id"])
             if (
