@@ -464,7 +464,9 @@
   title.id="app-today-title";title.tabIndex=-1;
   const daySelect=node("select");daySelect.id="app-day";daySelect.setAttribute("aria-label","Choose slate day");dayLabel.append(daySelect);heading.append(title,dayLabel);
   const games=node("div","simple-games");games.setAttribute("aria-label","Games for selected day");
-  const topPicks=node("details","simple-top-picks"),topSummary=node("summary","","Top Picks"),topBody=node("div","simple-top-picks-body");
+  const topPicks=node("details","simple-top-picks"),topSummary=node("summary",""),topBody=node("div","simple-top-picks-body");
+  const rankTitle=node("strong","board-rank-title","Top Picks"),rankPreview=node("span","board-rank-preview");
+  rankPreview.hidden=true;topSummary.append(rankTitle,rankPreview);
   topPicks.id="app-top-picks";topPicks.hidden=true;topPicks.append(topSummary,topBody);
   const toolbar=node("div","simple-browse-toolbar"),filterPanel=node("details","simple-filter-panel"),filterSummary=node("summary","","Filters");
   const filters=node("div","simple-filters");filterPanel.append(filterSummary,filters);
@@ -488,7 +490,11 @@
   filterPanel.addEventListener("keydown",event=>{if(event.key==="Escape"){filterPanel.open=false;filterSummary.focus();}});
   doc.addEventListener("click",event=>{if(filterPanel.open&&!toolbar.contains(event.target))filterPanel.open=false;});
   const status=node("p","simple-card-meta");status.id="app-props-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
-  const list=node("div","simple-prop-grid");list.id="app-props-list";
+  const list=node("div","simple-prop-grid compact-prop-board");list.id="app-props-list";
+  const boardTitle=node("div","board-section-heading");
+  boardTitle.append(node("h2","","Player props"),node("small","","Saved lines & forecasts"));
+  const gamesTitle=node("div","board-section-heading board-games-heading");
+  gamesTitle.append(node("h2","","Games"),node("small","","Tap a matchup"));
   const more=node("button","simple-more","Show more cards");more.type="button";more.hidden=true;
   const legend=node("p","simple-card-meta","Saved and archived lines were captured before the game. Model estimates are uncalibrated unless labeled otherwise.");
   const slipNotice=node("p","simple-slip-notice");slipNotice.hidden=true;slipNotice.setAttribute("role","status");slipNotice.setAttribute("aria-live","polite");
@@ -496,17 +502,23 @@
   coverage.append(coverageSummary,coverageText);coverage.hidden=true;
   const statusRow=node("div","simple-browse-status");statusRow.append(status,reset);
   coverage.append(legend);
-  host.append(heading,games,topPicks,toolbar,statusRow,slipNotice,list,more,coverage);
+  host.append(heading,topPicks,gamesTitle,games,boardTitle,toolbar,statusRow,slipNotice,list,more,coverage);
   let limit=12,lastLeague="",lastCards="",lastCardList=null,lastGames="",lastGamesScope="",queued=false,includeForecasts=false,cachedPage=null;
   let slipControls=[],lastPlayerLines="",lastTopPicks="";
   function renderTopPicks(enabled,rows,emptyReason){
    topPicks.hidden=!enabled;
-   if(!enabled){topPicks.open=false;topBody.replaceChildren();lastTopPicks="";return;}
+   if(!enabled){topPicks.open=false;topBody.replaceChildren();rankPreview.hidden=true;lastTopPicks="";return;}
    const signature=JSON.stringify([emptyReason,rows.map(r=>[r.combinedPrediction.id,r.player,r.game.id,r.stat,r.line,
     r.combinedPrediction.side,r.combinedPrediction.projection,r.marketTier,r.team])]);
    if(signature===lastTopPicks)return;
    lastTopPicks=signature;
-   topSummary.textContent=rows.length?"Top Picks · "+rows.length:"Top Picks";
+   rankTitle.textContent=rows.length?"Top Picks · "+rows.length:"Top Picks";
+   rankPreview.hidden=!rows.length;
+   if(rows.length){
+    const first=rows[0],p=first.combinedPrediction;
+    rankPreview.replaceChildren(node("b","",first.player),node("span","",displayMarket(first.stat,first.market)+" · "+p.side+" "+first.line),
+     node("small","","Combined research · unvalidated"));
+   }else rankPreview.replaceChildren();
    const focused=topBody.contains(doc.activeElement)?doc.activeElement.dataset.topPick:null;
    if(!rows.length){topBody.replaceChildren(node("p","simple-top-picks-note",emptyReason||"No eligible combined-model picks right now."));if(focused)topSummary.focus();return;}
    const picks=node("ol","simple-top-picks-list");
@@ -574,6 +586,12 @@
    const shared=sharedMetadata(group.records);
    const metadataText=r=>shortStatus(r)+(r.capturedAt?" · "+r.captureLabel+" "+time(r.capturedAt,true):"");
    if(shared&&/Archived/.test(shared.status)){const state=node("span","simple-card-state","Past game");state.title=metadataText(shared);head?.querySelector(".simple-player-identity")?.append(state);}
+   // The actual market DOM stays intact for exact-contract selection and
+   // screen readers. One column header per player replaces repeated labels.
+   const guide=node("div","board-market-guide");
+   guide.setAttribute("aria-hidden","true");
+   for(const text of ["Market","Line","Forecast","Add"])guide.append(node("span","",text));
+   el.querySelector(".ds5-nfl-market-grid")?.before(guide);
    const tiles=el.querySelectorAll(".ds5-nfl-market-tile");
    group.records.forEach((r,i)=>{
     const tile=tiles[i];if(!tile)return;
@@ -595,12 +613,17 @@
      const prediction=r.combinedPrediction;
      if(prediction){
       tile.dataset.combinedPrediction="true";
-      tile.append(node("p","simple-card-meta unified-model-note",prediction.side+" · "+prediction.models_agree+"/5 models · Combined proj. "+prediction.projection.toFixed(1)));
+      // The current displayed/raw forecast and the ensemble are not the
+      // same number. Do not replace the exact offer projection or its
+      // probability; show the ensemble as an explicitly separate comparison.
+      tile.querySelector(".ds5-nfl-market-values > div:last-child")?.append(node("small","board-projection-source","Offer model"));
+      tile.append(node("p","simple-card-meta unified-model-note","Combined "+prediction.projection.toFixed(1)+" · "+prediction.side+" · "+prediction.models_agree+"/5 models"));
      }
     }
     if(r.paused)tile.append(node("p","simple-card-meta","Estimate paused"));
     if(r.kind==="forecast"){
      tile.classList.add("simple-forecast-tile");
+     // Retain Projection as the only actual value for forecast-only rows.
      const badge=tile.querySelector(".ds5-nfl-lean");
      if(badge){badge.textContent="Projection only";badge.setAttribute("aria-label","Projection without a verified line");}
      for(const value of tile.querySelectorAll(".ds5-nfl-market-values > div"))if(value.querySelector("dt")?.textContent==="Line")value.remove();

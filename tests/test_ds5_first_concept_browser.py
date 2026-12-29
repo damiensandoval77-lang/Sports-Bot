@@ -95,6 +95,21 @@ def verify_visible_intelligence(page):
     save_screenshot(page,"intelligence-expanded")
     summary.click()
     assert not drawer.evaluate("e=>e.open")
+    # The main board must visibly change: one full-width flat list, rather
+    # than the previous desktop card grid or a border around every player.
+    board=page.locator("#app-props-list")
+    expect(board).to_have_class(re.compile("compact-prop-board"))
+    assert board.evaluate("e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\\s+/).length===1")
+    expect(page.locator("#app-today .board-section-heading h2",has_text="Player props")).to_be_visible()
+    ranked=page.locator("#app-top-picks")
+    if ranked.is_visible() and ranked.locator(".simple-top-pick").count():
+        expect(ranked.locator(".board-rank-preview")).to_be_visible()
+        expect(ranked.locator(".board-rank-preview")).to_contain_text("unvalidated")
+    first=board.locator(".simple-player-card").first
+    if first.count():
+        expect(first.locator(".board-market-guide")).to_be_visible()
+        assert first.evaluate("e=>getComputedStyle(e).borderTopWidth")== "0px"
+        assert first.evaluate("e=>getComputedStyle(e).borderRadius")== "0px"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
