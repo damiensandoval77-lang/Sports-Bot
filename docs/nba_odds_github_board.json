@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "nba_standard_board",
-  "status": "claimed",
-  "generated_at": "2026-12-29T03:03:13.308157+00:00",
+  "status": "verified",
+  "generated_at": "2026-12-29T03:03:29.026198+00:00",
   "attempts": [
     {
       "event_id": "e7d2881a1bd0c61f732933569147c0e1",
@@ -5260,7 +5260,7 @@
       "claimed_at": "2026-12-29T03:03:24.634902+00:00",
       "sport": "NBA",
       "cutoff": "2026-12-29T03:30:00+00:00",
-      "outcome": "claimed",
+      "outcome": "verified",
       "maximum_reserved": 3,
       "requested_markets": [
         "player_points",
@@ -5277,7 +5277,39 @@
       "maximum_region_groups": 1,
       "cost_contract_source": "https://the-odds-api.com/liveapi/guides/v4/",
       "provider_used_before": 138,
-      "budget_policy_id": "owner-approved-2026-12-26-daily-14"
+      "budget_policy_id": "owner-approved-2026-12-26-daily-14",
+      "credits": 3,
+      "provider_used_after": 141,
+      "model_comparisons": 25,
+      "verified_rows_by_market": {
+        "player_points": 12,
+        "player_rebounds": 9,
+        "player_assists": 4,
+        "player_points_rebounds_assists": 0
+      },
+      "market_outcomes": {
+        "player_points": "source_sample_verified",
+        "player_rebounds": "source_sample_verified",
+        "player_assists": "source_sample_verified"
+      },
+      "source_pairs_by_market": {
+        "player_points": 12,
+        "player_rebounds": 9,
+        "player_assists": 4
+      },
+      "unrequested_markets": [
+        "player_points_rebounds_assists"
+      ],
+      "rows": 25,
+      "reference_quote_count": 77,
+      "reference_counts_by_market": {
+        "player_points": 35,
+        "player_rebounds": 30,
+        "player_assists": 12
+      },
+      "reference_capture_at": "2026-12-29T03:03:28.693428+00:00",
+      "reference_closing_quotes": 0,
+      "reference_closing_counts_by_market": {}
     }
   ],
   "quotes": [
@@ -78950,28 +78982,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Jamal Murray",
-      "provider_player_id": "1290",
-      "provider_projection_id": "18561836",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T18:49:29.831-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Jamal Murray",
       "line": 26.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -78982,11 +79004,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -79008,8 +79030,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -79019,8 +79041,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "77be05922fe39d304a15d212b9ce2f5c94161d3b6e3e3ced50731f1142700160",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "9fd088005538dec78ee532498358f43b2e5506672e8cfed9e5d03e9d4af85a59",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -79170,28 +79192,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Nikola Jokić",
-      "provider_player_id": "188013",
-      "provider_projection_id": "18562066",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T20:10:29.550-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Nikola Jokic",
       "line": 25.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -79202,17 +79214,17 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
         "matchup": "Minnesota Timberwolves @ Denver Nuggets",
         "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
-        "player": "Nikola Jokić",
+        "player": "Nikola Jokic",
         "forecast_player": "Nikola Jokić",
         "player_id": "203999",
         "team": "DEN",
@@ -79228,8 +79240,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -79239,8 +79251,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "77be05922fe39d304a15d212b9ce2f5c94161d3b6e3e3ced50731f1142700160",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "9fd088005538dec78ee532498358f43b2e5506672e8cfed9e5d03e9d4af85a59",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -79280,28 +79292,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "LaMelo Ball",
-      "provider_player_id": "353198",
-      "provider_projection_id": "18562083",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T20:16:59.338-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "LaMelo Ball",
       "line": 21.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -79312,11 +79314,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -79338,8 +79340,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -79349,8 +79351,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "e13ccf1ccb899c12cd15aeef24e3ad678a34feb9baf35cf405abda4a42c6e114",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "7491afa6c67cbeb9fba45b1043ec91920e8bfc97a722cbcfd82890c47a74f8c0",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -79390,28 +79392,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Ayo Dosunmu",
-      "provider_player_id": "299532",
-      "provider_projection_id": "18562286",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T20:11:29.540-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Ayo Dosunmu",
       "line": 18.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -79422,11 +79414,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -79448,8 +79440,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -79459,8 +79451,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "e13ccf1ccb899c12cd15aeef24e3ad678a34feb9baf35cf405abda4a42c6e114",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "7491afa6c67cbeb9fba45b1043ec91920e8bfc97a722cbcfd82890c47a74f8c0",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -79500,28 +79492,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Jaden McDaniels",
-      "provider_player_id": "25445",
-      "provider_projection_id": "18562302",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T21:36:37.494-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Jaden McDaniels",
       "line": 18.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -79532,11 +79514,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -79558,8 +79540,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -79830,28 +79812,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Cameron Johnson",
-      "provider_player_id": "269528",
-      "provider_projection_id": "18562236",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T20:27:59.016-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Cameron Johnson",
       "line": 11.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -79862,11 +79834,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -79888,8 +79860,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -79899,8 +79871,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "e13ccf1ccb899c12cd15aeef24e3ad678a34feb9baf35cf405abda4a42c6e114",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "7491afa6c67cbeb9fba45b1043ec91920e8bfc97a722cbcfd82890c47a74f8c0",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -80050,28 +80022,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Rudy Gobert",
-      "provider_player_id": "87384",
-      "provider_projection_id": "18566267",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T20:11:29.447-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Rudy Gobert",
       "line": 11.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -80082,11 +80044,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -80108,8 +80070,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -80119,8 +80081,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "e13ccf1ccb899c12cd15aeef24e3ad678a34feb9baf35cf405abda4a42c6e114",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "7491afa6c67cbeb9fba45b1043ec91920e8bfc97a722cbcfd82890c47a74f8c0",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -80160,28 +80122,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Christian Braun",
-      "provider_player_id": "79885",
-      "provider_projection_id": "18562346",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T20:16:59.235-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Christian Braun",
       "line": 10.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -80192,11 +80144,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -80218,8 +80170,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -80229,8 +80181,8 @@
           "sample_size": 4331,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "b7917527e7c3abd6573842458473921bd17d18e0bec16d96bd53debe26c5701e",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "d81d69dc28f550ab45d737a8b5003485b6c3da8b1b3f5c682064a2569311d9a6",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -80270,28 +80222,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Nikola Jokić",
-      "provider_player_id": "188013",
-      "provider_projection_id": "18561993",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T06:25:59.911-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_assists",
-      "line": 8.5,
-      "observed_at": "2026-12-28T11:32:57.760991+00:00",
-      "captured_at": "2026-12-28T11:32:57.760991+00:00",
+      "player": "Nikola Jokic",
+      "line": 9.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -80302,17 +80244,17 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-28T11:32:57.816168+00:00",
-        "forecast_captured_at": "2026-12-28T11:23:04.820944+00:00",
-        "quote_captured_at": "2026-12-28T11:32:57.760991+00:00",
-        "quote_observed_at": "2026-12-28T11:32:57.760991+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
         "matchup": "Minnesota Timberwolves @ Denver Nuggets",
         "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
-        "player": "Nikola Jokić",
+        "player": "Nikola Jokic",
         "forecast_player": "Nikola Jokić",
         "player_id": "203999",
         "team": "DEN",
@@ -80320,7 +80262,7 @@
         "home_team": "DEN",
         "market_key": "player_assists",
         "stat": "AST",
-        "line": 8.5,
+        "line": 9.0,
         "projection": 9.441709244811044,
         "model_reference": "b459dbf67af38b327ecb5d625f5daf428db9a70b3d8b446b5c206f5628b3bb6d",
         "error_reference_id": "eebcd8fc7aa267fb58a92f565ae716070c3de04d5abbe611a40886d42ecbb53e",
@@ -80328,8 +80270,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-28T11:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_06_15AM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -80339,20 +80281,20 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "77b4b01a3b91ab1a351aafa04291a27d583d4bb939ab4f8a35e1b239916016a5",
-          "reference_generated_at": "2026-12-28T11:23:04.820944+00:00",
+          "reference_sha256": "5b60c02dd3d83947fddb43b386fcf2163e5105615620aa19901e866bc9c2eb70",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
           "calibration_through": "2025-11-24",
           "counts": {
-            "more": 2613,
+            "more": 1921,
             "less": 1719,
-            "push": 0
+            "push": 692
           },
-          "more": 0.603185595567867,
+          "more": 0.44344413665743304,
           "less": 0.39681440443213295,
-          "push": 0.0,
+          "push": 0.15974145891043398,
           "conditioning": {
             "schema": "MODEL_PROJECTION_QUARTILES_V1",
             "feature": "model_projection",
@@ -80380,28 +80322,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "LaMelo Ball",
-      "provider_player_id": "353198",
-      "provider_projection_id": "18562011",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T21:23:28.468-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_assists",
+      "player": "LaMelo Ball",
       "line": 7.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -80412,11 +80344,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -80438,8 +80370,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -80490,28 +80422,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Jamal Murray",
-      "provider_player_id": "1290",
-      "provider_projection_id": "18561817",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T21:16:43.824-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_assists",
+      "player": "Jamal Murray",
       "line": 5.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -80522,11 +80444,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -80548,8 +80470,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -80600,28 +80522,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Cameron Johnson",
-      "provider_player_id": "269528",
-      "provider_projection_id": "18562405",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T21:16:18.554-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_rebounds",
+      "player": "Cameron Johnson",
       "line": 3.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -80632,11 +80544,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -80658,8 +80570,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -83077,28 +82989,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Rudy Gobert",
-      "provider_player_id": "87384",
-      "provider_projection_id": "18562265",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T15:17:08.301-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_rebounds",
-      "line": 11,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "player": "Rudy Gobert",
+      "line": 11.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -83109,11 +83011,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -83127,7 +83029,7 @@
         "home_team": "DEN",
         "market_key": "player_rebounds",
         "stat": "REB",
-        "line": 11,
+        "line": 11.0,
         "projection": 11.670026119395413,
         "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
         "error_reference_id": "6dcd8524dc1a9c04da57bbc691990a35f67d6bdc43ef85b4df322a6f52e085a9",
@@ -83135,8 +83037,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -83245,28 +83147,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Jaden McDaniels",
-      "provider_player_id": "25445",
-      "provider_projection_id": "18566286",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T17:50:30.908-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_assists",
+      "player": "Jaden McDaniels",
       "line": 3.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -83277,11 +83169,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -83303,8 +83195,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -84235,28 +84127,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Julian Strawther",
-      "provider_player_id": "182909",
-      "provider_projection_id": "18585323",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T18:59:59.490-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Julian Strawther",
       "line": 11.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -84267,11 +84149,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -84293,8 +84175,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -84304,8 +84186,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "e13ccf1ccb899c12cd15aeef24e3ad678a34feb9baf35cf405abda4a42c6e114",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "7491afa6c67cbeb9fba45b1043ec91920e8bfc97a722cbcfd82890c47a74f8c0",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -84345,28 +84227,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Trey Lyles",
-      "provider_player_id": "357343",
-      "provider_projection_id": "18588500",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T18:23:43.807-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Trey Lyles",
       "line": 9.5,
-      "observed_at": "2026-12-29T01:47:51.802619+00:00",
-      "captured_at": "2026-12-29T01:47:51.802619+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -84377,11 +84249,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:47:51.899089+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:47:51.802619+00:00",
-        "quote_observed_at": "2026-12-29T01:47:51.802619+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -84403,8 +84275,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:30:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_30PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -84414,8 +84286,8 @@
           "sample_size": 4331,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "b7917527e7c3abd6573842458473921bd17d18e0bec16d96bd53debe26c5701e",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "d81d69dc28f550ab45d737a8b5003485b6c3da8b1b3f5c682064a2569311d9a6",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -84455,28 +84327,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Kris Dunn",
-      "provider_player_id": "375489",
-      "provider_projection_id": "18585278",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T20:26:58.915-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Kris Dunn",
       "line": 5.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -84487,11 +84349,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -84513,8 +84375,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -84524,8 +84386,8 @@
           "sample_size": 4331,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "b7917527e7c3abd6573842458473921bd17d18e0bec16d96bd53debe26c5701e",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "d81d69dc28f550ab45d737a8b5003485b6c3da8b1b3f5c682064a2569311d9a6",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -84565,28 +84427,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Derrick Jones Jr.",
-      "provider_player_id": "375013",
-      "provider_projection_id": "18585006",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T21:17:28.991-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_rebounds",
+      "player": "Derrick Jones Jr.",
       "line": 4.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -84597,11 +84449,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -84623,8 +84475,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -84895,28 +84747,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Derrick Jones Jr.",
-      "provider_player_id": "375013",
-      "provider_projection_id": "18585675",
-      "provider_team": "DEN",
-      "provider_opponent": "MIN",
-      "provider_updated_at": "2026-12-28T19:28:04.984-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_points",
+      "player": "Derrick Jones Jr.",
       "line": 10.5,
-      "observed_at": "2026-12-29T01:33:07.732870+00:00",
-      "captured_at": "2026-12-29T01:33:07.732870+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -84927,11 +84769,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T01:33:07.832790+00:00",
-        "forecast_captured_at": "2026-12-29T01:00:28.877311+00:00",
-        "quote_captured_at": "2026-12-29T01:33:07.732870+00:00",
-        "quote_observed_at": "2026-12-29T01:33:07.732870+00:00",
-        "event_id": "pp:207499",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -84953,8 +84795,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T01:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_08_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -84964,8 +84806,8 @@
           "sample_size": 4332,
           "support": "nonnegative_integer",
           "rounding": "nearest_integer_half_up",
-          "reference_sha256": "e13ccf1ccb899c12cd15aeef24e3ad678a34feb9baf35cf405abda4a42c6e114",
-          "reference_generated_at": "2026-12-29T01:00:28.877311+00:00",
+          "reference_sha256": "7491afa6c67cbeb9fba45b1043ec91920e8bfc97a722cbcfd82890c47a74f8c0",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
           "training_cutoff": "2025-11-25",
           "calibration_train_before": "2025-01-04",
           "calibration_from": "2025-01-04",
@@ -110975,28 +110817,18 @@
     },
     {
       "league": "NBA",
-      "source": "prizepicks_partner",
-      "bookmaker": "prizepicks",
-      "event_id": "pp:207499",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
       "canonical_game_id": "401910210",
       "event_start": "2026-12-29T03:30:00+00:00",
       "matchup": "Minnesota Timberwolves @ Denver Nuggets",
-      "player": "Cody Williams",
-      "provider_player_id": "365668",
-      "provider_projection_id": "18599309",
-      "provider_team": "MIN",
-      "provider_opponent": "DEN",
-      "provider_updated_at": "2026-12-28T21:08:51.921-05:00",
-      "provider_start_time": "2026-12-28T22:30:00.000-05:00",
+      "bookmaker": "prizepicks",
       "market_key": "player_rebounds",
+      "player": "Cody Williams",
       "line": 2.5,
-      "observed_at": "2026-12-29T02:48:17.589127+00:00",
-      "captured_at": "2026-12-29T02:48:17.589127+00:00",
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
       "is_standard": true,
-      "odds_type": "standard",
-      "allowed_wager_types": "under_or_over",
-      "is_promo": false,
-      "duration": "Full",
       "player_identity_verified": false,
       "model_projection": null,
       "hit_estimate": null,
@@ -111007,11 +110839,11 @@
         "research_only": true,
         "eligible_for_top_picks": false,
         "kind": "FROZEN_PRETIP_COMPARISON",
-        "attached_at": "2026-12-29T02:48:17.649598+00:00",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
         "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
-        "quote_captured_at": "2026-12-29T02:48:17.589127+00:00",
-        "quote_observed_at": "2026-12-29T02:48:17.589127+00:00",
-        "event_id": "pp:207499",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
         "canonical_game_id": "401910210",
         "event_start": "2026-12-29T03:30:00+00:00",
         "forecast_start": "2026-12-29T03:30:00+00:00",
@@ -111033,8 +110865,8 @@
         "identity_alias": null,
         "availability": {
           "status": "not_listed",
-          "observed_at": "2026-12-29T02:15:00+00:00",
-          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_15PM.pdf"
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
         },
         "probability": {
           "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
@@ -113392,6 +113224,506 @@
           }
         }
       }
+    },
+    {
+      "league": "NBA",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+      "canonical_game_id": "401910210",
+      "event_start": "2026-12-29T03:30:00+00:00",
+      "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+      "bookmaker": "prizepicks",
+      "market_key": "player_rebounds",
+      "player": "Jaden McDaniels",
+      "line": 6.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
+      "is_standard": true,
+      "player_identity_verified": false,
+      "model_projection": null,
+      "hit_estimate": null,
+      "grade": null,
+      "model_attachment": {
+        "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+        "calibrated": false,
+        "research_only": true,
+        "eligible_for_top_picks": false,
+        "kind": "FROZEN_PRETIP_COMPARISON",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+        "canonical_game_id": "401910210",
+        "event_start": "2026-12-29T03:30:00+00:00",
+        "forecast_start": "2026-12-29T03:30:00+00:00",
+        "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+        "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
+        "player": "Jaden McDaniels",
+        "forecast_player": "Jaden McDaniels",
+        "player_id": "1630183",
+        "team": "MIN",
+        "away_team": "MIN",
+        "home_team": "DEN",
+        "market_key": "player_rebounds",
+        "stat": "REB",
+        "line": 6.0,
+        "projection": 6.514454937221491,
+        "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+        "error_reference_id": "6dcd8524dc1a9c04da57bbc691990a35f67d6bdc43ef85b4df322a6f52e085a9",
+        "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": null,
+        "availability": {
+          "status": "not_listed",
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
+        },
+        "probability": {
+          "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+          "calibrated": false,
+          "reference_id": "6dcd8524dc1a9c04da57bbc691990a35f67d6bdc43ef85b4df322a6f52e085a9",
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "sample_size": 4332,
+          "support": "nonnegative_integer",
+          "rounding": "nearest_integer_half_up",
+          "reference_sha256": "761d2737e5a72c6badf041c6b5a35a00930b646b8194a68dea44e5ec0e6e2f54",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
+          "training_cutoff": "2025-11-25",
+          "calibration_train_before": "2025-01-04",
+          "calibration_from": "2025-01-04",
+          "calibration_through": "2025-11-24",
+          "counts": {
+            "more": 2047,
+            "less": 1761,
+            "push": 524
+          },
+          "more": 0.4725300092336103,
+          "less": 0.40650969529085873,
+          "push": 0.12096029547553093,
+          "conditioning": {
+            "schema": "MODEL_PROJECTION_QUARTILES_V1",
+            "feature": "model_projection",
+            "boundary_rule": "lower_inclusive_upper_exclusive",
+            "bin_index": 3,
+            "cuts": [
+              2.690929962851663,
+              3.7319798307207233,
+              5.22188323984644
+            ],
+            "lower": 5.22188323984644,
+            "upper": null,
+            "population_sample_size": 17327,
+            "bin_sample_sizes": [
+              4332,
+              4331,
+              4332,
+              4332
+            ],
+            "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+            "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+          }
+        }
+      }
+    },
+    {
+      "league": "NBA",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+      "canonical_game_id": "401910210",
+      "event_start": "2026-12-29T03:30:00+00:00",
+      "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+      "bookmaker": "prizepicks",
+      "market_key": "player_rebounds",
+      "player": "LaMelo Ball",
+      "line": 5.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
+      "is_standard": true,
+      "player_identity_verified": false,
+      "model_projection": null,
+      "hit_estimate": null,
+      "grade": null,
+      "model_attachment": {
+        "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+        "calibrated": false,
+        "research_only": true,
+        "eligible_for_top_picks": false,
+        "kind": "FROZEN_PRETIP_COMPARISON",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+        "canonical_game_id": "401910210",
+        "event_start": "2026-12-29T03:30:00+00:00",
+        "forecast_start": "2026-12-29T03:30:00+00:00",
+        "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+        "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
+        "player": "LaMelo Ball",
+        "forecast_player": "LaMelo Ball",
+        "player_id": "1630163",
+        "team": "MIN",
+        "away_team": "MIN",
+        "home_team": "DEN",
+        "market_key": "player_rebounds",
+        "stat": "REB",
+        "line": 5.0,
+        "projection": 4.263515010752138,
+        "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+        "error_reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+        "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": null,
+        "availability": {
+          "status": "not_listed",
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
+        },
+        "probability": {
+          "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+          "calibrated": false,
+          "reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "sample_size": 4332,
+          "support": "nonnegative_integer",
+          "rounding": "nearest_integer_half_up",
+          "reference_sha256": "61e4f466fadec3c884fbed6acf9345e1ef2d700bed4f9a2470c166a68b9f309b",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
+          "training_cutoff": "2025-11-25",
+          "calibration_train_before": "2025-01-04",
+          "calibration_from": "2025-01-04",
+          "calibration_through": "2025-11-24",
+          "counts": {
+            "more": 1212,
+            "less": 2579,
+            "push": 541
+          },
+          "more": 0.27977839335180055,
+          "less": 0.59533702677747,
+          "push": 0.12488457987072946,
+          "conditioning": {
+            "schema": "MODEL_PROJECTION_QUARTILES_V1",
+            "feature": "model_projection",
+            "boundary_rule": "lower_inclusive_upper_exclusive",
+            "bin_index": 2,
+            "cuts": [
+              2.690929962851663,
+              3.7319798307207233,
+              5.22188323984644
+            ],
+            "lower": 3.7319798307207233,
+            "upper": 5.22188323984644,
+            "population_sample_size": 17327,
+            "bin_sample_sizes": [
+              4332,
+              4331,
+              4332,
+              4332
+            ],
+            "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+            "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+          }
+        }
+      }
+    },
+    {
+      "league": "NBA",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+      "canonical_game_id": "401910210",
+      "event_start": "2026-12-29T03:30:00+00:00",
+      "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+      "bookmaker": "prizepicks",
+      "market_key": "player_rebounds",
+      "player": "Christian Braun",
+      "line": 4.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
+      "is_standard": true,
+      "player_identity_verified": false,
+      "model_projection": null,
+      "hit_estimate": null,
+      "grade": null,
+      "model_attachment": {
+        "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+        "calibrated": false,
+        "research_only": true,
+        "eligible_for_top_picks": false,
+        "kind": "FROZEN_PRETIP_COMPARISON",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+        "canonical_game_id": "401910210",
+        "event_start": "2026-12-29T03:30:00+00:00",
+        "forecast_start": "2026-12-29T03:30:00+00:00",
+        "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+        "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
+        "player": "Christian Braun",
+        "forecast_player": "Christian Braun",
+        "player_id": "1631128",
+        "team": "DEN",
+        "away_team": "MIN",
+        "home_team": "DEN",
+        "market_key": "player_rebounds",
+        "stat": "REB",
+        "line": 4.0,
+        "projection": 4.0907338215313604,
+        "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+        "error_reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+        "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": null,
+        "availability": {
+          "status": "not_listed",
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
+        },
+        "probability": {
+          "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+          "calibrated": false,
+          "reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "sample_size": 4332,
+          "support": "nonnegative_integer",
+          "rounding": "nearest_integer_half_up",
+          "reference_sha256": "61e4f466fadec3c884fbed6acf9345e1ef2d700bed4f9a2470c166a68b9f309b",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
+          "training_cutoff": "2025-11-25",
+          "calibration_train_before": "2025-01-04",
+          "calibration_from": "2025-01-04",
+          "calibration_through": "2025-11-24",
+          "counts": {
+            "more": 1683,
+            "less": 1951,
+            "push": 698
+          },
+          "more": 0.38850415512465375,
+          "less": 0.4503693444136657,
+          "push": 0.1611265004616805,
+          "conditioning": {
+            "schema": "MODEL_PROJECTION_QUARTILES_V1",
+            "feature": "model_projection",
+            "boundary_rule": "lower_inclusive_upper_exclusive",
+            "bin_index": 2,
+            "cuts": [
+              2.690929962851663,
+              3.7319798307207233,
+              5.22188323984644
+            ],
+            "lower": 3.7319798307207233,
+            "upper": 5.22188323984644,
+            "population_sample_size": 17327,
+            "bin_sample_sizes": [
+              4332,
+              4331,
+              4332,
+              4332
+            ],
+            "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+            "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+          }
+        }
+      }
+    },
+    {
+      "league": "NBA",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+      "canonical_game_id": "401910210",
+      "event_start": "2026-12-29T03:30:00+00:00",
+      "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+      "bookmaker": "prizepicks",
+      "market_key": "player_rebounds",
+      "player": "Jamal Murray",
+      "line": 4.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
+      "is_standard": true,
+      "player_identity_verified": false,
+      "model_projection": null,
+      "hit_estimate": null,
+      "grade": null,
+      "model_attachment": {
+        "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+        "calibrated": false,
+        "research_only": true,
+        "eligible_for_top_picks": false,
+        "kind": "FROZEN_PRETIP_COMPARISON",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+        "canonical_game_id": "401910210",
+        "event_start": "2026-12-29T03:30:00+00:00",
+        "forecast_start": "2026-12-29T03:30:00+00:00",
+        "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+        "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
+        "player": "Jamal Murray",
+        "forecast_player": "Jamal Murray",
+        "player_id": "1627750",
+        "team": "DEN",
+        "away_team": "MIN",
+        "home_team": "DEN",
+        "market_key": "player_rebounds",
+        "stat": "REB",
+        "line": 4.0,
+        "projection": 4.532155169114779,
+        "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+        "error_reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+        "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": null,
+        "availability": {
+          "status": "not_listed",
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
+        },
+        "probability": {
+          "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+          "calibrated": false,
+          "reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "sample_size": 4332,
+          "support": "nonnegative_integer",
+          "rounding": "nearest_integer_half_up",
+          "reference_sha256": "61e4f466fadec3c884fbed6acf9345e1ef2d700bed4f9a2470c166a68b9f309b",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
+          "training_cutoff": "2025-11-25",
+          "calibration_train_before": "2025-01-04",
+          "calibration_from": "2025-01-04",
+          "calibration_through": "2025-11-24",
+          "counts": {
+            "more": 2036,
+            "less": 1633,
+            "push": 663
+          },
+          "more": 0.46999076638965837,
+          "less": 0.37696214219759927,
+          "push": 0.1530470914127424,
+          "conditioning": {
+            "schema": "MODEL_PROJECTION_QUARTILES_V1",
+            "feature": "model_projection",
+            "boundary_rule": "lower_inclusive_upper_exclusive",
+            "bin_index": 2,
+            "cuts": [
+              2.690929962851663,
+              3.7319798307207233,
+              5.22188323984644
+            ],
+            "lower": 3.7319798307207233,
+            "upper": 5.22188323984644,
+            "population_sample_size": 17327,
+            "bin_sample_sizes": [
+              4332,
+              4331,
+              4332,
+              4332
+            ],
+            "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+            "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+          }
+        }
+      }
+    },
+    {
+      "league": "NBA",
+      "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+      "canonical_game_id": "401910210",
+      "event_start": "2026-12-29T03:30:00+00:00",
+      "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+      "bookmaker": "prizepicks",
+      "market_key": "player_rebounds",
+      "player": "Ayo Dosunmu",
+      "line": 4.0,
+      "observed_at": "2026-12-29T03:03:11+00:00",
+      "captured_at": "2026-12-29T03:03:28.693428+00:00",
+      "source": "the_odds_api",
+      "is_standard": true,
+      "player_identity_verified": false,
+      "model_projection": null,
+      "hit_estimate": null,
+      "grade": null,
+      "model_attachment": {
+        "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+        "calibrated": false,
+        "research_only": true,
+        "eligible_for_top_picks": false,
+        "kind": "FROZEN_PRETIP_COMPARISON",
+        "attached_at": "2026-12-29T03:03:28.693428+00:00",
+        "forecast_captured_at": "2026-12-29T02:01:30.219833+00:00",
+        "quote_captured_at": "2026-12-29T03:03:28.693428+00:00",
+        "quote_observed_at": "2026-12-29T03:03:11+00:00",
+        "event_id": "0089ab0a60332be8537d525b8b1f2d65",
+        "canonical_game_id": "401910210",
+        "event_start": "2026-12-29T03:30:00+00:00",
+        "forecast_start": "2026-12-29T03:30:00+00:00",
+        "matchup": "Minnesota Timberwolves @ Denver Nuggets",
+        "forecast_game": "Minnesota Timberwolves @ Denver Nuggets",
+        "player": "Ayo Dosunmu",
+        "forecast_player": "Ayo Dosunmu",
+        "player_id": "1630245",
+        "team": "MIN",
+        "away_team": "MIN",
+        "home_team": "DEN",
+        "market_key": "player_rebounds",
+        "stat": "REB",
+        "line": 4.0,
+        "projection": 4.018491495443844,
+        "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+        "error_reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+        "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+        "identity_alias": null,
+        "availability": {
+          "status": "not_listed",
+          "observed_at": "2026-12-29T02:45:00+00:00",
+          "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_09_45PM.pdf"
+        },
+        "probability": {
+          "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+          "calibrated": false,
+          "reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "sample_size": 4332,
+          "support": "nonnegative_integer",
+          "rounding": "nearest_integer_half_up",
+          "reference_sha256": "61e4f466fadec3c884fbed6acf9345e1ef2d700bed4f9a2470c166a68b9f309b",
+          "reference_generated_at": "2026-12-29T02:01:30.219833+00:00",
+          "training_cutoff": "2025-11-25",
+          "calibration_train_before": "2025-01-04",
+          "calibration_from": "2025-01-04",
+          "calibration_through": "2025-11-24",
+          "counts": {
+            "more": 1655,
+            "less": 1976,
+            "push": 701
+          },
+          "more": 0.38204062788550325,
+          "less": 0.45614035087719296,
+          "push": 0.1618190212373038,
+          "conditioning": {
+            "schema": "MODEL_PROJECTION_QUARTILES_V1",
+            "feature": "model_projection",
+            "boundary_rule": "lower_inclusive_upper_exclusive",
+            "bin_index": 2,
+            "cuts": [
+              2.690929962851663,
+              3.7319798307207233,
+              5.22188323984644
+            ],
+            "lower": 3.7319798307207233,
+            "upper": 5.22188323984644,
+            "population_sample_size": 17327,
+            "bin_sample_sizes": [
+              4332,
+              4331,
+              4332,
+              4332
+            ],
+            "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+            "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+          }
+        }
+      }
     }
   ],
   "handoff_observation": {
@@ -113482,9 +113814,9 @@
   },
   "provider_ledger": {
     "2026-12": {
-      "last_used": 138,
-      "last_remaining": 362,
-      "last_observed_at": "2026-12-29T03:03:24.634902+00:00",
+      "last_used": 141,
+      "last_remaining": 359,
+      "last_observed_at": "2026-12-29T03:03:28.693428+00:00",
       "daily_baselines": {
         "2026-12-13": 0,
         "2026-12-14": 9,
@@ -139808,48 +140140,6 @@
         "game": "New Orleans Pelicans @ Toronto Raptors",
         "history": [
           {
-            "observed_at": "2026-12-29T00:03:12.000528+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "claimed",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 49,
-            "event_discovery_observed": true,
-            "matching_provider_events": 1,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 49,
-            "probability_count": 49,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-28T23:47:50.235463+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 14,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
-                "saved": 14,
-                "backup": "not_requested"
-              },
-              "player_assists": {
-                "saved": 7,
-                "backup": "not_requested"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 14,
-                "backup": "not_requested"
-              }
-            },
-            "first_observed_at": "2026-12-29T00:03:12.000528+00:00"
-          },
-          {
             "observed_at": "2026-12-29T00:03:16.685818+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "no_verified_rows",
@@ -140254,6 +140544,32 @@
               "player_rebounds"
             ],
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": true,
+            "claim_count": 1,
+            "source_quote_count": 49,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": "verified",
+            "last_claim_at": "2026-12-29T00:03:40.913367+00:00",
+            "requested_markets": [
+              "player_points"
+            ],
+            "comparison_count": 49,
+            "probability_count": 49,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T00:02:42+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -140261,48 +140577,6 @@
         "start": "2026-12-29T01:00:00+00:00",
         "game": "Cleveland Cavaliers @ Boston Celtics",
         "history": [
-          {
-            "observed_at": "2026-12-29T00:03:25.610612+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "claimed",
-            "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 57,
-            "event_discovery_observed": true,
-            "matching_provider_events": 1,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 57,
-            "probability_count": 57,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-29T00:02:52.446643+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 17,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
-                "saved": 15,
-                "backup": "not_requested"
-              },
-              "player_assists": {
-                "saved": 8,
-                "backup": "not_requested"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 17,
-                "backup": "not_requested"
-              }
-            },
-            "first_observed_at": "2026-12-29T00:03:25.610612+00:00"
-          },
           {
             "observed_at": "2026-12-29T00:03:30.497921+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -140758,6 +141032,35 @@
               "player_rebounds"
             ],
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": true,
+            "claim_count": 1,
+            "source_quote_count": 58,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": "verified",
+            "last_claim_at": "2026-12-29T00:33:05.295971+00:00",
+            "requested_markets": [
+              "player_points",
+              "player_rebounds",
+              "player_assists",
+              "player_points_rebounds_assists"
+            ],
+            "comparison_count": 58,
+            "probability_count": 58,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T00:47:52.947719+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -140765,48 +141068,6 @@
         "start": "2026-12-29T02:00:00+00:00",
         "game": "Golden State Warriors @ Phoenix Suns",
         "history": [
-          {
-            "observed_at": "2026-12-29T00:03:54.247872+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "claimed",
-            "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 45,
-            "probability_count": 45,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-29T00:02:52.446643+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 16,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
-                "saved": 7,
-                "backup": "not_requested"
-              },
-              "player_assists": {
-                "saved": 6,
-                "backup": "not_requested"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 16,
-                "backup": "not_requested"
-              }
-            },
-            "first_observed_at": "2026-12-29T00:03:54.247872+00:00"
-          },
           {
             "observed_at": "2026-12-29T00:03:58.949932+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -141232,6 +141493,30 @@
               "player_rebounds"
             ],
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": true,
+            "claim_count": 0,
+            "source_quote_count": 45,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 45,
+            "probability_count": 45,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T01:47:51.802619+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -141239,48 +141524,6 @@
         "start": "2026-12-29T03:30:00+00:00",
         "game": "Minnesota Timberwolves @ Denver Nuggets",
         "history": [
-          {
-            "observed_at": "2026-12-29T00:03:45.744492+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "verified",
-            "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 38,
-            "event_discovery_observed": true,
-            "matching_provider_events": 1,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 33,
-            "probability_count": 33,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-28T23:47:50.235463+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 14,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
-                "saved": 6,
-                "backup": "not_requested"
-              },
-              "player_assists": {
-                "saved": 5,
-                "backup": "not_requested"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 13,
-                "backup": "not_requested"
-              }
-            },
-            "first_observed_at": "2026-12-29T00:03:45.744492+00:00"
-          },
           {
             "observed_at": "2026-12-29T00:03:54.247872+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -141746,29 +141989,27 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
-          }
-        ]
-      },
-      "401910211": {
-        "start": "2026-12-30T00:00:00+00:00",
-        "game": "Chicago Bulls @ Atlanta Hawks",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-29T00:03:30.497921+00:00",
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "reference_collected",
-            "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 37,
+            "collector_status": "verified",
+            "within_30m_deadline": true,
+            "claim_count": 1,
+            "source_quote_count": 46,
             "event_discovery_observed": true,
             "matching_provider_events": 1,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 34,
-            "probability_count": 31,
+            "last_claim_outcome": "verified",
+            "last_claim_at": "2026-12-29T03:03:24.634902+00:00",
+            "requested_markets": [
+              "player_points",
+              "player_rebounds",
+              "player_assists"
+            ],
+            "comparison_count": 41,
+            "probability_count": 41,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-28T23:32:49.774305+00:00",
+            "newest_quote_at": "2026-12-29T03:03:11+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -141778,23 +142019,29 @@
             "market_coverage": {
               "player_points": {
                 "saved": 14,
-                "backup": "not_requested"
+                "backup": "source_sample_verified"
               },
               "player_rebounds": {
-                "saved": 6,
-                "backup": "not_requested"
+                "saved": 12,
+                "backup": "source_sample_verified"
               },
               "player_assists": {
-                "saved": 4,
-                "backup": "not_requested"
+                "saved": 5,
+                "backup": "source_sample_verified"
               },
               "player_points_rebounds_assists": {
-                "saved": 13,
+                "saved": 15,
                 "backup": "not_requested"
               }
             },
-            "first_observed_at": "2026-12-29T00:03:30.497921+00:00"
-          },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
+          }
+        ]
+      },
+      "401910211": {
+        "start": "2026-12-30T00:00:00+00:00",
+        "game": "Chicago Bulls @ Atlanta Hawks",
+        "history": [
           {
             "observed_at": "2026-12-29T00:03:40.913367+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -142256,6 +142503,48 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 50,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 46,
+            "probability_count": 41,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T02:48:17.589127+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 14,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 13,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 5,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 18,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -142263,43 +142552,6 @@
         "start": "2026-12-30T00:00:00+00:00",
         "game": "LA Clippers @ Indiana Pacers",
         "history": [
-          {
-            "observed_at": "2026-12-29T00:03:45.744492+00:00",
-            "reason": "EARLY_BACKUP_EMPTY_RECHECK_AT_SIX_HOURS",
-            "collector_status": "verified",
-            "within_30m_deadline": false,
-            "claim_count": 1,
-            "source_quote_count": 0,
-            "event_discovery_observed": true,
-            "matching_provider_events": 1,
-            "last_claim_outcome": "no_verified_rows",
-            "last_claim_at": "2026-12-29T00:03:12.000528+00:00",
-            "requested_markets": [
-              "player_points",
-              "player_rebounds",
-              "player_assists",
-              "player_points_rebounds_assists"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 0,
-                "backup": "book_missing_or_ambiguous"
-              },
-              "player_rebounds": {
-                "saved": 0,
-                "backup": "book_missing_or_ambiguous"
-              },
-              "player_assists": {
-                "saved": 0,
-                "backup": "book_missing_or_ambiguous"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 0,
-                "backup": "book_missing_or_ambiguous"
-              }
-            },
-            "first_observed_at": "2026-12-29T00:03:45.744492+00:00"
-          },
           {
             "observed_at": "2026-12-29T00:03:54.247872+00:00",
             "reason": "EARLY_BACKUP_EMPTY_RECHECK_AT_SIX_HOURS",
@@ -142766,29 +143018,28 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
-          }
-        ]
-      },
-      "401910212": {
-        "start": "2026-12-30T00:00:00+00:00",
-        "game": "Orlando Magic @ Charlotte Hornets",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-29T00:03:30.497921+00:00",
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "reference_collected",
+            "collector_status": "verified",
             "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 30,
+            "claim_count": 1,
+            "source_quote_count": 25,
             "event_discovery_observed": true,
             "matching_provider_events": 1,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 30,
-            "probability_count": 30,
+            "last_claim_outcome": "no_verified_rows",
+            "last_claim_at": "2026-12-29T00:03:12.000528+00:00",
+            "requested_markets": [
+              "player_points",
+              "player_rebounds",
+              "player_assists",
+              "player_points_rebounds_assists"
+            ],
+            "comparison_count": 23,
+            "probability_count": 20,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-29T00:02:52.446643+00:00",
+            "newest_quote_at": "2026-12-29T02:48:17.589127+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -142797,24 +143048,30 @@
             ],
             "market_coverage": {
               "player_points": {
-                "saved": 12,
-                "backup": "not_requested"
+                "saved": 5,
+                "backup": "book_missing_or_ambiguous"
               },
               "player_rebounds": {
-                "saved": 1,
-                "backup": "not_requested"
+                "saved": 9,
+                "backup": "book_missing_or_ambiguous"
               },
               "player_assists": {
-                "saved": 6,
-                "backup": "not_requested"
+                "saved": 1,
+                "backup": "book_missing_or_ambiguous"
               },
               "player_points_rebounds_assists": {
-                "saved": 11,
-                "backup": "not_requested"
+                "saved": 10,
+                "backup": "book_missing_or_ambiguous"
               }
             },
-            "first_observed_at": "2026-12-29T00:03:30.497921+00:00"
-          },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
+          }
+        ]
+      },
+      "401910212": {
+        "start": "2026-12-30T00:00:00+00:00",
+        "game": "Orlando Magic @ Charlotte Hornets",
+        "history": [
           {
             "observed_at": "2026-12-29T00:03:40.913367+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -143276,6 +143533,48 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 35,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 35,
+            "probability_count": 35,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T03:03:13.251167+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 13,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 3,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 7,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 12,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -143534,6 +143833,48 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 41,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 41,
+            "probability_count": 41,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T03:03:13.251167+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 13,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 9,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 5,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 14,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -143708,6 +144049,48 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 42,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 42,
+            "probability_count": 42,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T03:03:13.251167+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 14,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 10,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 4,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 14,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -143966,6 +144349,48 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 36,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 36,
+            "probability_count": 32,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T02:48:17.589127+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 12,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 6,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 5,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 13,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -144013,6 +144438,47 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 13,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 13,
+            "probability_count": 13,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T02:22:25.772983+00:00",
+            "captured_markets": [
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 6,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 1,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 6,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       },
@@ -144059,6 +144525,46 @@
               }
             },
             "first_observed_at": "2026-12-29T03:03:24.634902+00:00"
+          },
+          {
+            "observed_at": "2026-12-29T03:03:29.026198+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "verified",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 17,
+            "event_discovery_observed": true,
+            "matching_provider_events": 0,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 17,
+            "probability_count": 13,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-29T03:03:13.251167+00:00",
+            "captured_markets": [
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 0,
+                "backup": "event_missing"
+              },
+              "player_rebounds": {
+                "saved": 7,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 0,
+                "backup": "event_missing"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 10,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-29T03:03:29.026198+00:00"
           }
         ]
       }
@@ -184455,15 +184961,14 @@
   },
   "market_reference_collection": {
     "NBA": {
-      "status": "skipped",
-      "reason": "Core PrizePicks capture has priority; references can piggyback this request",
-      "checked_at": "2026-12-29T03:03:24.511868+00:00",
-      "last_capture_at": "2026-12-29T00:33:08.900126+00:00",
+      "status": "collected",
+      "reason": "Verified prospective paired prices",
+      "checked_at": "2026-12-29T03:03:28.693428+00:00",
+      "last_capture_at": "2026-12-29T03:03:28.693428+00:00",
       "rejected": {
-        "pair_incomplete_duplicate_or_nonstandard": 2,
-        "player_identity_unverified_or_ambiguous": 14
+        "player_identity_unverified_or_ambiguous": 26
       },
-      "last_observation_at": "2026-12-29T00:32:57+00:00"
+      "last_observation_at": "2026-12-29T03:03:23+00:00"
     },
     "NFL": {
       "status": "unavailable_inputs",
