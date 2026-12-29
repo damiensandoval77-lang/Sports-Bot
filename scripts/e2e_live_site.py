@@ -8,6 +8,7 @@ import math
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -20,8 +21,18 @@ from iphone_bot.nba_standard_quote_archive import moment, valid_quote
 BASE=(sys.argv[1] if len(sys.argv)>1 else "https://damiensandoval77-lang.github.io/Sports-Bot").rstrip("/")
 OUT=Path(sys.argv[2] if len(sys.argv)>2 else "out")
 def get_bytes(path):
-    req=urllib.request.Request(f"{BASE}/{path}?e2e={int(dt.datetime.now().timestamp())}",headers={"Cache-Control":"no-cache","User-Agent":"DamesPicks-ExactRelease-E2E"})
-    with urllib.request.urlopen(req,timeout=30) as r:return r.read()
+    # Retry one transient transport timeout, never a missing/malformed release.
+    for attempt in range(2):
+        req=urllib.request.Request(f"{BASE}/{path}?e2e={int(dt.datetime.now().timestamp())}",headers={"Cache-Control":"no-cache","User-Agent":"DamesPicks-ExactRelease-E2E"})
+        try:
+            with urllib.request.urlopen(req,timeout=30) as r:return r.read()
+        except (TimeoutError, urllib.error.URLError) as exc:
+            if isinstance(exc, urllib.error.URLError) and not isinstance(exc.reason, TimeoutError):
+                raise
+            if attempt:
+                raise
+            print(f"Public evidence read timed out for {path}; retrying once", file=sys.stderr)
+            time.sleep(1)
 def get(path):return json.loads(get_bytes(path))
 def git_blob_sha(data):
     return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()

@@ -6,12 +6,69 @@ from pathlib import Path
 import shutil
 import subprocess
 import unittest
+import urllib.error
 from unittest.mock import Mock, patch
 
-from scripts.e2e_live_site import PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, settle_after_locator_timeout, settle_after_timer_starvation, today_counts_match
+from scripts.e2e_live_site import get, get_bytes, PAGER_SCROLL_AND_SETTLE, browser_error_summary, captured_game_keys, exact_refresh_match, expected_today_markets, paginate_today, settle_after_locator_timeout, settle_after_timer_starvation, today_counts_match
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
+
+
+class PublicEvidenceTransportTests(unittest.TestCase):
+    def response(self, data=None, error=None):
+        # A full response must be read and closed; partial bytes cannot pass.
+        from unittest.mock import MagicMock
+        context = MagicMock()
+        if error is not None:
+            context.__enter__.return_value.read.side_effect = error
+        else:
+            context.__enter__.return_value.read.return_value = data
+        return context
+
+    @patch("scripts.e2e_live_site.time.sleep")
+    @patch("scripts.e2e_live_site.urllib.request.urlopen")
+    def test_read_timeout_retries_complete_response(self, urlopen, sleep):
+        first = self.response(error=TimeoutError("read timed out"))
+        second = self.response(data=b'{"status":"READY"}')
+        urlopen.side_effect = [first, second]
+        self.assertEqual(get("nba_odds_github_board.json"), {"status":"READY"})
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(1)
+        first.__exit__.assert_called_once()
+        second.__exit__.assert_called_once()
+        self.assertEqual([c.kwargs["timeout"] for c in urlopen.call_args_list], [30, 30])
+
+    @patch("scripts.e2e_live_site.time.sleep")
+    @patch("scripts.e2e_live_site.urllib.request.urlopen")
+    def test_wrapped_connect_timeout_retries(self, urlopen, sleep):
+        urlopen.side_effect = [urllib.error.URLError(TimeoutError("connect")), self.response(data=b"complete")]
+        self.assertEqual(get_bytes("release.json"), b"complete")
+        self.assertEqual(urlopen.call_count, 2)
+
+    @patch("scripts.e2e_live_site.time.sleep")
+    @patch("scripts.e2e_live_site.urllib.request.urlopen")
+    def test_repeated_timeout_still_fails(self, urlopen, sleep):
+        urlopen.side_effect = [TimeoutError("first"), TimeoutError("second")]
+        with self.assertRaisesRegex(TimeoutError, "second"):
+            get_bytes("release.json")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(1)
+
+    @patch("scripts.e2e_live_site.time.sleep")
+    @patch("scripts.e2e_live_site.urllib.request.urlopen")
+    def test_http_error_and_malformed_json_still_fail_immediately(self, urlopen, sleep):
+        urlopen.side_effect = urllib.error.HTTPError("https://example.invalid/release.json", 404, "not found", {}, None)
+        with self.assertRaises(urllib.error.HTTPError):
+            get_bytes("release.json")
+        urlopen.assert_called_once()
+        sleep.assert_not_called()
+        urlopen.reset_mock(side_effect=True)
+        urlopen.return_value = self.response(data=b"invalid json")
+        with self.assertRaises(json.JSONDecodeError):
+            get("release.json")
+        urlopen.assert_called_once()
+        sleep.assert_not_called()
 
 
 class BrowserFailureEvidenceTests(unittest.TestCase):
