@@ -1,6 +1,6 @@
 {
   "schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1",
-  "checked_at": "2026-12-29T00:06:34.605930+00:00",
+  "checked_at": "2026-12-29T00:35:10.925621+00:00",
   "source_file": "docs/nba_odds_github_board.json",
   "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
   "research_only": true,
@@ -12,23 +12,16 @@
   "new_comparisons": 0,
   "collapsed_verified_crossfeed_duplicates": 0,
   "new_prospective_records": 0,
-  "prospective_records": 8732,
+  "prospective_records": 8816,
   "status": "READY_FOR_RESEARCH",
   "reason": null,
   "upcoming_games": [
-    {
-      "id": "401910207",
-      "start": "2026-12-29T00:30:00+00:00",
-      "capture_window_opens_at": "2026-12-28T18:30:00+00:00",
-      "capture_window_open": true,
-      "capture_due": true
-    },
     {
       "id": "401910208",
       "start": "2026-12-29T01:00:00+00:00",
       "capture_window_opens_at": "2026-12-28T19:00:00+00:00",
       "capture_window_open": true,
-      "capture_due": false
+      "capture_due": true
     },
     {
       "id": "401910209",
@@ -109,10 +102,10 @@
     }
   ],
   "missing_due_games": [],
-  "eligible_quotes": 285,
-  "current_comparisons": 277,
-  "quote_only_rows": 8,
-  "source_generated_at": "2026-12-29T00:03:58.949932+00:00",
+  "eligible_quotes": 307,
+  "current_comparisons": 298,
+  "quote_only_rows": 9,
+  "source_generated_at": "2026-12-29T00:33:09.304675+00:00",
   "schedule_generated_at": "2026-12-28T23:24:30.601387+00:00",
   "next_capture_window_at": "2026-12-29T18:00:00+00:00",
   "quote_only_diagnostics": [
@@ -369,12 +362,47 @@
           "2026-11-09"
         ]
       }
+    },
+    {
+      "canonical_game_id": "401910211",
+      "player": "CJ McCollum",
+      "market_key": "player_rebounds",
+      "line": 2.5,
+      "quote_captured_at": "2026-12-29T00:32:48.675343+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "GAP_OVER_NINE_DAYS",
+      "verified_model_pass": {
+        "reason": "GAP_OVER_NINE_DAYS",
+        "quote_id": "de882f4288a1ec7f13218e1f6c47bca826bb73b88612f78c3c0309ae07cbe2ae",
+        "player": "CJ McCollum",
+        "player_id": "203468",
+        "team": "ATL",
+        "stat": "REB",
+        "appearances": 14,
+        "required": 5,
+        "days_since_last_game": 44,
+        "form_at": "2026-12-28T23:24:33.426461+00:00",
+        "earlier_stat_discrepancies": [],
+        "verified_game_ids": [
+          "0022600405",
+          "0022600423",
+          "0022600439",
+          "0022600453"
+        ],
+        "older_unidentified_cache_dates_not_used": [
+          "2026-11-09"
+        ]
+      }
     }
   ],
   "quote_only_by_reason": {
-    "GAP_OVER_NINE_DAYS": 3,
+    "GAP_OVER_NINE_DAYS": 4,
     "INSUFFICIENT_SAME_TEAM_HISTORY": 5
   },
-  "verified_history_exclusions": 8,
+  "verified_history_exclusions": 9,
   "unresolved_quote_only_rows": 0
 }
