@@ -115,6 +115,7 @@ class DeploymentSourceGuard(unittest.TestCase):
                                   'data/model_lab/calibration_trials.json',
                                   'data/model_lab/frozen_v2/2026-12-18.json',
                                   'data/goblin/frozen_evidence.json',
+                                  'data/goblin/frozen_evidence.json.gz',
                                   'data/goblin/combined_vectors/2026-12-21.json',
                                   'docs/goblin_candidates.json',
                                   'docs/model_learning.json',
@@ -199,6 +200,7 @@ class DeploymentSourceGuard(unittest.TestCase):
             self.write(path, (root / path).read_text())
         ledgers = ('data/nba/research/exact_line_model_comparisons.json',
                    'data/game_predictions/observations.json', 'data/game_predictions/evidence.json',
+                   'data/goblin/frozen_evidence.json.gz',
                    'data/goblin/combined_vectors/2026-12-21.json')
         # The public report is a build input, while private receipts are not.
         self.write('docs/game_predictions.json', '{"research_only":true}\n')
@@ -249,6 +251,9 @@ class DeploymentSourceGuard(unittest.TestCase):
                    'data/model_lab/frozen_v2/config.json',
                    'data/model_lab/frozen_v2/2026-12-18.js',
                    'data/model_lab/frozen_v2/nested/2026-12-18.json',
+                   'data/goblin/frozen_evidence.json.gz.backup',
+                   'data/goblin/nested/frozen_evidence.json.gz',
+                   'data/goblin/config.json.gz',
                    'data/goblin/combined_vectors/config.json',
                    'data/goblin/combined_vectors/2026-12-21.js',
                    'data/goblin/combined_vectors/2026-12-21.json.bak',
