@@ -16,6 +16,11 @@ NOW = dt.datetime(2026, 12, 14, 1, 42, tzinfo=dt.timezone.utc)
 
 
 class PublicEvidenceTransportTests(unittest.TestCase):
+    def setUp(self):
+        base = patch("scripts.e2e_live_site.BASE", "https://example.invalid")
+        base.start()
+        self.addCleanup(base.stop)
+
     def response(self, data=None, error=None):
         # A full response must be read and closed; partial bytes cannot pass.
         from unittest.mock import MagicMock
