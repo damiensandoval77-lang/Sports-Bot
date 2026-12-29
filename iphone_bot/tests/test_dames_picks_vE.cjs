@@ -379,7 +379,13 @@ test("Production NFL eligible archive grades join Tracker; unverifiable historic
  const manifest=JSON.parse(fs.readFileSync(root+"latest_2026.json","utf8"));
  const schedule=JSON.parse(fs.readFileSync(root+"schedule_2026.json","utf8"));
  const latest=m.nfl(manifest.files.map(file=>m.csv(fs.readFileSync(root+file,"utf8"))),schedule);
- const graded=m.csv(fs.readFileSync(root+"pp_graded_2026.csv","utf8"));
+ // The production ledger is losslessly gzip-compressed to remain within
+ // GitHub's blob limit. Read actual bytes; never substitute summary rows.
+ const ledger=root+"pp_graded_2026.csv";
+ const gradeBytes=fs.existsSync(ledger+".gz")
+   ? require("node:zlib").gunzipSync(fs.readFileSync(ledger+".gz"))
+   : fs.readFileSync(ledger);
+ const graded=m.csv(gradeBytes.toString("utf8"));
  const pending=m.csv(fs.readFileSync(root+"pp_grading_pending_2026.csv","utf8"));
  const rows=m.reconcileNFLSettlementCards(latest,graded,pending,schedule);
  const health=JSON.parse(fs.readFileSync(root+"grading_health_2026.json","utf8"));
