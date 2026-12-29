@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-29T06:09:21.303850+00:00",
+  "checked_at": "2026-12-29T06:13:58.283270+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -9,11 +9,11 @@
   "maximum_check_gap_minutes": 50,
   "source_checks": {
     "unified_artifacts": "2026-12-29T06:09:12.950356+00:00",
-    "public_unified_browser": "2026-12-29T06:05:57.177113+00:00",
-    "nba_production": "2026-12-29T06:09:18.267679+00:00",
-    "nba_capture": "2026-12-29T06:07:55.316046+00:00",
-    "nba_grading": "2026-12-29T05:40:54.087027+00:00",
-    "published_pick_settlement": "2026-12-29T06:05:18.262443+00:00"
+    "public_unified_browser": "2026-12-29T06:13:00.898891+00:00",
+    "nba_production": "2026-12-29T06:13:55.014688+00:00",
+    "nba_capture": "2026-12-29T06:09:30.358112+00:00",
+    "nba_grading": "2026-12-29T06:11:28.117252+00:00",
+    "published_pick_settlement": "2026-12-29T06:12:15.729080+00:00"
   },
   "evidence": {
     "nba_operational": false,
@@ -38,7 +38,6 @@
   },
   "blocking_checks": [
     "unified_artifacts",
-    "public_unified_browser",
     "nba_production",
     "nba_capture",
     "nba_grading",
@@ -53,16 +52,13 @@
       ]
     },
     "public_unified_browser": {
-      "state": "DEGRADED",
-      "issues": [
-        "NBA_BROWSER_REPORTED_ISSUES"
-      ]
+      "state": "READY",
+      "issues": []
     },
     "nba_production": {
       "state": "DEGRADED",
       "issues": [
         "NBA_PRODUCTION_NOT_READY",
-        "NBA_FAILED_SCOREBOARD",
         "NBA_FAILED_NIGHTLY_GRADES",
         "NBA_WAITING_PRIZEPICKS_LINES",
         "NBA_WAITING_PREGAME_CAPTURE"
