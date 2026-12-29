@@ -23,6 +23,20 @@ const read=(options={},when=now,data=source)=>today.buildSlate(data,when,{...def
 
 assert.equal(today.etDay(Date.parse("2026-12-14T01:40:00Z")),"2026-12-13","slate dates follow ET, not UTC");
 assert.equal(today.nextDay("2026-12-31"),"2027-01-01");
+{
+ const clock=Date.parse("2026-12-29T02:12:44Z");
+ const slate={league:"NFL",status:"complete",games:[
+  {id:"2026_16_NYG_DET",start:"2026-12-28T20:15:00-05:00",state:"live"},
+  {id:"2026_17_BAL_CIN",start:"2026-12-31T20:15:00-05:00",state:"scheduled"},
+  {id:"2026_17_WAS_JAX",start:"2027-01-02T16:30:00-05:00",state:"scheduled"}
+ ]};
+ assert.deepEqual(today.slateDays(slate,clock),[["2026-12-28","Today"],["2026-12-29","Tomorrow"],["2026-12-31","Thu, Dec 31"]]);
+ assert.equal(today.slateDays({...slate,league:"NBA"},clock).length,2);
+ assert.equal(today.slateDays({...slate,status:"loading"},clock).length,2);
+ assert.equal(today.slateDays({...slate,games:slate.games.slice(0,1)},clock).length,2);
+ assert.equal(today.slateDays({...slate,games:[...slate.games,{...slate.games[1]}]},clock)[2][0],"2027-01-02");
+ assert.deepEqual(today.slateDays(slate,Date.parse("2026-12-31T17:00:00Z")).map(d=>d[0]),["2026-12-31","2027-01-01","2027-01-02"]);
+}
 assert.equal(today.nextDay("2026-03-08"),"2026-03-09","calendar date increment survives DST");
 {
  const original=Intl.DateTimeFormat;
