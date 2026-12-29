@@ -27,6 +27,18 @@
   date.setUTCDate(date.getUTCDate()+1);return date.toISOString().slice(0,10);
  }
  const started=(g,now)=>["live","final"].includes(g.state)||stamp(g.start)<=now;
+ const nextSlateFormatter=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"});
+ function slateDays(source,now){
+  const today=etDay(now),tomorrow=nextDay(today),days=[[today,"Today"],[tomorrow,"Tomorrow"]];
+  // NFL plays on non-consecutive days. Expose one more scheduled date
+  // without changing Today, Tomorrow, or any forecast/offer validation.
+  if(source?.league!=="NFL"||source.status!=="complete"||!Array.isArray(source.games))return days;
+  const later=[...new Set(source.games.filter(g=>g&&Number.isFinite(stamp(g.start))&&!started(g,now))
+   .map(g=>etDay(stamp(g.start))).filter(d=>d>tomorrow))].sort();
+  const next=later.find(d=>selectGames(source.games,d,now).some(g=>!started(g,now)));
+  if(next)days.push([next,nextSlateFormatter.format(new Date(next+"T12:00:00Z"))]);
+  return days;
+ }
  const statKey=x=>statKeys.get(x)||x;
  const statRank=x=>order.includes(x)?order.indexOf(x):order.length;
  const matchup=g=>(g.away_code||g.away||g.away_name||"Away")+" @ "+(g.home_code||g.home||g.home_name||"Home");
@@ -429,7 +441,7 @@
  }
  // Do not auto-scroll a touch user to an offscreen heading on an expanded phone board.
  const keepPagerPosition=(detail,longBoard,smallScreen)=>detail>0&&longBoard&&smallScreen;
- const api={exactCardReuse,keepPagerPosition,canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
+ const api={exactCardReuse,keepPagerPosition,canAppendCachedPage,cardMarketState,applySlipButton,appendableCardPrefix,gameStripCard,etDay,nextDay,slateDays,selectGames,buildSlate,unifySlate,compactTopPicks,filterGroups,displayMarket,sharedMetadata,slipEligibility,marketPresentation,addToSlip,boardScope};
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(!root.document)return;
  const doc=root.document,installed=new WeakMap();let active=null;
@@ -670,12 +682,13 @@
   }
   function render(appendPage=false){
    queued=false;cachedPage=null;
-   const now=Date.now(),today=etDay(now),tomorrow=nextDay(today),source=root.DS5DashboardSource?.();
-   options(daySelect,[[today,"Today"],[tomorrow,"Tomorrow"]]);
+   const now=Date.now(),today=etDay(now),source=root.DS5DashboardSource?.();
+   const dayOptions=slateDays(source,now);
+   options(daySelect,dayOptions);
    if(!leagues.has(source?.league)){status.textContent="Loading the published slate…";return;}
    if(lastLeague!==source.league){lastLeague=source.league;limit=12;search.value="";stat.value="";game.value="";lastCards="";lastCardList=null;includeForecasts=false;}
    const day=daySelect.value||today;
-   title.textContent=day===today?"Today":"Tomorrow";
+   title.textContent=dayOptions.find(([value])=>value===day)?.[1]||"Today";
    const frozen=source.league==="NFL"?root.DS5CurrentSlate?.frozenNFLBoard(source,now,{includeStarted:true,day}):null;
    const market=root.DS5MarketCacheSnapshot?.()||{};
    const standardSlate=buildSlate(source,now,{day,frozen,market,archive:root.DS5ModelOnlySnapshot?.(),
