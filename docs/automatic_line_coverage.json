@@ -1,32 +1,32 @@
 {
   "schema": "AUTOMATIC_STANDARD_LINE_COVERAGE_V1",
-  "generated_at": "2026-12-30T04:51:31.962549+00:00",
+  "generated_at": "2026-12-30T05:04:23.705471+00:00",
   "status": "OBSERVED_CAPTURE_RECEIPT",
   "scope": {
-    "from_date_eastern": "2026-12-28",
-    "through_date_eastern": "2026-12-31",
+    "from_date_eastern": "2026-12-29",
+    "through_date_eastern": "2027-01-01",
     "current_quote_max_age_hours": 6,
     "capture_due_minutes_before_start": 30,
     "denominator": "Games present in the independent published schedules within this window.",
     "offer_count_definition": "Distinct source player label, game, raw market and line across observed captures; repeated identical offers count once.",
     "nba_published_dates_eastern": [
-      "2026-12-28",
       "2026-12-29",
       "2026-12-30",
-      "2026-12-31"
+      "2026-12-31",
+      "2027-01-01"
     ],
     "nba_rolling_dates_eastern": [
-      "2026-12-29",
-      "2026-12-30"
+      "2026-12-30",
+      "2026-12-31"
     ],
     "nba_calendar_source": "validated_season_calendar_with_daily_fixture_corrections",
     "nba_calendar_generated_at": "2026-12-21T14:55:54.574982+00:00",
     "nba_published_schedule_complete": true,
     "nfl_published_season_games": 272
   },
-  "scheduled_games": 30,
-  "games_with_capture_proof": 18,
-  "capture_due_games": 14,
+  "scheduled_games": 31,
+  "games_with_capture_proof": 13,
+  "capture_due_games": 9,
   "capture_due_games_missing": 0,
   "all_scheduled_games_captured": false,
   "all_players_and_lines_verified": false,
@@ -40,22 +40,22 @@
         "provider_board_complete": false,
         "source_scope": "NBA league 7, single_stat=true, standard full-game single-player two-sided offers",
         "declared_count_verified": false,
-        "checked_at": "2026-12-30T04:47:50.743871+00:00",
-        "returned_rows": 1867,
-        "standard_rows": 282,
-        "standard_quotes_verified": 253,
+        "checked_at": "2026-12-30T05:02:54.827739+00:00",
+        "returned_rows": 1884,
+        "standard_rows": 281,
+        "standard_quotes_verified": 252,
         "quote_only_or_supported_by_stat": {
           "Pts+Rebs+Asts": 43,
           "Pts+Rebs": 44,
           "Pts+Asts": 41,
           "Points": 39,
-          "Rebs+Asts": 25,
+          "Rebs+Asts": 26,
           "Rebounds": 21,
-          "Assists": 16,
+          "Assists": 15,
           "3-PT Made": 11,
           "Blks+Stls": 4,
           "Turnovers": 7,
-          "Steals": 2
+          "Steals": 1
         },
         "excluded_standard_by_reason": {
           "ineligible_offer": 29
@@ -96,275 +96,9 @@
   },
   "input_errors": [],
   "excluded_quote_reasons": {
-    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 51511
+    "NBA_GAME_NOT_IN_INDEPENDENT_SCHEDULE": 53721
   },
   "games": [
-    {
-      "sport": "NBA",
-      "game_id": "401910207",
-      "game": "New Orleans Pelicans @ Toronto Raptors",
-      "away": "New Orleans Pelicans",
-      "home": "Toronto Raptors",
-      "start": "2026-12-29T00:30:00+00:00",
-      "date_eastern": "2026-12-28",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-29T00:03:25.610612+00:00",
-          "outcome": "reference_collected",
-          "rows": 13,
-          "requested_markets": [
-            "player_points"
-          ],
-          "unrequested_markets": [
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_points": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 13,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        },
-        {
-          "claimed_at": "2026-12-29T00:03:40.913367+00:00",
-          "outcome": "verified",
-          "rows": 13,
-          "requested_markets": [
-            "player_points"
-          ],
-          "unrequested_markets": [
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_points": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 13,
-            "player_rebounds": 0,
-            "player_assists": 0,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 91,
-      "source_player_labels": 15,
-      "markets": {
-        "player_assists": 9,
-        "player_points": 29,
-        "player_points_rebounds_assists": 37,
-        "player_rebounds": 16
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 91,
-      "quotes_with_model_projection": 91,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-27T21:32:44.368805+00:00",
-      "last_source_capture": "2026-12-29T00:03:30.183264+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910208",
-      "game": "Cleveland Cavaliers @ Boston Celtics",
-      "away": "Cleveland Cavaliers",
-      "home": "Boston Celtics",
-      "start": "2026-12-29T01:00:00+00:00",
-      "date_eastern": "2026-12-28",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-29T00:33:05.295971+00:00",
-          "outcome": "verified",
-          "rows": 52,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists",
-            "player_points_rebounds_assists"
-          ],
-          "unrequested_markets": [],
-          "market_outcomes": {
-            "player_points": "source_sample_verified",
-            "player_rebounds": "source_sample_verified",
-            "player_assists": "source_sample_verified",
-            "player_points_rebounds_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 17,
-            "player_rebounds": 12,
-            "player_assists": 7,
-            "player_points_rebounds_assists": 16
-          }
-        }
-      ],
-      "provider_quotes_observed": 104,
-      "source_player_labels": 17,
-      "markets": {
-        "player_assists": 10,
-        "player_points": 32,
-        "player_points_rebounds_assists": 38,
-        "player_rebounds": 24
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 104,
-      "quotes_with_model_projection": 104,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-28T04:02:53.061392+00:00",
-      "last_source_capture": "2026-12-29T00:47:52.947719+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NFL",
-      "game_id": "2026_16_NYG_DET",
-      "game": "NYG @ DET",
-      "away": "NYG",
-      "home": "DET",
-      "start": "2026-12-29T01:15:00+00:00",
-      "date_eastern": "2026-12-28",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 9,
-      "source_player_labels": 6,
-      "markets": {
-        "Pass Yards": 2,
-        "Receiving Yards": 3,
-        "Rush Yards": 4
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 9,
-      "quotes_with_model_projection": 9,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "frozen_modeled_csv",
-        "validated_modeled_snapshot"
-      ],
-      "first_source_capture": "2026-12-21T22:31:56.645394+00:00",
-      "last_source_capture": "2026-12-22T00:24:43.439053+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910209",
-      "game": "Golden State Warriors @ Phoenix Suns",
-      "away": "Golden State Warriors",
-      "home": "Phoenix Suns",
-      "start": "2026-12-29T02:00:00+00:00",
-      "date_eastern": "2026-12-28",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [],
-      "provider_quotes_observed": 83,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 6,
-        "player_points": 31,
-        "player_points_rebounds_assists": 39,
-        "player_rebounds": 7
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 83,
-      "quotes_with_model_projection": 83,
-      "quotes_without_model_projection": 0,
-      "game_has_capture_proof": true,
-      "missing_reasons": [],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-28T05:33:01.504739+00:00",
-      "last_source_capture": "2026-12-29T01:47:51.802619+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
-    {
-      "sport": "NBA",
-      "game_id": "401910210",
-      "game": "Minnesota Timberwolves @ Denver Nuggets",
-      "away": "Minnesota Timberwolves",
-      "home": "Denver Nuggets",
-      "start": "2026-12-29T03:30:00+00:00",
-      "date_eastern": "2026-12-28",
-      "started": true,
-      "capture_due": true,
-      "exclusions": {},
-      "collector_attempts": [
-        {
-          "claimed_at": "2026-12-29T03:03:24.634902+00:00",
-          "outcome": "verified",
-          "rows": 25,
-          "requested_markets": [
-            "player_points",
-            "player_rebounds",
-            "player_assists"
-          ],
-          "unrequested_markets": [
-            "player_points_rebounds_assists"
-          ],
-          "market_outcomes": {
-            "player_points": "source_sample_verified",
-            "player_rebounds": "source_sample_verified",
-            "player_assists": "source_sample_verified"
-          },
-          "verified_rows_by_market": {
-            "player_points": 12,
-            "player_rebounds": 9,
-            "player_assists": 4,
-            "player_points_rebounds_assists": 0
-          }
-        }
-      ],
-      "provider_quotes_observed": 80,
-      "source_player_labels": 16,
-      "markets": {
-        "player_assists": 6,
-        "player_points": 30,
-        "player_points_rebounds_assists": 31,
-        "player_rebounds": 13
-      },
-      "current_fresh_quotes": 0,
-      "originally_saved_pretip_quotes": 80,
-      "quotes_with_model_projection": 68,
-      "quotes_without_model_projection": 12,
-      "game_has_capture_proof": true,
-      "missing_reasons": [
-        "MODEL_MISSING_FOR_SOME_SOURCE_QUOTES"
-      ],
-      "evidence_kinds": [
-        "original_pretip_archive",
-        "shared_board"
-      ],
-      "first_source_capture": "2026-12-28T06:17:42.971996+00:00",
-      "last_source_capture": "2026-12-29T03:03:28.693428+00:00",
-      "all_players_or_provider_offers_verified": false
-    },
     {
       "sport": "NBA",
       "game_id": "401910211",
@@ -814,7 +548,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-30T00:03:02.287250+00:00",
-      "last_source_capture": "2026-12-30T04:33:19.320382+00:00",
+      "last_source_capture": "2026-12-30T05:02:54.827739+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -848,7 +582,7 @@
         "shared_board"
       ],
       "first_source_capture": "2026-12-30T02:17:44.837456+00:00",
-      "last_source_capture": "2026-12-30T04:33:19.320382+00:00",
+      "last_source_capture": "2026-12-30T05:02:54.827739+00:00",
       "all_players_or_provider_offers_verified": false
     },
     {
@@ -1223,6 +957,186 @@
       "home": "Phoenix Suns",
       "start": "2027-01-01T02:00:00+00:00",
       "date_eastern": "2026-12-31",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910235",
+      "game": "San Antonio Spurs @ Washington Wizards",
+      "away": "San Antonio Spurs",
+      "home": "Washington Wizards",
+      "start": "2027-01-01T22:00:00+00:00",
+      "date_eastern": "2027-01-01",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910236",
+      "game": "Orlando Magic @ Detroit Pistons",
+      "away": "Orlando Magic",
+      "home": "Detroit Pistons",
+      "start": "2027-01-02T00:30:00+00:00",
+      "date_eastern": "2027-01-01",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910237",
+      "game": "LA Clippers @ Toronto Raptors",
+      "away": "LA Clippers",
+      "home": "Toronto Raptors",
+      "start": "2027-01-02T00:30:00+00:00",
+      "date_eastern": "2027-01-01",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910238",
+      "game": "Philadelphia 76ers @ Milwaukee Bucks",
+      "away": "Philadelphia 76ers",
+      "home": "Milwaukee Bucks",
+      "start": "2027-01-02T01:00:00+00:00",
+      "date_eastern": "2027-01-01",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910239",
+      "game": "Dallas Mavericks @ Houston Rockets",
+      "away": "Dallas Mavericks",
+      "home": "Houston Rockets",
+      "start": "2027-01-02T01:30:00+00:00",
+      "date_eastern": "2027-01-01",
+      "started": false,
+      "capture_due": false,
+      "exclusions": {},
+      "collector_attempts": [],
+      "provider_quotes_observed": 0,
+      "source_player_labels": 0,
+      "markets": {},
+      "current_fresh_quotes": 0,
+      "originally_saved_pretip_quotes": 0,
+      "quotes_with_model_projection": 0,
+      "quotes_without_model_projection": 0,
+      "game_has_capture_proof": false,
+      "missing_reasons": [
+        "NO_VERIFIED_STANDARD_QUOTES_OBSERVED",
+        "NO_ORIGINAL_PRETIP_ARCHIVE_PROOF",
+        "NO_FRESH_CURRENT_QUOTES"
+      ],
+      "evidence_kinds": [],
+      "first_source_capture": null,
+      "last_source_capture": null,
+      "all_players_or_provider_offers_verified": false
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910240",
+      "game": "Boston Celtics @ Utah Jazz",
+      "away": "Boston Celtics",
+      "home": "Utah Jazz",
+      "start": "2027-01-02T02:30:00+00:00",
+      "date_eastern": "2027-01-01",
       "started": false,
       "capture_due": false,
       "exclusions": {},
