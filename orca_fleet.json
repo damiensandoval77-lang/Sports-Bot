@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 3.2,
-      "observed_at": "2026-12-30T10:18:45.056682+00:00",
+      "age_minutes": 2.49,
+      "observed_at": "2026-12-30T10:48:22.000977+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "6ab06d36e9fd4b811b16d7e42dc7509e4383415ce0b06d805b64adb91647d453",
+      "sha256": "c59e28d44837ae191a1b735d2d705693bdcdfeed03799ac5d4c7d72eff529529",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 7.88,
-      "observed_at": "2026-12-30T10:14:04.745098+00:00",
+      "age_minutes": 17.08,
+      "observed_at": "2026-12-30T10:33:46.384916+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "2e301bba5f21394c169394821b350d127f3103eaa2776c438153a6da65261f31",
+      "sha256": "c19f2665207ec948cadb0f24db0ecefb0f3d5577c7199cf09517d5690a2e5451",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-30T10:21:54.640336+00:00",
+      "age_minutes": 0.06,
+      "observed_at": "2026-12-30T10:50:47.564455+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "ee93d9b86569a2248953db4a289865e00ab91c22b1fa3faee975c00b5e4320e1",
+      "sha256": "cec52e615149f7ff35ffac10ad412f7f90a8e2a6e29c91b577936a7557f8920c",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 11.33,
-      "observed_at": "2026-12-30T10:10:37.438913+00:00",
+      "age_minutes": 15.57,
+      "observed_at": "2026-12-30T10:35:16.706578+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "8a06b4aacfa6115d0742bdd6af3cf3c3045007cc51c96b1fcf406379df0dcd91",
+      "sha256": "30a0b0ffb922f774d9a0fbe87ec8e7d6dde77a9ecc7e2ebdc9d1305e3f0b6280",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 11.33,
-      "observed_at": "2026-12-30T10:10:37.438913+00:00",
+      "age_minutes": 15.57,
+      "observed_at": "2026-12-30T10:35:16.706578+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "3c7c24fab53b8be54a4ddddeffce06f8037c92be82990eab5b7577c2f3785a5c",
+      "sha256": "6a20dec7c143510d2a4da2799ce6f52f7adb2df6667015f8b2abae45708ca9d3",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-30T10:21:57.254122+00:00",
+  "generated_at": "2026-12-30T10:50:51.164113+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,23 +75,23 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 153,
+        "No matching saved two-sided sportsbook prices": 157,
         "availability_hold": 1124,
-        "invalid_line_or_direction": 1328,
-        "line_absent_from_latest_verified_response": 20,
-        "missing_identity_or_provenance": 1328,
-        "missing_original_probability": 1328,
-        "model_direction_mismatch": 1328,
-        "not_exact_standard_full_game_line": 1328,
-        "not_fresh_pregame_evidence": 1328,
-        "probability_identity_mismatch": 1328,
-        "unknown_or_inconsistent_push_probability": 1328
+        "invalid_line_or_direction": 1324,
+        "line_absent_from_latest_verified_response": 17,
+        "missing_identity_or_provenance": 1324,
+        "missing_original_probability": 1324,
+        "model_direction_mismatch": 1324,
+        "not_exact_standard_full_game_line": 1324,
+        "not_fresh_pregame_evidence": 1324,
+        "probability_identity_mismatch": 1324,
+        "unknown_or_inconsistent_push_probability": 1324
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 153
+        "pass": 157
       },
       "validated_cohorts": 0
     },
@@ -324,49 +324,6 @@
       "automatic_dispatch": false,
       "department": "Production Automation",
       "details": {
-        "episodes": 116,
-        "incident_state": "OPEN",
-        "owner": "website_agent"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-20b6658512b136843dda",
-      "key": "incident:release:public_unified_browser",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: release:public_unified_browser"
-    },
-    {
-      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
         "episodes": 2,
         "incident_state": "OPEN",
         "owner": "website_agent"
@@ -410,7 +367,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-30T10:18:44.903677+00:00",
+        "collection_checked_at": "2026-12-30T10:48:21.819730+00:00",
         "collection_reason": "NFL schedule is stale, incomplete or has unknown provenance",
         "collection_status": "unavailable_inputs",
         "coverage": {
@@ -1185,7 +1142,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 8,
+    "ready": 7,
     "waiting_for_evidence": 17
   },
   "readiness": {
