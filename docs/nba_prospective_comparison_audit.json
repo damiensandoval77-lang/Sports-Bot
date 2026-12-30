@@ -2,7 +2,7 @@
   "schema": "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1",
   "research_only": true,
   "calibrated": false,
-  "archive_sha256": "5d7c5bd0008f1905fbd2adecf3069ce87b92336227b7504a63e64e12a63159f9",
+  "archive_sha256": "15b2af2d3b2ff041ed642babf598b689a8120ec57419dac650406adce78d53b2",
   "sampling_policy": "One first-durable-pretip comparison per game/player/team/stat/line; repeated captures never replace it",
   "probability_policy": "More/Less/Push probabilities are not conditioned on a non-push outcome; evaluation population is verified appearances. Selected-side Brier counts push as a nonwin; verified DNP is void and verified former-team transfers are separately excluded",
   "multiclass_brier_summation": "MATH_FSUM_V1",
@@ -11,7 +11,7 @@
     "Different lines and stats from the same game are correlated, not independent samples",
     "No historical backfill, model refitting, official pick grades, or Top5 promotion"
   ],
-  "distinct_games": 123,
+  "distinct_games": 124,
   "recent_decision_rows": [
     {
       "day": "2026-12-13",
@@ -687,11 +687,11 @@
     }
   ],
   "summary": {
-    "records": 9340,
+    "records": 9378,
     "statuses": {
       "EXCLUDED_VERIFIED_TRANSFER": 2,
       "GRADED_RESEARCH": 8199,
-      "PENDING_VERIFIED_FINAL": 692,
+      "PENDING_VERIFIED_FINAL": 730,
       "VOID_VERIFIED_DNP": 447
     },
     "verified_transfer_exclusions": 2,
@@ -717,10 +717,10 @@
   },
   "by_stat": {
     "AST": {
-      "records": 831,
+      "records": 834,
       "statuses": {
         "GRADED_RESEARCH": 737,
-        "PENDING_VERIFIED_FINAL": 56,
+        "PENDING_VERIFIED_FINAL": 59,
         "VOID_VERIFIED_DNP": 38
       },
       "verified_transfer_exclusions": 0,
@@ -745,11 +745,11 @@
       "directional_hit_rate_excluding_push": 0.4734513
     },
     "PRA": {
-      "records": 3591,
+      "records": 3609,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 3125,
-        "PENDING_VERIFIED_FINAL": 292,
+        "PENDING_VERIFIED_FINAL": 310,
         "VOID_VERIFIED_DNP": 173
       },
       "verified_transfer_exclusions": 1,
@@ -774,11 +774,11 @@
       "directional_hit_rate_excluding_push": 0.5175588
     },
     "PTS": {
-      "records": 3233,
+      "records": 3237,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 2854,
-        "PENDING_VERIFIED_FINAL": 230,
+        "PENDING_VERIFIED_FINAL": 234,
         "VOID_VERIFIED_DNP": 148
       },
       "verified_transfer_exclusions": 1,
@@ -803,10 +803,10 @@
       "directional_hit_rate_excluding_push": 0.5167785
     },
     "REB": {
-      "records": 1685,
+      "records": 1698,
       "statuses": {
         "GRADED_RESEARCH": 1483,
-        "PENDING_VERIFIED_FINAL": 114,
+        "PENDING_VERIFIED_FINAL": 127,
         "VOID_VERIFIED_DNP": 88
       },
       "verified_transfer_exclusions": 0,
@@ -882,11 +882,11 @@
       "directional_hit_rate_excluding_push": 0.8571429
     },
     "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b": {
-      "records": 3408,
+      "records": 3426,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 2949,
-        "PENDING_VERIFIED_FINAL": 292,
+        "PENDING_VERIFIED_FINAL": 310,
         "VOID_VERIFIED_DNP": 166
       },
       "verified_transfer_exclusions": 1,
@@ -963,10 +963,10 @@
       "directional_hit_rate_excluding_push": 0.5548387
     },
     "b459dbf67af38b327ecb5d625f5daf428db9a70b3d8b446b5c206f5628b3bb6d": {
-      "records": 796,
+      "records": 799,
       "statuses": {
         "GRADED_RESEARCH": 706,
-        "PENDING_VERIFIED_FINAL": 56,
+        "PENDING_VERIFIED_FINAL": 59,
         "VOID_VERIFIED_DNP": 34
       },
       "verified_transfer_exclusions": 0,
@@ -991,10 +991,10 @@
       "directional_hit_rate_excluding_push": 0.4768519
     },
     "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516": {
-      "records": 1677,
+      "records": 1690,
       "statuses": {
         "GRADED_RESEARCH": 1475,
-        "PENDING_VERIFIED_FINAL": 114,
+        "PENDING_VERIFIED_FINAL": 127,
         "VOID_VERIFIED_DNP": 88
       },
       "verified_transfer_exclusions": 0,
@@ -1019,11 +1019,11 @@
       "directional_hit_rate_excluding_push": 0.5153846
     },
     "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535": {
-      "records": 3077,
+      "records": 3081,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
         "GRADED_RESEARCH": 2702,
-        "PENDING_VERIFIED_FINAL": 230,
+        "PENDING_VERIFIED_FINAL": 234,
         "VOID_VERIFIED_DNP": 144
       },
       "verified_transfer_exclusions": 1,
@@ -181564,6 +181564,10 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "5c92790bb8387cf82050aa04b63444248c6294d25b399527fc34ac3a62a8deaf",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "5d8b23a7aa132da80feabe0347ee309d5074052396f2631ea6fe37fe1f58f445",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -181864,6 +181868,14 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "a890152e1a22f2d66645b52a16255492d560fa8db7cf5b173f273a93e008c7bb",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "a970d7ee2424421e8cd609109f65c32adf66df1f3a11aa79390bc2edc32c2f74",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "aa6733bd46a9982253f4d5f201e049b6f48e1ad63e5448af14f782ad42ac6377",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -181925,6 +181937,10 @@
     },
     {
       "comparison_id": "b846f7b1ba4929a52ab55da9603a08dc1f60b15afcdf17e5a220d24836fd3706",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "b8652238eb1bc668475660b4c45612dab47201a5b90e3c809896f4e634ee7d8d",
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
@@ -182033,6 +182049,10 @@
     },
     {
       "comparison_id": "ca7affc60d3cfdc30beea5dda47a307c24a77c2d1a84366b8987f437990e3b4c",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "cb1d1c11ed7d6377d92d245acebdbf3ca347f0f4ef1375bc321673eaf0db0bb9",
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
@@ -182324,6 +182344,10 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "3f592de6cf932ab1298b7cfe1e17406a89b7507605ade7b559db5b13053c3134",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "40f2747453e48bff9c47c683ad5bbbfc8a9540805c2c91615378f2839a394886",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -182549,6 +182573,10 @@
     },
     {
       "comparison_id": "b01a5063c9ad27f8adf721f0b0c3ca930dd56f8cd4778e9fe299664704e4bcbd",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "b2382c0f51041ae85422f52d821100e4cbbb0a19bb7dbd0fad3ce2d9f8c12231",
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
@@ -183048,6 +183076,10 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "2bcbb483dddece76ba8873ddaf8cd3d4a8551c2bac78d8a0cf9c66c02cdb2820",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "370de2b1aef3e606662fef0b118f38f73439724248681e4e00266b9e9c23d15e",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -183065,6 +183097,14 @@
     },
     {
       "comparison_id": "45ca1a5ccc9f12b8484cc11356f292d0ed2b9827f31941c08d1165d566133fd8",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "5507dc773fc1c22b2ffe503897a3f05d92635c83a77697e03bc8a459fee07517",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "59868702d970235e355713958745331d800f519f90b9a1125e4020f5ab0b1904",
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
@@ -183096,6 +183136,10 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "99d22927d4be0207c4de2d7775e25182aa6fbb55df015173f3f37316d949da30",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "9bb600f36c9e19720bbb7af9ff380f17d6402a61380445b1cf16fcf0c4ac4408",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -183124,13 +183168,121 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "e2977e60441e142f0a9c4b8fd371a1b0390512cf66417b6bc7435f5f1cd20291",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "f0396d98dd0793e565732aa186997bf7dc2713b2322b935126d03b6d8e9e00c6",
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
       "comparison_id": "faf4ad3ad0b7fb8d7f99d7c34bc693db1bed95cad792cfc4a8164ee39c57e6a2",
       "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "029b0a4494b6244dac0f39bd6bbc20468dfe06a2ceace4bdb2673dc14198252e",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "0c14573d3904d3c3884d74ed356eca3fdef72af6ada27496183153fda3333806",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "1aa22a25ba52aa4b42660e25ddb0f149513a22a248e869972ee77572de78e753",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "230380b4f38197b0bc603dddda22825d993a2c1b00618e4d05f57bd20e17a308",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "29e755dd88165af1f143b6361aa0709604fd2f74ac8df4cfb4fe52c0f3b66ca6",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "4efeac7279feaac54e627ba5e675c7be760ff4dcb0be23c3ad4da1d38a5b4d0d",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "54784fc899931f1c9f72386fb4058936f1988adb83b55976190910b0e659168a",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "59e8f7ff1fbaef3e99eee705aa022bbacfa4ae7a425d791685681b5e745e4e19",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "6a36e43f8dd127c2400e52ac4c5ed0015aae89fa0d32c46cbf17866e6bb9a4ab",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "6af125a0a3e1e25a79a9e48693c51435040cc09c0ed00897911a08f63017bf16",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "6d8f2e8fcc8f3275666713d05dc729dc131072ed477ca135ce61973b8fbdc8b1",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "77ab6ea9da36c23e571f12668019f821381315e545750b8db797c1e0e3c02072",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "80b2c038cd45c0156293cb195f7dc06ca6558bdef7477ad0fe1c2692f701b13d",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "8311a311beb7c0835c9413fd0e0e72acf5ef3e5c9cda74e06a7f0e773307d11d",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "892e8457303f86d08fd070494753a5e654f83cc413a1f4b47d3ea11f5e898a05",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "ad7311a5b201186aa66c64561aa3fabba147ebcfcbec206900334b551bfbc609",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "ad895a35a14da388ac8e6ee4a8eb77f4758a77ab25e799614e7bbc290b5e0eca",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "b4131b5e83a2e361bb67afeb3e28c551e8878db269fc13a08afcf7134aee1edd",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "b476313e7688fcfda9d3e72c0bf4807c6a01298405c712f0e71d55cf380a6947",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "b51c727fc79e230f549290d4ee3c4a31cba81e702108acdafa489885903b294a",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "d0e465de24fa8e775fd537adf5030386c9e5d3cb0b91162888e78d476bde5c73",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "d31fec5cd2ac7152bb5eb68afa623df77811a0fb6816917cafd49c398dc09bb9",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "d532cba8cc083958df92d619349668dac66d2026aa2ceb02df5a146ac47ed5d1",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "e7c7534726d77d4ce713481c6837e7c4b16b47fca4d6fb47b52f91d8e9ca856a",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "eb504d44dfb8786f9430ad96d00be9e780be6eb6e617128f37dd05979bff8a71",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
+      "comparison_id": "ef4298e5c988425a1b10ff81cb34eb5a7904ca2b4a7ddd179070acbcfba72521",
+      "status": "PENDING_VERIFIED_FINAL"
     }
   ],
-  "generated_at": "2026-12-29T23:48:05.242562+00:00"
+  "generated_at": "2026-12-30T00:05:59.747851+00:00"
 }
