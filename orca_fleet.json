@@ -14,52 +14,52 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 12.86,
-      "observed_at": "2026-12-30T17:33:43.046956+00:00",
+      "age_minutes": 4.22,
+      "observed_at": "2026-12-30T18:03:37.429712+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "f15ef01b24456eb2b8ba8b204f49f86bbd586c307dbe9bef074f39b4c53cb24a",
+      "sha256": "be237fc80e2471cf0c4702bfda1debb82228bc9a3d823aeb5342f8a80074eb16",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 6.45,
-      "observed_at": "2026-12-30T17:40:07.958423+00:00",
+      "age_minutes": 15.02,
+      "observed_at": "2026-12-30T17:52:49.189736+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
-      "sha256": "8df25c8e8f876cea755eed8075ce0a34c27d515ef49b74f4cdcc9813309cb7a3",
+      "sha256": "ca272240477f3952c2cc92ac639df63f8881ae737e22fa79295cfa9d3bf97b47",
       "status": "current",
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2026-12-30T17:46:32.776729+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2026-12-30T18:07:48.867644+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "9c5ec0d169d889c2116d8e538ffd46ad022afeeae2c397fb1fbad2a0eaed54db",
+      "sha256": "8a9c64b273bd85c30feda785c9f53e15663745b2878e5d3aac043911806e8127",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 4.79,
-      "observed_at": "2026-12-30T17:41:47.803442+00:00",
+      "age_minutes": 13.88,
+      "observed_at": "2026-12-30T17:53:57.735768+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "a5c331c0e1619c340662faff52b6ad1741c33e76c06449d382d452342a9047ae",
+      "sha256": "412176853d675f97200239b863c1fbcdfd5381d0c99602d26c3f988af88f6582",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 4.79,
-      "observed_at": "2026-12-30T17:41:47.803442+00:00",
+      "age_minutes": 13.88,
+      "observed_at": "2026-12-30T17:53:57.735768+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "87100736f4745dff9b9ca651e59b8ad060de1267fdff22b73fd8d22c61908e87",
+      "sha256": "b0e4925e8b16578fcbbfc26d7c040e89bcd6c000a9b20411e9684a1444187e07",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2026-12-30T17:46:34.917256+00:00",
+  "generated_at": "2026-12-30T18:07:50.356107+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,7 +75,6 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 151,
         "availability_hold": 1124,
         "invalid_line_or_direction": 1295,
         "line_absent_from_latest_verified_response": 39,
@@ -85,14 +84,13 @@
         "not_exact_standard_full_game_line": 1295,
         "not_fresh_pregame_evidence": 1295,
         "probability_identity_mismatch": 1295,
+        "stale_quote": 218,
         "unknown_or_inconsistent_push_probability": 1295
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
-      "selected_methods": {
-        "pass": 151
-      },
+      "selected_methods": {},
       "validated_cohorts": 0
     },
     "prop_counts": {
@@ -410,7 +408,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2026-12-30T17:33:42.977079+00:00",
+        "collection_checked_at": "2026-12-30T18:03:37.341410+00:00",
         "collection_reason": "No future exact Receiving Yards source identities passed validation",
         "collection_status": "unavailable_inputs",
         "coverage": {
