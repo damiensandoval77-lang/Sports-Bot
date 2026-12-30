@@ -1,57 +1,61 @@
 {
-  "checked_at": "2026-12-30T04:59:06.460711+00:00",
-  "game_date_eastern": "2026-12-29",
-  "status": "READY",
-  "operationally_ready": true,
+  "checked_at": "2026-12-30T05:00:19.885373+00:00",
+  "game_date_eastern": "2026-12-30",
+  "status": "BLOCKED",
+  "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
   "readiness_is_not_model_accuracy": true,
-  "today_schedule_games": 9,
-  "upcoming_games": 0,
+  "today_schedule_games": 6,
+  "upcoming_games": 6,
   "verified_no_game_dates": {},
-  "started_not_marked_final": 9,
-  "next_tip_at": null,
+  "started_not_marked_final": 0,
+  "next_tip_at": "2026-12-31T00:00:00+00:00",
   "components": {
     "season_calendar": {
-      "state": "READY",
+      "state": "BLOCKED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 91.4
+      "reasons": [
+        "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
+      ],
+      "age_minutes": 92.6
     },
     "schedule": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 91.4,
+      "age_minutes": 92.6,
       "verified_no_game_day": false
     },
     "ai_forecasts": {
       "state": "READY",
-      "required": false,
+      "required": true,
       "reasons": [],
-      "age_minutes": 110.4,
+      "age_minutes": 111.7,
       "artifact_generated_at": "2026-12-30T03:08:39.717867+00:00",
-      "artifact_age_minutes": 110.4,
-      "oldest_upcoming_capture": null,
-      "oldest_row_age_minutes": null,
-      "verified_upcoming_rows": 0
+      "artifact_age_minutes": 111.7,
+      "oldest_upcoming_capture": "2026-12-30T03:08:39.717867+00:00",
+      "oldest_row_age_minutes": 111.7,
+      "verified_upcoming_rows": 640
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.1
+      "age_minutes": 2.3
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 8.5
+      "age_minutes": 0.9
     },
     "scoreboard": {
-      "state": "READY",
+      "state": "WAITING",
       "required": true,
-      "reasons": [],
+      "reasons": [
+        "WAITING_FOR_NEW_SLATE_AFTER_LIVE_CARRYOVER"
+      ],
       "age_minutes": 0.1,
       "upstream_error": null,
       "supplemental_official_scores": 0,
@@ -64,395 +68,412 @@
       "age_minutes": 0.1
     },
     "nightly_grades": {
-      "state": "READY",
+      "state": "DEGRADED",
       "required": true,
-      "reasons": [],
-      "age_minutes": 1.0,
-      "shared_evidence": {
-        "date_eastern": "2026-12-28",
-        "games": 4,
-        "original_quotes": 358,
-        "source_observations": 2210,
-        "quotes_without_forecast": 12,
-        "comparisons": 346,
-        "graded": 346,
-        "verified_dnp": 0,
-        "verified_transfer_exclusions": 0,
-        "ai_graded": 352,
-        "ai_excluded": 60,
-        "research_only": true,
-        "provider_board_complete": false,
-        "legacy_capture_missing": true
-      }
+      "reasons": [
+        "WRONG_GRADING_DATE",
+        "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
+      ],
+      "age_minutes": 2.2
     },
     "prizepicks_lines": {
-      "state": "READY",
-      "required": false,
-      "reasons": [],
-      "age_minutes": 11.1,
+      "state": "WAITING",
+      "required": true,
+      "reasons": [
+        "SCHEDULED_CAPTURE_NOT_YET_DUE"
+      ],
+      "age_minutes": 12.4,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
     "player_market_capture": {
+      "state": "WAITING",
+      "required": false,
+      "reasons": [],
+      "age_minutes": null,
+      "games": [],
+      "issues": [],
+      "provider_board_complete": false,
+      "scope": "Observed standard lines and verified player matches only. Missing projections or lines do not prove a provider omission.",
+      "projection_coverage": "UNVERIFIED"
+    },
+    "pregame_capture": {
+      "state": "WAITING",
+      "required": true,
+      "reasons": [
+        "SCHEDULED_CAPTURE_NOT_YET_DUE"
+      ],
+      "age_minutes": 5.5
+    },
+    "current_standard_model_comparisons": {
       "state": "READY",
       "required": true,
       "reasons": [],
       "age_minutes": null,
-      "games": [
-        {
-          "game_id": "401910211",
-          "game": "Chicago Bulls @ Atlanta Hawks",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-29T23:17:55.726777+00:00",
-              "projections_without_verified_match": 12
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-29T23:17:55.726777+00:00",
-              "projections_without_verified_match": 13
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 5,
-              "latest_capture": "2026-12-29T23:17:55.726777+00:00",
-              "projections_without_verified_match": 22
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 18,
-              "latest_capture": "2026-12-29T23:17:55.726777+00:00",
-              "projections_without_verified_match": 9
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 9,
-          "players_with_saved_lines": 18,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910213",
-          "game": "LA Clippers @ Indiana Pacers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 13
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 18
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 22
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 13
-            }
-          },
-          "projected_players": 27,
-          "players_without_verified_match": 13,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910212",
-          "game": "Orlando Magic @ Charlotte Hornets",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 13
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 20
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 7,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 19
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-29T23:47:17.517685+00:00",
-              "projections_without_verified_match": 13
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 13,
-          "players_with_saved_lines": 13,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910214",
-          "game": "Miami Heat @ Dallas Mavericks",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-30T00:33:13.931216+00:00",
-              "projections_without_verified_match": 10
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-30T00:33:13.931216+00:00",
-              "projections_without_verified_match": 16
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-30T00:33:13.931216+00:00",
-              "projections_without_verified_match": 20
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-30T00:33:13.931216+00:00",
-              "projections_without_verified_match": 11
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 10,
-          "players_with_saved_lines": 16,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910216",
-          "game": "Milwaukee Bucks @ Oklahoma City Thunder",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 10
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 12
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 5,
-              "latest_capture": "2026-12-30T00:33:13.931216+00:00",
-              "projections_without_verified_match": 20
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 16,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 9
-            }
-          },
-          "projected_players": 25,
-          "players_without_verified_match": 9,
-          "players_with_saved_lines": 16,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910215",
-          "game": "San Antonio Spurs @ Memphis Grizzlies",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 11
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 7,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 19
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 5,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 21
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-30T00:47:55.292665+00:00",
-              "projections_without_verified_match": 11
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 11,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910217",
-          "game": "Brooklyn Nets @ Portland Trail Blazers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-30T02:17:44.837456+00:00",
-              "projections_without_verified_match": 13
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 10,
-              "latest_capture": "2026-12-30T02:17:44.837456+00:00",
-              "projections_without_verified_match": 17
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 6,
-              "latest_capture": "2026-12-30T02:35:34.511599+00:00",
-              "projections_without_verified_match": 21
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 14,
-              "latest_capture": "2026-12-30T02:17:44.837456+00:00",
-              "projections_without_verified_match": 13
-            }
-          },
-          "projected_players": 26,
-          "players_without_verified_match": 13,
-          "players_with_saved_lines": 14,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910218",
-          "game": "Philadelphia 76ers @ Sacramento Kings",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-30T02:35:34.511599+00:00",
-              "projections_without_verified_match": 14
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 9,
-              "latest_capture": "2026-12-30T02:35:34.511599+00:00",
-              "projections_without_verified_match": 18
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 5,
-              "latest_capture": "2026-12-30T02:35:34.511599+00:00",
-              "projections_without_verified_match": 22
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-30T02:35:34.511599+00:00",
-              "projections_without_verified_match": 14
-            }
-          },
-          "projected_players": 27,
-          "players_without_verified_match": 14,
-          "players_with_saved_lines": 13,
-          "late_refresh_attempted": true
-        },
-        {
-          "game_id": "401910219",
-          "game": "Houston Rockets @ Los Angeles Lakers",
-          "markets": {
-            "PTS": {
-              "state": "saved",
-              "lines": 15,
-              "latest_capture": "2026-12-30T03:17:59.552390+00:00",
-              "projections_without_verified_match": 15
-            },
-            "REB": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-30T03:02:19.762013+00:00",
-              "projections_without_verified_match": 17
-            },
-            "AST": {
-              "state": "saved",
-              "lines": 7,
-              "latest_capture": "2026-12-30T03:02:19.762013+00:00",
-              "projections_without_verified_match": 23
-            },
-            "PRA": {
-              "state": "saved",
-              "lines": 13,
-              "latest_capture": "2026-12-30T03:02:19.762013+00:00",
-              "projections_without_verified_match": 17
-            }
-          },
-          "projected_players": 30,
-          "players_without_verified_match": 15,
-          "players_with_saved_lines": 15,
-          "late_refresh_attempted": true
-        }
-      ],
-      "issues": [],
-      "provider_board_complete": false,
-      "scope": "Observed standard lines and verified player matches only. Missing projections or lines do not prove a provider omission.",
-      "projection_coverage": "PARTIAL"
-    },
-    "pregame_capture": {
-      "state": "READY",
-      "required": false,
-      "reasons": [],
-      "age_minutes": 4.2
-    },
-    "current_standard_model_comparisons": {
-      "state": "READY",
-      "required": false,
-      "reasons": [],
-      "age_minutes": null,
-      "source_quotes": 0,
-      "frozen_research_comparisons": 0,
+      "source_quotes": 119,
+      "frozen_research_comparisons": 115,
       "older_verified_comparisons": 0,
-      "saved_only_verified_comparisons": 0,
-      "retained_saved_only_quotes": 0,
+      "saved_only_verified_comparisons": 7,
+      "retained_saved_only_quotes": 7,
       "reviewed_after_capture": 0,
-      "quotes_without_forecast": 0,
-      "verified_history_exclusions": 0,
-      "eligible_quotes": 0,
+      "quotes_without_forecast": 4,
+      "verified_history_exclusions": 4,
+      "eligible_quotes": 115,
       "unresolved_quotes": 0,
       "deferred_unresolved_quotes": 0,
       "calibrated_probability_verified": false,
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [],
-  "degraded_components": [],
-  "waiting_components": [],
+  "blocking_components": [
+    "season_calendar"
+  ],
+  "degraded_components": [
+    "nightly_grades"
+  ],
+  "waiting_components": [
+    "scoreboard",
+    "prizepicks_lines",
+    "pregame_capture"
+  ],
   "active_standard_source": {
-    "status": "NO_UPCOMING_GAMES",
+    "status": "WAITING_FOR_CAPTURE",
     "errors": [],
     "observed_at": "2026-12-30T04:47:58.424410+00:00",
-    "games": [],
+    "games": [
+      {
+        "game_id": "401910220",
+        "game": "New Orleans Pelicans @ Detroit Pistons",
+        "start": "2026-12-31T00:00:00+00:00",
+        "capture_window_open": false,
+        "capture_due": false,
+        "capture_window_opens_at": "2026-12-30T18:00:00+00:00",
+        "source_quotes": 41,
+        "frozen_research_comparisons": 37,
+        "original_pretip_archive_proof": true,
+        "verified_abstentions": [
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "fcf4bd02097bbf823ff65ae1602f15421fb7b8355cf654681ae261a52d40d7d6",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "PRA",
+            "appearances": 3,
+            "required": 5,
+            "days_since_last_game": 14,
+            "form_at": "2026-12-30T03:08:38.607800+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600421",
+              "0022600423",
+              "0022600443",
+              "0022600452"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "79aca08cad2c7aefe2197df08311f955f76ff7c2107b675093335ff8b84af177",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "PTS",
+            "appearances": 3,
+            "required": 5,
+            "days_since_last_game": 14,
+            "form_at": "2026-12-30T03:08:38.607800+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600421",
+              "0022600423",
+              "0022600443",
+              "0022600452"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "7e124288067ec19525d8c929b89d8df18bdf49c71d1a8fdc85998a3267fa338a",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "REB",
+            "appearances": 3,
+            "required": 5,
+            "days_since_last_game": 14,
+            "form_at": "2026-12-30T03:08:38.607800+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600421",
+              "0022600423",
+              "0022600443",
+              "0022600452"
+            ]
+          },
+          {
+            "reason": "GAP_OVER_NINE_DAYS",
+            "quote_id": "1680235c64780745d127e5cf3d4b494300b182060d035114fd6d0cf0d91d03fe",
+            "player": "Jalen Duren",
+            "player_id": "1631105",
+            "team": "DET",
+            "stat": "AST",
+            "appearances": 3,
+            "required": 5,
+            "days_since_last_game": 14,
+            "form_at": "2026-12-30T03:08:38.607800+00:00",
+            "earlier_stat_discrepancies": [],
+            "verified_game_ids": [
+              "0022600421",
+              "0022600423",
+              "0022600443",
+              "0022600452"
+            ]
+          }
+        ],
+        "reviewed_after_capture": 0,
+        "retained_saved_only_quotes": 2,
+        "saved_only_quote_ids": [
+          "015096df2157f2f890c7c9b0e26f4c38fcc337647b12d729010336fbdea68e28",
+          "8a8f3068eb9c4b943a78f58e1cdbd9340b099b7958385922b9463d4b5e31bbed"
+        ],
+        "unresolved_quote_ids": [],
+        "resolved_quote_ids": [
+          "3e4e5777654ba570c94a64c5482ab9440f628158b81bc82102309c084311ef3d",
+          "dbb6ede43716fa1c45a9029e244667eb400672deed27e031e3483e708cb6d7d9",
+          "61d6e9cbab6bee8412e16daf64bbf7165089e05c51cf2d0fa11e8b656e65c8ef",
+          "30e7f1ea4430a40b82e7e40bbd1a4d7c45517043c69aad7e6c25ca84b60c2519",
+          "12f7cb9dc7b5d300a807c6d0db3032f4f51539b93d1663d3b9d3d0f189e82bea",
+          "16dffad075203c67bc8096317b1ad3389ea22f2ba3d8cce249989d0ea2e4474c",
+          "82b925e0a251f9e78e7afd3cf572c179fe75fec06ab64708b7eb93f0c4e87e07",
+          "f53ec95f743d809cad40a337955c785a80ac0f358e9bd3bb59c5831a046006eb",
+          "8366f1183a8caea47fd94f465d2c552a353ccde14e69176d21810ed4e6bebc7f",
+          "baf9c8a32b7e6c1dff2c6d31f1f8d7052df3de63125e4be8fe668be33af2f53e",
+          "fcf4bd02097bbf823ff65ae1602f15421fb7b8355cf654681ae261a52d40d7d6",
+          "8fb72ee6b822aff7715d1e429cf9eafad32622cb1c283c6e8e4abf8da2f21fc5",
+          "f0e9f01fae36a43b637a85bafec710c813f1a785bbdbaa724ca2c3c6f6814472",
+          "a13699c7a2f66d8eb66209d95f48a44c68e71908b416ce9d4ec027946c53f811",
+          "f5f7577be59e51fa384f6caddd6a53647448553a5bcbf074bac0682677a28a31",
+          "9aa2848f6f51dc3775ce766522a1f40066cb7891f0077b06cdc86d5e4bf356e6",
+          "eaaaf8ec9d8446d2a3cccc9a0d28b39d523e3d5219deeb6b7f115bcd9286d6cb",
+          "a8bb31b91e6a4ae6b185495655078e8ef1b2626bba4475fbf3e38caa43a7aa8f",
+          "ea8f0acd7c903ae24e631c94b21ba69ac3f4bd6c7ea23130b370ef00a26c4c61",
+          "63dcaaa460065ad8e414cb33589e4918fd8d99ac83f2f3346d3e0d99a815e087",
+          "943ec26226775909e627e03d56e6a1d2967bfb9ab26d8654d154e1d6329d019d",
+          "d2385a05a27c0989f034c852df8bcb88df722f1888630e900d29d8e435580827",
+          "79aca08cad2c7aefe2197df08311f955f76ff7c2107b675093335ff8b84af177",
+          "03225349d75f3a5981225c1077a052c786993502cbc10ba0207b32b07d5db4ca",
+          "52f92fdca59af319e6d35ab82befa8ae86a174c688b2d526162b10e101e4cc34",
+          "7e124288067ec19525d8c929b89d8df18bdf49c71d1a8fdc85998a3267fa338a",
+          "f4098832f35fcbd9fe97a5587f9de2e2e462f0dfe524436f5b01eb1bafd17f81",
+          "4d0a230b84025ac58b2a96b6b0c32f241c6b1434dc31098ae9eb951a8befa288",
+          "f2278a5f6e8ef65ffe8aa1fab750d92b0d20a8a90e375138fc1e7abfc6ffec16",
+          "a3f4eb45d26097263009ca5820da83c5403a2945896c0eccc95015e7eae11ccf",
+          "fd8ce5646784a1fba19b5288d107fefb29da9a6e5b80269ce8894d4d6df0db89",
+          "d7d127bb2bb7812ec06a690a3da545fed40daf055a92e05e028aa34c9afbe4a6",
+          "aa2e12ab7802a412f50e19bbea7b27ec17dbf5c8a70e12d1f29416335c1ce5ce",
+          "1680235c64780745d127e5cf3d4b494300b182060d035114fd6d0cf0d91d03fe",
+          "ed0de8cb750dffe3b488ad2884dff9d109cc51422a142e2bf46f9b3b76e3d999",
+          "a37ad462946cc838139ac9de41877bebe492ec0c022f0cb2dcf0cec99d108175",
+          "a28f367734551902d5dced7167b6f7fac24e8344e8b227c4995b135c737eb885",
+          "461d31340e37d4d5744d294325406293e41253f7b16515e79b843fed9ecb1f46",
+          "d80cb6a0a35059520e308d7c61c09ddea0ff74549131e12adf4a9ef2e21ca337",
+          "623c465971bd73f80deef11d2031c57b16850685037b971668cae6f9d9514dce",
+          "1220559ac79c8863b1b7d8070e9092283f84e7a63a68a1f32814c93c94e96dd1"
+        ],
+        "unresolved_quotes": 0,
+        "status": "WAITING_FOR_CAPTURE_WINDOW"
+      },
+      {
+        "game_id": "401910221",
+        "game": "Washington Wizards @ Toronto Raptors",
+        "start": "2026-12-31T00:30:00+00:00",
+        "capture_window_open": false,
+        "capture_due": false,
+        "capture_window_opens_at": "2026-12-30T18:30:00+00:00",
+        "source_quotes": 36,
+        "frozen_research_comparisons": 36,
+        "original_pretip_archive_proof": true,
+        "verified_abstentions": [],
+        "reviewed_after_capture": 0,
+        "retained_saved_only_quotes": 4,
+        "saved_only_quote_ids": [
+          "e1e6dbd72b6415ee02cbcc3cf777427f8fdf74b6ef8990aeb9a93509558af459",
+          "70d76f4d64d0352fb826ec4c37505dcd975c31d7a434e2e3bf4dd27308ff4b98",
+          "3a63314dc226fb5e8e8f1969efbdca6044ec0f6199cc9f7b8f3fd9d66280846c",
+          "3885034c0075d8b04ebf713b41459e77bcad01ac116f3c92caf9fc92e1680452"
+        ],
+        "unresolved_quote_ids": [],
+        "resolved_quote_ids": [
+          "c51148f6a2a6e5147345ea6222a88d245cf06cc1b8cc5d328e902378184ad405",
+          "791ad35cdd064c752d521c706cc4cf61b7b39f5f5d4f3a35a48b5527bfd1f714",
+          "f4f2c768f9b196f57013feedb53145b1aa504f73f1e0de37c189eb3bbfb2d45d",
+          "fd65a9a32f6d7ad3e2e9c6aa4186e1de683a8c7fb8bbcecfbd02c71ee380e3b2",
+          "801e2ab92e2a5bc9db228b0a5fbe4513b0cf90d34f5e503793dc758eb7fc81bd",
+          "b0a5cad9ec05a544aa7a3bffab2f4f026aed1471dc95e590ede9e23e41ed9ea1",
+          "1047f6d71a96c50a3bfa3688b30273791dd72bfb49023a920f57468c19d2317f",
+          "2d68e1507945008423cbb90ec723ed2e09e9b12942fdbfef9ba5c4f921cdcb0a",
+          "a5e5d16dd6ce7e45f46a03afeca9d489fdff5e7c9e390082cfb8494e29f03dd7",
+          "2d085df1d73badd1d7cd869e356bdabe530674e756f42fea951727a403945961",
+          "2232e13974b50a06aa69295057c8c207594ac86a5034da44cdc240d659be5d5d",
+          "68cfd921c30af209487885cfe25f7e8f82f948ba03779f31cb8d2d8236f86225",
+          "cbf76d0c3bb16d17119048cbb05a52b6de3436f7dae67912d5aea1e321f3162e",
+          "5feb573a8cfcee9af3bfe57d9196d59a9f95f379f0a7d66b11f10e700d3b679d",
+          "e744c73897708eab6cfe84551521710ae52a165eaa9bc60d6e8c66051f93c773",
+          "21098d9feaf6ecc981684e2d33ac7faddbe918e71aa134890d3ac3f100537d02",
+          "f4fe7aa97aa06db51dc69aa5bffb6f5854aa7cd7f5bb37d78bc5f840afb95330",
+          "56a2df56361386fe489624d44b0592dd12740780ecd7da4ea1ad972392aea6bf",
+          "7a321b5b37d92ee1b3540f8d457ba6c1f14137fc78d306cbb6faf3c3b856aff3",
+          "02996d78ee373ef8678025045912f2f930a1c7466df6c8244b382bdf12320ada",
+          "668b30999a158d70b3a606e1c39c2a028c97d0e77c9e092dd1b2e9d18e8c95a0",
+          "f37c9d1f4f9db3faed8cd111871691c4b7a2ae5e3dfb4a06834d6ba98150b5c8",
+          "05cbd124b3f5ce297ae635474c43bc918257df0c08ff8b5161fe080cb4f00c8f",
+          "d564647009cf77550f82758b27e7871ce97d2f851100e04edda53093484f4668",
+          "c9aee5d52a07e8b9ff999b8a0608d0c74f35762bbc9188c378f089429488ca19",
+          "0385387c68c9dbb69b36d5853641514021a4edd2388172bdf35571cc345dd15d",
+          "386883c67bec4c9d767321aedee7dc8ff9fb944a213fa324a6b4253e8313ff88",
+          "0d3485a68b5108127e109db53d6608fa80b37b0061fc711018b20b75e60a61e3",
+          "57259c16b9b46ca143347ca0cc697426ffdf486461903b9fa9fac5fa80345e9a",
+          "26f13de710abfddc9b82acfa8f832a68302b503757b4f7166b0a83b8ce4a5c71",
+          "ecd5b26800ead1f420c45dbefe317cd0430c32e669222761dabf370f5da26f1b",
+          "9994728932466426b0359d21b0b5fc56d0a5cbd2aedaea505ad40a85677af5d6",
+          "d6ccb45ac12574df583031e062a4b6d2164f8d0518911b0e9ab1d29f6da80283",
+          "757e9174b8fb46564b2f5fc357350523088eb1dece8531594c95450d9dcba133",
+          "f8974345d606d9048146d2b2d576f22a3661ee9759a2138f535e526002b995dd",
+          "33438025cb9db7b81e2d0a6aee5b2f78d7ea0068c0520a93643f31fb36645915"
+        ],
+        "unresolved_quotes": 0,
+        "status": "WAITING_FOR_CAPTURE_WINDOW"
+      },
+      {
+        "game_id": "401910222",
+        "game": "Boston Celtics @ Chicago Bulls",
+        "start": "2026-12-31T01:00:00+00:00",
+        "capture_window_open": false,
+        "capture_due": false,
+        "capture_window_opens_at": "2026-12-30T19:00:00+00:00",
+        "source_quotes": 26,
+        "frozen_research_comparisons": 26,
+        "original_pretip_archive_proof": true,
+        "verified_abstentions": [],
+        "reviewed_after_capture": 0,
+        "retained_saved_only_quotes": 0,
+        "saved_only_quote_ids": [],
+        "unresolved_quote_ids": [],
+        "resolved_quote_ids": [
+          "902a544a052cffa04d322707f37c2b8be87e2c37d5b78e7536afbecc432ac663",
+          "36660ec746a343599d5c46f6b708f00d7c4a0cb10f1ff2c69871b3346f0b08cf",
+          "542d2e2204e1a5680e731ee59a9d3aa4ccb865a66bb453562b6c12e83a0ee5a6",
+          "bcd96abd61e3b660c673718cc3e66d48be9f98ef4cad043bc7f0720a92a17d8f",
+          "42115dd233062da1ba3065e51e8e3c3f330a6980293676f28a9793530da6bfac",
+          "92b7186c91cf8da9b768a5b934c6f746f733623df6d4bfa8b7ed2f5e3dee4b40",
+          "b13073ca634222e03ae0035a6d4d39efa38e2e7c7fa30287f5a6215da34bcbae",
+          "4cf624d5365a806ca1da7e7b0873ba187db86c0e774d5ff27d182b23d4ea2646",
+          "ab1a162c2366f7ca329ce6853ecf2775bff9ccf7127302605730c81858e18d3f",
+          "f17a70c591dca5aca38930e05f0040fd3dd58a61285d6abad574ffa56ef9825c",
+          "6cbc6e6e679d26a1f435643a06a6e7fef8a696eb6d650debd520299256774c52",
+          "50f8c1a72da1694cf735c73ab21d27543cf0eb4fe0200b0f9a5c17813c11a6d8",
+          "52e88a50cf8b2c9483567381a8e4d62f87ea544e0635c83a7c6167da1c33c8fa",
+          "f15d379f9dd50f3f904495ffc12590b9a92cec0f9b9cb20e878b35105e75e0b0",
+          "770d97b1b5e8cfd6ce9e75a4218a03e5356f0d8b98225d90dc50288f718b71ba",
+          "301873fc5cd54a11abd3a6877194893090e1d6f8b53e86ceb0aa502ec77a86e9",
+          "5f022127db9760ed8a19ca89ebd082dcf0827af8b653b618d1ef32ca6bd1cbe5",
+          "ae97e9435e3ca0d0b2f546358e2a87db6921376c1b07c9c77b00c6705398b695",
+          "28133336c44d2193e79131860d94087d685ecc4b6f4669806831bd5f06efdf53",
+          "50fbbe1ee7969e6199ba604187c297211848a7c147ce6f787854cbe45719d1cd",
+          "7e05ab871582f5fa31826bc80d947845e5f7b97735672d7e44ab645d3de2a81b",
+          "6034cdf68c10ddf72dcb4f9aec90e5d57fecfac92bcf988b95897549b17d3a6c",
+          "1a3c67c9e1e82237af32573fc3d1723810c6d50c7ecb6fe20c91f0bad09da3c6",
+          "dfd5f8982119bfa8a89ddb22e721256dc66ab05a45238f1a80f369fd43465b5d",
+          "c6e45bfd82fb93804f8789906040dd3ae76963489f5f7aad0e71d7cc277640d6",
+          "27007125413bf89693f14ef50300b59033250db07daebc3943abafd26555d145"
+        ],
+        "unresolved_quotes": 0,
+        "status": "WAITING_FOR_CAPTURE_WINDOW"
+      },
+      {
+        "game_id": "401910223",
+        "game": "Philadelphia 76ers @ Phoenix Suns",
+        "start": "2026-12-31T02:00:00+00:00",
+        "capture_window_open": false,
+        "capture_due": false,
+        "capture_window_opens_at": "2026-12-30T20:00:00+00:00",
+        "source_quotes": 0,
+        "frozen_research_comparisons": 0,
+        "original_pretip_archive_proof": false,
+        "verified_abstentions": [],
+        "reviewed_after_capture": 0,
+        "retained_saved_only_quotes": 0,
+        "saved_only_quote_ids": [],
+        "unresolved_quote_ids": [],
+        "resolved_quote_ids": [],
+        "unresolved_quotes": 0,
+        "status": "WAITING_FOR_CAPTURE_WINDOW"
+      },
+      {
+        "game_id": "401910224",
+        "game": "New York Knicks @ Utah Jazz",
+        "start": "2026-12-31T02:00:00+00:00",
+        "capture_window_open": false,
+        "capture_due": false,
+        "capture_window_opens_at": "2026-12-30T20:00:00+00:00",
+        "source_quotes": 16,
+        "frozen_research_comparisons": 16,
+        "original_pretip_archive_proof": true,
+        "verified_abstentions": [],
+        "reviewed_after_capture": 0,
+        "retained_saved_only_quotes": 1,
+        "saved_only_quote_ids": [
+          "ca8ff4e420e216e4d462208c3914bda3d3f6e3ca1a1ae801a2736349663cb697"
+        ],
+        "unresolved_quote_ids": [],
+        "resolved_quote_ids": [
+          "ef3b3ec3d37bb1fd3fffa1ec4b094c6f13389dbdd4df8537b13ba2dfec5a797a",
+          "85fe026a8a7a25f18729179f5dd95e66a32e852324028595a9aa31542ac025ea",
+          "55798a1abebc23819c6067ef0922a69dbaf34db83570838b58956968b247f1fb",
+          "8416fd15784480a06296b93962d307439ed5c92a80838211b196e7c7e06842da",
+          "09627f08fc22a521ec5efb706409577a988a8edd7ac5d0a227cf9172fa730e50",
+          "682b8d8436973780b2075fc20e76f3726febbc2e8dc9c3c8f1d6ada7957c235e",
+          "1f1ffdb224a5723f62e260ea05b057dfdf8598d8c2c6bc8f0c0d5bafe6342e12",
+          "7ed1cfe3a7a673bf28c929efedaadcea3660a7a759390251f3d4fd8094c07337",
+          "2af6f8ce381ef7415f1a92f321163c57e23b09d60e2d5027bab93dd78ed24c45",
+          "d91e24c974374b585e7e2f3bd174efb027df2e13da0d3de6763e7b0677ccb457",
+          "031922a861e5e868dd0b3fd14a4db8910c5428bd6b28434ab8797e694eb94bff",
+          "7288b002494885f4d4486d65b053958230ce70456a1641424e22ae2d4d9fc8ef",
+          "2b693f010885e0c459e1d126cf83f30e53b16930dd3985a87ecc4cfab4cd09cc",
+          "a82e0ae0c474e544714d59f672bc1b1b39060aab502cf3a8980e953a0f09e91c",
+          "a7f9c3f1e5057dc81155696bcd9dbd731e192c942a6cb4770ea8a61d786c8e32",
+          "f52b16cb65e85dde03d2e784b6aba9664f1d9fde200def6ee7710a1b4ca0a170"
+        ],
+        "unresolved_quotes": 0,
+        "status": "WAITING_FOR_CAPTURE_WINDOW"
+      },
+      {
+        "game_id": "401910225",
+        "game": "Houston Rockets @ Golden State Warriors",
+        "start": "2026-12-31T03:00:00+00:00",
+        "capture_window_open": false,
+        "capture_due": false,
+        "capture_window_opens_at": "2026-12-30T21:00:00+00:00",
+        "source_quotes": 0,
+        "frozen_research_comparisons": 0,
+        "original_pretip_archive_proof": false,
+        "verified_abstentions": [],
+        "reviewed_after_capture": 0,
+        "retained_saved_only_quotes": 0,
+        "saved_only_quote_ids": [],
+        "unresolved_quote_ids": [],
+        "resolved_quote_ids": [],
+        "unresolved_quotes": 0,
+        "status": "WAITING_FOR_CAPTURE_WINDOW"
+      }
+    ],
     "missing_due_games": 0,
-    "waiting_games": 0,
-    "source_quotes": 0,
-    "verified_history_exclusions": 0,
-    "retained_saved_only_quotes": 0,
+    "waiting_games": 6,
+    "source_quotes": 119,
+    "verified_history_exclusions": 4,
+    "retained_saved_only_quotes": 7,
     "reviewed_after_capture": 0,
     "unresolved_quotes": 0,
-    "frozen_research_comparisons": 0,
+    "frozen_research_comparisons": 115,
     "rejected_quotes": {},
     "provider_board_complete": false,
     "partner_returned_scope": {
@@ -495,30 +516,42 @@
   "legacy_source_diagnostics": {
     "prizepicks_lines": {
       "state": "DEGRADED",
-      "required": false,
+      "required": true,
       "reasons": [
         "STALE_SOURCE",
-        "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE"
+        "PARTIAL_PRIZEPICKS_PROVIDER_COVERAGE",
+        "NO_UPCOMING_REAL_PROVIDER_LINES",
+        "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 63783.7
+      "age_minutes": 63785.0
     },
     "pregame_capture": {
-      "state": "READY",
-      "required": false,
-      "reasons": [],
-      "age_minutes": 4.2
+      "state": "DEGRADED",
+      "required": true,
+      "reasons": [
+        "CAPTURE_REPORT_WRONG_SLATE_DATE",
+        "CAPTURE_INPUTS_NOT_VERIFIED",
+        "CAPTURE_PER_GAME_RECONCILIATION_UNAVAILABLE",
+        "CAPTURE_SCHEDULE_COUNT_MISMATCH",
+        "UPCOMING_GAMES_WITHOUT_GRADEABLE_SAVED_PICKS",
+        "CAPTURE_RECONCILIATION_INCONSISTENT",
+        "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
+      ],
+      "age_minutes": 5.5
     },
     "current_primary_model_coverage": {
-      "state": "READY",
-      "required": false,
-      "reasons": [],
-      "age_minutes": 4.2
+      "state": "DEGRADED",
+      "required": true,
+      "reasons": [
+        "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
+      ],
+      "age_minutes": 5.5
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 4.2
+      "age_minutes": 5.5
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -526,9 +559,10 @@
       "reasons": [
         "NO_PUBLISHED_PROJECTION_VS_LINE_CARDS",
         "PUBLISHED_PICK_BOARD_STALE",
+        "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 75186.9
+      "age_minutes": 75188.1
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -538,14 +572,15 @@
         "PP_RESEARCH_JOIN_STALE",
         "PP_RESEARCH_PROVIDER_SOURCE_STALE",
         "NO_MATCHED_PP_RESEARCH_OFFERS",
+        "UPCOMING_GAMES_WITHOUT_PP_RESEARCH_MATCHES",
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 22906.5
+      "age_minutes": 22907.7
     }
   },
-  "required_checks": 8,
-  "passing_required_checks": 8,
+  "required_checks": 11,
+  "passing_required_checks": 6,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
@@ -4998,6 +5033,157 @@
         "9f3b5084a65bd79e26f343872d12a6284f76a89c2c6ba6dc348b7b1435b40417",
         "590856d80633e680ab4cfbfd9f06761f6d10ca2542d4aeaaa71938616b1908a3",
         "6a89ffeecb073aff9de967a0330453339ce03dc5f85e0cafaed34751cbcd0eae"
+      ],
+      "unresolved_quotes": 0
+    },
+    "401910220": {
+      "game_id": "401910220",
+      "start": "2026-12-31T00:00:00+00:00",
+      "checked_at": "2026-12-30T05:00:19.885373+00:00",
+      "resolved_quote_ids": [
+        "3e4e5777654ba570c94a64c5482ab9440f628158b81bc82102309c084311ef3d",
+        "dbb6ede43716fa1c45a9029e244667eb400672deed27e031e3483e708cb6d7d9",
+        "61d6e9cbab6bee8412e16daf64bbf7165089e05c51cf2d0fa11e8b656e65c8ef",
+        "30e7f1ea4430a40b82e7e40bbd1a4d7c45517043c69aad7e6c25ca84b60c2519",
+        "12f7cb9dc7b5d300a807c6d0db3032f4f51539b93d1663d3b9d3d0f189e82bea",
+        "16dffad075203c67bc8096317b1ad3389ea22f2ba3d8cce249989d0ea2e4474c",
+        "82b925e0a251f9e78e7afd3cf572c179fe75fec06ab64708b7eb93f0c4e87e07",
+        "f53ec95f743d809cad40a337955c785a80ac0f358e9bd3bb59c5831a046006eb",
+        "8366f1183a8caea47fd94f465d2c552a353ccde14e69176d21810ed4e6bebc7f",
+        "baf9c8a32b7e6c1dff2c6d31f1f8d7052df3de63125e4be8fe668be33af2f53e",
+        "fcf4bd02097bbf823ff65ae1602f15421fb7b8355cf654681ae261a52d40d7d6",
+        "8fb72ee6b822aff7715d1e429cf9eafad32622cb1c283c6e8e4abf8da2f21fc5",
+        "f0e9f01fae36a43b637a85bafec710c813f1a785bbdbaa724ca2c3c6f6814472",
+        "a13699c7a2f66d8eb66209d95f48a44c68e71908b416ce9d4ec027946c53f811",
+        "f5f7577be59e51fa384f6caddd6a53647448553a5bcbf074bac0682677a28a31",
+        "9aa2848f6f51dc3775ce766522a1f40066cb7891f0077b06cdc86d5e4bf356e6",
+        "eaaaf8ec9d8446d2a3cccc9a0d28b39d523e3d5219deeb6b7f115bcd9286d6cb",
+        "a8bb31b91e6a4ae6b185495655078e8ef1b2626bba4475fbf3e38caa43a7aa8f",
+        "ea8f0acd7c903ae24e631c94b21ba69ac3f4bd6c7ea23130b370ef00a26c4c61",
+        "63dcaaa460065ad8e414cb33589e4918fd8d99ac83f2f3346d3e0d99a815e087",
+        "943ec26226775909e627e03d56e6a1d2967bfb9ab26d8654d154e1d6329d019d",
+        "d2385a05a27c0989f034c852df8bcb88df722f1888630e900d29d8e435580827",
+        "79aca08cad2c7aefe2197df08311f955f76ff7c2107b675093335ff8b84af177",
+        "03225349d75f3a5981225c1077a052c786993502cbc10ba0207b32b07d5db4ca",
+        "52f92fdca59af319e6d35ab82befa8ae86a174c688b2d526162b10e101e4cc34",
+        "7e124288067ec19525d8c929b89d8df18bdf49c71d1a8fdc85998a3267fa338a",
+        "f4098832f35fcbd9fe97a5587f9de2e2e462f0dfe524436f5b01eb1bafd17f81",
+        "4d0a230b84025ac58b2a96b6b0c32f241c6b1434dc31098ae9eb951a8befa288",
+        "f2278a5f6e8ef65ffe8aa1fab750d92b0d20a8a90e375138fc1e7abfc6ffec16",
+        "a3f4eb45d26097263009ca5820da83c5403a2945896c0eccc95015e7eae11ccf",
+        "fd8ce5646784a1fba19b5288d107fefb29da9a6e5b80269ce8894d4d6df0db89",
+        "d7d127bb2bb7812ec06a690a3da545fed40daf055a92e05e028aa34c9afbe4a6",
+        "aa2e12ab7802a412f50e19bbea7b27ec17dbf5c8a70e12d1f29416335c1ce5ce",
+        "1680235c64780745d127e5cf3d4b494300b182060d035114fd6d0cf0d91d03fe",
+        "ed0de8cb750dffe3b488ad2884dff9d109cc51422a142e2bf46f9b3b76e3d999",
+        "a37ad462946cc838139ac9de41877bebe492ec0c022f0cb2dcf0cec99d108175",
+        "a28f367734551902d5dced7167b6f7fac24e8344e8b227c4995b135c737eb885",
+        "461d31340e37d4d5744d294325406293e41253f7b16515e79b843fed9ecb1f46",
+        "d80cb6a0a35059520e308d7c61c09ddea0ff74549131e12adf4a9ef2e21ca337",
+        "623c465971bd73f80deef11d2031c57b16850685037b971668cae6f9d9514dce",
+        "1220559ac79c8863b1b7d8070e9092283f84e7a63a68a1f32814c93c94e96dd1"
+      ],
+      "unresolved_quotes": 0
+    },
+    "401910221": {
+      "game_id": "401910221",
+      "start": "2026-12-31T00:30:00+00:00",
+      "checked_at": "2026-12-30T05:00:19.885373+00:00",
+      "resolved_quote_ids": [
+        "c51148f6a2a6e5147345ea6222a88d245cf06cc1b8cc5d328e902378184ad405",
+        "791ad35cdd064c752d521c706cc4cf61b7b39f5f5d4f3a35a48b5527bfd1f714",
+        "f4f2c768f9b196f57013feedb53145b1aa504f73f1e0de37c189eb3bbfb2d45d",
+        "fd65a9a32f6d7ad3e2e9c6aa4186e1de683a8c7fb8bbcecfbd02c71ee380e3b2",
+        "801e2ab92e2a5bc9db228b0a5fbe4513b0cf90d34f5e503793dc758eb7fc81bd",
+        "b0a5cad9ec05a544aa7a3bffab2f4f026aed1471dc95e590ede9e23e41ed9ea1",
+        "1047f6d71a96c50a3bfa3688b30273791dd72bfb49023a920f57468c19d2317f",
+        "2d68e1507945008423cbb90ec723ed2e09e9b12942fdbfef9ba5c4f921cdcb0a",
+        "a5e5d16dd6ce7e45f46a03afeca9d489fdff5e7c9e390082cfb8494e29f03dd7",
+        "2d085df1d73badd1d7cd869e356bdabe530674e756f42fea951727a403945961",
+        "2232e13974b50a06aa69295057c8c207594ac86a5034da44cdc240d659be5d5d",
+        "68cfd921c30af209487885cfe25f7e8f82f948ba03779f31cb8d2d8236f86225",
+        "cbf76d0c3bb16d17119048cbb05a52b6de3436f7dae67912d5aea1e321f3162e",
+        "5feb573a8cfcee9af3bfe57d9196d59a9f95f379f0a7d66b11f10e700d3b679d",
+        "e744c73897708eab6cfe84551521710ae52a165eaa9bc60d6e8c66051f93c773",
+        "21098d9feaf6ecc981684e2d33ac7faddbe918e71aa134890d3ac3f100537d02",
+        "f4fe7aa97aa06db51dc69aa5bffb6f5854aa7cd7f5bb37d78bc5f840afb95330",
+        "56a2df56361386fe489624d44b0592dd12740780ecd7da4ea1ad972392aea6bf",
+        "7a321b5b37d92ee1b3540f8d457ba6c1f14137fc78d306cbb6faf3c3b856aff3",
+        "02996d78ee373ef8678025045912f2f930a1c7466df6c8244b382bdf12320ada",
+        "668b30999a158d70b3a606e1c39c2a028c97d0e77c9e092dd1b2e9d18e8c95a0",
+        "f37c9d1f4f9db3faed8cd111871691c4b7a2ae5e3dfb4a06834d6ba98150b5c8",
+        "05cbd124b3f5ce297ae635474c43bc918257df0c08ff8b5161fe080cb4f00c8f",
+        "d564647009cf77550f82758b27e7871ce97d2f851100e04edda53093484f4668",
+        "c9aee5d52a07e8b9ff999b8a0608d0c74f35762bbc9188c378f089429488ca19",
+        "0385387c68c9dbb69b36d5853641514021a4edd2388172bdf35571cc345dd15d",
+        "386883c67bec4c9d767321aedee7dc8ff9fb944a213fa324a6b4253e8313ff88",
+        "0d3485a68b5108127e109db53d6608fa80b37b0061fc711018b20b75e60a61e3",
+        "57259c16b9b46ca143347ca0cc697426ffdf486461903b9fa9fac5fa80345e9a",
+        "26f13de710abfddc9b82acfa8f832a68302b503757b4f7166b0a83b8ce4a5c71",
+        "ecd5b26800ead1f420c45dbefe317cd0430c32e669222761dabf370f5da26f1b",
+        "9994728932466426b0359d21b0b5fc56d0a5cbd2aedaea505ad40a85677af5d6",
+        "d6ccb45ac12574df583031e062a4b6d2164f8d0518911b0e9ab1d29f6da80283",
+        "757e9174b8fb46564b2f5fc357350523088eb1dece8531594c95450d9dcba133",
+        "f8974345d606d9048146d2b2d576f22a3661ee9759a2138f535e526002b995dd",
+        "33438025cb9db7b81e2d0a6aee5b2f78d7ea0068c0520a93643f31fb36645915"
+      ],
+      "unresolved_quotes": 0
+    },
+    "401910222": {
+      "game_id": "401910222",
+      "start": "2026-12-31T01:00:00+00:00",
+      "checked_at": "2026-12-30T05:00:19.885373+00:00",
+      "resolved_quote_ids": [
+        "902a544a052cffa04d322707f37c2b8be87e2c37d5b78e7536afbecc432ac663",
+        "36660ec746a343599d5c46f6b708f00d7c4a0cb10f1ff2c69871b3346f0b08cf",
+        "542d2e2204e1a5680e731ee59a9d3aa4ccb865a66bb453562b6c12e83a0ee5a6",
+        "bcd96abd61e3b660c673718cc3e66d48be9f98ef4cad043bc7f0720a92a17d8f",
+        "42115dd233062da1ba3065e51e8e3c3f330a6980293676f28a9793530da6bfac",
+        "92b7186c91cf8da9b768a5b934c6f746f733623df6d4bfa8b7ed2f5e3dee4b40",
+        "b13073ca634222e03ae0035a6d4d39efa38e2e7c7fa30287f5a6215da34bcbae",
+        "4cf624d5365a806ca1da7e7b0873ba187db86c0e774d5ff27d182b23d4ea2646",
+        "ab1a162c2366f7ca329ce6853ecf2775bff9ccf7127302605730c81858e18d3f",
+        "f17a70c591dca5aca38930e05f0040fd3dd58a61285d6abad574ffa56ef9825c",
+        "6cbc6e6e679d26a1f435643a06a6e7fef8a696eb6d650debd520299256774c52",
+        "50f8c1a72da1694cf735c73ab21d27543cf0eb4fe0200b0f9a5c17813c11a6d8",
+        "52e88a50cf8b2c9483567381a8e4d62f87ea544e0635c83a7c6167da1c33c8fa",
+        "f15d379f9dd50f3f904495ffc12590b9a92cec0f9b9cb20e878b35105e75e0b0",
+        "770d97b1b5e8cfd6ce9e75a4218a03e5356f0d8b98225d90dc50288f718b71ba",
+        "301873fc5cd54a11abd3a6877194893090e1d6f8b53e86ceb0aa502ec77a86e9",
+        "5f022127db9760ed8a19ca89ebd082dcf0827af8b653b618d1ef32ca6bd1cbe5",
+        "ae97e9435e3ca0d0b2f546358e2a87db6921376c1b07c9c77b00c6705398b695",
+        "28133336c44d2193e79131860d94087d685ecc4b6f4669806831bd5f06efdf53",
+        "50fbbe1ee7969e6199ba604187c297211848a7c147ce6f787854cbe45719d1cd",
+        "7e05ab871582f5fa31826bc80d947845e5f7b97735672d7e44ab645d3de2a81b",
+        "6034cdf68c10ddf72dcb4f9aec90e5d57fecfac92bcf988b95897549b17d3a6c",
+        "1a3c67c9e1e82237af32573fc3d1723810c6d50c7ecb6fe20c91f0bad09da3c6",
+        "dfd5f8982119bfa8a89ddb22e721256dc66ab05a45238f1a80f369fd43465b5d",
+        "c6e45bfd82fb93804f8789906040dd3ae76963489f5f7aad0e71d7cc277640d6",
+        "27007125413bf89693f14ef50300b59033250db07daebc3943abafd26555d145"
+      ],
+      "unresolved_quotes": 0
+    },
+    "401910224": {
+      "game_id": "401910224",
+      "start": "2026-12-31T02:00:00+00:00",
+      "checked_at": "2026-12-30T05:00:19.885373+00:00",
+      "resolved_quote_ids": [
+        "ef3b3ec3d37bb1fd3fffa1ec4b094c6f13389dbdd4df8537b13ba2dfec5a797a",
+        "85fe026a8a7a25f18729179f5dd95e66a32e852324028595a9aa31542ac025ea",
+        "55798a1abebc23819c6067ef0922a69dbaf34db83570838b58956968b247f1fb",
+        "8416fd15784480a06296b93962d307439ed5c92a80838211b196e7c7e06842da",
+        "09627f08fc22a521ec5efb706409577a988a8edd7ac5d0a227cf9172fa730e50",
+        "682b8d8436973780b2075fc20e76f3726febbc2e8dc9c3c8f1d6ada7957c235e",
+        "1f1ffdb224a5723f62e260ea05b057dfdf8598d8c2c6bc8f0c0d5bafe6342e12",
+        "7ed1cfe3a7a673bf28c929efedaadcea3660a7a759390251f3d4fd8094c07337",
+        "2af6f8ce381ef7415f1a92f321163c57e23b09d60e2d5027bab93dd78ed24c45",
+        "d91e24c974374b585e7e2f3bd174efb027df2e13da0d3de6763e7b0677ccb457",
+        "031922a861e5e868dd0b3fd14a4db8910c5428bd6b28434ab8797e694eb94bff",
+        "7288b002494885f4d4486d65b053958230ce70456a1641424e22ae2d4d9fc8ef",
+        "2b693f010885e0c459e1d126cf83f30e53b16930dd3985a87ecc4cfab4cd09cc",
+        "a82e0ae0c474e544714d59f672bc1b1b39060aab502cf3a8980e953a0f09e91c",
+        "a7f9c3f1e5057dc81155696bcd9dbd731e192c942a6cb4770ea8a61d786c8e32",
+        "f52b16cb65e85dde03d2e784b6aba9664f1d9fde200def6ee7710a1b4ca0a170"
       ],
       "unresolved_quotes": 0
     }
