@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "nba_standard_board",
-  "status": "worker_handoff_verified",
+  "status": "claimed",
   "generated_at": "2026-12-30T20:03:12.456850+00:00",
   "attempts": [
     {
@@ -5528,6 +5528,32 @@
       "reference_capture_at": "2026-12-30T05:18:28.626676+00:00",
       "reference_closing_quotes": 0,
       "reference_closing_counts_by_market": {}
+    },
+    {
+      "event_id": "2067f17f6f4960ab53cebd83111bac60",
+      "canonical_id": "401910223",
+      "claimed_at": "2026-12-30T20:03:33.617865+00:00",
+      "sport": "NBA",
+      "cutoff": "2026-12-31T02:00:00+00:00",
+      "outcome": "claimed",
+      "maximum_reserved": 4,
+      "requested_markets": [
+        "player_points",
+        "player_rebounds",
+        "player_assists",
+        "player_points_rebounds_assists"
+      ],
+      "requested_bookmakers": [
+        "prizepicks",
+        "fanduel",
+        "draftkings",
+        "betmgm"
+      ],
+      "odds_format": "american",
+      "maximum_region_groups": 1,
+      "cost_contract_source": "https://the-odds-api.com/liveapi/guides/v4/",
+      "provider_used_before": 142,
+      "budget_policy_id": "owner-approved-2026-12-26-daily-14"
     }
   ],
   "quotes": [
@@ -78708,7 +78734,7 @@
     "2026-12": {
       "last_used": 142,
       "last_remaining": 358,
-      "last_observed_at": "2026-12-30T05:18:28.626676+00:00",
+      "last_observed_at": "2026-12-30T20:03:33.617865+00:00",
       "daily_baselines": {
         "2026-12-13": 0,
         "2026-12-14": 9,
@@ -78734,8 +78760,8 @@
   "credit_upper_bounds": {
     "month_utc": "2026-12",
     "day_utc": "2026-12-30",
-    "monthly": 243,
-    "daily": 5,
+    "monthly": 247,
+    "daily": 9,
     "monthly_cap": 450,
     "daily_cap": 14
   },
@@ -78753,300 +78779,6 @@
   "capture_diagnostics": {
     "schema": "NBA_COLLECTION_DECISIONS_V1",
     "games": {
-      "401910149": {
-        "start": "2026-12-20T20:00:00+00:00",
-        "game": "Washington Wizards @ Brooklyn Nets",
-        "history": [
-          {
-            "observed_at": "2026-12-21T03:47:26.102089+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_verified_rows",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T03:47:26.102089+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T03:47:31.606545+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "claimed",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T03:47:31.606545+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T03:47:34.702336+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_verified_rows",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T03:47:34.702336+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:02:17.752573+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T03:47:39.940468+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:17:22.667251+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "claimed",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:17:22.667251+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:17:26.074740+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_verified_rows",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:17:26.074740+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:17:32.170425+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:17:32.170425+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:32:26.607282+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "claimed",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:32:26.607282+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:32:29.757555+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_verified_rows",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:32:29.757555+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:32:35.555035+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:32:35.555035+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T04:47:15.821893+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T04:47:15.821893+00:00"
-          },
-          {
-            "observed_at": "2026-12-21T05:02:30.774926+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
-            "within_30m_deadline": true,
-            "claim_count": 0,
-            "source_quote_count": 45,
-            "event_discovery_observed": true,
-            "matching_provider_events": 0,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 39,
-            "probability_count": 39,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-20T19:47:09.055702+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "first_observed_at": "2026-12-21T05:02:30.774926+00:00"
-          }
-        ]
-      },
       "401910150": {
         "start": "2026-12-20T20:30:00+00:00",
         "game": "Houston Rockets @ Toronto Raptors",
@@ -108925,48 +108657,6 @@
         "game": "New Orleans Pelicans @ Detroit Pistons",
         "history": [
           {
-            "observed_at": "2026-12-30T14:03:30.320382+00:00",
-            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
-            "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 46,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 42,
-            "probability_count": 38,
-            "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-30T13:48:17.627507+00:00",
-            "captured_markets": [
-              "player_assists",
-              "player_points",
-              "player_points_rebounds_assists",
-              "player_rebounds"
-            ],
-            "market_coverage": {
-              "player_points": {
-                "saved": 13,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
-                "saved": 9,
-                "backup": "not_requested"
-              },
-              "player_assists": {
-                "saved": 10,
-                "backup": "not_requested"
-              },
-              "player_points_rebounds_assists": {
-                "saved": 14,
-                "backup": "not_requested"
-              }
-            },
-            "first_observed_at": "2026-12-30T13:48:38.475412+00:00"
-          },
-          {
             "observed_at": "2026-12-30T14:33:25.895611+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
             "collector_status": "no_eligible_pregame_event",
@@ -109427,31 +109117,23 @@
               }
             },
             "first_observed_at": "2026-12-30T19:33:52.327399+00:00"
-          }
-        ]
-      },
-      "401910221": {
-        "start": "2026-12-31T00:30:00+00:00",
-        "game": "Washington Wizards @ Toronto Raptors",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-30T14:33:25.895611+00:00",
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
+            "collector_status": "claimed",
             "within_30m_deadline": false,
-            "claim_count": 1,
-            "source_quote_count": 42,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": "no_verified_rows",
-            "last_claim_at": "2026-12-30T02:35:57.237880+00:00",
-            "requested_markets": [
-              "player_assists"
-            ],
-            "comparison_count": 42,
-            "probability_count": 32,
+            "claim_count": 0,
+            "source_quote_count": 48,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 44,
+            "probability_count": 38,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-30T14:17:24.848408+00:00",
+            "newest_quote_at": "2026-12-30T20:03:12.390149+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -109460,24 +109142,30 @@
             ],
             "market_coverage": {
               "player_points": {
-                "saved": 10,
-                "backup": "not_requested"
-              },
-              "player_rebounds": {
                 "saved": 14,
                 "backup": "not_requested"
               },
+              "player_rebounds": {
+                "saved": 9,
+                "backup": "not_requested"
+              },
               "player_assists": {
-                "saved": 2,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 10,
+                "backup": "not_requested"
               },
               "player_points_rebounds_assists": {
-                "saved": 16,
+                "saved": 15,
                 "backup": "not_requested"
               }
             },
-            "first_observed_at": "2026-12-30T14:17:46.672770+00:00"
-          },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910221": {
+        "start": "2026-12-31T00:30:00+00:00",
+        "game": "Washington Wizards @ Toronto Raptors",
+        "history": [
           {
             "observed_at": "2026-12-30T14:48:42.024592+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -109961,29 +109649,25 @@
               }
             },
             "first_observed_at": "2026-12-30T19:33:52.327399+00:00"
-          }
-        ]
-      },
-      "401910222": {
-        "start": "2026-12-31T01:00:00+00:00",
-        "game": "Boston Celtics @ Chicago Bulls",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-30T14:03:30.320382+00:00",
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
+            "collector_status": "claimed",
             "within_30m_deadline": false,
-            "claim_count": 0,
-            "source_quote_count": 44,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": null,
-            "last_claim_at": null,
-            "requested_markets": [],
-            "comparison_count": 44,
-            "probability_count": 44,
+            "claim_count": 1,
+            "source_quote_count": 48,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": "no_verified_rows",
+            "last_claim_at": "2026-12-30T02:35:57.237880+00:00",
+            "requested_markets": [
+              "player_assists"
+            ],
+            "comparison_count": 48,
+            "probability_count": 38,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-30T13:48:17.627507+00:00",
+            "newest_quote_at": "2026-12-30T20:03:12.390149+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -109992,24 +109676,30 @@
             ],
             "market_coverage": {
               "player_points": {
-                "saved": 13,
+                "saved": 14,
                 "backup": "not_requested"
               },
               "player_rebounds": {
-                "saved": 11,
+                "saved": 14,
                 "backup": "not_requested"
               },
               "player_assists": {
-                "saved": 5,
-                "backup": "not_requested"
+                "saved": 4,
+                "backup": "book_missing_or_ambiguous"
               },
               "player_points_rebounds_assists": {
-                "saved": 15,
+                "saved": 16,
                 "backup": "not_requested"
               }
             },
-            "first_observed_at": "2026-12-30T13:48:38.475412+00:00"
-          },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910222": {
+        "start": "2026-12-31T01:00:00+00:00",
+        "game": "Boston Celtics @ Chicago Bulls",
+        "history": [
           {
             "observed_at": "2026-12-30T14:33:25.895611+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -110471,29 +110161,23 @@
               }
             },
             "first_observed_at": "2026-12-30T19:33:52.327399+00:00"
-          }
-        ]
-      },
-      "401910224": {
-        "start": "2026-12-31T02:00:00+00:00",
-        "game": "New York Knicks @ Utah Jazz",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-30T14:03:30.320382+00:00",
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
+            "collector_status": "claimed",
             "within_30m_deadline": false,
             "claim_count": 0,
-            "source_quote_count": 43,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
+            "source_quote_count": 53,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
             "last_claim_outcome": null,
             "last_claim_at": null,
             "requested_markets": [],
-            "comparison_count": 43,
-            "probability_count": 43,
+            "comparison_count": 53,
+            "probability_count": 53,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-30T13:48:17.627507+00:00",
+            "newest_quote_at": "2026-12-30T20:03:12.390149+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -110502,24 +110186,30 @@
             ],
             "market_coverage": {
               "player_points": {
-                "saved": 14,
+                "saved": 15,
                 "backup": "not_requested"
               },
               "player_rebounds": {
-                "saved": 6,
+                "saved": 14,
                 "backup": "not_requested"
               },
               "player_assists": {
-                "saved": 8,
+                "saved": 7,
                 "backup": "not_requested"
               },
               "player_points_rebounds_assists": {
-                "saved": 15,
+                "saved": 17,
                 "backup": "not_requested"
               }
             },
-            "first_observed_at": "2026-12-30T13:48:38.475412+00:00"
-          },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910224": {
+        "start": "2026-12-31T02:00:00+00:00",
+        "game": "New York Knicks @ Utah Jazz",
+        "history": [
           {
             "observed_at": "2026-12-30T14:33:25.895611+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -110981,34 +110671,23 @@
               }
             },
             "first_observed_at": "2026-12-30T19:33:52.327399+00:00"
-          }
-        ]
-      },
-      "401910223": {
-        "start": "2026-12-31T02:00:00+00:00",
-        "game": "Philadelphia 76ers @ Phoenix Suns",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-30T14:33:25.895611+00:00",
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
+            "collector_status": "claimed",
             "within_30m_deadline": false,
-            "claim_count": 1,
-            "source_quote_count": 42,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": "no_verified_rows",
-            "last_claim_at": "2026-12-30T05:18:08.750470+00:00",
-            "requested_markets": [
-              "player_points",
-              "player_rebounds",
-              "player_assists",
-              "player_points_rebounds_assists"
-            ],
-            "comparison_count": 42,
-            "probability_count": 42,
+            "claim_count": 0,
+            "source_quote_count": 43,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "comparison_count": 43,
+            "probability_count": 40,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-30T14:17:24.848408+00:00",
+            "newest_quote_at": "2026-12-30T20:03:12.390149+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -111017,24 +110696,30 @@
             ],
             "market_coverage": {
               "player_points": {
-                "saved": 13,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 14,
+                "backup": "not_requested"
               },
               "player_rebounds": {
-                "saved": 10,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 6,
+                "backup": "not_requested"
               },
               "player_assists": {
-                "saved": 6,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 8,
+                "backup": "not_requested"
               },
               "player_points_rebounds_assists": {
-                "saved": 13,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 15,
+                "backup": "not_requested"
               }
             },
-            "first_observed_at": "2026-12-30T14:17:46.672770+00:00"
-          },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910223": {
+        "start": "2026-12-31T02:00:00+00:00",
+        "game": "Philadelphia 76ers @ Phoenix Suns",
+        "history": [
           {
             "observed_at": "2026-12-30T14:48:42.024592+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -111551,24 +111236,18 @@
               }
             },
             "first_observed_at": "2026-12-30T19:33:52.327399+00:00"
-          }
-        ]
-      },
-      "401910225": {
-        "start": "2026-12-31T03:00:00+00:00",
-        "game": "Houston Rockets @ Golden State Warriors",
-        "history": [
+          },
           {
-            "observed_at": "2026-12-30T14:03:30.320382+00:00",
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
-            "collector_status": "no_eligible_pregame_event",
+            "collector_status": "claimed",
             "within_30m_deadline": false,
-            "claim_count": 1,
+            "claim_count": 2,
             "source_quote_count": 43,
-            "event_discovery_observed": false,
-            "matching_provider_events": null,
-            "last_claim_outcome": "no_verified_rows",
-            "last_claim_at": "2026-12-30T05:18:23.729752+00:00",
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": "claimed",
+            "last_claim_at": "2026-12-30T20:03:33.617865+00:00",
             "requested_markets": [
               "player_points",
               "player_rebounds",
@@ -111576,9 +111255,9 @@
               "player_points_rebounds_assists"
             ],
             "comparison_count": 43,
-            "probability_count": 40,
+            "probability_count": 43,
             "unavailable_injury_count": 0,
-            "newest_quote_at": "2026-12-30T13:48:17.627507+00:00",
+            "newest_quote_at": "2026-12-30T20:03:12.390149+00:00",
             "captured_markets": [
               "player_assists",
               "player_points",
@@ -111587,24 +111266,30 @@
             ],
             "market_coverage": {
               "player_points": {
-                "saved": 14,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 13,
+                "backup": "claimed"
               },
               "player_rebounds": {
-                "saved": 11,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 10,
+                "backup": "claimed"
               },
               "player_assists": {
-                "saved": 5,
-                "backup": "book_missing_or_ambiguous"
+                "saved": 7,
+                "backup": "claimed"
               },
               "player_points_rebounds_assists": {
                 "saved": 13,
-                "backup": "book_missing_or_ambiguous"
+                "backup": "claimed"
               }
             },
-            "first_observed_at": "2026-12-30T13:48:38.475412+00:00"
-          },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910225": {
+        "start": "2026-12-31T03:00:00+00:00",
+        "game": "Houston Rockets @ Golden State Warriors",
+        "history": [
           {
             "observed_at": "2026-12-30T14:33:25.895611+00:00",
             "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
@@ -112121,6 +111806,53 @@
               }
             },
             "first_observed_at": "2026-12-30T19:33:52.327399+00:00"
+          },
+          {
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
+            "reason": "VERIFIED_SOURCE_QUOTE_PRESENT",
+            "collector_status": "claimed",
+            "within_30m_deadline": false,
+            "claim_count": 1,
+            "source_quote_count": 45,
+            "event_discovery_observed": true,
+            "matching_provider_events": 1,
+            "last_claim_outcome": "no_verified_rows",
+            "last_claim_at": "2026-12-30T05:18:23.729752+00:00",
+            "requested_markets": [
+              "player_points",
+              "player_rebounds",
+              "player_assists",
+              "player_points_rebounds_assists"
+            ],
+            "comparison_count": 45,
+            "probability_count": 42,
+            "unavailable_injury_count": 0,
+            "newest_quote_at": "2026-12-30T20:03:12.390149+00:00",
+            "captured_markets": [
+              "player_assists",
+              "player_points",
+              "player_points_rebounds_assists",
+              "player_rebounds"
+            ],
+            "market_coverage": {
+              "player_points": {
+                "saved": 14,
+                "backup": "book_missing_or_ambiguous"
+              },
+              "player_rebounds": {
+                "saved": 12,
+                "backup": "book_missing_or_ambiguous"
+              },
+              "player_assists": {
+                "saved": 5,
+                "backup": "book_missing_or_ambiguous"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 14,
+                "backup": "book_missing_or_ambiguous"
+              }
+            },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
           }
         ]
       },
@@ -112159,6 +111891,152 @@
               }
             },
             "first_observed_at": "2026-12-30T18:03:37.422880+00:00"
+          },
+          {
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
+            "reason": "WINDOW_NOT_OPEN",
+            "collector_status": "claimed",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 0,
+            "event_discovery_observed": true,
+            "matching_provider_events": 0,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "market_coverage": {
+              "player_points": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910227": {
+        "start": "2026-12-31T20:00:00+00:00",
+        "game": "Milwaukee Bucks @ Atlanta Hawks",
+        "history": [
+          {
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
+            "reason": "WINDOW_NOT_OPEN",
+            "collector_status": "claimed",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 0,
+            "event_discovery_observed": true,
+            "matching_provider_events": 0,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "market_coverage": {
+              "player_points": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910228": {
+        "start": "2026-12-31T20:00:00+00:00",
+        "game": "LA Clippers @ Cleveland Cavaliers",
+        "history": [
+          {
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
+            "reason": "WINDOW_NOT_OPEN",
+            "collector_status": "claimed",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 0,
+            "event_discovery_observed": true,
+            "matching_provider_events": 0,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "market_coverage": {
+              "player_points": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
+          }
+        ]
+      },
+      "401910229": {
+        "start": "2026-12-31T20:00:00+00:00",
+        "game": "Orlando Magic @ Indiana Pacers",
+        "history": [
+          {
+            "observed_at": "2026-12-30T20:03:33.617865+00:00",
+            "reason": "WINDOW_NOT_OPEN",
+            "collector_status": "claimed",
+            "within_30m_deadline": false,
+            "claim_count": 0,
+            "source_quote_count": 0,
+            "event_discovery_observed": true,
+            "matching_provider_events": 0,
+            "last_claim_outcome": null,
+            "last_claim_at": null,
+            "requested_markets": [],
+            "market_coverage": {
+              "player_points": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_rebounds": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              },
+              "player_points_rebounds_assists": {
+                "saved": 0,
+                "backup": "not_requested"
+              }
+            },
+            "first_observed_at": "2026-12-30T20:03:33.617865+00:00"
           }
         ]
       }
@@ -157331,8 +157209,8 @@
   "market_reference_collection": {
     "NBA": {
       "status": "skipped",
-      "reason": "reference_not_due",
-      "checked_at": "2026-12-30T19:33:52.215171+00:00",
+      "reason": "Core PrizePicks capture has priority; references can piggyback this request",
+      "checked_at": "2026-12-30T20:03:33.458050+00:00",
       "last_capture_at": "2026-12-30T05:18:28.626676+00:00",
       "rejected": {
         "book_missing_or_duplicate": 3
@@ -157342,7 +157220,7 @@
     "NFL": {
       "status": "unavailable_inputs",
       "reason": "No future exact Receiving Yards source identities passed validation",
-      "checked_at": "2026-12-30T19:33:52.215171+00:00",
+      "checked_at": "2026-12-30T20:03:33.458050+00:00",
       "last_capture_at": "2026-12-29T00:03:58.935446+00:00",
       "rejected": {
         "player_identity_unverified_or_ambiguous": 18
