@@ -1,10 +1,11 @@
 {
   "schema": "NBA_SOURCE_VERIFIED_STANDARD_QUOTE_ARCHIVE_V1",
   "date_eastern": "2026-12-30",
-  "generated_at": "2026-12-30T20:03:14.069586+00:00",
+  "generated_at": "2026-12-30T20:03:38.275115+00:00",
   "source": "nba_standard_board",
   "quote_sources": [
-    "prizepicks_partner"
+    "prizepicks_partner",
+    "the_odds_api"
   ],
   "records": [
     {
@@ -139409,6 +139410,111 @@
       }
     },
     {
+      "quote_id": "744a09a90d404b73caf79c24e8e6e6a888341857ffd42d199b27e510515a539b",
+      "archived_at": "2026-12-30T20:03:38.275115+00:00",
+      "source_sha256": "82f1936432876b6a8443176ded36b08fb2c81464f059eb4665f874f61ab158a0",
+      "quote": {
+        "league": "NBA",
+        "event_id": "2067f17f6f4960ab53cebd83111bac60",
+        "canonical_game_id": "401910223",
+        "event_start": "2026-12-31T02:00:00+00:00",
+        "matchup": "Philadelphia 76ers @ Phoenix Suns",
+        "bookmaker": "prizepicks",
+        "market_key": "player_rebounds",
+        "player": "Ryan Dunn",
+        "line": 5.0,
+        "observed_at": "2026-12-30T20:02:42+00:00",
+        "captured_at": "2026-12-30T20:03:37.806853+00:00",
+        "source": "the_odds_api",
+        "is_standard": true,
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-30T20:03:37.806853+00:00",
+          "forecast_captured_at": "2026-12-30T18:24:25.599184+00:00",
+          "quote_captured_at": "2026-12-30T20:03:37.806853+00:00",
+          "quote_observed_at": "2026-12-30T20:02:42+00:00",
+          "event_id": "2067f17f6f4960ab53cebd83111bac60",
+          "canonical_game_id": "401910223",
+          "event_start": "2026-12-31T02:00:00+00:00",
+          "forecast_start": "2026-12-31T02:00:00+00:00",
+          "matchup": "Philadelphia 76ers @ Phoenix Suns",
+          "forecast_game": "Philadelphia 76ers @ Phoenix Suns",
+          "player": "Ryan Dunn",
+          "forecast_player": "Ryan Dunn",
+          "player_id": "1642346",
+          "team": "PHX",
+          "away_team": "PHI",
+          "home_team": "PHX",
+          "market_key": "player_rebounds",
+          "stat": "REB",
+          "line": 5.0,
+          "projection": 4.263677340900262,
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "error_reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-30T19:30:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_02_30PM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+            "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "7247b530605d3aa3ed120be244d24a78f5da3a39559ad2ba8e6bca702c56806e",
+            "reference_generated_at": "2026-12-30T18:24:25.599184+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1212,
+              "less": 2579,
+              "push": 541
+            },
+            "more": 0.27977839335180055,
+            "less": 0.59533702677747,
+            "push": 0.12488457987072946,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 2,
+              "cuts": [
+                2.690929962851663,
+                3.7319798307207233,
+                5.22188323984644
+              ],
+              "lower": 3.7319798307207233,
+              "upper": 5.22188323984644,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
       "quote_id": "74f7cb491037c8a521872084cee16b244da7da044cee194e17246ae7658869a1",
       "archived_at": "2026-12-30T07:33:06.830039+00:00",
       "source_sha256": "972465541ff196f5010e24626279eef42963ea4a6351c92fd8f9680a1a16bfa6",
@@ -146603,6 +146709,111 @@
                 4332
               ],
               "parent_reference_id": "dff76ee0642ccba16a76e6949e422cc33c8919aed7635bf777d5efa312d5d123",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
+      "quote_id": "92fad5d1970d0d950068d1a654ed4c2753721704c72f01d86ef0f505e6eae816",
+      "archived_at": "2026-12-30T20:03:38.275115+00:00",
+      "source_sha256": "25f02f2cc8eb4cf299c0f0bbcbeff74b5e9a222fb592bfbb346484150b845b84",
+      "quote": {
+        "league": "NBA",
+        "event_id": "2067f17f6f4960ab53cebd83111bac60",
+        "canonical_game_id": "401910223",
+        "event_start": "2026-12-31T02:00:00+00:00",
+        "matchup": "Philadelphia 76ers @ Phoenix Suns",
+        "bookmaker": "prizepicks",
+        "market_key": "player_assists",
+        "player": "Devin Booker",
+        "line": 5.0,
+        "observed_at": "2026-12-30T20:02:42+00:00",
+        "captured_at": "2026-12-30T20:03:37.806853+00:00",
+        "source": "the_odds_api",
+        "is_standard": true,
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-30T20:03:37.806853+00:00",
+          "forecast_captured_at": "2026-12-30T18:24:25.599184+00:00",
+          "quote_captured_at": "2026-12-30T20:03:37.806853+00:00",
+          "quote_observed_at": "2026-12-30T20:02:42+00:00",
+          "event_id": "2067f17f6f4960ab53cebd83111bac60",
+          "canonical_game_id": "401910223",
+          "event_start": "2026-12-31T02:00:00+00:00",
+          "forecast_start": "2026-12-31T02:00:00+00:00",
+          "matchup": "Philadelphia 76ers @ Phoenix Suns",
+          "forecast_game": "Philadelphia 76ers @ Phoenix Suns",
+          "player": "Devin Booker",
+          "forecast_player": "Devin Booker",
+          "player_id": "1626164",
+          "team": "PHX",
+          "away_team": "PHI",
+          "home_team": "PHX",
+          "market_key": "player_assists",
+          "stat": "AST",
+          "line": 5.0,
+          "projection": 4.512881423869147,
+          "model_reference": "b459dbf67af38b327ecb5d625f5daf428db9a70b3d8b446b5c206f5628b3bb6d",
+          "error_reference_id": "eebcd8fc7aa267fb58a92f565ae716070c3de04d5abbe611a40886d42ecbb53e",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-30T19:30:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_02_30PM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "eebcd8fc7aa267fb58a92f565ae716070c3de04d5abbe611a40886d42ecbb53e",
+            "model_reference": "b459dbf67af38b327ecb5d625f5daf428db9a70b3d8b446b5c206f5628b3bb6d",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "209cef6a49fe883c965f9577056f1af00be5592a7dc403acf5c52ce99a1e40e0",
+            "reference_generated_at": "2026-12-30T18:24:25.599184+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1341,
+              "less": 2371,
+              "push": 620
+            },
+            "more": 0.3095567867036011,
+            "less": 0.5473222530009234,
+            "push": 0.14312096029547552,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 3,
+              "cuts": [
+                1.2497108986126029,
+                1.9164525757398696,
+                3.51303865155566
+              ],
+              "lower": 3.51303865155566,
+              "upper": null,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "ec1d081e4612d925f8c8643bc926fbcec68af40a1cb4d1130f54d8aac8be4dcb",
               "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
             }
           }
@@ -160021,6 +160232,111 @@
       }
     },
     {
+      "quote_id": "d22ac103e03306ee131b6a87d55c14e10f54d2da2da607dd8e095a38f26c2114",
+      "archived_at": "2026-12-30T20:03:38.275115+00:00",
+      "source_sha256": "ef9cec3b89d29ef7bb6e5ec6eb0f8985b4accea805178b1491d95f21341da08b",
+      "quote": {
+        "league": "NBA",
+        "event_id": "2067f17f6f4960ab53cebd83111bac60",
+        "canonical_game_id": "401910223",
+        "event_start": "2026-12-31T02:00:00+00:00",
+        "matchup": "Philadelphia 76ers @ Phoenix Suns",
+        "bookmaker": "prizepicks",
+        "market_key": "player_rebounds",
+        "player": "Miles Bridges",
+        "line": 6.0,
+        "observed_at": "2026-12-30T20:02:42+00:00",
+        "captured_at": "2026-12-30T20:03:37.806853+00:00",
+        "source": "the_odds_api",
+        "is_standard": true,
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-30T20:03:37.806853+00:00",
+          "forecast_captured_at": "2026-12-30T18:24:25.599184+00:00",
+          "quote_captured_at": "2026-12-30T20:03:37.806853+00:00",
+          "quote_observed_at": "2026-12-30T20:02:42+00:00",
+          "event_id": "2067f17f6f4960ab53cebd83111bac60",
+          "canonical_game_id": "401910223",
+          "event_start": "2026-12-31T02:00:00+00:00",
+          "forecast_start": "2026-12-31T02:00:00+00:00",
+          "matchup": "Philadelphia 76ers @ Phoenix Suns",
+          "forecast_game": "Philadelphia 76ers @ Phoenix Suns",
+          "player": "Miles Bridges",
+          "forecast_player": "Miles Bridges",
+          "player_id": "1628970",
+          "team": "PHX",
+          "away_team": "PHI",
+          "home_team": "PHX",
+          "market_key": "player_rebounds",
+          "stat": "REB",
+          "line": 6.0,
+          "projection": 5.8429427719316545,
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "error_reference_id": "6dcd8524dc1a9c04da57bbc691990a35f67d6bdc43ef85b4df322a6f52e085a9",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-30T19:30:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_02_30PM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "6dcd8524dc1a9c04da57bbc691990a35f67d6bdc43ef85b4df322a6f52e085a9",
+            "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "4ab38c47e81b012621758270d7c7591e122fe4f1475f537d543f7b7adf101631",
+            "reference_generated_at": "2026-12-30T18:24:25.599184+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1728,
+              "less": 2102,
+              "push": 502
+            },
+            "more": 0.3988919667590028,
+            "less": 0.48522622345337024,
+            "push": 0.11588180978762697,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 3,
+              "cuts": [
+                2.690929962851663,
+                3.7319798307207233,
+                5.22188323984644
+              ],
+              "lower": 5.22188323984644,
+              "upper": null,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
       "quote_id": "d236733d970f55b40e87add3800ef1168a5eef36481597a4a7bfb8d6aa7fd615",
       "archived_at": "2026-12-30T10:48:01.644117+00:00",
       "source_sha256": "8790955c9d421e3abffd46cf90e8831b4eceb79b8294eaae7550dffb77144c1b",
@@ -166646,6 +166962,111 @@
             },
             "more": 0.2915512465373961,
             "less": 0.7084487534626038,
+            "push": 0.0,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 2,
+              "cuts": [
+                6.287632058286144,
+                9.79774104346068,
+                14.533223201378435
+              ],
+              "lower": 9.79774104346068,
+              "upper": 14.533223201378435,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "4ff2312853fc0e7d122a1a0d66e52bf7fc64012cd05362f26877b1123cec6618",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
+      "quote_id": "f2f7d9cb3df648384ddb6be04d36dce736261817858faade7ac996617890937d",
+      "archived_at": "2026-12-30T20:03:38.275115+00:00",
+      "source_sha256": "abc4ee26a709b43d3d17b285afaa02647728bf8e6c180b0b4cfd1469caeecb03",
+      "quote": {
+        "league": "NBA",
+        "event_id": "2067f17f6f4960ab53cebd83111bac60",
+        "canonical_game_id": "401910223",
+        "event_start": "2026-12-31T02:00:00+00:00",
+        "matchup": "Philadelphia 76ers @ Phoenix Suns",
+        "bookmaker": "prizepicks",
+        "market_key": "player_points",
+        "player": "Dejounte Murray",
+        "line": 14.5,
+        "observed_at": "2026-12-30T20:02:42+00:00",
+        "captured_at": "2026-12-30T20:03:37.806853+00:00",
+        "source": "the_odds_api",
+        "is_standard": true,
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-30T20:03:37.806853+00:00",
+          "forecast_captured_at": "2026-12-30T18:24:25.599184+00:00",
+          "quote_captured_at": "2026-12-30T20:03:37.806853+00:00",
+          "quote_observed_at": "2026-12-30T20:02:42+00:00",
+          "event_id": "2067f17f6f4960ab53cebd83111bac60",
+          "canonical_game_id": "401910223",
+          "event_start": "2026-12-31T02:00:00+00:00",
+          "forecast_start": "2026-12-31T02:00:00+00:00",
+          "matchup": "Philadelphia 76ers @ Phoenix Suns",
+          "forecast_game": "Philadelphia 76ers @ Phoenix Suns",
+          "player": "Dejounte Murray",
+          "forecast_player": "Dejounte Murray",
+          "player_id": "1627749",
+          "team": "PHX",
+          "away_team": "PHI",
+          "home_team": "PHX",
+          "market_key": "player_points",
+          "stat": "PTS",
+          "line": 14.5,
+          "projection": 12.509114712279544,
+          "model_reference": "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535",
+          "error_reference_id": "ccdc677e85cba2bbda4e4e1fbaaedcb23ae40d3b411804011be8ae901a1ca44b",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-30T19:30:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_02_30PM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "ccdc677e85cba2bbda4e4e1fbaaedcb23ae40d3b411804011be8ae901a1ca44b",
+            "model_reference": "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "6de108abb03ab74f1b30d2b6884f002c20e247b30329c599fc850568afb1ac8b",
+            "reference_generated_at": "2026-12-30T18:24:25.599184+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1497,
+              "less": 2835,
+              "push": 0
+            },
+            "more": 0.34556786703601106,
+            "less": 0.6544321329639889,
             "push": 0.0,
             "conditioning": {
               "schema": "MODEL_PROJECTION_QUARTILES_V1",
