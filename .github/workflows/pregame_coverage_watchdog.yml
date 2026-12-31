@@ -11,7 +11,7 @@ on:
       - 'iphone_bot/pregame_coverage_watchdog.py'
       - '.github/workflows/pregame_coverage_watchdog.yml'
   workflow_run:
-    workflows: ["Shared NBA standard prop collector"]
+    workflows: ["Shared NBA standard prop collector", "Learn from verified sports finals"]
     types: [completed]
     branches: [main]
   schedule:
@@ -33,7 +33,10 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.head_branch == 'main' &&
-       contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event))
+       ((github.event.workflow_run.name == 'Shared NBA standard prop collector' &&
+         contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event)) ||
+        (github.event.workflow_run.name == 'Learn from verified sports finals' &&
+         contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event.workflow_run.event))))
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -51,9 +54,12 @@ jobs:
         if: github.event_name != 'pull_request'
         continue-on-error: true
         env:
+          WATCHDOG_SOURCE: ${{ github.event.workflow_run.name }}
           WATCHDOG_EVENT: ${{ github.event_name }}
         run: |
-          if [[ "$WATCHDOG_EVENT" == workflow_run ]]; then
+          if [[ "$WATCHDOG_EVENT" == workflow_run && "$WATCHDOG_SOURCE" == "Learn from verified sports finals" ]]; then
+            python -u -m iphone_bot.pregame_coverage_watchdog --publisher-followup
+          elif [[ "$WATCHDOG_EVENT" == workflow_run ]]; then
             python -u -m iphone_bot.pregame_coverage_watchdog --collector-followup
           else
             python -u -m iphone_bot.pregame_coverage_watchdog
@@ -62,6 +68,8 @@ jobs:
         if: always() && github.event_name != 'pull_request' && steps.audit.outcome != 'skipped'
         run: |
           set -euo pipefail
+          # A skipped follow-up must not restore its checkout over a newer receipt.
+          if git diff --quiet -- docs/pregame_coverage_watchdog.json; then exit 0; fi
           cp docs/pregame_coverage_watchdog.json "$RUNNER_TEMP/pregame_coverage_watchdog.json"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

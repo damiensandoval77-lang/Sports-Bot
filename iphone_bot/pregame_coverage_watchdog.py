@@ -371,6 +371,25 @@ def full_game_model_watch(now, nba_schedule, nfl_schedule, report):
                 note="Forecast-only grades need no odds. Price settlement requires original pregame markets. Inactive model versions are tracked only if saved.")
 
 
+def publisher_followup_needed(now, previous, current):
+    """Recheck a pending alert only when a newer publication exists before tip."""
+    checked = parsed(previous.get("checked_at"))
+    stamp = parsed(current.get("generated_at"))
+    if not checked or not stamp or not checked < stamp <= now or now - stamp > dt.timedelta(minutes=15):
+        return False
+    old = (previous.get("goblin_coverage") or {}).get("sports") or {}
+    for sport, group in old.items():
+        if sport not in ("NBA", "NFL") or not isinstance(group, dict):
+            continue
+        for row in group.get("imminent_attention") or []:
+            if not isinstance(row, dict) or not row.get("game_id"):
+                continue
+            start = parsed(row.get("start"))
+            if start and now < start <= now + dt.timedelta(minutes=30):
+                return True
+    return False
+
+
 def main():
     def read(filename):
         try:
@@ -380,6 +399,10 @@ def main():
             return {}
     now=dt.datetime.now(UTC)
     schedule=read("nba_schedule.json")
+    if sys.argv[1:]==["--publisher-followup"]:
+        if not publisher_followup_needed(now, read("pregame_coverage_watchdog.json"), read("goblin_candidates.json")):
+            print("No imminent Goblin alert with a newer publication.")
+            return
     if sys.argv[1:]==["--collector-followup"]:
         previous=read("pregame_coverage_watchdog.json")
         if not (snapshot_refresh_needed(now,previous) or collector_followup_needed(now,schedule,previous)):
