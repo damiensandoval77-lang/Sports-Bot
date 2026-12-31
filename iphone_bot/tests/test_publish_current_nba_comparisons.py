@@ -46,6 +46,38 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertIsNone(report["expected_value"])
         self.assertFalse(report["calibrated"])
 
+    def test_original_unattached_quote_stays_raw_on_every_republish(self):
+        from iphone_bot import nba_standard_quote_archive as source
+        day = "2026-12-13"
+        original = source.freeze([self.quote], day, self.now)
+        self.assertEqual(len(original["records"]), 1)
+        history = {f"nba/standard-quotes/{day}.json": original}
+        attached, frozen, _ = self.build()
+        saved = copy.deepcopy((original, frozen, attached))
+        for board in (self.board, attached):
+            result, after, status = publisher.build(
+                board, self.schedule, self.reports, self.injuries, frozen,
+                self.now + dt.timedelta(seconds=1), history_inputs=history)
+            self.assertEqual(result, self.board)
+            self.assertEqual(after, frozen)
+            self.assertEqual(status["quote_only_by_reason"], {"ARCHIVED_WITHOUT_ATTACHMENT": 1})
+            self.assertEqual(status["new_comparisons"], 0)
+            self.assertEqual(status["unresolved_quote_only_rows"], 1)
+            self.assertEqual(status["provider_requests"], 0)
+        self.assertEqual(saved, (original, frozen, attached))
+
+    def test_original_attached_quote_not_downgraded(self):
+        from iphone_bot import nba_standard_quote_archive as source
+        attached, frozen, _ = self.build()
+        day = "2026-12-13"
+        history = {f"nba/standard-quotes/{day}.json": source.freeze(attached["quotes"], day, self.now)}
+        result, after, status = publisher.build(
+            attached, self.schedule, self.reports, self.injuries, frozen,
+            self.now + dt.timedelta(seconds=1), history_inputs=history)
+        self.assertEqual(result, attached)
+        self.assertEqual(after, frozen)
+        self.assertEqual(status["current_comparisons"], 1)
+
     def test_later_forecast_cannot_fill_an_earlier_quote(self):
         self.reports[0]["predictions"][0]["captured_at"] = (self.now + dt.timedelta(seconds=1)).isoformat()
         board, archive, report = self.build()
@@ -256,8 +288,8 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         self.assertLess(audit, stage)
         self.assertLess(stage, shared.index("git commit "))
         staged = shared[stage:].splitlines()[0].split()
-        self.assertIn(str(prospective.ARCHIVE), staged)
-        self.assertIn(str(prospective.REPORT), staged)
+        self.assertIn(prospective.ARCHIVE.as_posix(), staged)
+        self.assertIn(prospective.REPORT.as_posix(), staged)
         self.assertNotIn("ODDS_API_KEY", shared)
         self.assertNotIn("compare_live_models", shared)
 

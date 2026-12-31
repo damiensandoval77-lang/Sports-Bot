@@ -157,6 +157,38 @@ def collapse_saved_crossfeed_duplicates(rows, previous, history_inputs, now):
     return [q for i,q in enumerate(rows) if i not in removed], len(removed)
 
 
+def _archived_raw_only(rows, history_inputs, now):
+    """Do not retrofit a model onto an already archived bare observation.
+
+    A subsequent publisher may see different availability information. The
+    raw receipt, not the newest report, establishes what this observation
+    carried. Preserve explicit prequote reviews and leave conflicts to the
+    independent readiness checks. Never edit either archive.
+    """
+    held, days = set(), {}
+    if not history_inputs:
+        return held
+    for i, q in enumerate(rows):
+        if not q.get("model_attachment") or join.when(q["event_start"]) <= now:
+            continue
+        day = join.when(q["event_start"]).astimezone(ET).date().isoformat()
+        if day not in days:
+            history = history_inputs.get(f"nba/standard-quotes/{day}.json")
+            if not history:
+                days[day] = {}
+            else:
+                days[day] = validate_source_archive(history, day)
+        receipt = days[day].get(source_identity(q))
+        if not receipt or receipt["quote"] == q:
+            continue
+        raw = {k: v for k, v in q.items() if k != "model_attachment"}
+        if (receipt["quote"] == raw and not join.reviewed_match(q)
+                and join.when(receipt["archived_at"]) <= join.when(q["model_attachment"]["attached_at"]) <= now):
+            rows[i] = raw
+            held.add(source_identity(raw))
+    return held
+
+
 def build(board, schedule, reports, injuries, previous, now, *, history_inputs=None):
     prospective.validate_archive(previous)
     # Check every existing row and attachment before adding optional evidence.
@@ -165,6 +197,7 @@ def build(board, schedule, reports, injuries, previous, now, *, history_inputs=N
     index = join.forecast_index(reports)
     result["quotes"] = [join.attach_rows([quote], schedule, reports, injuries, now, index=index)[0]
         if join.when(quote["event_start"]) > now else copy.deepcopy(quote) for quote in board["quotes"]]
+    held = _archived_raw_only(result["quotes"], history_inputs, now)
     new_comparisons = sum(not old.get("model_attachment") and bool(new.get("model_attachment"))
         for old, new in zip(board["quotes"], result["quotes"]))
     archive = prospective.freeze(result["quotes"], previous, now)
@@ -179,7 +212,9 @@ def build(board, schedule, reports, injuries, previous, now, *, history_inputs=N
         reason={}
         try:
             evidence=join.attachment(quote,schedule,reports,injuries if isinstance(injuries,dict) else {},now,reason,index=index)
-            if evidence:
+            if source_identity(quote) in held:
+                reason["reason"]="ARCHIVED_WITHOUT_ATTACHMENT"
+            elif evidence:
                 reason["reason"]="ELIGIBLE_ATTACHMENT_NOT_PERSISTED"
         except (TypeError,ValueError,KeyError,IndexError,AttributeError,OverflowError) as exc:
             reason={"reason":"LOCAL_MODEL_METADATA_INVALID","error_type":type(exc).__name__}
