@@ -30,6 +30,52 @@ def dataset():
 def audit(data=None,checked_at=NOW):
     return reconcile(*(data or dataset()),game_date=DAY,checked_at=checked_at)
 class ReconciliationTests(unittest.TestCase):
+    def test_reconciliation_fetches_historical_bytes_without_bulk_blob_checkout(self):
+        import json
+        import os
+        from datetime import datetime, timezone
+        from pathlib import Path
+        import subprocess
+        import tempfile
+        from iphone_bot.reconcile_grading_production import recover_historical_archive
+
+        workflow = Path(__file__).resolve().parents[2] / ".github/workflows/authoritative-nba-grading-reconciliation.yml"
+        checkout = workflow.read_text().split("uses: actions/checkout@", 1)[1].split("      - ", 1)[0]
+        self.assertIn("fetch-depth: 0", checkout)
+        self.assertIn("filter: blob:none", checkout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            origin = Path(tmp) / "origin"
+            origin.mkdir()
+            runner = Path(tmp) / "runner"
+            def git(cwd, *args, date=None):
+                env = os.environ.copy()
+                if date:
+                    env.update(GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args],
+                    cwd=cwd, env=env, text=True).strip()
+
+            git(origin, "init", "-q", "-b", "main")
+            git(origin, "config", "uploadpack.allowFilter", "true")
+            git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+            path = "docs/ai_no_line_pregame_archive.json"
+            (origin / "docs").mkdir()
+            original = dataset()[0]
+            current = {**original, "predictions": []}
+            for day, data in (("2026-11-10", original), ("2026-11-13", current)):
+                (origin / path).write_text(json.dumps(data))
+                git(origin, "add", path)
+                git(origin, "commit", "-qm", day, date=day+"T12:00:00Z")
+            first = git(origin, "rev-parse", "HEAD^")
+            blob = git(origin, "rev-parse", first+":"+path)
+            git(origin, "clone", "-q", "--no-local", "--filter=blob:none", str(origin), str(runner))
+            self.assertIn("?"+blob, git(runner, "rev-list", "--objects", "--all", "--missing=print"))
+            result = recover_historical_archive(DAY, current, datetime(2026, 11, 14, tzinfo=timezone.utc), runner)
+            self.assertEqual(result["historical_capture_source_commit"], first)
+            self.assertEqual(result["predictions"], original["predictions"])
+            self.assertEqual(json.loads((runner / path).read_text()), current)
+
     def test_rolling_feed_restores_only_original_committed_historical_rows(self):
         import tempfile,subprocess,json
         from pathlib import Path
