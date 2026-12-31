@@ -13,12 +13,16 @@ YEAR=2026
 SOURCE="https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"
 OUTPUT=Path("docs/nfl/data/schedule_2026.json")
 
+# The receiving-yards collector rejects schedules older than 24 hours.
+# Leave ten hours for gaps between successful exports and publication delays.
+REVERIFY_AFTER=timedelta(hours=14)
+
 def unchanged_and_recent(previous, payload):
     """An unchanged source still needs a bounded-age verification receipt."""
     try:
         before=datetime.fromisoformat(previous['generated_at'].replace('Z','+00:00'))
         current=datetime.fromisoformat(payload['generated_at'].replace('Z','+00:00'))
-        if not before.tzinfo or not current.tzinfo or not timedelta(0)<=current-before<timedelta(hours=24):
+        if not before.tzinfo or not current.tzinfo or not timedelta(0)<=current-before<REVERIFY_AFTER:
             return False
     except (KeyError,TypeError,ValueError,AttributeError):
         return False
@@ -59,8 +63,7 @@ def run():
              "games":games,"coverage":{"scheduled_games":len(games),
                                       "note":"Availability of PrizePicks props tracked separately in NFL dashboard"}}
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
-    # Suppress routine timestamp churn, but renew a verified receipt daily so
-    # an unchanged schedule cannot deadlock the independent 36-hour clock gate.
+    # Renew only after the full source validation above, even if no games changed.
     if OUTPUT.exists():
         try:
             previous=json.loads(OUTPUT.read_text())

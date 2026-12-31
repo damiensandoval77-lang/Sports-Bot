@@ -28,6 +28,16 @@ class ScheduleFreshnessTests(unittest.TestCase):
             with self.subTest(stamp=stamp):
                 self.assertFalse(unchanged_and_recent({**self.payload,'generated_at':stamp},self.payload))
 
+    def test_renew_before_receiving_yards_pilot_loses_its_24h_schedule(self):
+        # Last unchanged export before the Dec 31 pilot checked at 11:33 UTC.
+        previous = {**self.payload, 'generated_at': '2026-12-30T11:22:47.755370+00:00'}
+        verified = {**self.payload, 'generated_at': '2026-12-31T02:00:16+00:00'}
+        self.assertFalse(unchanged_and_recent(previous, verified))
+        just_before = {**self.payload, 'generated_at': '2026-12-31T01:22:47.755369+00:00'}
+        at_renewal = {**self.payload, 'generated_at': '2026-12-31T01:22:47.755370+00:00'}
+        self.assertTrue(unchanged_and_recent(previous, just_before))
+        self.assertFalse(unchanged_and_recent(previous, at_renewal))
+
     def test_changed_schedule_publishes_even_with_recent_receipt(self):
         changed=copy.deepcopy(self.payload)
         changed['games'][0]['kickoff_utc']='2026-12-13T21:25:00+00:00'
