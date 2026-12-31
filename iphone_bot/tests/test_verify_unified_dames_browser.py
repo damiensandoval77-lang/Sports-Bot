@@ -478,6 +478,25 @@ globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
  const broken={...old,issues:["missing"]};
  assert.equal(await recover(broken,read),broken);
  assert.equal(calls,2);
+ // Mid-morning board changed while one capture window is already open.
+ // A later exact receipt may be read, but never substitute stale or due results.
+ const openRow={...row,capture_window_open:true,capture_window_opens_at:"2026-12-31T07:00:00Z"};
+ const opened={...old,games:[openRow]},match={...fresh,games:[openRow]};
+ let retries=0;
+ const retry=async()=>{retries++;return match;};
+ assert.match(nbaCaptureSummary(opened,schedule,board,now).error,/incomplete/);
+ assert.equal(await recover(opened,retry),match);
+ assert.equal(retries,1);
+ for(const c of [{capture_due:true},{source_quotes:0},{capture_window_open:false},
+   {originally_saved_pretip_quotes:0},{start:"2026-12-31T08:30:00Z"}]){
+   const blocked={...opened,games:[{...openRow,...c}]};
+   assert.equal(await recover(blocked,retry),blocked);
+   assert.equal(await recover(opened,async()=>({...match,games:[{...openRow,...c}]})),opened);
+ }
+ assert.equal(retries,1);
+ assert.equal(await recover(opened,async()=>({...match,checked_at:"2026-12-31T07:52:00Z"})),opened);
+ assert.equal(await recover(opened,async()=>({...match,games:[{...openRow,source_quotes:2,originally_saved_pretip_quotes:2}]})),opened);
+ assert.equal(await recover(opened,async()=>{throw Error("offline")}),opened);
  // A new quote snapshot, not just a repeated collector heartbeat.
  const updated="2026-12-31T07:47:55Z";
  const change=t=>({...board,partner_coverage:{raw_scope_receipt:{checked_at:t}},
@@ -488,6 +507,17 @@ globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
  assert.match(nbaCaptureSummary(old,schedule,newer,now).error,/awaiting matching audit/);
  assert.equal(await recover(old,async()=>fresh,newer),old);
  assert.equal(await recover(old,async()=>paired,newer),paired);
+ const noScope={status:"UNVERIFIED",observed_at:null};
+ const unverified={...opened,current_upcoming_coverage:{...opened.current_upcoming_coverage,currentness_evidence:noScope}};
+ const updatedOpen={...paired,games:[openRow]};
+ assert.match(nbaCaptureSummary(unverified,schedule,newer,now).error,/incomplete/);
+ assert.equal(await recover(unverified,async()=>updatedOpen,newer),updatedOpen);
+ for(const failed of [unverified,match,{...updatedOpen,checked_at:"2026-12-31T07:52:00Z"},
+   {...updatedOpen,games:[{...openRow,capture_due:true}]},
+   {...updatedOpen,current_upcoming_coverage:{...updatedOpen.current_upcoming_coverage,currentness_evidence:noScope}}])
+   assert.equal(await recover(unverified,async()=>failed,newer),unverified);
+ assert.equal(await recover(unverified,retry,board),unverified);
+ assert.equal(retries,1);
  assert.equal(await recover(old,async()=>paired,{...newer,quotes:[]}),old);
  assert.equal(await recover(old,async()=>({...paired,issues:["bad"]}),newer),old);
  for(const t of ["2026-12-31T07:30:00Z","2026-12-31T07:49:00Z","2026-12-31T07:47:55",null])

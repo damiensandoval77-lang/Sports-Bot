@@ -361,7 +361,19 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
 }
 // A collector heartbeat may reach Pages before its audit. Retry only that
 // static receipt, never an odds provider. Keep every original check fail-closed.
-function earlyNBAHandoff(report,board,now){
+// An open capture window is not the same as a due one. For a retry
+// only, allow a previously observed, backed slate well before tip.
+// Never change how an unmatched audit is reported or certified.
+function retryableNBAWindow(r,now){
+ const start=Date.parse(r?.start),opens=Date.parse(r?.capture_window_opens_at);
+ if(r?.capture_due!==false || !(opens<start))return false;
+ if(r.capture_window_open===false)return now<opens;
+ return r.capture_window_open===true && opens<=now && now+60*60000<start &&
+   r.status==="OBSERVED_SOURCE_CAPTURE" && Number.isSafeInteger(r.source_quotes) && r.source_quotes>0 &&
+   Number.isSafeInteger(r.originally_saved_pretip_quotes) && r.originally_saved_pretip_quotes>=r.source_quotes &&
+   Number.isSafeInteger(r.frozen_ai_only) && r.frozen_ai_only>0;
+}
+function earlyNBAHandoff(report,board,now,retryOnly=false){
  const observed=board?.handoff_observation?.last_observed_at;
  const clock=Date.parse(observed),checked=Date.parse(report?.checked_at);
  const prev=report?.current_upcoming_coverage;
@@ -374,9 +386,12 @@ function earlyNBAHandoff(report,board,now){
  // The old receipt can never certify it; syncNBACapture still requires a full replay.
  function advancedScope(c){
   const prior=c.currentness_evidence.observed_at;
+  // A missing scope on the older receipt can trigger a read, never a pass.
+  const retryMissing=retryOnly && prior===null && c.currentness_evidence.status==="UNVERIFIED" &&
+    clean(c.errors) && Array.isArray(report.games) && report.games.some(r=>r?.capture_window_open===true);
   const aware=t=>typeof t==="string"&&/(?:Z|[+-]\d{2}:\d{2})$/.test(t)&&Number.isFinite(Date.parse(t));
-  return [prior,scope,observed,report.checked_at,c.observed_at].every(aware)&&
-    Date.parse(prior)<=Date.parse(c.observed_at)&&checked<Date.parse(scope)&&Date.parse(scope)<=clock&&
+  return [scope,observed,report.checked_at,c.observed_at].every(aware)&&
+    (retryMissing||(aware(prior)&&Date.parse(prior)<=Date.parse(c.observed_at)))&&checked<Date.parse(scope)&&Date.parse(scope)<=clock&&
     board.schema===1&&["the_odds_api","nba_standard_board"].includes(board.source)&&
     Array.isArray(board.quotes)&&board.quotes.length>0&&board.quotes.length<=100000&&
     !!globalThis.DS5ModelCards?.lineContext?.({status:"available",partnerCoverage:board.partner_coverage},now);
@@ -384,16 +399,16 @@ function earlyNBAHandoff(report,board,now){
  if(report?.schema!=="SHARED_NBA_CAPTURE_GRADEABILITY_V1"||
     report.status!=="OBSERVED_SOURCE_CAPTURE"||report.current_operational_status!==report.status||
     report.historical_capture_status!=="VERIFIED"||report.ready_for_trustworthy_picks!==false||
-    !clean(report.issues)||!clean(report.historical_capture_gaps)||!verified(prev)||
+    !clean(report.issues)||!clean(report.historical_capture_gaps)||!(verified(prev)||(retryOnly&&prev?.currentness_evidence?.status==="UNVERIFIED"&&
+      prev.currentness_evidence.observed_at===null&&advancedScope(prev)))||
     !(Date.parse(prev.observed_at)<=checked&&checked<clock&&clock<=now&&now-clock<=5*60000)||
     !Array.isArray(report.games)||!report.games.length||
-    !report.games.every(r=>r?.capture_due===false&&r.capture_window_open===false&&
-      now<Date.parse(r.capture_window_opens_at)&&Date.parse(r.capture_window_opens_at)<Date.parse(r.start)&&clean(r.issues)))
+    !report.games.every(r=>retryableNBAWindow(r,now)&&(retryOnly||r.capture_window_open===false)&&clean(r.issues)))
    return false;
  return true;
 }
 async function syncNBACapture(report,schedule,board,read,now=Date.now()){
- if(!earlyNBAHandoff(report,board,now))return report;
+ if(!earlyNBAHandoff(report,board,now,true))return report;
  const observed=board.handoff_observation.last_observed_at;
  try{
   const next=await read();
@@ -402,7 +417,7 @@ async function syncNBACapture(report,schedule,board,read,now=Date.now()){
      Array.isArray(next.current_upcoming_coverage.errors)&&next.current_upcoming_coverage.errors.length===0&&
      next.current_upcoming_coverage.currentness_evidence?.status==="VERIFIED_RETURNED_SCOPE"&&
      next.current_upcoming_coverage.currentness_evidence.observed_at===board.partner_coverage.raw_scope_receipt.checked_at&&
-     Array.isArray(next.games)&&next.games.every(r=>r.capture_due===false&&r.capture_window_open===false&&now<Date.parse(r.capture_window_opens_at))&&
+     Array.isArray(next.games)&&next.games.every(r=>retryableNBAWindow(r,now))&&
      !nbaCaptureSummary(next,schedule,board,now).error)return next;
  }catch{ /* Offline or inconsistent: keep the original report and warning. */ }
  return report;
