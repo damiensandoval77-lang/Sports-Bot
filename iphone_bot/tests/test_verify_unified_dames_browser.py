@@ -434,6 +434,24 @@ globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
  const broken={...old,issues:["missing"]};
  assert.equal(await recover(broken,read),broken);
  assert.equal(calls,2);
+ // A new quote snapshot, not just a repeated collector heartbeat.
+ const updated="2026-12-31T07:47:55Z";
+ const change=t=>({...board,partner_coverage:{raw_scope_receipt:{checked_at:t}},
+   quotes:[{...board.quotes[0],captured_at:t,observed_at:t,line:11.5}]});
+ const newer=change(updated);
+ const paired={...fresh,current_upcoming_coverage:{...fresh.current_upcoming_coverage,
+    currentness_evidence:{...coverage.currentness_evidence,observed_at:updated}}};
+ assert.match(nbaCaptureSummary(old,schedule,newer,now).error,/awaiting matching audit/);
+ assert.equal(await recover(old,async()=>fresh,newer),old);
+ assert.equal(await recover(old,async()=>paired,newer),paired);
+ assert.equal(await recover(old,async()=>paired,{...newer,quotes:[]}),old);
+ assert.equal(await recover(old,async()=>({...paired,issues:["bad"]}),newer),old);
+ for(const t of ["2026-12-31T07:30:00Z","2026-12-31T07:49:00Z","2026-12-31T07:47:55",null])
+    assert.equal(await recover(old,read,change(t)),old);
+ assert.equal(await recover(due,read,newer),due);
+ globalThis.DS5ModelCards.lineContext=()=>null;
+ assert.equal(await recover(old,read,newer),old);
+ assert.equal(calls,2);
 })().catch(e=>{console.error(e);process.exitCode=1});
 '''
         subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,

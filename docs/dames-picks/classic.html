@@ -367,7 +367,19 @@ function earlyNBAHandoff(report,board,now){
  const scope=board?.partner_coverage?.raw_scope_receipt?.checked_at;
  const clean=a=>Array.isArray(a)&&a.length===0;
  const verified=c=>clean(c?.errors)&&c?.currentness_evidence?.status==="VERIFIED_RETURNED_SCOPE"&&
-    Number.isFinite(Date.parse(scope))&&c.currentness_evidence.observed_at===scope;
+    Number.isFinite(Date.parse(scope))&&(c.currentness_evidence.observed_at===scope||advancedScope(c));
+ // A new provider snapshot may arrive ahead of the matching audit too.
+ // Only retry for an independently valid board strictly newer than the audit.
+ // The old receipt can never certify it; syncNBACapture still requires a full replay.
+ function advancedScope(c){
+  const prior=c.currentness_evidence.observed_at;
+  const aware=t=>typeof t==="string"&&/(?:Z|[+-]\d{2}:\d{2})$/.test(t)&&Number.isFinite(Date.parse(t));
+  return [prior,scope,observed,report.checked_at,c.observed_at].every(aware)&&
+    Date.parse(prior)<=Date.parse(c.observed_at)&&checked<Date.parse(scope)&&Date.parse(scope)<=clock&&
+    board.schema===1&&["the_odds_api","nba_standard_board"].includes(board.source)&&
+    Array.isArray(board.quotes)&&board.quotes.length>0&&board.quotes.length<=100000&&
+    !!globalThis.DS5ModelCards?.lineContext?.({status:"available",partnerCoverage:board.partner_coverage},now);
+ }
  if(report?.schema!=="SHARED_NBA_CAPTURE_GRADEABILITY_V1"||
     report.status!=="OBSERVED_SOURCE_CAPTURE"||report.current_operational_status!==report.status||
     report.historical_capture_status!=="VERIFIED"||report.ready_for_trustworthy_picks!==false||
