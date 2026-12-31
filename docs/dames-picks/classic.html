@@ -364,11 +364,14 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
 // An open capture window is not the same as a due one. For a retry
 // only, allow a previously observed, backed slate well before tip.
 // Never change how an unmatched audit is reported or certified.
-function retryableNBAWindow(r,now){
+function retryableNBAWindow(r,now,previousChecked=null){
  const start=Date.parse(r?.start),opens=Date.parse(r?.capture_window_opens_at);
  if(r?.capture_due!==false || !(opens<start))return false;
- if(r.capture_window_open===false)return now<opens;
- return r.capture_window_open===true && opens<=now && now+60*60000<start &&
+ if(r.capture_window_open===false && now<opens)return true;
+ // Only a prior report may predate a newly opened window.
+ const crossed=r.capture_window_open===false && Number.isFinite(previousChecked) && previousChecked<opens;
+
+ return (r.capture_window_open===true||crossed) && opens<=now && now+60*60000<start &&
    r.status==="OBSERVED_SOURCE_CAPTURE" && Number.isSafeInteger(r.source_quotes) && r.source_quotes>0 &&
    Number.isSafeInteger(r.originally_saved_pretip_quotes) && r.originally_saved_pretip_quotes>=r.source_quotes &&
    Number.isSafeInteger(r.frozen_ai_only) && r.frozen_ai_only>0;
@@ -403,7 +406,7 @@ function earlyNBAHandoff(report,board,now,retryOnly=false){
       prev.currentness_evidence.observed_at===null&&advancedScope(prev)))||
     !(Date.parse(prev.observed_at)<=checked&&checked<clock&&clock<=now&&now-clock<=5*60000)||
     !Array.isArray(report.games)||!report.games.length||
-    !report.games.every(r=>retryableNBAWindow(r,now)&&(retryOnly||r.capture_window_open===false)&&clean(r.issues)))
+    !report.games.every(r=>retryableNBAWindow(r,now,retryOnly?checked:null)&&(retryOnly||r.capture_window_open===false)&&clean(r.issues)))
    return false;
  return true;
 }
