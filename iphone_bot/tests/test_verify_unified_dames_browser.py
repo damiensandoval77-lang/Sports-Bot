@@ -512,6 +512,13 @@ globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
  const updatedOpen={...paired,games:[openRow]};
  assert.match(nbaCaptureSummary(unverified,schedule,newer,now).error,/incomplete/);
  assert.equal(await recover(unverified,async()=>updatedOpen,newer),updatedOpen);
+ const crossing={...openRow,capture_window_open:false,capture_window_opens_at:updated};
+ const beforeOpen={...old,games:[crossing]},afterOpen={...paired,games:[{...crossing,capture_window_open:true}]};
+ assert.equal(await recover(beforeOpen,async()=>afterOpen,newer),afterOpen);
+ assert.equal(await recover(beforeOpen,async()=>({...paired,games:[crossing]}),newer),beforeOpen);
+ assert.equal(await recover(beforeOpen,async()=>({...afterOpen,issues:["bad"]}),newer),beforeOpen);
+ assert.match(nbaCaptureSummary(beforeOpen,schedule,newer,now).error,/incomplete/);
+
  for(const failed of [unverified,match,{...updatedOpen,checked_at:"2026-12-31T07:52:00Z"},
    {...updatedOpen,games:[{...openRow,capture_due:true}]},
    {...updatedOpen,current_upcoming_coverage:{...updatedOpen.current_upcoming_coverage,currentness_evidence:noScope}}])
