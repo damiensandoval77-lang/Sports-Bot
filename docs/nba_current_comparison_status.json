@@ -1,6 +1,6 @@
 {
   "schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1",
-  "checked_at": "2026-12-31T00:10:17.548109+00:00",
+  "checked_at": "2026-12-31T00:36:02.623588+00:00",
   "source_file": "docs/nba_odds_github_board.json",
   "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
   "research_only": true,
@@ -12,23 +12,16 @@
   "new_comparisons": 0,
   "collapsed_verified_crossfeed_duplicates": 0,
   "new_prospective_records": 0,
-  "prospective_records": 9961,
+  "prospective_records": 10017,
   "status": "READY_FOR_RESEARCH",
   "reason": null,
   "upcoming_games": [
-    {
-      "id": "401910221",
-      "start": "2026-12-31T00:30:00+00:00",
-      "capture_window_opens_at": "2026-12-30T18:30:00+00:00",
-      "capture_window_open": true,
-      "capture_due": true
-    },
     {
       "id": "401910222",
       "start": "2026-12-31T01:00:00+00:00",
       "capture_window_opens_at": "2026-12-30T19:00:00+00:00",
       "capture_window_open": true,
-      "capture_due": false
+      "capture_due": true
     },
     {
       "id": "401910223",
@@ -116,14 +109,77 @@
     }
   ],
   "missing_due_games": [],
-  "eligible_quotes": 314,
-  "current_comparisons": 314,
-  "quote_only_rows": 0,
-  "source_generated_at": "2026-12-31T00:03:35.247180+00:00",
+  "eligible_quotes": 303,
+  "current_comparisons": 301,
+  "quote_only_rows": 2,
+  "source_generated_at": "2026-12-31T00:33:33.135634+00:00",
   "schedule_generated_at": "2026-12-30T23:54:50.927809+00:00",
   "next_capture_window_at": "2026-12-31T12:00:00+00:00",
-  "quote_only_diagnostics": [],
-  "quote_only_by_reason": {},
-  "verified_history_exclusions": 0,
+  "quote_only_diagnostics": [
+    {
+      "canonical_game_id": "401910230",
+      "player": "Donte DiVincenzo",
+      "market_key": "player_points_rebounds_assists",
+      "line": 17.5,
+      "quote_captured_at": "2026-12-31T00:33:09.471679+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+      "verified_model_pass": {
+        "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+        "quote_id": "fbd66b16d98b80f821dc43266db78af19d484dde7d4e8ffc7af59a1f7920bbd9",
+        "player": "Donte DiVincenzo",
+        "player_id": "1628978",
+        "team": "MIN",
+        "stat": "PRA",
+        "appearances": 2,
+        "required": 5,
+        "days_since_last_game": 3,
+        "form_at": "2026-12-30T23:54:52.075582+00:00",
+        "earlier_stat_discrepancies": [],
+        "verified_game_ids": [
+          "0022600013",
+          "0022600461"
+        ]
+      }
+    },
+    {
+      "canonical_game_id": "401910230",
+      "player": "Donte DiVincenzo",
+      "market_key": "player_points",
+      "line": 10.5,
+      "quote_captured_at": "2026-12-31T00:33:09.471679+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+      "verified_model_pass": {
+        "reason": "INSUFFICIENT_SAME_TEAM_HISTORY",
+        "quote_id": "ecb76c02e15cb1f60c5dff0285b46f942e0530d0c08ddfd4515a6562fdd51c8e",
+        "player": "Donte DiVincenzo",
+        "player_id": "1628978",
+        "team": "MIN",
+        "stat": "PTS",
+        "appearances": 2,
+        "required": 5,
+        "days_since_last_game": 3,
+        "form_at": "2026-12-30T23:54:52.075582+00:00",
+        "earlier_stat_discrepancies": [],
+        "verified_game_ids": [
+          "0022600013",
+          "0022600461"
+        ]
+      }
+    }
+  ],
+  "quote_only_by_reason": {
+    "INSUFFICIENT_SAME_TEAM_HISTORY": 2
+  },
+  "verified_history_exclusions": 2,
   "unresolved_quote_only_rows": 0
 }
