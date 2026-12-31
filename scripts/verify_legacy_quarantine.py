@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 import sys
 
-FORBIDDEN = ("lightgbm", "Pillow", "matplotlib", "streamlit")
+FORBIDDEN = ("lightgbm", "Pillow", "matplotlib", "streamlit", "bleach")
 LEGACY = ("src.cli.nba_cli", "src.sports.nba.scanner", "src.sports.nba.train",
           "src.sports.nba.tune_train", "src.core.visualizer")
 ROOT = pathlib.Path(__file__).resolve().parents[1]
