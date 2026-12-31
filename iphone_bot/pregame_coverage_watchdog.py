@@ -400,8 +400,12 @@ def main():
     now=dt.datetime.now(UTC)
     schedule=read("nba_schedule.json")
     if sys.argv[1:]==["--publisher-followup"]:
-        if not publisher_followup_needed(now, read("pregame_coverage_watchdog.json"), read("goblin_candidates.json")):
-            print("No imminent Goblin alert with a newer publication.")
+        # Collector and scheduled runs can be delayed for hours. Apply the same
+        # age bound here without weakening the early Goblin follow-up checks.
+        previous = read("pregame_coverage_watchdog.json")
+        if not (snapshot_refresh_needed(now, previous) or
+                publisher_followup_needed(now, previous, read("goblin_candidates.json"))):
+            print("Fresh watchdog snapshot; no imminent Goblin alert with a newer publication.")
             return
     if sys.argv[1:]==["--collector-followup"]:
         previous=read("pregame_coverage_watchdog.json")
