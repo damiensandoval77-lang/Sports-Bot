@@ -530,6 +530,30 @@ globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
  for(const t of ["2026-12-31T07:30:00Z","2026-12-31T07:49:00Z","2026-12-31T07:47:55",null])
     assert.equal(await recover(old,read,change(t)),old);
  assert.equal(await recover(due,read,newer),due);
+ // A completed pretip freeze must not prevent the remaining slate from syncing.
+ const live={...game,id:"401910227",game:"Away @ Home",start:"2026-12-31T07:00:00Z"};
+ const started={...row,game_id:live.id,game:live.game,start:live.start,capture_due:true,
+   capture_window_open:true,capture_window_opens_at:"2026-12-31T05:00:00Z",standard_source_quotes:1,frozen_line_backed:0};
+ const mix=r=>({...r,games:[started,...r.games],summary:{...r.summary,schedule_games:2,
+   total_standard_source_quotes:2,total_frozen_research_comparisons:2}});
+ const prev=mix(opened),next=mix(updatedOpen),both={...schedule,games:[live,game]};
+ let reads=0;
+ const rerun=(a,b)=>syncNBACapture(a,both,newer,async()=>{reads++;return b;},now);
+ assert.equal(await rerun(prev,next),next);
+ assert.equal(reads,1);
+ for(const changes of [{issues:["gap"]},{originally_saved_pretip_quotes:0},{source_quotes:0},
+    {start:"2026-12-31T07:50:00Z"},{capture_window_open:false},{frozen_ai_only:0}]){
+   const bad={...prev,games:[{...started,...changes},openRow]};
+   assert.equal(await rerun(bad,next),bad);
+ }
+ const near=mix(due);
+ assert.equal(await rerun(near,next),near);
+ assert.equal(reads,1);
+ for(const changes of [{frozen_ai_only:2},{frozen_line_backed:1},{standard_source_quotes:0},{issues:["gap"]}]){
+   assert.equal(await rerun(prev,{...next,games:[{...started,...changes},openRow]}),prev);
+ }
+ assert.equal(await rerun(prev,mix(due)),prev);
+ assert.equal(await rerun(prev,prev),prev);
  globalThis.DS5ModelCards.lineContext=()=>null;
  assert.equal(await recover(old,read,newer),old);
  assert.equal(calls,2);
