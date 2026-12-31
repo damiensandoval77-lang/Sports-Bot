@@ -376,6 +376,17 @@ function retryableNBAWindow(r,now,previousChecked=null){
    Number.isSafeInteger(r.originally_saved_pretip_quotes) && r.originally_saved_pretip_quotes>=r.source_quotes &&
    Number.isSafeInteger(r.frozen_ai_only) && r.frozen_ai_only>0;
 }
+// Mixed slate: an already-started game has immutable pretip evidence, not
+// a current price. It must never exempt a due upcoming game from the guard.
+function savedNBAStart(r,checked){
+ return r?.capture_due===true && r.capture_window_open===true &&
+  Date.parse(r.capture_window_opens_at)<Date.parse(r.start) && Date.parse(r.start)<=checked &&
+  r.status==="OBSERVED_SOURCE_CAPTURE" && Array.isArray(r.issues) && !r.issues.length &&
+  Number.isSafeInteger(r.source_quotes) && r.source_quotes>0 &&
+  r.source_quotes===r.originally_saved_pretip_quotes && r.standard_source_quotes===r.source_quotes &&
+  Number.isSafeInteger(r.frozen_ai_only) && r.frozen_ai_only>0 &&
+  Number.isSafeInteger(r.frozen_research_comparisons) && r.frozen_research_comparisons>=0;
+}
 function earlyNBAHandoff(report,board,now,retryOnly=false){
  const observed=board?.handoff_observation?.last_observed_at;
  const clock=Date.parse(observed),checked=Date.parse(report?.checked_at);
@@ -406,7 +417,9 @@ function earlyNBAHandoff(report,board,now,retryOnly=false){
       prev.currentness_evidence.observed_at===null&&advancedScope(prev)))||
     !(Date.parse(prev.observed_at)<=checked&&checked<clock&&clock<=now&&now-clock<=5*60000)||
     !Array.isArray(report.games)||!report.games.length||
-    !report.games.every(r=>retryableNBAWindow(r,now,retryOnly?checked:null)&&(retryOnly||r.capture_window_open===false)&&clean(r.issues)))
+    !report.games.some(r=>Date.parse(r?.start)>now)||
+    !report.games.every(r=>(retryOnly&&savedNBAStart(r,checked))||
+      (retryableNBAWindow(r,now,retryOnly?checked:null)&&(retryOnly||r.capture_window_open===false)&&clean(r.issues))))
    return false;
  return true;
 }
@@ -420,7 +433,13 @@ async function syncNBACapture(report,schedule,board,read,now=Date.now()){
      Array.isArray(next.current_upcoming_coverage.errors)&&next.current_upcoming_coverage.errors.length===0&&
      next.current_upcoming_coverage.currentness_evidence?.status==="VERIFIED_RETURNED_SCOPE"&&
      next.current_upcoming_coverage.currentness_evidence.observed_at===board.partner_coverage.raw_scope_receipt.checked_at&&
-     Array.isArray(next.games)&&next.games.every(r=>retryableNBAWindow(r,now))&&
+     Array.isArray(next.games)&&next.games.length===report.games.length&&next.games.every(r=>{
+       if(retryableNBAWindow(r,now))return true;
+       const prior=report.games.find(x=>x.game_id===r?.game_id);
+       return savedNBAStart(prior,Date.parse(report.checked_at))&&savedNBAStart(r,Date.parse(next.checked_at))&&
+        ["game","start","source_quotes","frozen_ai_only","frozen_line_backed","frozen_research_comparisons"]
+          .every(k=>prior[k]===r[k]);
+     })&&
      !nbaCaptureSummary(next,schedule,board,now).error)return next;
  }catch{ /* Offline or inconsistent: keep the original report and warning. */ }
  return report;
