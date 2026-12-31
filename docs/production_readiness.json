@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-31T05:04:48.744256+00:00",
+  "checked_at": "2026-12-31T05:06:19.040326+00:00",
   "game_date_eastern": "2026-12-31",
-  "status": "BLOCKED",
+  "status": "DEGRADED",
   "operationally_ready": false,
   "ready_for_trustworthy_picks": false,
   "primary_pick_certification": "NOT_CERTIFIED_SHARED_RESEARCH",
@@ -13,42 +13,40 @@
   "next_tip_at": "2026-12-31T18:00:00+00:00",
   "components": {
     "season_calendar": {
-      "state": "BLOCKED",
+      "state": "READY",
       "required": true,
-      "reasons": [
-        "SEASON_HORIZON_WRONG_DATE_OR_LENGTH"
-      ],
-      "age_minutes": 14.5
+      "reasons": [],
+      "age_minutes": 0.4
     },
     "schedule": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 10.8,
+      "age_minutes": 0.4,
       "verified_no_game_day": false
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 10.8,
+      "age_minutes": 12.3,
       "artifact_generated_at": "2026-12-31T04:54:01.626290+00:00",
-      "artifact_age_minutes": 10.8,
+      "artifact_age_minutes": 12.3,
       "oldest_upcoming_capture": "2026-12-31T04:54:01.626290+00:00",
-      "oldest_row_age_minutes": 10.8,
+      "oldest_row_age_minutes": 12.3,
       "verified_upcoming_rows": 908
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 18.2
+      "age_minutes": 0.5
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 13.4
+      "age_minutes": 14.9
     },
     "scoreboard": {
       "state": "WAITING",
@@ -56,7 +54,7 @@
       "reasons": [
         "WAITING_FOR_NEW_SLATE_AFTER_LIVE_CARRYOVER"
       ],
-      "age_minutes": 0.2,
+      "age_minutes": 0.1,
       "upstream_error": null,
       "supplemental_official_scores": 0,
       "verified_tip_transition_games": []
@@ -71,10 +69,10 @@
       "state": "DEGRADED",
       "required": true,
       "reasons": [
-        "WRONG_GRADING_DATE",
-        "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED"
+        "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED",
+        "PREVIOUS_DAY_AI_GRADING_INCOMPLETE"
       ],
-      "age_minutes": 23.3
+      "age_minutes": 0.8
     },
     "prizepicks_lines": {
       "state": "WAITING",
@@ -82,7 +80,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 1.3,
+      "age_minutes": 2.8,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -103,7 +101,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 9.3
+      "age_minutes": 10.8
     },
     "current_standard_model_comparisons": {
       "state": "READY",
@@ -125,9 +123,7 @@
       "scope": "Exact saved research comparisons; not certified primary picks."
     }
   },
-  "blocking_components": [
-    "season_calendar"
-  ],
+  "blocking_components": [],
   "degraded_components": [
     "nightly_grades"
   ],
@@ -674,7 +670,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 65229.4
+      "age_minutes": 65231.0
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -690,7 +686,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 9.3
+      "age_minutes": 10.8
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -698,13 +694,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 9.3
+      "age_minutes": 10.8
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 9.3
+      "age_minutes": 10.8
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -715,7 +711,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 76632.6
+      "age_minutes": 76634.1
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -729,11 +725,11 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 24352.2
+      "age_minutes": 24353.7
     }
   },
   "required_checks": 11,
-  "passing_required_checks": 6,
+  "passing_required_checks": 7,
   "note": "Provider completeness, projection freshness, live score freshness, and grading health are independently checked. No guarantee of zero downtime, sportsbook coverage, predictive win rate, or actual API credit balance.",
   "comparison_resolution_receipts": {
     "401910130": {
@@ -5499,7 +5495,7 @@
     "401910226": {
       "game_id": "401910226",
       "start": "2026-12-31T18:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "87993005df1efcfa26b6dc703fe63b326e0fa5acf52b8e83afab63ab71781ade",
         "d31622d56c5bf4ef1322672b7c14eeb4815d1a4b4c4eeebef2483900552ff793",
@@ -5542,7 +5538,7 @@
     "401910227": {
       "game_id": "401910227",
       "start": "2026-12-31T20:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "a500252b77b14f99e3bcd41f0a42ad11f5eec3c917774d27de76600585a6b6ca",
         "56654491af7d14d45c6fdf45222d038bba87d5d068132c81cdf87300f9b84df8",
@@ -5576,7 +5572,7 @@
     "401910228": {
       "game_id": "401910228",
       "start": "2026-12-31T20:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "3c0ae183ca3555e0fd16a29097818804217a0e372f8e902d7222c0fd01d6b05d",
         "f12a140932088363810ffd367d0326c048bfb78d6c610268ec64ef3ac868ad16",
@@ -5612,7 +5608,7 @@
     "401910229": {
       "game_id": "401910229",
       "start": "2026-12-31T20:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "3a4b822bab5924a6302397d0c78712b5ee78f11c359a5db0243dbdbe1a7485f1",
         "1da66ebb331f8fd36749b5f054806a77b897c68f0770bb83618e427bda1573ce",
@@ -5653,7 +5649,7 @@
     "401910230": {
       "game_id": "401910230",
       "start": "2026-12-31T21:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "0f330a7d47c3aba21fcd836363b9e029f43529e37caeb752b873bc60df589833",
         "dee04e827ba3eff344408773b69bab5745df215de60cf4d512c9d7617c7467eb",
@@ -5696,7 +5692,7 @@
     "401910231": {
       "game_id": "401910231",
       "start": "2026-12-31T23:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "cd5fa3487b7006a60684b89362a8e79e6f715762b80efe83a504f2d85f1877a8",
         "5befbd63444bb14ed8eea253a446b03d48a050e252d7117fb1594ebfc5fa9720",
@@ -5721,7 +5717,7 @@
     "401910232": {
       "game_id": "401910232",
       "start": "2027-01-01T01:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "c8994a5b78bad459b98a60ff016732cf830e7f63f70c209d7bff05949f79428b",
         "c7551430c3f33edd24a11a851787665315f086a1590d0bfb44fb6338ce5bb94e",
@@ -5750,7 +5746,7 @@
     "401910233": {
       "game_id": "401910233",
       "start": "2027-01-01T01:00:00+00:00",
-      "checked_at": "2026-12-31T05:04:48.744256+00:00",
+      "checked_at": "2026-12-31T05:06:19.040326+00:00",
       "resolved_quote_ids": [
         "51763ffcd380e63759901875d18ac124d50d122838437b1cb899522ea9627a89",
         "86d290c0c1703903f5d4d6d7f2e15449a21760ccffd85c92a9d2b44d6e135f64",
