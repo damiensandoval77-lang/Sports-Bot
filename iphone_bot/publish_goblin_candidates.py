@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from iphone_bot import goblin_ledger_storage
 from iphone_bot import nba_market_projection_join as model
 from iphone_bot import prizepicks_goblin_scope as scope
-from iphone_bot.nba_prospective_comparisons import resolve_final, probability_valid
+from iphone_bot.nba_prospective_comparisons import resolve_final, probability_valid, moment, ET
 from iphone_bot.nba_standard_quote_archive import digest, valid_quote as standard_valid
 from iphone_bot.verified_roster_departures import departed_before
 
@@ -309,6 +309,42 @@ def settle(record, finals, game_ids, now, departures):
     return out
 
 
+def _batch_settler(finals, game_ids):
+    """Index one immutable build's inputs, never its verdicts.
+
+    resolve_final compares the Eastern forecast date before player/fixture
+    matching. Keep *all* rows on that day, in order, including both teams,
+    duplicates, DNPs and contradictory evidence. Official ID conflicts are
+    still resolved by merge_entries. Never share the index across builds.
+    """
+    if not isinstance(finals, list) or not isinstance(game_ids, list):
+        return settle
+
+    def by_date(rows):
+        result = defaultdict(list)
+        for row in rows:
+            if isinstance(row, dict) and isinstance(row.get("date"), str):
+                result[row["date"]].append(row)
+        return result
+
+    # Let the ordinary resolver handle malformed non-scalar team fields.
+    if any(isinstance(g, dict) and any(isinstance(g.get(k), (list, dict))
+                                       for k in ("home", "away")) for g in game_ids):
+        return settle
+    rows_by_day, ids_by_day = by_date(finals), by_date(game_ids)
+
+    def indexed(record, rows, ids, now, departures):
+        if rows is not finals or ids is not game_ids:
+            return settle(record, rows, ids, now, departures)
+        start = moment(record["model_evidence"].get("forecast_start"))
+        if start is None:
+            return settle(record, rows, ids, now, departures)
+        day = start.astimezone(ET).date().isoformat()
+        return settle(record, rows_by_day.get(day, []), ids_by_day.get(day, []), now, departures)
+
+    return indexed
+
+
 def summary(rows):
     counts = Counter(r["status"] for r in rows)
     decided = counts["win"]+counts["loss"]
@@ -404,10 +440,11 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
                 candidate=copy.deepcopy(candidate), model_evidence=copy.deepcopy(evidence))
             record["sha256"] = record_digest(record)
             predictions[record["id"]] = record
+    settle_batch = _batch_settler(finals, game_ids)
     old_settlements = {r["id"]: r for r in ledger["settlements"]}
     outcomes = []
     for record in predictions.values():
-        outcome = settle(record, finals, game_ids, now, departures or {})
+        outcome = settle_batch(record, finals, game_ids, now, departures or {})
         old = old_settlements.get(record["id"])
         if old and {k: v for k, v in old.items() if k != "observed_at"} == outcome:
             outcome = old
@@ -467,7 +504,7 @@ def build(board, schedule, reports, injuries, finals, game_ids, previous=None, *
         profiles["standard"]=standard_learning_profile
     result["hit_rate_selection"] = hit_rate_selection.build(
         board, schedule, reports, injuries, finals, game_ids, departures or {}, now,
-        index, candidates, ledger, exact_model, settle, profiles=profiles,
+        index, candidates, ledger, exact_model, settle_batch, profiles=profiles,
         learning_report=learning_report)
     return result, ledger
 
