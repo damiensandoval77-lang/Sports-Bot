@@ -1,7 +1,7 @@
 {
   "schema": "NBA_SOURCE_VERIFIED_STANDARD_QUOTE_ARCHIVE_V1",
   "date_eastern": "2026-12-31",
-  "generated_at": "2026-12-31T20:03:47.874451+00:00",
+  "generated_at": "2026-12-31T20:04:11.760224+00:00",
   "source": "nba_standard_board",
   "quote_sources": [
     "prizepicks_partner",
@@ -374171,6 +374171,111 @@
                 4332
               ],
               "parent_reference_id": "dff76ee0642ccba16a76e6949e422cc33c8919aed7635bf777d5efa312d5d123",
+              "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
+            }
+          }
+        }
+      }
+    },
+    {
+      "quote_id": "d3577cee52f8cc6a2e74d01166bf17819f353f13c9cf10253c124f40c77a9dbb",
+      "archived_at": "2026-12-31T20:04:11.760224+00:00",
+      "source_sha256": "d102da4c92053a22967f3c8c54ca70a8b75e252e5baecd44051efdd9e60c9996",
+      "quote": {
+        "league": "NBA",
+        "event_id": "3d321437ea99e86cb237f71333fad8fc",
+        "canonical_game_id": "401910234",
+        "event_start": "2027-01-01T02:00:00+00:00",
+        "matchup": "New York Knicks @ Phoenix Suns",
+        "bookmaker": "prizepicks",
+        "market_key": "player_rebounds",
+        "player": "Oso Ighodaro",
+        "line": 5.5,
+        "observed_at": "2026-12-31T20:03:29+00:00",
+        "captured_at": "2026-12-31T20:04:11.429707+00:00",
+        "source": "the_odds_api",
+        "is_standard": true,
+        "player_identity_verified": false,
+        "model_projection": null,
+        "hit_estimate": null,
+        "grade": null,
+        "model_attachment": {
+          "schema": "NBA_EXACT_LINE_MODEL_COMPARISON_V1",
+          "calibrated": false,
+          "research_only": true,
+          "eligible_for_top_picks": false,
+          "kind": "FROZEN_PRETIP_COMPARISON",
+          "attached_at": "2026-12-31T20:04:11.429707+00:00",
+          "forecast_captured_at": "2026-12-31T19:39:00.581693+00:00",
+          "quote_captured_at": "2026-12-31T20:04:11.429707+00:00",
+          "quote_observed_at": "2026-12-31T20:03:29+00:00",
+          "event_id": "3d321437ea99e86cb237f71333fad8fc",
+          "canonical_game_id": "401910234",
+          "event_start": "2027-01-01T02:00:00+00:00",
+          "forecast_start": "2027-01-01T02:00:00+00:00",
+          "matchup": "New York Knicks @ Phoenix Suns",
+          "forecast_game": "New York Knicks @ Phoenix Suns",
+          "player": "Oso Ighodaro",
+          "forecast_player": "Oso Ighodaro",
+          "player_id": "1642345",
+          "team": "PHX",
+          "away_team": "NYK",
+          "home_team": "PHX",
+          "market_key": "player_rebounds",
+          "stat": "REB",
+          "line": 5.5,
+          "projection": 5.0843121594514455,
+          "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+          "error_reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+          "identity_method": "UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT",
+          "identity_alias": null,
+          "availability": {
+            "status": "not_listed",
+            "observed_at": "2026-12-31T19:30:00+00:00",
+            "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf"
+          },
+          "probability": {
+            "method": "CHRONOLOGICAL_PROJECTION_BIN_EMPIRICAL_RESIDUALS_UNCALIBRATED",
+            "calibrated": false,
+            "reference_id": "3e293ce1f1d16cbe0eae7c1242a96224999a0af41a6cc9b79a82c7c71d977c19",
+            "model_reference": "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516",
+            "sample_size": 4332,
+            "support": "nonnegative_integer",
+            "rounding": "nearest_integer_half_up",
+            "reference_sha256": "6ce5c973dd20361ed51ad22e2519a56625f7dbcb7a2afd205efdf2376de75474",
+            "reference_generated_at": "2026-12-31T19:39:00.581693+00:00",
+            "training_cutoff": "2025-11-25",
+            "calibration_train_before": "2025-01-04",
+            "calibration_from": "2025-01-04",
+            "calibration_through": "2025-11-24",
+            "counts": {
+              "more": 1682,
+              "less": 2650,
+              "push": 0
+            },
+            "more": 0.38827331486611266,
+            "less": 0.6117266851338874,
+            "push": 0.0,
+            "conditioning": {
+              "schema": "MODEL_PROJECTION_QUARTILES_V1",
+              "feature": "model_projection",
+              "boundary_rule": "lower_inclusive_upper_exclusive",
+              "bin_index": 2,
+              "cuts": [
+                2.690929962851663,
+                3.7319798307207233,
+                5.22188323984644
+              ],
+              "lower": 3.7319798307207233,
+              "upper": 5.22188323984644,
+              "population_sample_size": 17327,
+              "bin_sample_sizes": [
+                4332,
+                4331,
+                4332,
+                4332
+              ],
+              "parent_reference_id": "4a6b86dfec0d30143f44830529a9437ad39b3b411e0aed63c9f097be04eb9665",
               "selection_evidence_sha256": "0dda7f1739071c1cd66878245f14d924ee05a4f9b75a2eebb14741da306cc2eb"
             }
           }
