@@ -381,6 +381,64 @@ assert.equal(nbaCaptureSummary({...report,checked_at:"2026-12-19T05:18:30Z",
                        text=True,check=True,capture_output=True)
 
 
+
+class ClassicNBAReceiptSyncTests(unittest.TestCase):
+    def test_newer_heartbeat_requires_matching_audit_and_replay(self):
+        html = (Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
+        source = html.split("function nbaCaptureSummary(",1)[1].split("\nfunction refreshFailed",1)[0]
+        fixture = r'''
+const assert=require("node:assert/strict");
+const now=Date.parse("2026-12-31T07:51:50Z"),day="2026-12-31";
+const game={id:"401910226",game:"San Antonio Spurs @ Charlotte Hornets",start:"2026-12-31T18:00:00Z",date_eastern:day};
+const schedule={games:[game],dates_eastern:[day],coverage_complete:true};
+const row={game_id:game.id,game:game.game,start:game.start,status:"OBSERVED_SOURCE_CAPTURE",issues:[],
+ capture_due:false,capture_window_open:false,capture_window_opens_at:"2026-12-31T12:00:00Z",
+ source_quotes:1,originally_saved_pretip_quotes:1,frozen_ai_only:1,frozen_research_comparisons:1};
+const prior="2026-12-31T07:33:26Z",current="2026-12-31T07:48:12Z",receipt="2026-12-31T07:33:09Z";
+const board={schema:1,source:"nba_standard_board",handoff_observation:{last_observed_at:current},
+ partner_coverage:{raw_scope_receipt:{checked_at:receipt}},
+ quotes:[{canonical_game_id:game.id,event_start:game.start,source:"the_odds_api",event_id:"a".repeat(32),
+ observed_at:receipt,captured_at:receipt,line:10.5,player:"Fixture",market_key:"player_points"}]};
+const coverage={status:"WAITING_FOR_CAPTURE",errors:[],observed_at:prior,
+ currentness_evidence:{status:"VERIFIED_RETURNED_SCOPE",observed_at:receipt}};
+const old={schema:"SHARED_NBA_CAPTURE_GRADEABILITY_V1",game_date_eastern:day,checked_at:"2026-12-31T07:39:46Z",
+ scope:"CURRENT_EASTERN_NBA_SLATE",is_a_simulated_outcome:false,ready_for_trustworthy_picks:false,
+ primary_pick_certification:"NOT_CERTIFIED_SHARED_RESEARCH",historical_capture_status:"VERIFIED",
+ historical_capture_gaps:[],issues:[],games:[row],status:row.status,current_operational_status:row.status,
+ summary:{schedule_games:1,waiting_games:0,total_standard_source_quotes:1,total_frozen_research_comparisons:1},
+ current_upcoming_coverage:coverage};
+const fresh={...old,checked_at:"2026-12-31T07:51:15Z",current_upcoming_coverage:{...coverage,observed_at:current}};
+globalThis.DS5ModelCards={lineContext:()=>({}),lineObservation:()=>null};
+globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
+(async()=>{
+ let calls=0;
+ const recover=(report,get,b=board)=>syncNBACapture(report,schedule,b,get,now);
+ const read=async()=>{calls++;return fresh;};
+ assert.match(nbaCaptureSummary(old,schedule,board,now).error,/awaiting matching audit/);
+ assert.match(nbaCaptureSummary(old,schedule,board,now+6*60000).error,/incomplete/);
+ const due={...old,games:[{...row,capture_due:true}]};
+ assert.equal(await recover(due,read),due);
+ assert.match(nbaCaptureSummary(due,schedule,board,now).error,/incomplete/);
+ assert.equal(await recover(fresh,read),fresh);
+ assert.equal(calls,0);
+ assert.equal(await recover(old,read),fresh);
+ assert.equal(calls,1);
+ assert.equal(await recover(old,async()=>{throw Error("offline")}),old);
+ for(const bad of [null,old,{...fresh,checked_at:"2026-12-31T07:52:00Z"},
+  {...fresh,issues:["bad"]},{...fresh,games:[{...row,source_quotes:2}]},
+  {...fresh,primary_pick_certification:"CERTIFIED"},{...fresh,schema:"legacy",status:"CAPTURE_VERIFIED"},
+  {...fresh,current_upcoming_coverage:{...coverage,observed_at:current,errors:["bad"]}},
+  {...fresh,current_upcoming_coverage:{...coverage,observed_at:current,currentness_evidence:null}}])
+   assert.equal(await recover(old,async()=>bad),old);
+ assert.equal(await recover(old,read,{...board,quotes:[]}),old);
+ const broken={...old,issues:["missing"]};
+ assert.equal(await recover(broken,read),broken);
+ assert.equal(calls,2);
+})().catch(e=>{console.error(e);process.exitCode=1});
+'''
+        subprocess.run(["node","--input-type=commonjs"],input="function nbaCaptureSummary("+source+fixture,
+                       text=True,check=True,capture_output=True)
+
 class ClassicNFLBootstrapRetryTests(unittest.TestCase):
     def test_retries_required_saved_nfl_files_once_without_masking_missing_data(self):
         html=(Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")

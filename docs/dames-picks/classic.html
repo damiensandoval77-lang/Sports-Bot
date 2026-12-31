@@ -311,6 +311,7 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
       r.source_quotes===0&&aware(r.capture_window_opens_at)&&now<Date.parse(r.capture_window_opens_at)&&
       Date.parse(r.capture_window_opens_at)<Date.parse(g.start);
     }))return {text:"NBA capture isn’t due yet · latest report refreshing"};
+ if(earlyNBAHandoff(report,board,now))return {error:"NBA board updated; awaiting matching audit",text:failed.text};
  if(replaysCurrentBoard&&sourceAt!=null&&(!aware(sourceAt)||!aware(board.handoff_observation?.last_observed_at)||
     Date.parse(sourceAt)!==Date.parse(board.handoff_observation.last_observed_at)||
     !(Date.parse(sourceAt)<=checked&&checked-Date.parse(sourceAt)<=45*60000)))return failed;
@@ -357,6 +358,42 @@ function nbaCaptureSummary(report,schedule,board,now=Date.now()){
  return {text:rows.length?countText(total,"saved NBA line")+" · "+countText(models,"frozen research comparison")+
    (waiting?" · "+countText(waiting,"game")+" awaiting capture":""):"No NBA games scheduled today"};
 }
+// A collector heartbeat may reach Pages before its audit. Retry only that
+// static receipt, never an odds provider. Keep every original check fail-closed.
+function earlyNBAHandoff(report,board,now){
+ const observed=board?.handoff_observation?.last_observed_at;
+ const clock=Date.parse(observed),checked=Date.parse(report?.checked_at);
+ const prev=report?.current_upcoming_coverage;
+ const scope=board?.partner_coverage?.raw_scope_receipt?.checked_at;
+ const clean=a=>Array.isArray(a)&&a.length===0;
+ const verified=c=>clean(c?.errors)&&c?.currentness_evidence?.status==="VERIFIED_RETURNED_SCOPE"&&
+    Number.isFinite(Date.parse(scope))&&c.currentness_evidence.observed_at===scope;
+ if(report?.schema!=="SHARED_NBA_CAPTURE_GRADEABILITY_V1"||
+    report.status!=="OBSERVED_SOURCE_CAPTURE"||report.current_operational_status!==report.status||
+    report.historical_capture_status!=="VERIFIED"||report.ready_for_trustworthy_picks!==false||
+    !clean(report.issues)||!clean(report.historical_capture_gaps)||!verified(prev)||
+    !(Date.parse(prev.observed_at)<=checked&&checked<clock&&clock<=now&&now-clock<=5*60000)||
+    !Array.isArray(report.games)||!report.games.length||
+    !report.games.every(r=>r?.capture_due===false&&r.capture_window_open===false&&
+      now<Date.parse(r.capture_window_opens_at)&&Date.parse(r.capture_window_opens_at)<Date.parse(r.start)&&clean(r.issues)))
+   return false;
+ return true;
+}
+async function syncNBACapture(report,schedule,board,read,now=Date.now()){
+ if(!earlyNBAHandoff(report,board,now))return report;
+ const observed=board.handoff_observation.last_observed_at;
+ try{
+  const next=await read();
+  if(next?.schema===report.schema&&next.status===report.status&&
+     next.game_date_eastern===report.game_date_eastern&&next.current_upcoming_coverage?.observed_at===observed&&
+     Array.isArray(next.current_upcoming_coverage.errors)&&next.current_upcoming_coverage.errors.length===0&&
+     next.current_upcoming_coverage.currentness_evidence?.status==="VERIFIED_RETURNED_SCOPE"&&
+     next.current_upcoming_coverage.currentness_evidence.observed_at===board.partner_coverage.raw_scope_receipt.checked_at&&
+     Array.isArray(next.games)&&next.games.every(r=>r.capture_due===false&&r.capture_window_open===false&&now<Date.parse(r.capture_window_opens_at))&&
+     !nbaCaptureSummary(next,schedule,board,now).error)return next;
+ }catch{ /* Offline or inconsistent: keep the original report and warning. */ }
+ return report;
+}
 function refreshFailed(error){
  state.loading=false;
  $("status").textContent="Cannot load published bot outputs: "+String(error?.message||error);
@@ -385,6 +422,10 @@ async function refresh(){
  getJSON("nfl/data/grading_health_2026.json"),getJSON("live_player_tracking.json"),
  getJSON("nfl/data/live_2026.json"),retryNFLBootstrap(()=>getCSV("pp_graded_2026.csv")),retryNFLBootstrap(()=>getCSV("pp_grading_pending_2026.csv")),
  getJSON("tonight_capture_gradeability.json"),getJSON("ai_forecast_today_grade_status.json"),getJSON("injury_context.json"),getJSON("prizepicks_pregame_line_archive.json"),getJSON("nba_schedule.json"),getJSON("ai_forecast_coverage_audit.json"),getJSON("dames-picks/published_pick_settlement.json"),getJSON("nba_scoreboard_independent.json"),getJSON("nba_player_tracking_independent.json"),getJSON("provisional_short_history.json"),getJSON("short_history_model.json"),getJSON("nfl/data/active_frozen_2026.json"),getJSON("nba_confidence_calibration.json"),getJSON("prizepicks.json"),getJSON("verified_final_player_cache.json"),getJSON("nfl/data/standard_quote_only_2026.json"),getJSON("nba_odds_github_board.json")]);
+ if(capture.status==="fulfilled"&&nbaSchedule.status==="fulfilled"&&nbaSharedQuotes.status==="fulfilled"){
+  capture.value=await syncNBACapture(capture.value,nbaSchedule.value,nbaSharedQuotes.value,
+   ()=>fetchData(RAW_LIVE_BASE+"tonight_capture_gradeability.json?v="+Date.now(),"json",1800));
+ }
  state.nflQuotes=manifest.status==="fulfilled"?manifest.value:null;
  state.nbaQuotes=nbaQuotes.status==="fulfilled"?nbaQuotes.value:null;
 
