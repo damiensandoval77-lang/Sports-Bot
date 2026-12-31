@@ -130,7 +130,18 @@ def publish(kind, repo=Path("."), retries=4):
         # Never echo remote stdout/stderr: it may include credentials or
         # sensitive URLs. Only report recognized, fixed rejection categories.
         rejection = (pushed.stderr or "").lower()
-        if "gh001" in rejection or "exceeds github's file size limit" in rejection:
+        # Large-file advisories can accompany an unrelated failed ref
+        # update. Keep hard or ambiguous size rejections terminal. Only
+        # a confirmed race plus warning-only GH001 can use normal retries.
+        race = ("non-fast-forward" in rejection or "fetch first" in rejection or
+                any("cannot lock ref 'refs/heads/main'" in line and "is at " in line
+                    and "but expected " in line for line in rejection.splitlines()))
+        advisory_race = (kind == "learning" and race and
+                         all(line.strip().startswith(("remote: warning: gh001:", "warning: gh001:"))
+                             and line.count("gh001") == 1
+                             for line in rejection.splitlines() if "gh001" in line))
+        if ("exceeds github's file size limit" in rejection or
+                ("gh001" in rejection and not advisory_race)):
             print("Publication rejected: GitHub file size limit")
             if kind == "learning":
                 return LEARNING_STORAGE_REJECTED
@@ -138,7 +149,7 @@ def publish(kind, repo=Path("."), retries=4):
             print("Publication rejected: GitHub branch or repository rules")
         elif "authentication failed" in rejection or "permission denied" in rejection:
             print("Publication rejected: authentication or permission")
-        elif "non-fast-forward" in rejection or "fetch first" in rejection:
+        elif race:
             print("Publication rejected: concurrent main advance")
         else:
             print("Publication rejected: unclassified Git push failure")

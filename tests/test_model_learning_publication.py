@@ -91,6 +91,35 @@ class Publication(unittest.TestCase):
             self.assertIn("file limit exceeded (docs/model_learning.json: 9 bytes)", output.getvalue())
             self.assertEqual(git(root / "origin", "rev-parse", "main"), prior)
 
+    def test_learning_size_warning_must_not_mask_a_ref_race(self):
+        # A failed push can include a nonblocking size advisory AND a
+        # concurrent ref update. Only the latter requires recomputation.
+        warning = "remote: warning: GH001: Large files detected. fake-private-token\n"
+        race = "remote: error: cannot lock ref 'refs/heads/main': is at abc but expected def\n"
+        hard = "remote: error: GH001: Large files detected. fake-private-token\n"
+        for stderr, code in (
+            (warning + race, 75),
+            (warning + "! [rejected] HEAD -> main (fetch first)", 75),
+            (warning + "! [rejected] HEAD -> main (non-fast-forward)", 75),
+            (hard + race, 76),
+            (warning + race + hard, 76),
+            (warning + race + "remote: error: File x exceeds GitHub's file size limit", 76),
+            (warning + "remote: unknown problem", 76),
+            ("GH001: Large files detected", 76),
+        ):
+            with self.subTest(stderr=stderr), patch("scripts.publish_sports_snapshot.subprocess.run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0, value, "")
+                    for value in ("", "child parent", "docs/model_learning.json\0",
+                                  "100644 blob abc 10\tdocs/model_learning.json\0", "child")
+                ] + [subprocess.CompletedProcess([], 1, "", stderr)]
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(publish("learning", retries=0), code)
+                self.assertNotIn("fake-private-token", output.getvalue())
+                self.assertIn("concurrent main advance" if code == 75 else "GitHub file size limit",
+                              output.getvalue())
+
     def test_learning_remote_size_rejection_is_redacted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
