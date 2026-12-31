@@ -113,7 +113,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 </nav>
 <script src="model-card-evidence.js?nba-source=20261216a"></script><script src="feeds.js?bundle=dp-nba-nfl-only-20261214-r59&amp;live-route=20261220a&amp;nfl-final-score=20261220a&amp;live-fallback=20261222b&amp;midnight-quotes=20261223a"></script><script src="live_direct.js?bundle=dp-nba-nfl-only-20261214-r59&amp;late-nba=20261221b"></script><script src="dames_take.js?bundle=dp-nba-nfl-only-20261214-r59&amp;policy=pass-v1&amp;company-audit=20261218a"></script><script src="provisional.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script src="short_history.js?bundle=dp-nba-nfl-only-20261214-r59"></script><script>
 "use strict";
-const $=id=>document.getElementById(id),m=window.DamesPicksModel,L=window.DamesPicksLive;
+const $=id=>document.getElementById(id),L=window.DamesPicksLive;
+let m=window.DamesPicksModel,feedRetryUsed=false,feedRetryBusy=false;
 // Diagnostic view is deliberately opt-in and not advertised on public board.
 // A query parameter hides UI only; it is NOT authentication or access control.
 // Do not put private data, tokens, or credentials in page assets.
@@ -426,8 +427,38 @@ async function readCarryoverLines(games,now=Date.now()){
  try{const [season,archive]=await carryoverInputs.promise;return m.nbaCarryoverStandardQuotes(season,archive,games,now);}
  catch(_){return [];}
 }
+function feedReady(){
+ return typeof m?.summarize==="function"&&typeof window.DamesPicksQuoteFreshness?.notice==="function";
+}
+// Recover a dropped static bundle once per page, or on explicit refresh.
+// Never fetch odds, render prices as fresh, or loop when the bundle is unavailable.
+async function restoreFeeds(){
+ m=window.DamesPicksModel;
+ if(feedReady()||feedRetryUsed)return;
+ feedRetryUsed=feedRetryBusy=true;
+ refreshNBAQuoteNotice();
+ try{
+  const original=Array.from(document.scripts).find(s=>runtimeScriptMatches(s,"feeds.js",RELEASE_ID));
+  if(!original)return;
+  const url=new URL(original.getAttribute("src"),location.href);
+  url.searchParams.set("retry",String(Date.now()));
+  await new Promise(resolve=>{
+   const script=document.createElement("script");
+   const done=()=>{clearTimeout(timer);script.onload=script.onerror=null;script.remove();resolve()};
+   const timer=setTimeout(done,5000);
+   script.onload=script.onerror=done;
+   script.src=url.href;document.head.appendChild(script);
+  });
+ }finally{
+  feedRetryBusy=false;m=window.DamesPicksModel;refreshNBAQuoteNotice();
+ }
+}
 async function refresh(){
  if(state.loading)return;state.loading=true;$("status").textContent="Loading actual NBA and NFL bot outputs…";
+ if(!feedReady()){
+  await restoreFeeds();
+  if(!feedReady()){state.loading=false;refreshNBAQuoteNotice();$("status").textContent=$("nba-quote-freshness").textContent;return}
+ }
  const [ledger,form,manifest,schedule,health,nbaLive,nflLive,gradedNFL,pendingNFL,capture,forecastHealth,injury,quoteArchive,nbaSchedule,gradeCoverage,pickSettlement,nbaScores,independentPlayers,provisional,shortHistory,activeNFL,nbaConfidence,nbaQuotes,finalPlayers,nflQuoteOnly,nbaSharedQuotes]=await Promise.allSettled([
  getJSON("lagged_matchup_all_market_ledger.json"),getJSON("current_form.json"),
  retryNFLBootstrap(()=>getJSON("nfl/data/latest_2026.json")),retryNFLBootstrap(()=>getJSON("nfl/data/schedule_2026.json")),
@@ -539,7 +570,13 @@ function currentDirectionMark(p){
  return {dir,mark,symbol,reason:pass?action.reason:""};
 }
 function refreshNBAQuoteNotice(){
- const el=$("nba-quote-freshness"),text=window.DamesPicksQuoteFreshness.notice(state.league==="NFL"?state.nflQuotes:state.nbaQuotes,state.league,state.mode,Date.now());
+ const el=$("nba-quote-freshness");
+ if(!feedReady()){
+  el.hidden=false;
+  el.textContent=feedRetryBusy?"Reconnecting to the board...":"Board unavailable. Tap Refresh to retry. Current lines are unverified.";
+  return;
+ }
+ const text=window.DamesPicksQuoteFreshness.notice(state.league==="NFL"?state.nflQuotes:state.nbaQuotes,state.league,state.mode,Date.now());
  if(el.textContent!==text)el.textContent=text;el.hidden=!text;
 }
 function certifiedCardEstimate(p){
@@ -600,6 +637,7 @@ function classicStatusContext(status){
 }
 function render(){
  refreshNBAQuoteNotice();
+ if(!feedReady())return;
  window.DamesShortHistory?.render($("trained-short-history"),state.shortHistoryFeed,{league:state.league,mode:state.mode,now:Date.now(),term:$("query").value});
  window.DamesProvisional?.render($("provisional-short-history"),state.provisionalFeed,{league:state.league,mode:state.mode,now:Date.now(),term:$("query").value});
  const a=rows(),sum=m.summarize(a,state.nflHealth,Date.now(),state.league),items=shown();
@@ -633,6 +671,7 @@ function sortLiveGamesCompat(games){
    (when(a)<when(b)?-1:when(a)>when(b)?1:0)||String(a.game||"").localeCompare(String(b.game||"")));
 }
 function renderLiveGames(){
+ if(!feedReady()){refreshNBAQuoteNotice();return}
  const term=$("query").value.toLowerCase().trim();
  const slate=m.currentSlateGames(state.liveGames,state.league);
  $("games").textContent=slate.length;
@@ -746,7 +785,7 @@ function renderDetail(){
 }
 function back(){state.gamePicked=null;state.picked=null;$("detail").classList.add("hidden");$("board").classList.remove("hidden");render()}
 $("back").onclick=back;$("bookmark").onclick=()=>{const p=state.picked;if(!p)return;const k=m.key(p);state.selected.has(k)?state.selected.delete(k):state.selected.add(k);saveBookmarks();renderDetail()};
-$("refresh").onclick=()=>refresh().catch(refreshFailed);$("query").oninput=render;
+$("refresh").onclick=()=>{if(!state.loading)feedRetryUsed=false;refresh().catch(refreshFailed)};$("query").oninput=render;
 for(const b of document.querySelectorAll("[data-league]"))b.onclick=()=>{const changed=state.league!==b.dataset.league;state.league=b.dataset.league;document.querySelectorAll("[data-league]").forEach(x=>x.classList.toggle("active",x===b));back();if(changed&&EMBEDDED_WORKSPACE)window.parent.postMessage({type:"dames:workspace-league",league:state.league},location.origin);};
 for(const b of document.querySelectorAll("[data-view]"))b.onclick=()=>{state.mode=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));back()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(refreshFailed)});
