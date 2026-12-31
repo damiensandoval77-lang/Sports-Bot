@@ -137,6 +137,37 @@ class CoverageWatchdogTests(unittest.TestCase):
         for minutes in (-11,20,90):
             self.assertFalse(collector_followup_needed(NOW+dt.timedelta(minutes=minutes),SCHEDULE,{}))
 
+    def test_publisher_refreshes_overdue_snapshot_without_an_imminent_alert(self):
+        from unittest.mock import patch
+        from pathlib import Path
+        from iphone_bot import pregame_coverage_watchdog as watch
+        import json
+        previous = {"date_eastern": "2026-11-09", "goblin_coverage": {},
+                    "full_game_model_coverage": {}}
+
+        def fixture(path):
+            if path.name == "pregame_coverage_watchdog.json":
+                return json.dumps(previous)
+            return "{}"
+
+        with patch.object(watch.sys, "argv", ["watchdog", "--publisher-followup"]), \
+             patch.object(Path, "read_text", fixture), \
+             patch.object(watch.dt, "datetime", wraps=dt.datetime) as clock, \
+             patch.object(watch, "check", side_effect=RuntimeError("entered audit")) as audit:
+            clock.now.return_value = NOW
+            previous["checked_at"] = (NOW-dt.timedelta(minutes=29)).isoformat()
+            watch.main()
+            audit.assert_not_called()
+            previous["checked_at"] = (NOW-dt.timedelta(minutes=30)).isoformat()
+            with self.assertRaisesRegex(RuntimeError, "entered audit"):
+                watch.main()
+            audit.assert_called_once()
+            previous["checked_at"] = NOW.isoformat()
+            with patch.object(watch, "publisher_followup_needed", return_value=True):
+                with self.assertRaisesRegex(RuntimeError, "entered audit"):
+                    watch.main()
+            self.assertEqual(audit.call_count, 2)
+
     def test_snapshot_refresh_is_due_even_without_imminent_games(self):
         from iphone_bot.pregame_coverage_watchdog import snapshot_refresh_needed
         fresh={"checked_at":NOW.isoformat(),"date_eastern":"2026-11-09",
