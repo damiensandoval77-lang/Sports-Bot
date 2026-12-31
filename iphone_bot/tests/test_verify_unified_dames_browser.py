@@ -383,6 +383,50 @@ assert.equal(nbaCaptureSummary({...report,checked_at:"2026-12-19T05:18:30Z",
 
 
 class ClassicNBAReceiptSyncTests(unittest.TestCase):
+    def test_workspace_handles_missing_feeds_during_initial_view_switch(self):
+        root=Path(__file__).resolve().parents[2]
+        js=r'''
+const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs');
+const read=f=>fs.readFileSync('docs/dames-picks/'+f,'utf8');
+const html=read('classic.html'),scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim());
+const src=html.match(/src="(feeds\.js\?[^"]+)"/)[1].replaceAll('&amp;','&');
+const els={},added=[],url=new URL('https://example.org/Sports-Bot/dames-picks/classic.html?embedded=1&view=live');
+function el(id){return els[id]??={classList:{toggle(){},add(){},remove(){}},click(){this.onclick?.()},style:{},dataset:{}}}
+const controls={'[data-view]':[Object.assign(el('live'),{dataset:{view:'live'}})],
+ '[data-league]':[Object.assign(el('NBA'),{dataset:{league:'NBA'}})]};
+const doc={hidden:true,body:el('body'),getElementById:el,addEventListener(){},scripts:[{getAttribute:()=>src,src:new URL(src,url).href}],
+ querySelectorAll:k=>controls[k]||[],querySelector:k=>k.includes('meta')?{content:new URL(src,url).searchParams.get('bundle')}:k.includes('live')?el('live'):k.includes('NBA')?el('NBA'):null,
+ createElement:()=>({remove(){}}),head:{appendChild:s=>added.push(s)}};
+let reads=0;
+const c=vm.createContext({AbortController,fetch:()=>{reads++;return new Promise(()=>{})},document:doc,parent:{postMessage(){}},location:url,setInterval(){},setTimeout(){},clearTimeout(){},URLSearchParams,URL,addEventListener(){}});
+c.window=c;
+for(const s of scripts)vm.runInContext(s,c);
+assert.equal(added.length,1);
+assert.equal(new URL(added[0].src).origin,url.origin);
+assert.equal(new URL(added[0].src).pathname,'/Sports-Bot/dames-picks/feeds.js');
+assert.equal(el('nba-quote-freshness').hidden,false);
+added[0].onerror();
+setImmediate(()=>{
+ el('live').click();
+ assert.match(el('nba-quote-freshness').textContent,/unavailable/i);
+ assert.equal(added.length,1);
+ assert.equal(reads,0);
+ el('refresh').click();
+ assert.equal(added.length,2);
+ vm.runInContext(read('feeds.js'),c);
+ added[1].onload();
+ setImmediate(()=>{
+   assert.ok(reads>0);
+   assert.equal(vm.runInContext('m===window.DamesPicksModel && typeof m.summarize==="function"',c),true);
+   vm.runInContext('refreshNBAQuoteNotice()',c);
+   assert.equal(el('nba-quote-freshness').hidden,true);
+   vm.runInContext('state.mode="board";refreshNBAQuoteNotice()',c);
+   assert.match(el('nba-quote-freshness').textContent,/unverified/i);
+ });
+});
+'''
+        subprocess.run(["node","--input-type=commonjs"],cwd=root,input=js,text=True,check=True)
+
     def test_newer_heartbeat_requires_matching_audit_and_replay(self):
         html = (Path(__file__).resolve().parents[2]/"docs/dames-picks/classic.html").read_text(encoding="utf-8")
         source = html.split("function nbaCaptureSummary(",1)[1].split("\nfunction refreshFailed",1)[0]
