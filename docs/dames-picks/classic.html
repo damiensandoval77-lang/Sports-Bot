@@ -671,7 +671,6 @@ function sortLiveGamesCompat(games){
    (when(a)<when(b)?-1:when(a)>when(b)?1:0)||String(a.game||"").localeCompare(String(b.game||"")));
 }
 function renderLiveGames(){
- if(!feedReady()){refreshNBAQuoteNotice();return}
  const term=$("query").value.toLowerCase().trim();
  const slate=m.currentSlateGames(state.liveGames,state.league);
  $("games").textContent=slate.length;
@@ -942,7 +941,7 @@ $("date").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"sh
   if(event.data.type==="dames:open-live-game"){
    if(!EMBEDDED_WORKSPACE||state.mode!=="live"||sport!==state.league)return;
    state.requestedLiveFixture=event.data;
-   renderLiveGames();
+   if(feedReady())renderLiveGames();else refreshNBAQuoteNotice();
    return;
   }
   if(event.data.type!=="dames:select-view")return;
