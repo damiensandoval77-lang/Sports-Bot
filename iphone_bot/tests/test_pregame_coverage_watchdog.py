@@ -97,6 +97,32 @@ class CoverageWatchdogTests(unittest.TestCase):
                       '["schedule","workflow_dispatch"]', "--collector-followup"):
             self.assertIn(guard,workflow)
 
+    def test_late_goblin_publication_rechecks_an_already_checked_game(self):
+        from iphone_bot.pregame_coverage_watchdog import goblin_watch, publisher_followup_needed
+        from pathlib import Path
+        checked = NOW - dt.timedelta(minutes=6)
+        old = {"checked_at": checked.isoformat(), "games": SCHEDULE["games"],
+               "goblin_coverage": goblin_watch(checked, SCHEDULE, {}, {})}
+        self.assertFalse(collector_followup_needed(NOW, SCHEDULE, old))
+        new = (NOW - dt.timedelta(minutes=2)).isoformat()
+        offer = {"id": "saved", "game_id": "41", "start": START, "observed_at": new,
+                 "status": "eligible", "frozen_at": new}
+        board = {"generated_at": new, "coverage": {"NBA": {"checked_at": new}},
+                 "candidates": [offer], "results": {"outcomes": [offer]}}
+        self.assertTrue(publisher_followup_needed(NOW, old, board))
+        after = goblin_watch(NOW, SCHEDULE, {}, board)
+        self.assertEqual(after["sports"]["NBA"]["games"][0]["status"], "FROZEN_AND_CURRENT_LINES")
+        self.assertFalse(publisher_followup_needed(NOW, dict(old, goblin_coverage=after), board))
+        self.assertFalse(publisher_followup_needed(NOW, dict(old, checked_at=new), board))
+        self.assertFalse(publisher_followup_needed(NOW+dt.timedelta(minutes=20), old,
+                                                  dict(board, generated_at=START)))
+        for stamp in (None, "bad", checked.isoformat(), (NOW+dt.timedelta(seconds=1)).isoformat()):
+            self.assertFalse(publisher_followup_needed(NOW, old, {"generated_at": stamp}))
+        workflow = Path(".github/workflows/pregame_coverage_watchdog.yml").read_text()
+        self.assertIn("github.event.workflow_run.name == 'Learn from verified sports finals'", workflow)
+        self.assertIn("--publisher-followup", workflow)
+        self.assertIn("git diff --quiet -- docs/pregame_coverage_watchdog.json", workflow)
+
     def test_missing_imminent_receipt_triggers_one_followup(self):
         self.assertTrue(collector_followup_needed(NOW,SCHEDULE,{}))
         self.assertFalse(collector_followup_needed(NOW,SCHEDULE,{
