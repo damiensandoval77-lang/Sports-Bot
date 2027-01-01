@@ -242,6 +242,22 @@ def probe():
               const cards=[...document.querySelectorAll('#app-props-list .simple-player-card .ds5-nfl-market-tile')];
               let standard=0,chances=0,modeled=0,quoteOnly=0,goblin=0;
               const finite=x=>typeof x==='number'&&Number.isFinite(x);
+              // An unpriced Today forecast can show the learner's selected model rather
+              // than the original A. Derive the expected number independently of the DOM.
+              // Keep original quote, research, paused, and Goblin comparisons untouched.
+              function expectedProjection(p,learning){
+                const base=p.projection;
+                if(p.kind!=='forecast'||p.line!==null||p.researchOnly||p.paused||p.marketTier==='goblin'||
+                   !Number.isFinite(base)||typeof learning?.resolve!=='function')return base;
+                const q=learning.resolve(p,'NBA');
+                if(!q||q.chosen==='A')return base;
+                if(['live','final'].includes(p.game.state)||q.sport!=='NBA'||String(q.game)!==String(p.game.id)||!p.playerId||String(q.pid)!==String(p.playerId)||
+                   q.team!==p.team||![q.stat,q.label].includes(p.stat)||q.line!==null||
+                   Date.parse(q.start)!==Date.parse(p.game.start)||!Number.isFinite(q.models?.A)||
+                   Math.abs(q.models.A-base)>=.0001||!['B','C','D','E'].includes(q.chosen)||
+                   !Number.isFinite(q.models[q.chosen]))throw Error('unverified forecast model selection');
+                return q.models[q.chosen];
+              }
               for(const card of cards){
                 const group=card.closest('.simple-player-card'),values={};
                 if(!card.getClientRects().length)problems.push('source market is hidden');
@@ -260,7 +276,8 @@ def probe():
                   offer:card.dataset.offerId,matches:matches.length}));continue;}
                 const {p,i}=matches[0];
                 if(used.has(i))problems.push('duplicate source market');used.add(i);
-                if(p.projection===null?projection!==null:!finite(projection)||Math.abs(projection-p.projection)>.051)problems.push('projection differs from source');
+                const target=expectedProjection(p,window.DS5Learning);
+                if(target===null?projection!==null:!finite(target)||!finite(projection)||Math.abs(projection-target)>.051)problems.push('projection differs from source');
                 const game=(p.game.away_name||p.game.away)+' @ '+(p.game.home_name||p.game.home);
                 if(sourceTier(p)==='goblin'){
                   goblin++;renderedAlternateIds.add(card.dataset.offerId);

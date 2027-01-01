@@ -1,6 +1,7 @@
 """Offline contract for the actual public Chromium iPhone dashboard canary."""
 import datetime as dt
 import unittest
+import subprocess
 from pathlib import Path
 from iphone_bot.verify_browser_dashboard import assess,EXPECTED,failed_probe,slate_requirements
 
@@ -128,6 +129,61 @@ class BrowserCardProbeTests(unittest.TestCase):
         self.assertFalse(report["browser_render_verified"])
         self.assertIn("UNHANDLED_JS_ERRORS",report["reasons"])
         self.assertIn("OFFICIAL_NBA_GAMES_MISSING_NAVIGATION",report["reasons"])
+
+    def test_today_selected_projection_matches_only_its_source(self):
+        # Run the exact in-page check against real card selection & learner matching.
+        js=Path("iphone_bot/verify_browser_dashboard.py").read_text(encoding="utf-8")
+        helper=js.split("const finite=x=>typeof x==='number'&&Number.isFinite(x);")[-1].split("for(const card of cards){")[0]
+        check=js.split("if(used.has(i))problems.push('duplicate source market');used.add(i);")[1].split("const game=")[0]
+        script="""
+        const assert=require('node:assert/strict');
+        const today=require('./docs/dames-picks/simple-today.js');
+        const {matches}=require('./docs/dames-picks/model-learning.js');
+        const now=Date.parse('2027-01-01T06:00:00Z'),start='2027-01-02T01:00:00Z';
+        const row={game:{id:'401910238',start},playerId:'1631260',team:'MIL',stat:'PTS',
+          projection:10.26296,kind:'forecast',line:null};
+        const source={game:row.game.id,start,pid:row.playerId,team:'MIL',stat:'PTS',sport:'NBA',
+          chosen:'D',models:{A:10.26296,B:8,C:10.58306,D:7.31432,E:9.4904},line:null,
+          capture:'2027-01-01T05:17:23Z',saved:'2027-01-01T05:35:50Z',context:{},reasons:[]};
+        function verify(p,projection,rows=[source],forced=null){
+          const problems=[],finite=Number.isFinite;
+          const window={DS5Learning:{resolve:(r,s)=>{
+            if(forced)return forced;
+            const hits=rows.filter(q=>matches(q,r,s,now));
+            return hits.length===1?hits[0]:undefined;
+          }}};
+          """+helper+check+"""
+          return problems.length===0;
+        }
+        const selected=today.cardMarketState({records:[row]},'NBA',{resolve:()=>source},now)[0].market;
+        const displayed=Number(selected.projection.toFixed(1));
+        assert.equal(displayed,7.3);
+        assert.equal(verify(row,displayed),true);
+        assert.equal(verify(row,10.3),false);
+        assert.equal(verify(row,7.4),false);
+        assert.equal(verify(row,null),false);
+        for(const rows of [[],[source,source],...[{game:'other'},{pid:'other'},{team:'other'},
+          {stat:'AST'},{line:2.5},{chosen:'A'},{start:'2026-12-30T01:00:00Z'},
+          {models:{...source.models,A:11}}].map(change=>[{...source,...change}])]){
+          assert.equal(verify(row,displayed,rows),false);
+          assert.equal(verify(row,10.3,rows),true);
+        }
+        // A corrupt resolver must not authorize a mismatched forecast.
+        for(const change of [{pid:'wrong'},{team:'wrong'},{game:'wrong'},{line:2.5},
+          {start:'invalid'},{chosen:'Z'},{models:{...source.models,D:null}},
+          {models:{...source.models,A:12}}]){
+          assert.throws(()=>verify(row,displayed,[],{...source,...change}),/unverified forecast/);
+        }
+        for(const change of [{paused:true},{researchOnly:true},{kind:'quote',line:5},
+          {marketTier:'goblin'},{kind:'quote'}]){
+          assert.equal(verify({...row,...change},displayed),false);
+          assert.equal(verify({...row,...change},10.3),true);
+        }
+        assert.equal(verify({...row,projection:null},null),true);
+        assert.equal(verify({...row,projection:null},displayed),false);
+        """
+        result=subprocess.run(["node","--input-type=commonjs"],input=script,text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
 
     def test_workflow_runs_after_provider_join_publication(self):
         workflow=Path(".github/workflows/verify_browser_dashboard.yml").read_text()
