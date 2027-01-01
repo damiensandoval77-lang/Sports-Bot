@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-01T22:35:55.309705+00:00",
+  "checked_at": "2027-01-01T22:37:03.116902+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -9,9 +9,9 @@
   "maximum_check_gap_minutes": 50,
   "source_checks": {
     "unified_artifacts": "2027-01-01T22:25:59.664267+00:00",
-    "public_unified_browser": "2027-01-01T22:32:07.523731+00:00",
-    "nba_production": "2027-01-01T22:35:52.122474+00:00",
-    "nba_capture": "2027-01-01T22:25:55.800084+00:00",
+    "public_unified_browser": "2027-01-01T22:36:11.668235+00:00",
+    "nba_production": "2027-01-01T22:37:00.445808+00:00",
+    "nba_capture": "2027-01-01T22:36:23.096777+00:00",
     "nba_grading": "2027-01-01T22:30:18.823879+00:00",
     "published_pick_settlement": "2027-01-01T22:30:32.868802+00:00"
   },
@@ -19,8 +19,8 @@
     "nba_operational": false,
     "nba_primary_certified": false,
     "nba_slate": "2027-01-01",
-    "nba_saved_lines": 286,
-    "nba_frozen_comparisons": 446,
+    "nba_saved_lines": 290,
+    "nba_frozen_comparisons": 453,
     "nba_verified_history_exclusions_upcoming": 3,
     "nba_missing_due_games": 0,
     "nba_waiting_games": 10,
@@ -38,6 +38,7 @@
   },
   "blocking_checks": [
     "unified_artifacts",
+    "public_unified_browser",
     "nba_production",
     "nba_capture",
     "nba_grading",
@@ -52,8 +53,10 @@
       ]
     },
     "public_unified_browser": {
-      "state": "READY",
-      "issues": []
+      "state": "DEGRADED",
+      "issues": [
+        "NBA_BROWSER_REPORTED_ISSUES"
+      ]
     },
     "nba_production": {
       "state": "DEGRADED",
