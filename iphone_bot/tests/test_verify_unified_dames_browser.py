@@ -478,6 +478,30 @@ globalThis.DamesPicksModel={nbaStandardQuotes:b=>b.quotes};
  const broken={...old,issues:["missing"]};
  assert.equal(await recover(broken,read),broken);
  assert.equal(calls,2);
+ // Before all windows open, early lines may cover only part of today's slate.
+ const waiting={...game,id:"401910237",game:"LA Clippers @ Toronto Raptors"};
+ const emptyRow={...row,game:waiting.game,game_id:waiting.id,status:"WAITING_FOR_CAPTURE",
+   standard_source_quotes:0,source_quotes:0,originally_saved_pretip_quotes:0,frozen_research_comparisons:0};
+ const partial=r=>({...r,status:emptyRow.status,current_operational_status:emptyRow.status,
+    games:[{...row,standard_source_quotes:1},emptyRow],summary:{...r.summary,schedule_games:2,waiting_games:1}});
+ const partialSchedule={...schedule,games:[game,waiting]};
+ const before=partial(old),after=partial(fresh);
+ let staticReads=0;
+ const replay=(a,b)=>syncNBACapture(a,partialSchedule,board,async()=>{staticReads++;return b;},now);
+ assert.equal(await replay(before,after),after);
+ assert.equal(staticReads,1);
+ assert.match(nbaCaptureSummary(after,partialSchedule,board,now).text,/1 game awaiting capture/);
+ assert.ok(nbaCaptureSummary(before,partialSchedule,board,now).error);
+ for(const change of [{capture_due:true},{capture_window_open:true},{source_quotes:3},
+   {start:"2026-12-31T08:11:00Z"},{issues:["gap"]},{frozen_ai_only:0}]){
+  const bad={...before,games:[before.games[0],{...emptyRow,...change}]};
+  assert.equal(await replay(bad,after),bad);
+  assert.equal(staticReads,1);
+ }
+ for(const bad of [before,{...after,issues:["gap"]},{...after,games:[after.games[0],{...emptyRow,capture_due:true}]},
+      {...after,summary:{...after.summary,total_standard_source_quotes:5}}]){
+   assert.equal(await replay(before,bad),before);
+ }
  // Mid-morning board changed while one capture window is already open.
  // A later exact receipt may be read, but never substitute stale or due results.
  const openRow={...row,capture_window_open:true,capture_window_opens_at:"2026-12-31T07:00:00Z"};
