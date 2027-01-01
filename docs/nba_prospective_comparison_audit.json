@@ -2,7 +2,7 @@
   "schema": "NBA_PROSPECTIVE_EXACT_LINE_AUDIT_V1",
   "research_only": true,
   "calibrated": false,
-  "archive_sha256": "1bb1302f8433b282a7d4405f1fa4724be95e15a10d014633a3d8734459f3ff96",
+  "archive_sha256": "c03debfa96d44fa4cfd54a235d889a75c0c8a13914fe5a500aa1201dfef329ae",
   "sampling_policy": "One first-durable-pretip comparison per game/player/team/stat/line; repeated captures never replace it",
   "probability_policy": "More/Less/Push probabilities are not conditioned on a non-push outcome; evaluation population is verified appearances. Selected-side Brier counts push as a nonwin; verified DNP is void and verified former-team transfers are separately excluded",
   "multiclass_brier_summation": "MATH_FSUM_V1",
@@ -791,188 +791,188 @@
       "day": "2026-12-31",
       "stat": "AST",
       "result": "win",
-      "count": 15
+      "count": 21
     },
     {
       "day": "2026-12-31",
       "stat": "PRA",
       "result": "loss",
-      "count": 77
+      "count": 104
     },
     {
       "day": "2026-12-31",
       "stat": "PRA",
       "result": "win",
-      "count": 82
+      "count": 107
     },
     {
       "day": "2026-12-31",
       "stat": "PTS",
       "result": "loss",
-      "count": 58
+      "count": 81
     },
     {
       "day": "2026-12-31",
       "stat": "PTS",
       "result": "win",
-      "count": 51
+      "count": 70
     },
     {
       "day": "2026-12-31",
       "stat": "REB",
       "result": "loss",
+      "count": 39
+    },
+    {
+      "day": "2026-12-31",
+      "stat": "REB",
+      "result": "win",
       "count": 32
-    },
-    {
-      "day": "2026-12-31",
-      "stat": "REB",
-      "result": "win",
-      "count": 26
     }
   ],
   "summary": {
-    "records": 10741,
+    "records": 10743,
     "statuses": {
       "EXCLUDED_VERIFIED_TRANSFER": 2,
-      "GRADED_RESEARCH": 9828,
-      "PENDING_VERIFIED_FINAL": 368,
-      "VOID_VERIFIED_DNP": 543
+      "GRADED_RESEARCH": 9958,
+      "PENDING_VERIFIED_FINAL": 221,
+      "VOID_VERIFIED_DNP": 562
     },
     "verified_transfer_exclusions": 2,
-    "verified_dnp_voids": 543,
-    "projection_samples": 9828,
-    "mae": 5.032654,
-    "mean_error": -1.2996439,
-    "probability_samples": 8953,
-    "brier_more": 0.2688444,
-    "brier_multiclass": 0.5494784,
-    "selected_side_samples": 7694,
-    "selected_side_brier": 0.2729807,
-    "mean_selected_probability": 0.6348788,
-    "selected_win_rate_including_push_as_nonwin": 0.5083182,
+    "verified_dnp_voids": 562,
+    "projection_samples": 9958,
+    "mae": 5.0485689,
+    "mean_error": -1.324116,
+    "probability_samples": 9077,
+    "brier_more": 0.2695562,
+    "brier_multiclass": 0.5507859,
+    "selected_side_samples": 7802,
+    "selected_side_brier": 0.2737587,
+    "mean_selected_probability": 0.6350355,
+    "selected_win_rate_including_push_as_nonwin": 0.5078185,
     "direction_results": {
-      "HIT": 4316,
-      "MISS": 4044,
-      "PASS": 1378,
+      "HIT": 4372,
+      "MISS": 4101,
+      "PASS": 1395,
       "PUSH": 90
     },
-    "directional_sample_excluding_push": 8360,
-    "directional_hit_rate_excluding_push": 0.5162679
+    "directional_sample_excluding_push": 8473,
+    "directional_hit_rate_excluding_push": 0.515992
   },
   "by_stat": {
     "AST": {
       "records": 969,
       "statuses": {
-        "GRADED_RESEARCH": 884,
-        "PENDING_VERIFIED_FINAL": 36,
-        "VOID_VERIFIED_DNP": 49
+        "GRADED_RESEARCH": 896,
+        "PENDING_VERIFIED_FINAL": 23,
+        "VOID_VERIFIED_DNP": 50
       },
       "verified_transfer_exclusions": 0,
-      "verified_dnp_voids": 49,
-      "projection_samples": 884,
-      "mae": 1.7429554,
-      "mean_error": -0.1516075,
-      "probability_samples": 812,
-      "brier_more": 0.2653319,
-      "brier_multiclass": 0.5630321,
-      "selected_side_samples": 533,
-      "selected_side_brier": 0.2693549,
-      "mean_selected_probability": 0.5906399,
-      "selected_win_rate_including_push_as_nonwin": 0.4577861,
+      "verified_dnp_voids": 50,
+      "projection_samples": 896,
+      "mae": 1.7369323,
+      "mean_error": -0.1517081,
+      "probability_samples": 824,
+      "brier_more": 0.2643833,
+      "brier_multiclass": 0.5606801,
+      "selected_side_samples": 539,
+      "selected_side_brier": 0.2681106,
+      "mean_selected_probability": 0.590819,
+      "selected_win_rate_including_push_as_nonwin": 0.4638219,
       "direction_results": {
-        "HIT": 262,
+        "HIT": 268,
         "MISS": 286,
-        "PASS": 309,
+        "PASS": 315,
         "PUSH": 27
       },
-      "directional_sample_excluding_push": 548,
-      "directional_hit_rate_excluding_push": 0.4781022
+      "directional_sample_excluding_push": 554,
+      "directional_hit_rate_excluding_push": 0.4837545
     },
     "PRA": {
-      "records": 4168,
+      "records": 4169,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
-        "GRADED_RESEARCH": 3802,
-        "PENDING_VERIFIED_FINAL": 153,
-        "VOID_VERIFIED_DNP": 212
+        "GRADED_RESEARCH": 3854,
+        "PENDING_VERIFIED_FINAL": 94,
+        "VOID_VERIFIED_DNP": 220
       },
       "verified_transfer_exclusions": 1,
-      "verified_dnp_voids": 212,
-      "projection_samples": 3802,
-      "mae": 6.8512115,
-      "mean_error": -1.9283822,
-      "probability_samples": 3480,
-      "brier_more": 0.2750998,
-      "brier_multiclass": 0.5523436,
-      "selected_side_samples": 3272,
-      "selected_side_brier": 0.277197,
-      "mean_selected_probability": 0.6517774,
-      "selected_win_rate_including_push_as_nonwin": 0.5116137,
+      "verified_dnp_voids": 220,
+      "projection_samples": 3854,
+      "mae": 6.8675578,
+      "mean_error": -1.9548142,
+      "probability_samples": 3529,
+      "brier_more": 0.2761049,
+      "brier_multiclass": 0.5543204,
+      "selected_side_samples": 3321,
+      "selected_side_brier": 0.2782417,
+      "mean_selected_probability": 0.652024,
+      "selected_win_rate_including_push_as_nonwin": 0.5106896,
       "direction_results": {
-        "HIT": 1848,
-        "MISS": 1722,
+        "HIT": 1873,
+        "MISS": 1749,
         "PASS": 227,
         "PUSH": 5
       },
-      "directional_sample_excluding_push": 3570,
-      "directional_hit_rate_excluding_push": 0.5176471
+      "directional_sample_excluding_push": 3622,
+      "directional_hit_rate_excluding_push": 0.5171176
     },
     "PTS": {
-      "records": 3657,
+      "records": 3658,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
-        "GRADED_RESEARCH": 3375,
-        "PENDING_VERIFIED_FINAL": 103,
-        "VOID_VERIFIED_DNP": 178
+        "GRADED_RESEARCH": 3419,
+        "PENDING_VERIFIED_FINAL": 53,
+        "VOID_VERIFIED_DNP": 185
       },
       "verified_transfer_exclusions": 1,
-      "verified_dnp_voids": 178,
-      "projection_samples": 3375,
-      "mae": 5.3943606,
-      "mean_error": -1.5884048,
-      "probability_samples": 2980,
-      "brier_more": 0.2752027,
-      "brier_multiclass": 0.5546298,
-      "selected_side_samples": 2672,
-      "selected_side_brier": 0.2780206,
-      "mean_selected_probability": 0.6407551,
-      "selected_win_rate_including_push_as_nonwin": 0.5142216,
+      "verified_dnp_voids": 185,
+      "projection_samples": 3419,
+      "mae": 5.4233363,
+      "mean_error": -1.631584,
+      "probability_samples": 3022,
+      "brier_more": 0.2764063,
+      "brier_multiclass": 0.5567953,
+      "selected_side_samples": 2712,
+      "selected_side_brier": 0.2791753,
+      "mean_selected_probability": 0.6407896,
+      "selected_win_rate_including_push_as_nonwin": 0.5129056,
       "direction_results": {
-        "HIT": 1557,
-        "MISS": 1447,
-        "PASS": 357,
+        "HIT": 1576,
+        "MISS": 1470,
+        "PASS": 359,
         "PUSH": 14
       },
-      "directional_sample_excluding_push": 3004,
-      "directional_hit_rate_excluding_push": 0.5183089
+      "directional_sample_excluding_push": 3046,
+      "directional_hit_rate_excluding_push": 0.5173999
     },
     "REB": {
       "records": 1947,
       "statuses": {
-        "GRADED_RESEARCH": 1767,
-        "PENDING_VERIFIED_FINAL": 76,
-        "VOID_VERIFIED_DNP": 104
+        "GRADED_RESEARCH": 1789,
+        "PENDING_VERIFIED_FINAL": 51,
+        "VOID_VERIFIED_DNP": 107
       },
       "verified_transfer_exclusions": 0,
-      "verified_dnp_voids": 104,
-      "projection_samples": 1767,
-      "mae": 2.0746338,
-      "mean_error": 0.030388,
-      "probability_samples": 1681,
+      "verified_dnp_voids": 107,
+      "projection_samples": 1789,
+      "mae": 2.0723325,
+      "mean_error": 0.0350048,
+      "probability_samples": 1702,
       "brier_more": 0.2463195,
-      "brier_multiclass": 0.5278675,
-      "selected_side_samples": 1217,
-      "selected_side_brier": 0.2521674,
-      "mean_selected_probability": 0.5959187,
-      "selected_win_rate_including_push_as_nonwin": 0.5086278,
+      "brier_multiclass": 0.5279973,
+      "selected_side_samples": 1230,
+      "selected_side_brier": 0.2521868,
+      "mean_selected_probability": 0.5958556,
+      "selected_win_rate_including_push_as_nonwin": 0.5081301,
       "direction_results": {
-        "HIT": 649,
-        "MISS": 589,
-        "PASS": 485,
+        "HIT": 655,
+        "MISS": 596,
+        "PASS": 494,
         "PUSH": 44
       },
-      "directional_sample_excluding_push": 1238,
-      "directional_hit_rate_excluding_push": 0.5242326
+      "directional_sample_excluding_push": 1251,
+      "directional_hit_rate_excluding_push": 0.5235811
     }
   },
   "by_model_reference": {
@@ -1026,33 +1026,33 @@
       "directional_hit_rate_excluding_push": 0.8571429
     },
     "9b2a5b589085da21b00aba40fb0ecf9cfea66b1f42fc1d0a6246d531c1a4f64b": {
-      "records": 3985,
+      "records": 3986,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
-        "GRADED_RESEARCH": 3626,
-        "PENDING_VERIFIED_FINAL": 153,
-        "VOID_VERIFIED_DNP": 205
+        "GRADED_RESEARCH": 3678,
+        "PENDING_VERIFIED_FINAL": 94,
+        "VOID_VERIFIED_DNP": 213
       },
       "verified_transfer_exclusions": 1,
-      "verified_dnp_voids": 205,
-      "projection_samples": 3626,
-      "mae": 6.9082687,
-      "mean_error": -2.0001974,
-      "probability_samples": 3480,
-      "brier_more": 0.2750998,
-      "brier_multiclass": 0.5523436,
-      "selected_side_samples": 3272,
-      "selected_side_brier": 0.277197,
-      "mean_selected_probability": 0.6517774,
-      "selected_win_rate_including_push_as_nonwin": 0.5116137,
+      "verified_dnp_voids": 213,
+      "projection_samples": 3678,
+      "mae": 6.9245906,
+      "mean_error": -2.0268789,
+      "probability_samples": 3529,
+      "brier_more": 0.2761049,
+      "brier_multiclass": 0.5543204,
+      "selected_side_samples": 3321,
+      "selected_side_brier": 0.2782417,
+      "mean_selected_probability": 0.652024,
+      "selected_win_rate_including_push_as_nonwin": 0.5106896,
       "direction_results": {
-        "HIT": 1752,
-        "MISS": 1653,
+        "HIT": 1777,
+        "MISS": 1680,
         "PASS": 217,
         "PUSH": 4
       },
-      "directional_sample_excluding_push": 3405,
-      "directional_hit_rate_excluding_push": 0.5145374
+      "directional_sample_excluding_push": 3457,
+      "directional_hit_rate_excluding_push": 0.5140295
     },
     "ad5165ebcebb47dfead98cab07cf478fa653e0f6eda0274e6e06d73d9d593acf": {
       "records": 4,
@@ -1109,87 +1109,87 @@
     "b459dbf67af38b327ecb5d625f5daf428db9a70b3d8b446b5c206f5628b3bb6d": {
       "records": 934,
       "statuses": {
-        "GRADED_RESEARCH": 853,
-        "PENDING_VERIFIED_FINAL": 36,
-        "VOID_VERIFIED_DNP": 45
+        "GRADED_RESEARCH": 865,
+        "PENDING_VERIFIED_FINAL": 23,
+        "VOID_VERIFIED_DNP": 46
       },
       "verified_transfer_exclusions": 0,
-      "verified_dnp_voids": 45,
-      "projection_samples": 853,
-      "mae": 1.7434324,
-      "mean_error": -0.1647954,
-      "probability_samples": 808,
-      "brier_more": 0.2653791,
-      "brier_multiclass": 0.5629851,
-      "selected_side_samples": 530,
-      "selected_side_brier": 0.2691256,
-      "mean_selected_probability": 0.5900858,
-      "selected_win_rate_including_push_as_nonwin": 0.4584906,
+      "verified_dnp_voids": 46,
+      "projection_samples": 865,
+      "mae": 1.7371869,
+      "mean_error": -0.1647167,
+      "probability_samples": 820,
+      "brier_more": 0.2644251,
+      "brier_multiclass": 0.5606223,
+      "selected_side_samples": 536,
+      "selected_side_brier": 0.267877,
+      "mean_selected_probability": 0.590272,
+      "selected_win_rate_including_push_as_nonwin": 0.4645522,
       "direction_results": {
-        "HIT": 254,
+        "HIT": 260,
         "MISS": 274,
-        "PASS": 299,
+        "PASS": 305,
         "PUSH": 26
       },
-      "directional_sample_excluding_push": 528,
-      "directional_hit_rate_excluding_push": 0.4810606
+      "directional_sample_excluding_push": 534,
+      "directional_hit_rate_excluding_push": 0.4868914
     },
     "c1b86e03e3c1a59aaf3900d4b7a43ec53e3209cdb71bcec5cb8a81d8963da516": {
       "records": 1939,
       "statuses": {
-        "GRADED_RESEARCH": 1759,
-        "PENDING_VERIFIED_FINAL": 76,
-        "VOID_VERIFIED_DNP": 104
+        "GRADED_RESEARCH": 1781,
+        "PENDING_VERIFIED_FINAL": 51,
+        "VOID_VERIFIED_DNP": 107
       },
       "verified_transfer_exclusions": 0,
-      "verified_dnp_voids": 104,
-      "projection_samples": 1759,
-      "mae": 2.0745184,
-      "mean_error": 0.0304125,
-      "probability_samples": 1673,
-      "brier_more": 0.2466727,
-      "brier_multiclass": 0.5286503,
-      "selected_side_samples": 1210,
-      "selected_side_brier": 0.252692,
-      "mean_selected_probability": 0.595882,
-      "selected_win_rate_including_push_as_nonwin": 0.5066116,
+      "verified_dnp_voids": 107,
+      "projection_samples": 1781,
+      "mae": 2.0722082,
+      "mean_error": 0.0350497,
+      "probability_samples": 1694,
+      "brier_more": 0.2466684,
+      "brier_multiclass": 0.5287709,
+      "selected_side_samples": 1223,
+      "selected_side_brier": 0.2527059,
+      "mean_selected_probability": 0.595819,
+      "selected_win_rate_including_push_as_nonwin": 0.5061325,
       "direction_results": {
-        "HIT": 643,
-        "MISS": 588,
-        "PASS": 484,
+        "HIT": 649,
+        "MISS": 595,
+        "PASS": 493,
         "PUSH": 44
       },
-      "directional_sample_excluding_push": 1231,
-      "directional_hit_rate_excluding_push": 0.5223396
+      "directional_sample_excluding_push": 1244,
+      "directional_hit_rate_excluding_push": 0.5217042
     },
     "c58908e1f3fd57be05dd464789bf437522d14f1f7266c383ae466106eef75535": {
-      "records": 3501,
+      "records": 3502,
       "statuses": {
         "EXCLUDED_VERIFIED_TRANSFER": 1,
-        "GRADED_RESEARCH": 3223,
-        "PENDING_VERIFIED_FINAL": 103,
-        "VOID_VERIFIED_DNP": 174
+        "GRADED_RESEARCH": 3267,
+        "PENDING_VERIFIED_FINAL": 53,
+        "VOID_VERIFIED_DNP": 181
       },
       "verified_transfer_exclusions": 1,
-      "verified_dnp_voids": 174,
-      "projection_samples": 3223,
-      "mae": 5.4197415,
-      "mean_error": -1.6300723,
-      "probability_samples": 2971,
-      "brier_more": 0.2753129,
-      "brier_multiclass": 0.554863,
-      "selected_side_samples": 2663,
-      "selected_side_brier": 0.278153,
-      "mean_selected_probability": 0.6409109,
-      "selected_win_rate_including_push_as_nonwin": 0.5137063,
+      "verified_dnp_voids": 181,
+      "projection_samples": 3267,
+      "mae": 5.4497235,
+      "mean_error": -1.6746994,
+      "probability_samples": 3013,
+      "brier_more": 0.2765186,
+      "brier_multiclass": 0.5570317,
+      "selected_side_samples": 2703,
+      "selected_side_brier": 0.2793096,
+      "mean_selected_probability": 0.6409432,
+      "selected_win_rate_including_push_as_nonwin": 0.5123936,
       "direction_results": {
-        "HIT": 1482,
-        "MISS": 1385,
-        "PASS": 342,
+        "HIT": 1501,
+        "MISS": 1408,
+        "PASS": 344,
         "PUSH": 14
       },
-      "directional_sample_excluding_push": 2867,
-      "directional_hit_rate_excluding_push": 0.5169166
+      "directional_sample_excluding_push": 2909,
+      "directional_hit_rate_excluding_push": 0.5159849
     }
   },
   "outcomes": [
@@ -216664,599 +216664,3032 @@
     },
     {
       "comparison_id": "018d0db534872a7db60565b14cb33f7bba3cb5ecd12eee06485aca45340f50c1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 16.0,
+      "projection_error": -7.719955675751574,
+      "absolute_error": 7.719955675751574,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "84cfd06e09ea680bc7bf65a1259853971181572fc6acda88e05c2a80427346a7"
+        }
+      ],
+      "brier_more": 0.16011084810013412,
+      "brier_multiclass": 0.32022169620026825,
+      "selected_probability": 0.5998614638651582,
+      "selected_won": 1,
+      "selected_brier": 0.16011084810013412
     },
     {
       "comparison_id": "029b8fdbb840d953864e6cc01e946ce270ab33e6a4d0f1cf151ce9dad0f906e9",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 21.0,
+      "projection_error": -6.542858176222262,
+      "absolute_error": 6.542858176222262,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "84cfd06e09ea680bc7bf65a1259853971181572fc6acda88e05c2a80427346a7"
+        }
+      ],
+      "brier_more": 0.1662666057703344,
+      "brier_multiclass": 0.33253321154066884,
+      "selected_probability": 0.5922419764488571,
+      "selected_won": 1,
+      "selected_brier": 0.1662666057703344
     },
     {
       "comparison_id": "045ee91185ea34cd53c130aae3dde66685323fe8b773c41988633cccb5eb995a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "COACH'S DECISION",
+      "final_evidence": [
+        {
+          "source": "ESPN_FINAL",
+          "source_game_id": "401910233",
+          "source_row_sha256": "90f00672e4ecee469303398cad7c8fb9d025805b58005a048239eff43b2e94df"
+        }
+      ]
     },
     {
       "comparison_id": "062b45ab951c7bae75053a604a439ed96f9e8ee2ec67891cd9915b13dd6f3116",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 8.0,
+      "projection_error": -4.091987893747784,
+      "absolute_error": 4.091987893747784,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6283741534d10b74be3b282b49f20a3f4d9e8af328450034c8f48e7e6d5764ba"
+        }
+      ],
+      "brier_more": 0.39134670885309697,
+      "brier_multiclass": 0.7826934177061939,
+      "selected_probability": 0.6255771006463527,
+      "selected_won": 0,
+      "selected_brier": 0.39134670885309697
     },
     {
       "comparison_id": "0c0dbf5296fdf8756082987ec4593d2ba31899f065c60292bec6d94966a2b8ac",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 18.0,
+      "projection_error": -3.9037880424447327,
+      "absolute_error": 3.9037880424447327,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "ce55e89ea1fc104df40a75086ba9a7b1008ecf8fd3e9b31bb72390338ea9aeef"
+        }
+      ],
+      "brier_more": 0.052755684894307986,
+      "brier_multiclass": 0.10551136978861596,
+      "selected_probability": 0.7703139427516159,
+      "selected_won": 1,
+      "selected_brier": 0.05275568489430797
     },
     {
       "comparison_id": "0dc6d694760ba8f5c165fa7bcb36d5c4370e8441a9eaefa0aa46244aa530e8b1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 9.0,
+      "projection_error": 3.642415100773176,
+      "absolute_error": 3.642415100773176,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6e0620e3bc093ee60ccc7fe375c9932bcd65c30e5d8b62add91258e92790aff0"
+        }
+      ],
+      "brier_more": 0.17476723074391523,
+      "brier_multiclass": 0.3495344614878304,
+      "selected_probability": 0.5819482917820868,
+      "selected_won": 1,
+      "selected_brier": 0.1747672307439152
     },
     {
       "comparison_id": "1026af2dd1e2cb77832b48a0d3a0725392dca561200f7c30b5a894faaeb682e6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 8.0,
+      "projection_error": -3.1722933584785338,
+      "absolute_error": 3.1722933584785338,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "4eb84230c24d63fe1e1583b4ec9b0d21e7635b19e0be30e907953421c464177f"
+        }
+      ],
+      "brier_more": 0.4213604185903355,
+      "brier_multiclass": 0.6937601299014656
     },
     {
       "comparison_id": "105d6c9899fcc1d1e56829b29a666abcdb75793ad3122485b767874cfdd86e20",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -2.3090824991845516,
+      "absolute_error": 2.3090824991845516,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "ce55e89ea1fc104df40a75086ba9a7b1008ecf8fd3e9b31bb72390338ea9aeef"
+        }
+      ],
+      "brier_more": 0.04809172052939365,
+      "brier_multiclass": 0.09618344105878732,
+      "selected_probability": 0.7807017543859649,
+      "selected_won": 1,
+      "selected_brier": 0.048091720529393665
     },
     {
       "comparison_id": "11bbce06ff485bc8935da0d0f2d4c76e6b14b79a02ced97ef7c3bac92f878663",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 17.0,
+      "projection_error": -8.446638135431243,
+      "absolute_error": 8.446638135431243,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "265a6cdada2d44a5b26fd502c7fb98356ba27be3ba4b85422f7f61a17be733bc"
+        }
+      ],
+      "brier_more": 0.20773894857652334,
+      "brier_multiclass": 0.41547789715304667,
+      "selected_probability": 0.5442161163703533,
+      "selected_won": 1,
+      "selected_brier": 0.20773894857652334
     },
     {
       "comparison_id": "13ee99f6d1ac9be7e8a2938535efc33372a44b399fce222c87a222f4afd1b5d8",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -0.021463613952699134,
+      "absolute_error": 0.021463613952699134,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a7b5370f16cbcbcdb308725237348a747ab50dba885b9ba3deaa1efa10295fb5"
+        }
+      ],
+      "brier_more": 0.1858284773804014,
+      "brier_multiclass": 0.3716569547608028,
+      "selected_probability": 0.5689217270838144,
+      "selected_won": 1,
+      "selected_brier": 0.1858284773804014
     },
     {
       "comparison_id": "15590cb5d8c076685e7169d38b82e201e5f4a4dce79a35a9c08e5a0bd08940a6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 33.0,
+      "projection_error": -8.091456232329044,
+      "absolute_error": 8.091456232329044,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "e79519f1e3b709932d784b78c6c2d6e42b5972013369c021eaafd2a7d21a5ded"
+        }
+      ],
+      "brier_more": 0.19623345644813792,
+      "brier_multiclass": 0.3924669128962758,
+      "selected_probability": 0.5570175438596491,
+      "selected_won": 1,
+      "selected_brier": 0.19623345644813792
     },
     {
       "comparison_id": "156e0865084120142a2ec309420b33fa9974f803e398260166a3785fe60df07b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 4.0,
+      "projection_error": 1.0027735336061916,
+      "absolute_error": 1.0027735336061916,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.1355640324873027,
+      "brier_multiclass": 0.4337994686624224
     },
     {
       "comparison_id": "15cf37a0044c3eecfdbd9b5c50273256399bf3dfcdb460cd06e8e09837b74544",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 10.0,
+      "projection_error": 11.425587115565314,
+      "absolute_error": 11.425587115565314,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "7af957b5c844f7d8594f1d1341f2d8bfcf3ad299ab2d79a1003be35a8e01c827"
+        }
+      ],
+      "brier_more": 0.08406251571973136,
+      "brier_multiclass": 0.16812503143946272,
+      "selected_probability": 0.7100646352723915,
+      "selected_won": 1,
+      "selected_brier": 0.08406251571973136
     },
     {
       "comparison_id": "165d8867c7fa935de6960dbaef8a997df987590a8906e9d75051aebaa43b1ff5",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 22.0,
+      "projection_error": -1.5810864458994232,
+      "absolute_error": 1.5810864458994232,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "24700dc8469a573aa1670304070a0f65070314c547b438f439e40ed857e5de43"
+        }
+      ],
+      "brier_more": 0.1131207322261527,
+      "brier_multiclass": 0.22624146445230536,
+      "selected_probability": 0.6636657433056325,
+      "selected_won": 1,
+      "selected_brier": 0.11312073222615265
     },
     {
       "comparison_id": "1a46ef99e03d5b341afd585c39dc687ef3267c2b3c998149fe1f5ac37891610b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 2.0,
+      "projection_error": 1.930993555622297,
+      "absolute_error": 1.930993555622297,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "c768db2239122a38c567f195ee6bf42a62a3d1cad83c0800d45a9eb431566a94"
+        }
+      ],
+      "brier_more": 0.28978786568891,
+      "brier_multiclass": 0.57957573137782,
+      "selected_probability": 0.5383194829178208,
+      "selected_won": 0,
+      "selected_brier": 0.28978786568891
     },
     {
       "comparison_id": "1a4b1fb9403e617d6edd415483cad7b8594fd05d3721b67dc51ba6374acad88d",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "1c28bb1477038c033a58af059fa75ed4855abef51aa3d50d1c485583b77e4839",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -0.021463613952699134,
+      "absolute_error": 0.021463613952699134,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a7b5370f16cbcbcdb308725237348a747ab50dba885b9ba3deaa1efa10295fb5"
+        }
+      ],
+      "brier_more": 0.14286340318978571,
+      "brier_multiclass": 0.28572680637957143,
+      "selected_probability": 0.6220272454398522,
+      "selected_won": 1,
+      "selected_brier": 0.14286340318978571
     },
     {
       "comparison_id": "1d8b4afa333ddb3aebf20eda4bc4764d977770535c074aa217a397c66affe906",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 40.0,
+      "projection_error": -10.19841152464888,
+      "absolute_error": 10.19841152464888,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "fa694826301e9382ed90820cdc273c4a5eddf6c04e8cbc1c498c86fa24e0a179"
+        }
+      ],
+      "brier_more": 0.43892154330034644,
+      "brier_multiclass": 0.8121054080991466,
+      "selected_probability": 0.6084949215143121,
+      "selected_won": 0,
+      "selected_brier": 0.3702660695087088
     },
     {
       "comparison_id": "1eb0bd0db8ee702119de954b9dd98a32e9a1569735d4bcb2a83dd2d516b99733",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 55.0,
+      "projection_error": -26.961345245502365,
+      "absolute_error": 26.961345245502365,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "4351db262ec0edcb7f818dab803fcdb87e2bd17e6fe427f625c734f29fb5d0f4"
+        }
+      ],
+      "brier_more": 0.9507600463470968,
+      "brier_multiclass": 1.9015200926941935,
+      "selected_probability": 0.9750692520775623,
+      "selected_won": 0,
+      "selected_brier": 0.9507600463470968
     },
     {
       "comparison_id": "1f59f4254f34692222c6f7a47e7d413e68d24206f5aff33bb1d8d9b65a7f4d45",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 0.0,
+      "projection_error": 3.471855758924672,
+      "absolute_error": 3.471855758924672,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.41260822769015654,
+      "brier_multiclass": 0.8252164553803131,
+      "selected_probability": 0.6423458785499885,
+      "selected_won": 0,
+      "selected_brier": 0.41260822769015654
     },
     {
       "comparison_id": "2009479385779978605de8b2a29d49dadd241cdf021372ffabc609177512eedb",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": 11.889641204590742,
+      "absolute_error": 11.889641204590742,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5ce42f0f6ee67736246fb41636fd7273c088c5b4c20cf32fe1143c3ab84342a0"
+        }
+      ],
+      "brier_more": 0.30975442902099,
+      "brier_multiclass": 0.61950885804198,
+      "selected_probability": 0.5565558633425669,
+      "selected_won": 0,
+      "selected_brier": 0.30975442902099
     },
     {
       "comparison_id": "205fb40ae8a571a84c0fe456ddd3cfb9de09844fc4df059d551776341d676209",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 12.0,
+      "projection_error": 0.9259260855100386,
+      "absolute_error": 0.9259260855100386,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.19014592386832854,
+      "brier_multiclass": 0.3802918477366571,
+      "selected_probability": 0.5639427516158818,
+      "selected_won": 1,
+      "selected_brier": 0.19014592386832854
     },
     {
       "comparison_id": "206bd4552b5e5bfe244b7526e7b8f6f71d6799db63a6325bab2728fc082d0dbf",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": -5.060583813766872,
+      "absolute_error": 5.060583813766872,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6283741534d10b74be3b282b49f20a3f4d9e8af328450034c8f48e7e6d5764ba"
+        }
+      ],
+      "brier_more": 0.25150306055248867,
+      "brier_multiclass": 0.5030061211049773,
+      "selected_probability": 0.49849919187254677,
+      "selected_won": 1,
+      "selected_brier": 0.25150306055248867
     },
     {
       "comparison_id": "221ed30dd68278f4d03ba2d82e3f4f714a5f1c5ed30ae5cd70d07aa094f44a73",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 33.0,
+      "projection_error": -8.091456232329044,
+      "absolute_error": 8.091456232329044,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "e79519f1e3b709932d784b78c6c2d6e42b5972013369c021eaafd2a7d21a5ded"
+        }
+      ],
+      "brier_more": 0.16059149672304876,
+      "brier_multiclass": 0.3211829934460976,
+      "selected_probability": 0.5992613111726686,
+      "selected_won": 1,
+      "selected_brier": 0.16059149672304876
     },
     {
       "comparison_id": "232ab3920171c9d2c305db5547241786a6b61a51196a94c556bf32c8dbe6f32b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -0.021463613952699134,
+      "absolute_error": 0.021463613952699134,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a7b5370f16cbcbcdb308725237348a747ab50dba885b9ba3deaa1efa10295fb5"
+        }
+      ],
+      "brier_more": 0.10374616401354103,
+      "brier_multiclass": 0.207492328027082,
+      "selected_probability": 0.6779034864927268,
+      "selected_won": 1,
+      "selected_brier": 0.10374616401354103
     },
     {
       "comparison_id": "25387de2c7f771e0ae0ab1ad92488e326874ef3970ff1a9819505a4efa1c8ffd",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 11.0,
+      "projection_error": -0.9909986173738261,
+      "absolute_error": 0.9909986173738261,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5c0e146b0ff7095bb3a5ac09bf75cc0804eeaf9bf8e2744ac4687f1f45bd6913"
+        }
+      ],
+      "brier_more": 0.24335044705850256,
+      "brier_multiclass": 0.4867008941170051,
+      "selected_probability": 0.5066943674976916,
+      "selected_won": 1,
+      "selected_brier": 0.24335044705850256
     },
     {
       "comparison_id": "25e1beac7b120a1514f43c65b5903b5511bd61180d725e4a5e5baa8166fbaa4f",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -14.050361742270468,
+      "absolute_error": 14.050361742270468,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.6023078483982713,
+      "brier_multiclass": 1.1381659943950364,
+      "selected_probability": 0.7306094182825484,
+      "selected_won": 0,
+      "selected_brier": 0.5337901220831638
     },
     {
       "comparison_id": "285ba2363228f59bc2e0555ba56dca6f13e681ac0c1bd2eb845bb272be3a3b18",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 37.0,
+      "projection_error": -15.214809214881512,
+      "absolute_error": 15.214809214881512,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.4843928645421689,
+      "brier_multiclass": 0.9687857290843378,
+      "selected_probability": 0.695983379501385,
+      "selected_won": 0,
+      "selected_brier": 0.4843928645421689
     },
     {
       "comparison_id": "2c70347ae0bfd77c5e4a72381103b44eae968b3bd9c9ae5962aea6e85e8540e8",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 12.0,
+      "projection_error": 2.799193285783403,
+      "absolute_error": 2.799193285783403,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5c0e146b0ff7095bb3a5ac09bf75cc0804eeaf9bf8e2744ac4687f1f45bd6913"
+        }
+      ],
+      "brier_more": 0.19858125478040559,
+      "brier_multiclass": 0.3971625095608112,
+      "selected_probability": 0.5543754329254214,
+      "selected_won": 1,
+      "selected_brier": 0.19858125478040564
     },
     {
       "comparison_id": "2da92499b4d2cd39bac3a73fbdfba5ad0e41701ffc8a2784b5f4e0447ff89fd7",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "32ce433ad56a34294f31b4e5c4415f4a89b09bb0c63786295ddb0f889fa7217e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 5.0,
+      "projection_error": 5.2877234937519315,
+      "absolute_error": 5.2877234937519315,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "7af957b5c844f7d8594f1d1341f2d8bfcf3ad299ab2d79a1003be35a8e01c827"
+        }
+      ],
+      "brier_more": 0.11925766206350301,
+      "brier_multiclass": 0.23851532412700605,
+      "selected_probability": 0.65466297322253,
+      "selected_won": 1,
+      "selected_brier": 0.11925766206350305
     },
     {
       "comparison_id": "345e2b37ea6d44c7d794bcbd9d6f228db0face59474e96a5e5c2b72e0b37ab8e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 26.0,
+      "projection_error": -7.543580344693908,
+      "absolute_error": 7.543580344693908,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.6651358845551455,
+      "brier_multiclass": 1.330271769110291,
+      "selected_probability": 0.8155586334256695,
+      "selected_won": 0,
+      "selected_brier": 0.6651358845551455
     },
     {
       "comparison_id": "374ec470aa8b017bc8d5055014a5ac613290422e65eda790f3dbe8625620ae23",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 11.0,
+      "projection_error": -2.860528930212636,
+      "absolute_error": 2.860528930212636,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "4351db262ec0edcb7f818dab803fcdb87e2bd17e6fe427f625c734f29fb5d0f4"
+        }
+      ],
+      "brier_more": 0.2040820252385349,
+      "brier_multiclass": 0.40816405047706983,
+      "selected_probability": 0.5482456140350878,
+      "selected_won": 1,
+      "selected_brier": 0.2040820252385349
     },
     {
       "comparison_id": "3892d993c986a30f5b61271353bf98d27507913cc0daec2d6f023a82cb808784",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 0.0,
+      "projection_error": 9.913499021823936,
+      "absolute_error": 9.913499021823936,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "7af957b5c844f7d8594f1d1341f2d8bfcf3ad299ab2d79a1003be35a8e01c827"
+        }
+      ],
+      "brier_more": 0.19115385172850968,
+      "brier_multiclass": 0.3823077034570194,
+      "selected_probability": 0.5627885503231763,
+      "selected_won": 1,
+      "selected_brier": 0.19115385172850974
     },
     {
       "comparison_id": "397a8a2e3e5acc1c1bdb666c54644a241675a6c0d3610ae6e8992d8cbd0d054b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": 0.34092777256606954,
+      "absolute_error": 0.34092777256606954,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "ce55e89ea1fc104df40a75086ba9a7b1008ecf8fd3e9b31bb72390338ea9aeef"
+        }
+      ],
+      "brier_more": 0.16375212189729807,
+      "brier_multiclass": 0.3275042437945961
     },
     {
       "comparison_id": "397b3ed3d356e3333a9c0fc7e71747aeb5384048bf76e8201785c6dc50d63e77",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 15.0,
+      "projection_error": 5.209988603678454,
+      "absolute_error": 5.209988603678454,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.36690257986902425,
+      "brier_multiclass": 0.7338051597380485,
+      "selected_probability": 0.605724838411819,
+      "selected_won": 0,
+      "selected_brier": 0.36690257986902425
     },
     {
       "comparison_id": "3ad664e6950f98ca53c85364365cf002ed7c9542f095785db1853ab2fb182bd0",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 19.0,
+      "projection_error": -1.1177680324099057,
+      "absolute_error": 1.1177680324099057,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "3946ff0cbcceb1f74f124abe9d34f8fdaebe963d8db312210e149c6374f6c1ee"
+        }
+      ]
     },
     {
       "comparison_id": "3b8d10b99f432a6cb09958327aca5fa54df36914687569c7773c24d470a7f617",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 22.0,
+      "projection_error": -1.5810864458994232,
+      "absolute_error": 1.5810864458994232,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "24700dc8469a573aa1670304070a0f65070314c547b438f439e40ed857e5de43"
+        }
+      ],
+      "brier_more": 0.1461314753570031,
+      "brier_multiclass": 0.2922629507140062,
+      "selected_probability": 0.6177285318559557,
+      "selected_won": 1,
+      "selected_brier": 0.1461314753570031
     },
     {
       "comparison_id": "3cf85ac5e3b0be21ae976215130deafa0cebb8accc2143a38c2f0bcb956dd3b1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 2.0,
+      "projection_error": 1.2957930180521906,
+      "absolute_error": 1.2957930180521906,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1711f964161188a7721e9279c4e363f3575e9478dcfee29257b4608233151837"
+        }
+      ],
+      "brier_more": 0.07062757252928567,
+      "brier_multiclass": 0.14125514505857134,
+      "selected_probability": 0.7342415146617409,
+      "selected_won": 1,
+      "selected_brier": 0.07062757252928567
     },
     {
       "comparison_id": "3edfffa125e36d960e025b925ce92e37a8e854251011c7fc9fc2129515542fc7",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "4000fc75aca3eb308a4c7ecc067213d98553d85c951b49fe0e78f2a0767b342b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 5.0,
+      "projection_error": -2.3911897557787487,
+      "absolute_error": 2.3911897557787487,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a7b5370f16cbcbcdb308725237348a747ab50dba885b9ba3deaa1efa10295fb5"
+        }
+      ],
+      "brier_more": 0.31907372522037464,
+      "brier_multiclass": 0.6381474504407493
     },
     {
       "comparison_id": "42666b8ccdcd84ad7ca0471815155c075d38af5434f9ceb215ff3e9ffab45ac2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 26.0,
+      "projection_error": -6.704317692023114,
+      "absolute_error": 6.704317692023114,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.3876010965232004,
+      "brier_multiclass": 0.7752021930464008,
+      "selected_probability": 0.6225761772853186,
+      "selected_won": 0,
+      "selected_brier": 0.3876010965232004
     },
     {
       "comparison_id": "44ae7d114cfa98e608972c06037f48f80ce5fb2787aba314800c127d94365d42",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 49.0,
+      "projection_error": -9.797907456769352,
+      "absolute_error": 9.797907456769352,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "fa694826301e9382ed90820cdc273c4a5eddf6c04e8cbc1c498c86fa24e0a179"
+        }
+      ],
+      "brier_more": 0.42496434018905455,
+      "brier_multiclass": 0.8499286803781091,
+      "selected_probability": 0.6518928901200369,
+      "selected_won": 0,
+      "selected_brier": 0.42496434018905455
     },
     {
       "comparison_id": "4605293e57ef47d143062b274abd0f12d4934906c468905f1c6276538b3d8dcb",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "46fadfea93940c0770c7ff68da78d8cb78ad284b30df298049c0ab4dedb6f731",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 36.0,
+      "projection_error": -20.556836818544134,
+      "absolute_error": 20.556836818544134,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "4351db262ec0edcb7f818dab803fcdb87e2bd17e6fe427f625c734f29fb5d0f4"
+        }
+      ],
+      "brier_more": 0.9638598047215039,
+      "brier_multiclass": 1.9277196094430078,
+      "selected_probability": 0.9817636195752539,
+      "selected_won": 0,
+      "selected_brier": 0.9638598047215039
     },
     {
       "comparison_id": "4729c284004269ac5bbda2daf04781b216ce7880326c375ca7ca4f66770bd8f5",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 2.0,
+      "projection_error": 1.216155540604138,
+      "absolute_error": 1.216155540604138,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.15992612259131128,
+      "brier_multiclass": 0.3198522451826226,
+      "selected_probability": 0.6000923574232279,
+      "selected_won": 1,
+      "selected_brier": 0.15992612259131134
     },
     {
       "comparison_id": "48986d36ec13f3dd710150e7911bcab611c84505819ec15a99f5f600fef2a839",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "48b312090a9715bdeed90017e95445b4da77e9e38e4aab271b3aa869a57b2357",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 0.0,
+      "projection_error": 7.869283882384617,
+      "absolute_error": 7.869283882384617,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "9cc37510fa479bba90c86a20f025fc6afcb242df5eef616699626124bc605343"
+        }
+      ],
+      "brier_more": 0.4129049080528113,
+      "brier_multiclass": 0.8258098161056227,
+      "selected_probability": 0.6425767721080582,
+      "selected_won": 0,
+      "selected_brier": 0.4129049080528113
     },
     {
       "comparison_id": "4a427d17322b3c6e792e5593e137423d3c2f35482b73f4db72a97df763d3b3c2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -14.050361742270468,
+      "absolute_error": 14.050361742270468,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.6023078483982713,
+      "brier_multiclass": 1.2046156967965427,
+      "selected_probability": 0.7760849492151431,
+      "selected_won": 0,
+      "selected_brier": 0.6023078483982713
     },
     {
       "comparison_id": "4b854b355a7533e078206c15b85e6d4b10d58ea7e6aa646b0bab4e8e170ccc93",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 48.0,
+      "projection_error": -20.205202048784873,
+      "absolute_error": 20.205202048784873,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "4eb84230c24d63fe1e1583b4ec9b0d21e7635b19e0be30e907953421c464177f"
+        }
+      ],
+      "brier_more": 0.8992573039733514,
+      "brier_multiclass": 1.7985146079467027,
+      "selected_probability": 0.948291782086796,
+      "selected_won": 0,
+      "selected_brier": 0.8992573039733514
     },
     {
       "comparison_id": "4cadf24429809e12dccde597d109a808c8e57b6f60f954c0c276470790c58b8c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -4.632165114833775,
+      "absolute_error": 4.632165114833775,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "e79519f1e3b709932d784b78c6c2d6e42b5972013369c021eaafd2a7d21a5ded"
+        }
+      ],
+      "brier_more": 0.17245882815850433,
+      "brier_multiclass": 0.34491765631700866,
+      "selected_probability": 0.5847183748845799,
+      "selected_won": 1,
+      "selected_brier": 0.17245882815850433
     },
     {
       "comparison_id": "4cc6fd82fb82d5d0627a22ab0bb20fc1f65672ea64f72ffd0936a6b1adfa9f5e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": -5.060583813766872,
+      "absolute_error": 5.060583813766872,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6283741534d10b74be3b282b49f20a3f4d9e8af328450034c8f48e7e6d5764ba"
+        }
+      ],
+      "brier_more": 0.3179178785557461,
+      "brier_multiclass": 0.5733073718912602
     },
     {
       "comparison_id": "4dbac1af8ced17c0deee18f6e8860ecd61861fb627d50e62a8e0f7d8c59bac76",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -11.766266647095833,
+      "absolute_error": 11.766266647095833,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "4eb84230c24d63fe1e1583b4ec9b0d21e7635b19e0be30e907953421c464177f"
+        }
+      ],
+      "brier_more": 0.8280495852548706,
+      "brier_multiclass": 1.6560991705097412,
+      "selected_probability": 0.909972299168975,
+      "selected_won": 0,
+      "selected_brier": 0.8280495852548706
     },
     {
       "comparison_id": "50bda3b85b888fa9d23d1ce42de691211753f0d631e54fb3208e3f3465966424",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 12.0,
+      "projection_error": -2.0310465530379123,
+      "absolute_error": 2.0310465530379123,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a629c944a48944229b9cf9bd5636511e19b79219dc4d7311e032236edfc7c366"
+        }
+      ],
+      "brier_more": 0.18773776759778635,
+      "brier_multiclass": 0.3754755351955727,
+      "selected_probability": 0.5667128347183749,
+      "selected_won": 1,
+      "selected_brier": 0.18773776759778635
     },
     {
       "comparison_id": "5121be7da9b7e57a8514bb40fe62a96d1682184f258de322f648d1a1692fc797",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 21.0,
+      "projection_error": -6.019429522640706,
+      "absolute_error": 6.019429522640706,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "84cfd06e09ea680bc7bf65a1259853971181572fc6acda88e05c2a80427346a7"
+        }
+      ],
+      "brier_more": 0.18543055784278137,
+      "brier_multiclass": 0.3309151973436205,
+      "selected_probability": 0.5693835141999538,
+      "selected_won": 1,
+      "selected_brier": 0.18543055784278137
     },
     {
       "comparison_id": "52cc3f0c4642ec955a3e6ac1e438dfece21089772aa0d42f1a500d14e68ffab9",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 2.0,
+      "projection_error": 0.5743490083093739,
+      "absolute_error": 0.5743490083093739,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a629c944a48944229b9cf9bd5636511e19b79219dc4d7311e032236edfc7c366"
+        }
+      ],
+      "brier_more": 0.10045329310787297,
+      "brier_multiclass": 0.20090658621574595,
+      "selected_probability": 0.683056325023084,
+      "selected_won": 1,
+      "selected_brier": 0.10045329310787297
     },
     {
       "comparison_id": "53aa9f1d1ff67bb4bf6ff70377f4693f035e877b3ef62a5debc11dcfb423fcc6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 11.0,
+      "projection_error": 4.34157734927695,
+      "absolute_error": 4.34157734927695,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6e0620e3bc093ee60ccc7fe375c9932bcd65c30e5d8b62add91258e92790aff0"
+        }
+      ],
+      "brier_more": 0.1754277115239023,
+      "brier_multiclass": 0.35085542304780454,
+      "selected_probability": 0.5811590856615101,
+      "selected_won": 1,
+      "selected_brier": 0.17542771152390224
     },
     {
       "comparison_id": "564c84f99682dca71deaf2bcf3659d478142d6468436427dcf63cb963facf39b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 15.0,
+      "projection_error": 4.899592509232242,
+      "absolute_error": 4.899592509232242,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.29327775262620764,
+      "brier_multiclass": 0.5865555052524153,
+      "selected_probability": 0.5415512465373962,
+      "selected_won": 0,
+      "selected_brier": 0.29327775262620764
     },
     {
       "comparison_id": "570f40a6bd0e906876ad004418b171b4773ec6bf8875d98188eb1f5cd3d7ee2c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a54afe83ef567e647adecdd0a0a43e92238dac9675e5cf365fe65e30814a3496"
+        }
+      ]
     },
     {
       "comparison_id": "58fea47e74f55444cf5c88518e16ed24f88e83bc58d0ac29b458f3c7e1631f6a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -4.632165114833775,
+      "absolute_error": 4.632165114833775,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "e79519f1e3b709932d784b78c6c2d6e42b5972013369c021eaafd2a7d21a5ded"
+        }
+      ],
+      "brier_more": 0.22899273716438642,
+      "brier_multiclass": 0.4579854743287728,
+      "selected_probability": 0.5214681440443213,
+      "selected_won": 1,
+      "selected_brier": 0.22899273716438642
     },
     {
       "comparison_id": "5a1c17d82f1918e89270f7484b9d81b7eca3e05a8a3c3f5c686c1010189bd59a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a54afe83ef567e647adecdd0a0a43e92238dac9675e5cf365fe65e30814a3496"
+        }
+      ]
     },
     {
       "comparison_id": "5db0a3d37e39a5bcc6845beee6ecfd3762231f551ebfc70513be009bf28c24b2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": 2.1262029627948564,
+      "absolute_error": 2.1262029627948564,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "c768db2239122a38c567f195ee6bf42a62a3d1cad83c0800d45a9eb431566a94"
+        }
+      ],
+      "brier_more": 0.16796560064498792,
+      "brier_multiclass": 0.33593120128997583,
+      "selected_probability": 0.5901639344262295,
+      "selected_won": 1,
+      "selected_brier": 0.16796560064498792
     },
     {
       "comparison_id": "5e60469e7f453c3cc60a36bcad24cc5a4d5f177c6036114c218bf5c4256d0322",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": -5.060583813766872,
+      "absolute_error": 5.060583813766872,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6283741534d10b74be3b282b49f20a3f4d9e8af328450034c8f48e7e6d5764ba"
+        }
+      ],
+      "brier_more": 0.3179178785557461,
+      "brier_multiclass": 0.6358357571114922,
+      "selected_probability": 0.5638420688062803,
+      "selected_won": 0,
+      "selected_brier": 0.3179178785557461
     },
     {
       "comparison_id": "5fa8906c40840bd9224efa2b215320e1ac4f7b75050d791535ad475360ef36f8",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 55.0,
+      "projection_error": -26.961345245502365,
+      "absolute_error": 26.961345245502365,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "4351db262ec0edcb7f818dab803fcdb87e2bd17e6fe427f625c734f29fb5d0f4"
+        }
+      ],
+      "brier_more": 0.9588803799848067,
+      "brier_multiclass": 1.9096576913927916,
+      "selected_probability": 0.9750692520775623,
+      "selected_won": 0,
+      "selected_brier": 0.9507600463470968
     },
     {
       "comparison_id": "67e155a5e0ae87274b64ed9ed0037d04b55c301ad524847ed5ac4cd1fb5bcb3e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1674236eca4ef314b3c60a212a8c5ee477a4ac5c438f6eae8a81e94a3db65a38"
+        }
+      ]
     },
     {
       "comparison_id": "68c370f6494f56cc603492b2c1e3c437b09febce6b0d2835302f945f4dfefbc9",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 12.0,
+      "projection_error": -0.3386719517118255,
+      "absolute_error": 0.3386719517118255,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "24700dc8469a573aa1670304070a0f65070314c547b438f439e40ed857e5de43"
+        }
+      ],
+      "brier_more": 0.175733594568625,
+      "brier_multiclass": 0.35146718913725,
+      "selected_probability": 0.5807940904893814,
+      "selected_won": 1,
+      "selected_brier": 0.175733594568625
     },
     {
       "comparison_id": "68de9bd27d0529665793bcb04bd3cb138f07d206c30dbc45a5488f740a030b2c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 17.0,
+      "projection_error": -8.446638135431243,
+      "absolute_error": 8.446638135431243,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "265a6cdada2d44a5b26fd502c7fb98356ba27be3ba4b85422f7f61a17be733bc"
+        }
+      ],
+      "brier_more": 0.1449655954737399,
+      "brier_multiclass": 0.24426448619839222,
+      "selected_probability": 0.6192565227430155,
+      "selected_won": 1,
+      "selected_brier": 0.1449655954737399
     },
     {
       "comparison_id": "6c8036f074d599063ae71bdb012f49c3b2be720f33de72055991d9b30ece7cd8",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": 11.889641204590742,
+      "absolute_error": 11.889641204590742,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5ce42f0f6ee67736246fb41636fd7273c088c5b4c20cf32fe1143c3ab84342a0"
+        }
+      ],
+      "brier_more": 0.35883750508360124,
+      "brier_multiclass": 0.7176750101672025,
+      "selected_probability": 0.5990304709141274,
+      "selected_won": 0,
+      "selected_brier": 0.35883750508360124
     },
     {
       "comparison_id": "6fb7bd53ce613e5771c1067f89db26fc82c1acff0d2e9f5c5f381b633749df5e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "706ab8f14499162ff58b772921f8dd1ba16f411e509f9c756a42bb19778108db",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 37.0,
+      "projection_error": -15.544933602014517,
+      "absolute_error": 15.544933602014517,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.6123821180009361,
+      "brier_multiclass": 1.2247642360018722,
+      "selected_probability": 0.7825484764542936,
+      "selected_won": 0,
+      "selected_brier": 0.6123821180009361
     },
     {
       "comparison_id": "70b0a505ce5ab8b67ff649fdd36af0a614ff0f3f4c524c9398aab476f945f023",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 7.0,
+      "projection_error": 0.21414267251509234,
+      "absolute_error": 0.21414267251509234,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "24700dc8469a573aa1670304070a0f65070314c547b438f439e40ed857e5de43"
+        }
+      ],
+      "brier_more": 0.16713223715117115,
+      "brier_multiclass": 0.33426447430234235,
+      "selected_probability": 0.5911819021237303,
+      "selected_won": 1,
+      "selected_brier": 0.1671322371511712
     },
     {
       "comparison_id": "78170ae3c2301b49b8e4ba0ac56dbb23323eb2d604881bd66ba9df8f0208738c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 37.0,
+      "projection_error": -15.214809214881512,
+      "absolute_error": 15.214809214881512,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.420761257032848,
+      "brier_multiclass": 0.841522514065696,
+      "selected_probability": 0.6486611265004617,
+      "selected_won": 0,
+      "selected_brier": 0.420761257032848
     },
     {
       "comparison_id": "799b7d5426251a1db511e97100ba507de21bb98d4b834ebd23ae633f4fb71c47",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 49.0,
+      "projection_error": -9.797907456769352,
+      "absolute_error": 9.797907456769352,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "fa694826301e9382ed90820cdc273c4a5eddf6c04e8cbc1c498c86fa24e0a179"
+        }
+      ],
+      "brier_more": 0.3691432011042818,
+      "brier_multiclass": 0.7382864022085636,
+      "selected_probability": 0.6075715604801477,
+      "selected_won": 0,
+      "selected_brier": 0.3691432011042818
     },
     {
       "comparison_id": "79b0883d31678dd632b71dfbe1a7a83f8b10d0100ebd926a2dc7a4e8aafe1756",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 23.0,
+      "projection_error": -8.425438941933997,
+      "absolute_error": 8.425438941933997,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6283741534d10b74be3b282b49f20a3f4d9e8af328450034c8f48e7e6d5764ba"
+        }
+      ],
+      "brier_more": 0.3210500554949548,
+      "brier_multiclass": 0.6421001109899096,
+      "selected_probability": 0.566612791503117,
+      "selected_won": 0,
+      "selected_brier": 0.3210500554949548
     },
     {
       "comparison_id": "7b00dff9ad124f21fcb1a7bce1f4196278afaa0253e01ab6262c0c4c5ddd9f7b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -0.3332318701429102,
+      "absolute_error": 0.3332318701429102,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "3946ff0cbcceb1f74f124abe9d34f8fdaebe963d8db312210e149c6374f6c1ee"
+        }
+      ]
     },
     {
       "comparison_id": "7fc7df4bd7c7c1a5360054a0e02b61a1c26e201525e2f5a948cfd44b2754f622",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 11.0,
+      "projection_error": -1.3101271801230467,
+      "absolute_error": 1.3101271801230467,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "c768db2239122a38c567f195ee6bf42a62a3d1cad83c0800d45a9eb431566a94"
+        }
+      ],
+      "brier_more": 0.2706113550690306,
+      "brier_multiclass": 0.5412227101380612
     },
     {
       "comparison_id": "8289d5151a9272a00dfb16693ef8de86a9673e9ae62e3b132092e3fb049a56d5",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1674236eca4ef314b3c60a212a8c5ee477a4ac5c438f6eae8a81e94a3db65a38"
+        }
+      ]
     },
     {
       "comparison_id": "857ac3accd3414613c4f18487b79bc5af9ac2d6af82d980711092297cbc9c6ae",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": 8.47894397319298,
+      "absolute_error": 8.47894397319298,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "9cc37510fa479bba90c86a20f025fc6afcb242df5eef616699626124bc605343"
+        }
+      ],
+      "brier_more": 0.2839848954776157,
+      "brier_multiclass": 0.5679697909552314,
+      "selected_probability": 0.5329023320249365,
+      "selected_won": 0,
+      "selected_brier": 0.2839848954776157
     },
     {
       "comparison_id": "862f38f35589cf8fa1353242f06d9a50f38cb9d0a53699bdbd23054e15061593",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a54afe83ef567e647adecdd0a0a43e92238dac9675e5cf365fe65e30814a3496"
+        }
+      ]
     },
     {
       "comparison_id": "87dc317f5f89d88ac58618c634170265293cdc77e44f1fa2459124ae3c795de6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 5.0,
+      "projection_error": -1.7428801824824252,
+      "absolute_error": 1.7428801824824252,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "7af957b5c844f7d8594f1d1341f2d8bfcf3ad299ab2d79a1003be35a8e01c827"
+        }
+      ],
+      "brier_more": 0.36494763144679515,
+      "brier_multiclass": 0.7298952628935902
     },
     {
       "comparison_id": "889590b7dc01824eb71132b69cf0f622cd537b7920d622c7920b20cf34ef58d0",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1674236eca4ef314b3c60a212a8c5ee477a4ac5c438f6eae8a81e94a3db65a38"
+        }
+      ]
     },
     {
       "comparison_id": "88e40c5279a33408337a718f34bc740316ffce6ead99220364c3aa03fe0ad34a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 19.0,
+      "projection_error": -1.1177680324099057,
+      "absolute_error": 1.1177680324099057,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "3946ff0cbcceb1f74f124abe9d34f8fdaebe963d8db312210e149c6374f6c1ee"
+        }
+      ]
     },
     {
       "comparison_id": "8a7ce2ac099acc03311b8275447ca6c77f7fa2d03722acaf0844497c334fa166",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 10.0,
+      "projection_error": 11.425587115565314,
+      "absolute_error": 11.425587115565314,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "7af957b5c844f7d8594f1d1341f2d8bfcf3ad299ab2d79a1003be35a8e01c827"
+        }
+      ],
+      "brier_more": 0.11358704873180668,
+      "brier_multiclass": 0.22717409746361336,
+      "selected_probability": 0.6629732225300092,
+      "selected_won": 1,
+      "selected_brier": 0.11358704873180668
     },
     {
       "comparison_id": "90322fac3267e7228f46376451280711d56c013ef98e2b3666fcb538c58ae370",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": 8.18038213736592,
+      "absolute_error": 8.18038213736592,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5ce42f0f6ee67736246fb41636fd7273c088c5b4c20cf32fe1143c3ab84342a0"
+        }
+      ],
+      "brier_more": 0.26522975533064086,
+      "brier_multiclass": 0.5304595106612817,
+      "selected_probability": 0.5150046168051708,
+      "selected_won": 0,
+      "selected_brier": 0.26522975533064086
     },
     {
       "comparison_id": "9248d12aebdd603b9abd9713c8ae6595b99e0be76eadfbb5b7f6cf95b36d5766",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 23.0,
+      "projection_error": -8.425438941933997,
+      "absolute_error": 8.425438941933997,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6283741534d10b74be3b282b49f20a3f4d9e8af328450034c8f48e7e6d5764ba"
+        }
+      ],
+      "brier_more": 0.3794855845064292,
+      "brier_multiclass": 0.7589711690128584,
+      "selected_probability": 0.6160240129300393,
+      "selected_won": 0,
+      "selected_brier": 0.3794855845064292
     },
     {
       "comparison_id": "942dd63018911fff0b20a31fc4d3acb9d64d7ab6615ebdd86dfb34bb318b80c1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 15.0,
+      "projection_error": 5.209988603678454,
+      "absolute_error": 5.209988603678454,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.42979344166413014,
+      "brier_multiclass": 0.8595868833282603,
+      "selected_probability": 0.6555863342566943,
+      "selected_won": 0,
+      "selected_brier": 0.42979344166413014
     },
     {
       "comparison_id": "94d59637a8d194867f4248673875684929aa762b79108656bf6d86690cebc89e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 22.0,
+      "projection_error": -1.5810864458994232,
+      "absolute_error": 1.5810864458994232,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "24700dc8469a573aa1670304070a0f65070314c547b438f439e40ed857e5de43"
+        }
+      ],
+      "brier_more": 0.1131207322261527,
+      "brier_multiclass": 0.26136243497892814,
+      "selected_probability": 0.6177285318559557,
+      "selected_won": 1,
+      "selected_brier": 0.1461314753570031
     },
     {
       "comparison_id": "97750901ded2d0bdf1bb036dbbf6870571a188dd308010e6a98d832463e4d944",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 11.0,
+      "projection_error": -1.3101271801230467,
+      "absolute_error": 1.3101271801230467,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "c768db2239122a38c567f195ee6bf42a62a3d1cad83c0800d45a9eb431566a94"
+        }
+      ],
+      "brier_more": 0.340434931812297,
+      "brier_multiclass": 0.6808698636245939,
+      "selected_probability": 0.5834680212422073,
+      "selected_won": 0,
+      "selected_brier": 0.3404349318122969
     },
     {
       "comparison_id": "986bf9b89ac94d9b0c7dbcd5d24a84d8f7ff5aea993e8fe949df30337de00a37",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 40.0,
+      "projection_error": -10.19841152464888,
+      "absolute_error": 10.19841152464888,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "fa694826301e9382ed90820cdc273c4a5eddf6c04e8cbc1c498c86fa24e0a179"
+        }
+      ],
+      "brier_more": 0.43892154330034644,
+      "brier_multiclass": 0.8778430866006929,
+      "selected_probability": 0.6625115420129271,
+      "selected_won": 0,
+      "selected_brier": 0.43892154330034644
     },
     {
       "comparison_id": "98a6c606efd10fa81e34e888fe874506689cb541c068d97cbe7f495738b63d30",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 2.0,
+      "projection_error": 2.0835456847076532,
+      "absolute_error": 2.0835456847076532,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "fa694826301e9382ed90820cdc273c4a5eddf6c04e8cbc1c498c86fa24e0a179"
+        }
+      ],
+      "brier_more": 0.15075616703711947,
+      "brier_multiclass": 0.47790242725441195
     },
     {
       "comparison_id": "9aeaed5ea61ad00d0ff99288001f8ca72015a89618010c52b027fc77e99d56d8",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 15.0,
+      "projection_error": 0.9314701326675596,
+      "absolute_error": 0.9314701326675596,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a629c944a48944229b9cf9bd5636511e19b79219dc4d7311e032236edfc7c366"
+        }
+      ],
+      "brier_more": 0.14443860798320204,
+      "brier_multiclass": 0.28887721596640414,
+      "selected_probability": 0.6199492034172247,
+      "selected_won": 1,
+      "selected_brier": 0.14443860798320204
     },
     {
       "comparison_id": "9af02014b06df0d9ae461acda213f33c25057caf456410b243e04d4dbe0cba00",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a54afe83ef567e647adecdd0a0a43e92238dac9675e5cf365fe65e30814a3496"
+        }
+      ]
     },
     {
       "comparison_id": "9dbabf01c45dec65b3c255ee24ea793b0e4cce416ced9c47512de4febf0657b4",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "COACH'S DECISION",
+      "final_evidence": [
+        {
+          "source": "ESPN_FINAL",
+          "source_game_id": "401910233",
+          "source_row_sha256": "90f00672e4ecee469303398cad7c8fb9d025805b58005a048239eff43b2e94df"
+        }
+      ]
     },
     {
       "comparison_id": "9e8398f6a2f65a1f4973f2f3e124d7a83153b9a05435a2fadc8fecf0302ff73d",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -1.963074564322925,
+      "absolute_error": 1.963074564322925,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "4eb84230c24d63fe1e1583b4ec9b0d21e7635b19e0be30e907953421c464177f"
+        }
+      ],
+      "brier_more": 0.3343786688254387,
+      "brier_multiclass": 0.6687573376508774,
+      "selected_probability": 0.5782548476454293,
+      "selected_won": 0,
+      "selected_brier": 0.3343786688254387
     },
     {
       "comparison_id": "a058b5b4a6d78568910766a765df420bb5e63a2de181f9f8be92380c1cb0a927",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 17.0,
+      "projection_error": -8.446638135431243,
+      "absolute_error": 8.446638135431243,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "265a6cdada2d44a5b26fd502c7fb98356ba27be3ba4b85422f7f61a17be733bc"
+        }
+      ],
+      "brier_more": 0.20773894857652334,
+      "brier_multiclass": 0.3583356066388375,
+      "selected_probability": 0.5442161163703533,
+      "selected_won": 1,
+      "selected_brier": 0.20773894857652334
     },
     {
       "comparison_id": "a4045e3efb4f10da447e78bbc92ecd12ff2fd3b3068b5facefe3b9fc946d4a0a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -2.3090824991845516,
+      "absolute_error": 2.3090824991845516,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "ce55e89ea1fc104df40a75086ba9a7b1008ecf8fd3e9b31bb72390338ea9aeef"
+        }
+      ],
+      "brier_more": 0.06494732238089027,
+      "brier_multiclass": 0.12989464476178053,
+      "selected_probability": 0.7451523545706371,
+      "selected_won": 1,
+      "selected_brier": 0.06494732238089027
     },
     {
       "comparison_id": "a4546153bb5c42f9959953881d9ef6200bf5c13cfcc1d478b70495818588cbf2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 43.0,
+      "projection_error": -17.092498078414554,
+      "absolute_error": 17.092498078414554,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a9b345b4eb64badd7d4b40c153a4230b4934e6c5e22d1d110f81cdf0986de898"
+        }
+      ],
+      "brier_more": 0.6520226978000475,
+      "brier_multiclass": 1.304045395600095,
+      "selected_probability": 0.8074792243767313,
+      "selected_won": 0,
+      "selected_brier": 0.6520226978000475
     },
     {
       "comparison_id": "aa7f3491b05c7a83cacf6498939a34a9b6eabf94cea529d12d581333c07d914a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": 2.296555017804822,
+      "absolute_error": 2.296555017804822,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "ce55e89ea1fc104df40a75086ba9a7b1008ecf8fd3e9b31bb72390338ea9aeef"
+        }
+      ],
+      "brier_more": 0.11989625616746344,
+      "brier_multiclass": 0.33433641205604286,
+      "selected_probability": 0.548938134810711,
+      "selected_won": 1,
+      "selected_brier": 0.20345680622804035
     },
     {
       "comparison_id": "abf5a9bf7302cbb31fc40d11383aac466d526c93ccfabca1b30e62d503f95e3e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -10.544896906440703,
+      "absolute_error": 10.544896906440703,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.6371960603262543,
+      "brier_multiclass": 1.2743921206525086,
+      "selected_probability": 0.7982456140350878,
+      "selected_won": 0,
+      "selected_brier": 0.6371960603262543
     },
     {
       "comparison_id": "ac397fb78a7450df184955a2d54be5a80385625a5141224fe6360e5f1aafd27f",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 17.0,
+      "projection_error": -8.446638135431243,
+      "absolute_error": 8.446638135431243,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "265a6cdada2d44a5b26fd502c7fb98356ba27be3ba4b85422f7f61a17be733bc"
+        }
+      ],
+      "brier_more": 0.1449655954737399,
+      "brier_multiclass": 0.2899311909474798,
+      "selected_probability": 0.6192565227430155,
+      "selected_won": 1,
+      "selected_brier": 0.1449655954737399
     },
     {
       "comparison_id": "ac77db23d118ae4c2f4c1286931ef44fbc4c7f46de4730177821201d49ec70a6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 1.0,
+      "projection_error": 0.6720826140317395,
+      "absolute_error": 0.6720826140317395,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6e0620e3bc093ee60ccc7fe375c9932bcd65c30e5d8b62add91258e92790aff0"
+        }
+      ],
+      "brier_more": 0.21154477386478976,
+      "brier_multiclass": 0.4230895477295795
     },
     {
       "comparison_id": "ad4a5ae0eb5bbeecd4ea0774d9d94c730f6f1f537d0bcdcc0a0a99eeb7766dfb",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 26.0,
+      "projection_error": -7.543580344693908,
+      "absolute_error": 7.543580344693908,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.5642326341196823,
+      "brier_multiclass": 1.1284652682393645,
+      "selected_probability": 0.7511542012927055,
+      "selected_won": 0,
+      "selected_brier": 0.5642326341196823
     },
     {
       "comparison_id": "ae030a5450c88bfeb6af395051cd43e80493b82d409b641877d806e47091ef88",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 4.0,
+      "projection_error": 1.0027735336061916,
+      "absolute_error": 1.0027735336061916,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.1355640324873027,
+      "brier_multiclass": 0.2711280649746054,
+      "selected_probability": 0.6318097876269622,
+      "selected_won": 1,
+      "selected_brier": 0.1355640324873027
     },
     {
       "comparison_id": "b10e12f85355ca05090ec7ecc73569a0912304a8fed9660d4808b91c9484e82b",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -10.544896906440703,
+      "absolute_error": 10.544896906440703,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.432825484764543,
+      "brier_multiclass": 0.7916575012639732,
+      "selected_probability": 0.5957987072945522,
+      "selected_won": 0,
+      "selected_brier": 0.3549760996138595
     },
     {
       "comparison_id": "b13a22608179cb2cdcd2e0abd659dbae9dcfab44b67199ed2416fdd996837330",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 12.0,
+      "projection_error": 0.9259260855100386,
+      "absolute_error": 0.9259260855100386,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.19014592386832854,
+      "brier_multiclass": 0.33199507796560457,
+      "selected_probability": 0.5639427516158818,
+      "selected_won": 1,
+      "selected_brier": 0.19014592386832854
     },
     {
       "comparison_id": "b3746571f5e0ea987484e8b6ecff7a76e0c5151e6dfd28d58f44238f365577ec",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": 2.296555017804822,
+      "absolute_error": 2.296555017804822,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "ce55e89ea1fc104df40a75086ba9a7b1008ecf8fd3e9b31bb72390338ea9aeef"
+        }
+      ],
+      "brier_more": 0.20345680622804035,
+      "brier_multiclass": 0.4069136124560807
     },
     {
       "comparison_id": "b963618d4c65b6fee8f5eb0785606c4d792efc4c9c83a58191c773845169d7a1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -10.426356140280623,
+      "absolute_error": 10.426356140280623,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.3462284687638813,
+      "brier_multiclass": 0.6924569375277626,
+      "selected_probability": 0.5884118190212373,
+      "selected_won": 0,
+      "selected_brier": 0.3462284687638813
     },
     {
       "comparison_id": "ba8d1dce7bea81a1f839f205c3819b7f90a64ec9338fb2e6094e4d91f22c938a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -11.766266647095833,
+      "absolute_error": 11.766266647095833,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "4eb84230c24d63fe1e1583b4ec9b0d21e7635b19e0be30e907953421c464177f"
+        }
+      ],
+      "brier_more": 0.8611428702971893,
+      "brier_multiclass": 1.6895166550287366,
+      "selected_probability": 0.909972299168975,
+      "selected_won": 0,
+      "selected_brier": 0.8280495852548706
     },
     {
       "comparison_id": "bb59712188329d671ec6dc2b0e3ca85752b883b473f113f8cf7d52e945ed38cb",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 26.0,
+      "projection_error": -7.543580344693908,
+      "absolute_error": 7.543580344693908,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.6123821180009361,
+      "brier_multiclass": 1.2247642360018722,
+      "selected_probability": 0.7825484764542936,
+      "selected_won": 0,
+      "selected_brier": 0.6123821180009361
     },
     {
       "comparison_id": "be5f62718878946cca7db543145dab21f5b9a20ac7a0d8e0f936d7e64301bc6c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": 6.639045263310917,
+      "absolute_error": 6.639045263310917,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1711f964161188a7721e9279c4e363f3575e9478dcfee29257b4608233151837"
+        }
+      ],
+      "brier_more": 0.15100518665513069,
+      "brier_multiclass": 0.3020103733102614,
+      "selected_probability": 0.6114061417686446,
+      "selected_won": 1,
+      "selected_brier": 0.15100518665513074
     },
     {
       "comparison_id": "bfe12c4340435c5b363dbd4a2f82b18ea9d777dda1adb3163b299e801f1feec2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": 6.163010015477791,
+      "absolute_error": 6.163010015477791,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1711f964161188a7721e9279c4e363f3575e9478dcfee29257b4608233151837"
+        }
+      ],
+      "brier_more": 0.26535224915435435,
+      "brier_multiclass": 0.5307044983087087,
+      "selected_probability": 0.5151235280535673,
+      "selected_won": 0,
+      "selected_brier": 0.26535224915435435
     },
     {
       "comparison_id": "c06ed7c99609c38da6603d3f73508a8b1e095083982d1b615be2b09a06d5fc80",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 7.0,
+      "projection_error": 1.0467882230699157,
+      "absolute_error": 1.0467882230699157,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5ce42f0f6ee67736246fb41636fd7273c088c5b4c20cf32fe1143c3ab84342a0"
+        }
+      ],
+      "brier_more": 0.1788438633152839,
+      "brier_multiclass": 0.35768772663056775,
+      "selected_probability": 0.577100646352724,
+      "selected_won": 1,
+      "selected_brier": 0.17884386331528385
     },
     {
       "comparison_id": "c099bc33016b8f6eaab5e316f9687261ce7ff4dd5befcdeda664a2e776482080",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 15.0,
+      "projection_error": 0.9314701326675596,
+      "absolute_error": 0.9314701326675596,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "a629c944a48944229b9cf9bd5636511e19b79219dc4d7311e032236edfc7c366"
+        }
+      ],
+      "brier_more": 0.1049394961317199,
+      "brier_multiclass": 0.2098789922634398,
+      "selected_probability": 0.676056338028169,
+      "selected_won": 1,
+      "selected_brier": 0.1049394961317199
     },
     {
       "comparison_id": "c10882de7f3655ac5adfc0afd8bb25c5f415682564f9357abd109beb8967295d",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 2.0,
+      "projection_error": 1.2957930180521906,
+      "absolute_error": 1.2957930180521906,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1711f964161188a7721e9279c4e363f3575e9478dcfee29257b4608233151837"
+        }
+      ],
+      "brier_more": 0.17717276782413235,
+      "brier_multiclass": 0.3543455356482647
     },
     {
       "comparison_id": "c2571e7d6c342aa8048549384ac60aa33c302490738c9b7c0a114a6dca9d0fd5",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": 4.251154618365434,
+      "absolute_error": 4.251154618365434,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "108f305081fe72827ce2562638ba403fdb8771b6863d7bdbde97271b6b5ed28a"
+        }
+      ],
+      "brier_more": 0.3556906465611388,
+      "brier_multiclass": 0.7113812931222774,
+      "selected_probability": 0.5963980604941123,
+      "selected_won": 0,
+      "selected_brier": 0.3556906465611388
     },
     {
       "comparison_id": "c5a4721553b6fd80dc7aa7ebdddd81dee5a33d14f6eca4e00ce678928ff57e24",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 7.0,
+      "projection_error": -0.9384488765293133,
+      "absolute_error": 0.9384488765293133,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a9b345b4eb64badd7d4b40c153a4230b4934e6c5e22d1d110f81cdf0986de898"
+        }
+      ],
+      "brier_more": 0.2172179656386922,
+      "brier_multiclass": 0.43443593127738434,
+      "selected_probability": 0.5339335180055401,
+      "selected_won": 1,
+      "selected_brier": 0.2172179656386922
     },
     {
       "comparison_id": "cc36177daabeb6d49ee3d1ce8d76c1bd921e030b87b4dc8c69027613d79e6e73",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 4.0,
+      "projection_error": -0.05562934238820816,
+      "absolute_error": 0.05562934238820816,
+      "outcome": "push",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "84cfd06e09ea680bc7bf65a1259853971181572fc6acda88e05c2a80427346a7"
+        }
+      ],
+      "brier_more": 0.14210045665020304,
+      "brier_multiclass": 1.0555718614463943
     },
     {
       "comparison_id": "cd0f85d3a0590bcc91f3c4a8c4e5439709b2586f520ad6daa15a9cab5d4c30d4",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 40.0,
+      "projection_error": -10.19841152464888,
+      "absolute_error": 10.19841152464888,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "fa694826301e9382ed90820cdc273c4a5eddf6c04e8cbc1c498c86fa24e0a179"
+        }
+      ],
+      "brier_more": 0.3702660695087088,
+      "brier_multiclass": 0.7405321390174175,
+      "selected_probability": 0.6084949215143121,
+      "selected_won": 0,
+      "selected_brier": 0.3702660695087088
     },
     {
       "comparison_id": "cda55f10aed593f5e02e46e0d8c048b6bc207e2404ace21176e397ab2f5e86df",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -0.3332318701429102,
+      "absolute_error": 0.3332318701429102,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "3946ff0cbcceb1f74f124abe9d34f8fdaebe963d8db312210e149c6374f6c1ee"
+        }
+      ]
     },
     {
       "comparison_id": "cdb62895e89466afcdfdcfbbc667dbc30646ee14fa36004bb0d5b26ae607985d",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": 8.18038213736592,
+      "absolute_error": 8.18038213736592,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5ce42f0f6ee67736246fb41636fd7273c088c5b4c20cf32fe1143c3ab84342a0"
+        }
+      ],
+      "brier_more": 0.337589970150628,
+      "brier_multiclass": 0.6751799403012562,
+      "selected_probability": 0.5810249307479224,
+      "selected_won": 0,
+      "selected_brier": 0.337589970150628
     },
     {
       "comparison_id": "cf4f02060a5653108354d279556a2af5657b787cede1866b5815f26ace6d8b1e",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 19.0,
+      "projection_error": -1.1177680324099057,
+      "absolute_error": 1.1177680324099057,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "3946ff0cbcceb1f74f124abe9d34f8fdaebe963d8db312210e149c6374f6c1ee"
+        }
+      ]
     },
     {
       "comparison_id": "d09581669ea94c62f7012302c19c15adbac2ba9259456962c8180270b8e8386c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 33.0,
+      "projection_error": -17.673904031068865,
+      "absolute_error": 17.673904031068865,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a9b345b4eb64badd7d4b40c153a4230b4934e6c5e22d1d110f81cdf0986de898"
+        }
+      ],
+      "brier_more": 0.7441651021537418,
+      "brier_multiclass": 1.4883302043074835,
+      "selected_probability": 0.8626500461680517,
+      "selected_won": 0,
+      "selected_brier": 0.7441651021537418
     },
     {
       "comparison_id": "d2fc7d96875a08c42af2d978cd1ad2cef686ebaa2f47d5b946577001157f187a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": -1.6073905666955381,
+      "absolute_error": 1.6073905666955381,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "3946ff0cbcceb1f74f124abe9d34f8fdaebe963d8db312210e149c6374f6c1ee"
+        }
+      ]
     },
     {
       "comparison_id": "d442fd6a505ac860fa0d01a9a6d5d894d3b793d2bc891777ba5df337903033c1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": 1.2383535030655013,
+      "absolute_error": 1.2383535030655013,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a9b345b4eb64badd7d4b40c153a4230b4934e6c5e22d1d110f81cdf0986de898"
+        }
+      ],
+      "brier_more": 0.1587466929948188,
+      "brier_multiclass": 0.49681502256394267
     },
     {
       "comparison_id": "d52333233f41397e564c72f54e30c0907a8a68811fb0f1532339f0a98af9e8d7",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 1.0,
+      "projection_error": 1.7663596998770141,
+      "absolute_error": 1.7663596998770141,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "108f305081fe72827ce2562638ba403fdb8771b6863d7bdbde97271b6b5ed28a"
+        }
+      ],
+      "brier_more": 0.25568889260176203,
+      "brier_multiclass": 0.5113777852035241,
+      "selected_probability": 0.5056568921727084,
+      "selected_won": 0,
+      "selected_brier": 0.25568889260176203
     },
     {
       "comparison_id": "daaf51cd68ea796442b43f819e4e222671597ce5ed8b4ce69c14286342a474c5",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "COACH'S DECISION",
+      "final_evidence": [
+        {
+          "source": "ESPN_FINAL",
+          "source_game_id": "401910233",
+          "source_row_sha256": "90f00672e4ecee469303398cad7c8fb9d025805b58005a048239eff43b2e94df"
+        }
+      ]
     },
     {
       "comparison_id": "daeeb712ccd7edce28e238c95cca55c833127a6ae0090b3c71f2a042cf338c62",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 26.0,
+      "projection_error": -6.704317692023114,
+      "absolute_error": 6.704317692023114,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.44536828506363346,
+      "brier_multiclass": 0.8907365701272669,
+      "selected_probability": 0.66735918744229,
+      "selected_won": 0,
+      "selected_brier": 0.44536828506363346
     },
     {
       "comparison_id": "db2e9570316cb960b6cc7282641466e007b6bcf1d5cde16a4ea67ce21623395f",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 55.0,
+      "projection_error": -28.40810958438293,
+      "absolute_error": 28.40810958438293,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "4351db262ec0edcb7f818dab803fcdb87e2bd17e6fe427f625c734f29fb5d0f4"
+        }
+      ],
+      "brier_more": 0.971580644033664,
+      "brier_multiclass": 1.943161288067328,
+      "selected_probability": 0.9856879039704525,
+      "selected_won": 0,
+      "selected_brier": 0.971580644033664
     },
     {
       "comparison_id": "db82c40aa6fe3d6056ed353e4a52f58e7d90c11f3ceb5cdecaa81f3691922730",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": 0.7104406890206132,
+      "absolute_error": 0.7104406890206132,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "69043394a706dc3b1b8e63ca1433eb58ab0b393b24aef419ac4eeffc0d104a50"
+        }
+      ],
+      "brier_more": 0.12101789896571624,
+      "brier_multiclass": 0.24203579793143254,
+      "selected_probability": 0.6521237303785781,
+      "selected_won": 1,
+      "selected_brier": 0.12101789896571624
     },
     {
       "comparison_id": "dbb00cfcb3dc6efe1f9d1bf095a3552ce004017fe597271db9c7048ebc8f09d2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "1674236eca4ef314b3c60a212a8c5ee477a4ac5c438f6eae8a81e94a3db65a38"
+        }
+      ]
     },
     {
       "comparison_id": "df3848d4b466ca7cbabd7a307d38fe48e4fc335895084fb6d50c45a2a1421ea7",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": 7.729661337360342,
+      "absolute_error": 7.729661337360342,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "9cc37510fa479bba90c86a20f025fc6afcb242df5eef616699626124bc605343"
+        }
+      ],
+      "brier_more": 0.25046189366598204,
+      "brier_multiclass": 0.5009237873319641,
+      "selected_probability": 0.5004616805170822,
+      "selected_won": 0,
+      "selected_brier": 0.25046189366598204
     },
     {
       "comparison_id": "e04d4d0e627ab8d958e69f99382ed6dfc80beb7073176aae5fffd24c1c629c35",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 8.0,
+      "projection_error": -1.8512445872551977,
+      "absolute_error": 1.8512445872551977,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "4351db262ec0edcb7f818dab803fcdb87e2bd17e6fe427f625c734f29fb5d0f4"
+        }
+      ],
+      "brier_more": 0.3209018500471912,
+      "brier_multiclass": 0.6418037000943824,
+      "selected_probability": 0.5664819944598338,
+      "selected_won": 0,
+      "selected_brier": 0.3209018500471912
     },
     {
       "comparison_id": "e3bb93c14fb94f771073db308349ab92baf459cfffd8cbda253142fefca5c326",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": -0.3202320871095363,
+      "absolute_error": 0.3202320871095363,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "9cc37510fa479bba90c86a20f025fc6afcb242df5eef616699626124bc605343"
+        }
+      ],
+      "brier_more": 0.30361829849201416,
+      "brier_multiclass": 0.6072365969840283
     },
     {
       "comparison_id": "e5e7f3c22b234599107909b22a70d1a6a68fbbb56b3180c06bf45abf5486bfbe",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 3.0,
+      "projection_error": -0.15942893687961623,
+      "absolute_error": 0.15942893687961623,
+      "outcome": "more",
+      "side": "MORE",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "24700dc8469a573aa1670304070a0f65070314c547b438f439e40ed857e5de43"
+        }
+      ],
+      "brier_more": 0.23087015417409545,
+      "brier_multiclass": 0.4617403083481909,
+      "selected_probability": 0.5195105056568922,
+      "selected_won": 1,
+      "selected_brier": 0.23087015417409545
     },
     {
       "comparison_id": "ebf5e93684538805b3a75558057821525bbbb52332d53edf535fa453ac0595f7",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 0.0,
+      "projection_error": 9.913499021823936,
+      "absolute_error": 9.913499021823936,
+      "outcome": "less",
+      "side": "MORE",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "7af957b5c844f7d8594f1d1341f2d8bfcf3ad299ab2d79a1003be35a8e01c827"
+        }
+      ],
+      "brier_more": 0.250693000360648,
+      "brier_multiclass": 0.5013860007212959,
+      "selected_probability": 0.5006925207756233,
+      "selected_won": 0,
+      "selected_brier": 0.250693000360648
     },
     {
       "comparison_id": "ecb001c3743493c8c0a10e198a7ea4697ba8d948fe943710114df2e238729da2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -10.544896906440703,
+      "absolute_error": 10.544896906440703,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.5012456954579676,
+      "brier_multiclass": 1.002491390915935,
+      "selected_probability": 0.7079870729455217,
+      "selected_won": 0,
+      "selected_brier": 0.5012456954579674
     },
     {
       "comparison_id": "edb3609f946db6a176fd0af97f91ba7c372f56ff6b25ef9c49a54784ece861c2",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 14.0,
+      "projection_error": 2.1262029627948564,
+      "absolute_error": 2.1262029627948564,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "c768db2239122a38c567f195ee6bf42a62a3d1cad83c0800d45a9eb431566a94"
+        }
+      ],
+      "brier_more": 0.2130341466036016,
+      "brier_multiclass": 0.4260682932072032,
+      "selected_probability": 0.53844377741861,
+      "selected_won": 1,
+      "selected_brier": 0.2130341466036016
     },
     {
       "comparison_id": "ee9d312cc9266659e719fe57d2c31a3cb5d8362654c6e3483684d4b26da6bfbf",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "a54afe83ef567e647adecdd0a0a43e92238dac9675e5cf365fe65e30814a3496"
+        }
+      ]
     },
     {
       "comparison_id": "ef294c654c8c6f2139161c0676483099860fcdd00a656afec64614ee9b1e2140",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 37.0,
+      "projection_error": -15.544933602014517,
+      "absolute_error": 15.544933602014517,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.6655124653739611,
+      "brier_multiclass": 1.3310249307479223,
+      "selected_probability": 0.8157894736842105,
+      "selected_won": 0,
+      "selected_brier": 0.6655124653739611
     },
     {
       "comparison_id": "f0af43d012af6f23ecaecd8d59eb6bb8ace5c3cb4d761d2087257d0eb092c625",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 0.0,
+      "projection_error": 2.2871929911172266,
+      "absolute_error": 2.2871929911172266,
+      "outcome": "less",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "5c0e146b0ff7095bb3a5ac09bf75cc0804eeaf9bf8e2744ac4687f1f45bd6913"
+        }
+      ],
+      "brier_more": 0.15966776267830973,
+      "brier_multiclass": 0.31933552535661947
     },
     {
       "comparison_id": "f2275a4b9778d35b6b35bad5530890ebce19a3810cc953b930d1f0857fce94bf",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 1.0,
+      "projection_error": 5.64753449081783,
+      "absolute_error": 5.64753449081783,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "b804ba7f1a32c08c1234c5caefe8085a82368be0231ce4fd90260ab93a053eae"
+        }
+      ],
+      "brier_more": 0.06012743341205181,
+      "brier_multiclass": 0.14921119009022552,
+      "selected_probability": 0.7056107134610944,
+      "selected_won": 1,
+      "selected_brier": 0.08666505202888587
     },
     {
       "comparison_id": "f24bddf8f663fba0200c4d1c6460a8b545c94cbf7dbf05e3c169afe74db7e3b6",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -14.050361742270468,
+      "absolute_error": 14.050361742270468,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.6685289486046846,
+      "brier_multiclass": 1.2725633030917674,
+      "selected_probability": 0.7760849492151431,
+      "selected_won": 0,
+      "selected_brier": 0.6023078483982713
     },
     {
       "comparison_id": "f43046c6c4df8e3ae56965a09a1aceef71f0eca4f1c814d7239969231e44912f",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "VOID_VERIFIED_DNP",
+      "actual": null,
+      "reason": "INACTIVE_INJURY",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "65dbf6bd839080cbd094bbf8e04f51514ec05f4cd59424a44f67481dd0759539"
+        }
+      ]
     },
     {
       "comparison_id": "f4776c77f23623e7e89a725b90d8b79fc06a267b0ba6178166a3723d09fa3645",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 27.0,
+      "projection_error": -13.350305771387815,
+      "absolute_error": 13.350305771387815,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.3381266790804585,
+      "brier_multiclass": 0.6762533581609171,
+      "selected_probability": 0.5814866112650047,
+      "selected_won": 0,
+      "selected_brier": 0.3381266790804587
     },
     {
       "comparison_id": "f62593d6c308df421a194061fb404da9ff1d3282d7214449605d8acf67333a4a",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 13.0,
+      "projection_error": -1.963074564322925,
+      "absolute_error": 1.963074564322925,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "4eb84230c24d63fe1e1583b4ec9b0d21e7635b19e0be30e907953421c464177f"
+        }
+      ],
+      "brier_more": 0.46153392392630505,
+      "brier_multiclass": 0.8061354271376063,
+      "selected_probability": 0.5782548476454293,
+      "selected_won": 0,
+      "selected_brier": 0.3343786688254387
     },
     {
       "comparison_id": "f7235fd63b6617a1ec01514d181bbee566477735d2e60b036f64b1e5e8c80536",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 37.0,
+      "projection_error": -15.544933602014517,
+      "absolute_error": 15.544933602014517,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.5642326341196823,
+      "brier_multiclass": 1.1284652682393645,
+      "selected_probability": 0.7511542012927055,
+      "selected_won": 0,
+      "selected_brier": 0.5642326341196823
     },
     {
       "comparison_id": "f77426839cb4dbe136df73f7539a3e688fc46737f3216f6a453973f37677981c",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 24.0,
+      "projection_error": -10.544896906440703,
+      "absolute_error": 10.544896906440703,
+      "outcome": "more",
+      "side": "LESS",
+      "direction_result": "MISS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "39e9d433fba5246079573860b79997e1b45231b8002eceaaa4ef4e5acbb8dfc5"
+        }
+      ],
+      "brier_more": 0.5684018266008122,
+      "brier_multiclass": 1.0717577494545518,
+      "selected_probability": 0.7079870729455217,
+      "selected_won": 0,
+      "selected_brier": 0.5012456954579674
     },
     {
       "comparison_id": "f8b82f3750c5ae467d5aaae99fb46694a638a3cf7bf67e76b998fa062d79954f",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 6.0,
+      "projection_error": -1.8953093953391713,
+      "absolute_error": 1.8953093953391713,
+      "outcome": "more",
+      "side": "PASS",
+      "direction_result": "PASS",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600483",
+          "source_row_sha256": "2d1a116fc159770447b43b48637d873ebe48870ca924f9e58348a0f896a10f04"
+        }
+      ],
+      "brier_more": 0.3722351923327783,
+      "brier_multiclass": 0.6001834998878837
     },
     {
       "comparison_id": "fd08e13508f45f7f53937da6b7b9604c2e54e922af3c096d85d66b3a7b68dae1",
-      "status": "PENDING_VERIFIED_FINAL"
+      "status": "GRADED_RESEARCH",
+      "actual": 11.0,
+      "projection_error": 4.34157734927695,
+      "absolute_error": 4.34157734927695,
+      "outcome": "less",
+      "side": "LESS",
+      "direction_result": "HIT",
+      "final_evidence": [
+        {
+          "source": "NBA_CDN_FINAL",
+          "source_game_id": "0022600484",
+          "source_row_sha256": "6e0620e3bc093ee60ccc7fe375c9932bcd65c30e5d8b62add91258e92790aff0"
+        }
+      ],
+      "brier_more": 0.14008436384666426,
+      "brier_multiclass": 0.2801687276933285,
+      "selected_probability": 0.6257215423689679,
+      "selected_won": 1,
+      "selected_brier": 0.14008436384666426
     },
     {
       "comparison_id": "0058279e9b2ab68116239083ba4c0bd00d6ae276d0a8b2cd56f702a01104362a",
@@ -217771,6 +220204,10 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "b2a6c5659c559d7efcb692d2453c1c090384e67a5eb079f8ab707cfa6286a2b4",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "c985b3316783e7fd163128ee7225a9f8b77b645403b9ef9f6a4e9d963f73109b",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -218059,6 +220496,10 @@
       "status": "PENDING_VERIFIED_FINAL"
     },
     {
+      "comparison_id": "a0dbe07f16a68b48aa4acd7d4d4b39bdc117a365b0f84269c9a553a08d0745a6",
+      "status": "PENDING_VERIFIED_FINAL"
+    },
+    {
       "comparison_id": "a5c243a24a496cbcb451d5b8e13f3fb11a78c71ef2e81dbcb5fd7ea6e4dfa72b",
       "status": "PENDING_VERIFIED_FINAL"
     },
@@ -218135,5 +220576,5 @@
       "status": "PENDING_VERIFIED_FINAL"
     }
   ],
-  "generated_at": "2027-01-01T03:36:17.229137+00:00"
+  "generated_at": "2027-01-01T04:19:51.712919+00:00"
 }
