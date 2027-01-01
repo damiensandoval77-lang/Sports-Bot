@@ -8,7 +8,8 @@ MAX_PUBLISH_BLOB_BYTES = 100 * 1024 * 1024
 LEARNING_STORAGE_REJECTED = 76
 
 COMPARISONS = ("docs/nba_odds_github_board.json", "docs/nba_current_comparison_status.json",
-               "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json")
+               "data/nba/research/exact_line_model_comparisons.json", "docs/nba_prospective_comparison_audit.json",
+               "docs/nba_research_recent_results.json")
 OUTPUTS = {"nightly_grades": ("docs/nightly_grade_health.json",),
            "learning": ("data/model_lab/feeds.json", "data/model_lab/frozen_v2/", "docs/model_learning.json", "docs/nba_model_persistence.json",
                          "data/model_lab/calibration_trials.json",

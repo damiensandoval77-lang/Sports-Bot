@@ -67,10 +67,10 @@ jobs:
             result=0
             python -m iphone_bot.publish_current_nba_comparisons --publish || result=$?
             # The overnight check verifies the entire comparison ledger by
-            # digest. Publish its matching audit in the same commit, including
+            # digest. Publish its matching audit and recent results together, including
             # on a retry after another producer has advanced the ledger.
             python -m iphone_bot.nba_prospective_comparisons --audit
-            git add docs/nba_odds_github_board.json docs/nba_current_comparison_status.json data/nba/research/exact_line_model_comparisons.json docs/nba_prospective_comparison_audit.json
+            git add docs/nba_odds_github_board.json docs/nba_current_comparison_status.json data/nba/research/exact_line_model_comparisons.json docs/nba_prospective_comparison_audit.json docs/nba_research_recent_results.json
             if git diff --cached --quiet; then exit "$result"; fi
             git commit -m 'Publish current exact-line NBA research comparisons from saved sources'
             if python scripts/publish_sports_snapshot.py comparisons; then exit "$result"; fi

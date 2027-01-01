@@ -290,6 +290,13 @@ class CurrentComparisonPublisherTests(unittest.TestCase):
         staged = shared[stage:].splitlines()[0].split()
         self.assertIn(prospective.ARCHIVE.as_posix(), staged)
         self.assertIn(prospective.REPORT.as_posix(), staged)
+        # The audit also rewrites the tracked Results feed when a game settles.
+        # Leaving it unstaged makes the clean-tree publication guard return 75.
+        from scripts import publish_sports_snapshot as snapshots
+        recent = prospective.RECENT_REPORT.as_posix()
+        self.assertIn(recent, staged)
+        self.assertIn(recent, snapshots.OUTPUTS["comparisons"])
+        self.assertCountEqual(staged[2:], snapshots.OUTPUTS["comparisons"])
         self.assertNotIn("ODDS_API_KEY", shared)
         self.assertNotIn("compare_live_models", shared)
 
