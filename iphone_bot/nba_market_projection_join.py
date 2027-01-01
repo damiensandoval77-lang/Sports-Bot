@@ -36,6 +36,12 @@ PLAYER_ALIASES = {"derrickjones": {"player_id": "1627884", "player": "Derrick Jo
 
 # Verified full player profiles. Apply these provider spellings prospectively.
 PLAYER_ALIASES.update({
+    # The Wizards identify Carlton "Bub" Carrington. Only the Odds API
+    # spelling, same Washington identity and verified pre-tip inputs qualify.
+    "carltoncarrington": {"player_id": "1642267", "player": "Bub Carrington", "team": "WAS",
+        "observed_at": "2027-01-01T17:43:43+00:00", "sources": [
+            "https://www.nba.com/player/1642267/bub-carrington",
+            "https://www.nba.com/wizards/news/wizards-complete-trade-with-trail-blazers"]},
     # Odds API uses a suffix for this player; saved same-fixture PrizePicks
     # partner receipt and official Detroit/NBA IDs corroborate the identity.
     "paulreedjr": {"player_id": "1630194", "player": "Paul Reed", "team": "DET",
@@ -233,7 +239,7 @@ def verified_alias(quote, label):
     if label == "christianandersonjr" and (quote.get("source") != PARTNER
             or quote.get("provider_player_id") != "363581" or quote.get("provider_team") != "CHA"):
         return None
-    if label == "paulreedjr" and quote.get("source") != "the_odds_api":
+    if label in {"paulreedjr", "carltoncarrington"} and quote.get("source") != "the_odds_api":
         return None
     return PLAYER_ALIASES.get(label)
 
