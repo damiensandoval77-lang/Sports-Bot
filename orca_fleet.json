@@ -14,7 +14,7 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 0.98,
+      "age_minutes": 22.46,
       "observed_at": "2027-01-01T17:50:35.912301+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
@@ -23,7 +23,7 @@
       "usable": true
     },
     "games": {
-      "age_minutes": 330.34,
+      "age_minutes": 351.81,
       "observed_at": "2027-01-01T12:21:14.609289+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,34 +32,34 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.03,
-      "observed_at": "2027-01-01T17:51:32.932697+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2027-01-01T18:13:01.989261+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "010ac4cb381ccf34372ee04264943dd2381b474f04004f3376ce5ce5231a6256",
+      "sha256": "3712e5712cf0e9966fcbe2d8bca34d22cb2cf1a6f96381356fb2e0ebc3fde8c0",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 6.71,
-      "observed_at": "2027-01-01T17:44:52.265858+00:00",
+      "age_minutes": 6.88,
+      "observed_at": "2027-01-01T18:06:10.662152+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "1373a586f0f0d430215dac25357c53086c3799d79da43e3d694199568eb0ae48",
+      "sha256": "c244e03c6351f050ae12520b30dd6eb182a24bda9861eab445f2303724752c9b",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 6.71,
-      "observed_at": "2027-01-01T17:44:52.265858+00:00",
+      "age_minutes": 6.88,
+      "observed_at": "2027-01-01T18:06:10.662152+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "5871de6f8854ce1fd7a25e0cd9412890b0bebc8879738bd5c3824340307703f9",
+      "sha256": "dbee4f5cb9c943fac129dd1ca773c6cd591f631dcc09c8c8e5667359fe41b289",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2027-01-01T17:51:34.990209+00:00",
+  "generated_at": "2027-01-01T18:13:03.216316+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,23 +70,26 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 113,
-        "availability_hold": 1252,
-        "invalid_line_or_direction": 1436,
-        "line_absent_from_latest_verified_response": 39,
-        "missing_identity_or_provenance": 1436,
-        "missing_original_probability": 1436,
-        "model_direction_mismatch": 1436,
-        "not_exact_standard_full_game_line": 1448,
-        "not_fresh_pregame_evidence": 1436,
-        "probability_identity_mismatch": 1436,
-        "unknown_or_inconsistent_push_probability": 1436
+        "No matching saved two-sided sportsbook prices": 30,
+        "availability_hold": 1204,
+        "different threshold": 2,
+        "different threshold; stale or misaligned price": 2,
+        "invalid_line_or_direction": 1434,
+        "missing_identity_or_provenance": 1434,
+        "missing_original_probability": 1434,
+        "model_direction_mismatch": 1434,
+        "not_exact_standard_full_game_line": 1436,
+        "not_fresh_pregame_evidence": 1434,
+        "probability_identity_mismatch": 1434,
+        "stale or misaligned price": 12,
+        "stale_quote": 169,
+        "unknown_or_inconsistent_push_probability": 1434
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 115
+        "pass": 46
       },
       "validated_cohorts": 0
     },
@@ -137,7 +140,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 20.75,
+                "hours_since_start": 21.1,
                 "market": "PRA",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -152,7 +155,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 16.75,
+                "hours_since_start": 17.1,
                 "market": "PTS",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -167,7 +170,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 16.75,
+                "hours_since_start": 17.1,
                 "market": "AST",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -182,7 +185,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 16.75,
+                "hours_since_start": 17.1,
                 "market": "REB",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -197,7 +200,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 20.75,
+                "hours_since_start": 21.1,
                 "market": "REB",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -212,7 +215,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 16.75,
+                "hours_since_start": 17.1,
                 "market": "PRA",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -227,7 +230,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 20.75,
+                "hours_since_start": 21.1,
                 "market": "AST",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -242,7 +245,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 20.75,
+                "hours_since_start": 21.1,
                 "market": "PTS",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -448,92 +451,6 @@
       "sport": "NBA",
       "state": "ready",
       "title": "Calibration: v1|NBA REB|A"
-    },
-    {
-      "action": "Use the existing free exact-line publisher; verify genuine history exclusions without fabricating forecasts.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
-        "episodes": 1,
-        "incident_state": "OPEN",
-        "owner": "nba_analyst"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-d7d565de6b38d7875413",
-      "key": "incident:comparison:401910235",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: comparison:401910235"
-    },
-    {
-      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
-        "episodes": 12,
-        "incident_state": "OPEN",
-        "owner": "nba_analyst"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-d0bc76a41273a9cf7c19",
-      "key": "incident:production:current_standard_model_comparisons",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: production:current_standard_model_comparisons"
     },
     {
       "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
@@ -1446,7 +1363,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 14,
+    "ready": 12,
     "waiting_for_evidence": 13
   },
   "readiness": {
