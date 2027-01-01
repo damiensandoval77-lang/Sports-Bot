@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 0.51,
-      "observed_at": "2027-01-01T13:03:19.588241+00:00",
+      "age_minutes": 6.85,
+      "observed_at": "2027-01-01T13:18:08.665665+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "8a022d53d480f9070adb1b0c2c2ad3441f04dcabe94fc732570ef25d8dd79eeb",
+      "sha256": "4cd154b0dbe5aabb798b4cc4248ee689f510ca68b2310d688699486153dd6386",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 42.59,
+      "age_minutes": 63.75,
       "observed_at": "2027-01-01T12:21:14.609289+00:00",
       "path": "docs/game_predictions.json",
       "reason": null,
@@ -32,34 +32,34 @@
       "usable": true
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2027-01-01T13:03:48.096413+00:00",
+      "age_minutes": 0.03,
+      "observed_at": "2027-01-01T13:24:57.646645+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "1256164b878091ea5562f8ffcbe7654ebd30db62532a67c96f756d8ee5c38449",
+      "sha256": "37b0ac4af179fd5d12a294cfc8ba4e7dc09293495f2290bc8fd493b76c0b8d49",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 12.77,
-      "observed_at": "2027-01-01T12:51:03.766057+00:00",
+      "age_minutes": 5.63,
+      "observed_at": "2027-01-01T13:19:21.522500+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "fd7ac6e1c3c6866ab32000647e83f3638e5068d19fd315b045c5f5ca5f029026",
+      "sha256": "7754593049a26044e7d2636aeaaa8c4c10ac6996b93c19c1eebc17dda8972c6d",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 12.77,
-      "observed_at": "2027-01-01T12:51:03.766057+00:00",
+      "age_minutes": 5.63,
+      "observed_at": "2027-01-01T13:19:21.522500+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "f78fb154fb9ba329429f526b353a81d1bb7c805a7c64b2021539513f780a2ba1",
+      "sha256": "b3b7f1ac8eea1898b3fdddea103b7684606e2744abb8688e6228f0681aa68fdd",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2027-01-01T13:03:50.200964+00:00",
+  "generated_at": "2027-01-01T13:24:59.576495+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {
@@ -75,32 +75,32 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 120,
-        "availability_hold": 1256,
-        "invalid_line_or_direction": 1400,
-        "line_absent_from_latest_verified_response": 28,
-        "missing_identity_or_provenance": 1400,
-        "missing_original_probability": 1400,
-        "model_direction_mismatch": 1400,
-        "not_exact_standard_full_game_line": 1400,
-        "not_fresh_pregame_evidence": 1400,
-        "probability_identity_mismatch": 1400,
-        "unknown_or_inconsistent_push_probability": 1400
+        "No matching saved two-sided sportsbook prices": 122,
+        "availability_hold": 1300,
+        "invalid_line_or_direction": 1444,
+        "line_absent_from_latest_verified_response": 26,
+        "missing_identity_or_provenance": 1444,
+        "missing_original_probability": 1444,
+        "model_direction_mismatch": 1444,
+        "not_exact_standard_full_game_line": 1444,
+        "not_fresh_pregame_evidence": 1444,
+        "probability_identity_mismatch": 1444,
+        "unknown_or_inconsistent_push_probability": 1444
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 120
+        "pass": 122
       },
       "validated_cohorts": 0
     },
     "prop_counts": {
       "excluded": 2734,
-      "overdue": 4,
+      "overdue": 8,
       "settled": 11872,
       "unresolved": 8,
-      "upcoming": 1648
+      "upcoming": 1692
     },
     "prop_validation": {
       "active_cohorts": 4,
@@ -137,12 +137,12 @@
           {
             "action": "Inspect exact player/game/market identity and the authoritative final publisher",
             "code": "overdue_verified_finals",
-            "count": 4,
+            "count": 8,
             "examples": [
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 15.85,
+                "hours_since_start": 16.32,
                 "market": "PRA",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -155,9 +155,54 @@
                 "team": "DEN"
               },
               {
+                "fixture": "Miami Heat @ Oklahoma City Thunder",
+                "game": "401910233",
+                "hours_since_start": 12.32,
+                "market": "PTS",
+                "overdue": true,
+                "player": "Bobby Portis Jr.",
+                "player_id": "1626171",
+                "reason": "awaiting_verified_final",
+                "record_id": "653185a9d57dfe2cd77688c887f6355b",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T01:00:00+00:00",
+                "team": "MIA"
+              },
+              {
+                "fixture": "Miami Heat @ Oklahoma City Thunder",
+                "game": "401910233",
+                "hours_since_start": 12.32,
+                "market": "AST",
+                "overdue": true,
+                "player": "Bobby Portis Jr.",
+                "player_id": "1626171",
+                "reason": "awaiting_verified_final",
+                "record_id": "866b03f13eaa0b1ff1f9b5339f1d132c",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T01:00:00+00:00",
+                "team": "MIA"
+              },
+              {
+                "fixture": "Miami Heat @ Oklahoma City Thunder",
+                "game": "401910233",
+                "hours_since_start": 12.32,
+                "market": "REB",
+                "overdue": true,
+                "player": "Bobby Portis Jr.",
+                "player_id": "1626171",
+                "reason": "awaiting_verified_final",
+                "record_id": "8af14c0954265bfc6ecbbe86aa82670b",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T01:00:00+00:00",
+                "team": "MIA"
+              },
+              {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 15.85,
+                "hours_since_start": 16.32,
                 "market": "REB",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -170,9 +215,24 @@
                 "team": "DEN"
               },
               {
+                "fixture": "Miami Heat @ Oklahoma City Thunder",
+                "game": "401910233",
+                "hours_since_start": 12.32,
+                "market": "PRA",
+                "overdue": true,
+                "player": "Bobby Portis Jr.",
+                "player_id": "1626171",
+                "reason": "awaiting_verified_final",
+                "record_id": "b38cb0a1b0d736b63b6c76b30a951f4b",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T01:00:00+00:00",
+                "team": "MIA"
+              },
+              {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 15.85,
+                "hours_since_start": 16.32,
                 "market": "AST",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -187,7 +247,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 15.85,
+                "hours_since_start": 16.32,
                 "market": "PTS",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -572,49 +632,6 @@
       "automatic_dispatch": false,
       "department": "Production Automation",
       "details": {
-        "episodes": 141,
-        "incident_state": "OPEN",
-        "owner": "website_agent"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "/home/runner/work/_temp/intelligence-memory/latest.json"
-      ],
-      "id": "fleet-20b6658512b136843dda",
-      "key": "incident:release:public_unified_browser",
-      "market": null,
-      "priority": "P1",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Existing incident: release:public_unified_browser"
-    },
-    {
-      "action": "Inspect existing collector/reconciliation workflow; preserve quota and evidence gates.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
         "episodes": 2,
         "incident_state": "OPEN",
         "owner": "website_agent"
@@ -658,7 +675,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2027-01-01T13:03:19.496003+00:00",
+        "collection_checked_at": "2027-01-01T13:18:08.588463+00:00",
         "collection_reason": "No future exact Receiving Yards source identities passed validation",
         "collection_status": "unavailable_inputs",
         "coverage": {
@@ -1498,7 +1515,7 @@
     }
   ],
   "queue_summary": {
-    "ready": 12,
+    "ready": 11,
     "waiting_for_evidence": 19
   },
   "readiness": {
