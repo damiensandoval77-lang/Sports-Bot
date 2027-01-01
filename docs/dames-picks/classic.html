@@ -387,6 +387,26 @@ function savedNBAStart(r,checked){
   Number.isSafeInteger(r.frozen_ai_only) && r.frozen_ai_only>0 &&
   Number.isSafeInteger(r.frozen_research_comparisons) && r.frozen_research_comparisons>=0;
 }
+// Some games have early saved lines while others are still waiting. This
+// permits one static audit retry, never verification of a mismatched board.
+function partialNBAReceipt(r,now){
+ const rows=r?.games,s=r?.summary;
+ if(r?.status!=="WAITING_FOR_CAPTURE"||r.current_operational_status!==r.status||
+    !Array.isArray(rows)||s?.schedule_games!==rows.length||!rows.length||
+    new Set(rows.map(g=>g?.game_id)).size!==rows.length)return false;
+ let waiting=0,total=0;
+ for(const g of rows){
+  const start=Date.parse(g?.start),opens=Date.parse(g?.capture_window_opens_at);
+  if(g?.capture_due!==false||g.capture_window_open!==false||!(now<opens&&opens<start&&now+3600000<start)||
+     !Array.isArray(g.issues)||g.issues.length||!Number.isSafeInteger(g.frozen_ai_only)||g.frozen_ai_only<1||
+     !Number.isSafeInteger(g.source_quotes)||g.source_quotes!==g.standard_source_quotes||
+     !Number.isSafeInteger(g.originally_saved_pretip_quotes)||g.originally_saved_pretip_quotes<g.source_quotes)return false;
+  if(g.status==="WAITING_FOR_CAPTURE"&&g.source_quotes===0)waiting++;
+  else if(g.status!=="OBSERVED_SOURCE_CAPTURE"||g.source_quotes<=0)return false;
+  total+=g.source_quotes;
+ }
+ return waiting>0&&waiting<rows.length&&s.waiting_games===waiting&&s.total_standard_source_quotes===total;
+}
 function earlyNBAHandoff(report,board,now,retryOnly=false){
  const observed=board?.handoff_observation?.last_observed_at;
  const clock=Date.parse(observed),checked=Date.parse(report?.checked_at);
@@ -411,7 +431,7 @@ function earlyNBAHandoff(report,board,now,retryOnly=false){
     !!globalThis.DS5ModelCards?.lineContext?.({status:"available",partnerCoverage:board.partner_coverage},now);
  }
  if(report?.schema!=="SHARED_NBA_CAPTURE_GRADEABILITY_V1"||
-    report.status!=="OBSERVED_SOURCE_CAPTURE"||report.current_operational_status!==report.status||
+    (report.status!=="OBSERVED_SOURCE_CAPTURE"&&!(retryOnly&&partialNBAReceipt(report,now)))||report.current_operational_status!==report.status||
     report.historical_capture_status!=="VERIFIED"||report.ready_for_trustworthy_picks!==false||
     !clean(report.issues)||!clean(report.historical_capture_gaps)||!(verified(prev)||(retryOnly&&prev?.currentness_evidence?.status==="UNVERIFIED"&&
       prev.currentness_evidence.observed_at===null&&advancedScope(prev)))||
@@ -429,6 +449,7 @@ async function syncNBACapture(report,schedule,board,read,now=Date.now()){
  try{
   const next=await read();
   if(next?.schema===report.schema&&next.status===report.status&&
+     (report.status!=="WAITING_FOR_CAPTURE"||partialNBAReceipt(next,now))&&
      next.game_date_eastern===report.game_date_eastern&&next.current_upcoming_coverage?.observed_at===observed&&
      Array.isArray(next.current_upcoming_coverage.errors)&&next.current_upcoming_coverage.errors.length===0&&
      next.current_upcoming_coverage.currentness_evidence?.status==="VERIFIED_RETURNED_SCOPE"&&
