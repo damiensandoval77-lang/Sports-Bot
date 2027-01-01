@@ -249,6 +249,23 @@ class ReviewedAliases(unittest.TestCase):
                 injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
                 injuries["players"][0].update(team="CHA",game_date="2026-12-16")
                 self.assertIsNone(join.attachment(dict(q,provider_player_id="999"),schedule,[],injuries,now))
+            elif q["player"]=="Carlton Carrington":
+                from iphone_bot import nba_prospective_comparisons as prospective
+                now=join.when("2027-01-01T17:45:00Z")
+                game.update(away="San Antonio Spurs",home="Washington Wizards",away_abbreviation="SAS",home_abbreviation="WAS")
+                injuries.update(source_pdf=row["availability"]["source"],report_issued_at=row["availability"]["observed_at"])
+                injuries["players"][0].update(team="WAS",game_date="2027-01-01")
+                self.assertIsNone(join.verified_alias(dict(q,source="prizepicks_partner"),"carltoncarrington"))
+                receipt=row["identity_corroboration"]
+                earlier=dict(receipt["provider_quote"],model_attachment=receipt["provider_attachment"])
+                self.assertTrue(prospective.valid_comparison(earlier,now))
+                match=join.attachment(q,schedule,[],injuries,now)
+                self.assertEqual((match["player_id"],match["team"]),("1642267","WAS"))
+                normalized=dict(q,model_attachment=match)
+                self.assertEqual(prospective.identity(earlier),prospective.identity(normalized))
+                archive=prospective.freeze([earlier],now=now)
+                self.assertEqual(len(archive["records"]),1)
+                self.assertEqual(prospective.freeze([earlier,normalized],archive,now),archive)
             elif q["player"]=="Paul Reed Jr":
                 now=join.when("2026-12-23T21:53:00Z")
                 game.update(away="Detroit Pistons",home="Atlanta Hawks",away_abbreviation="DET",home_abbreviation="ATL")
