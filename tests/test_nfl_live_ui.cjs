@@ -94,7 +94,40 @@ async function verify(browser,name,viewport){
  await boardFrame.locator('#back').click();
  await boardFrame.evaluate(()=>document.querySelector('[data-view="live"]').click());
  await boardFrame.waitForFunction(()=>document.querySelector('[data-view="live"]')?.classList.contains("active"),null,{timeout:15000});
- const game=await boardFrame.evaluate(()=>{const g=state.liveGames.find(g=>g.sport==='NFL'&&state.nfl.some(p=>p.gameId===g.gameId));if(!g)return null;openGame(g);return {id:g.gameId,count:m.displayCurrentPicks(state.nfl.filter(p=>p.gameId===g.gameId)).length};});
+ const game=await boardFrame.evaluate(()=>{
+  function comparisonFixture(m,state,now){
+   const saved=new Set(state.nfl.map(p=>p.gameId));
+   const current=state.liveGames.filter(g=>g.sport==='NFL');
+   const match=current.find(g=>saved.has(g.gameId));
+   if(match)return {g:match,scope:'live-catalog'};
+   // A gap is legitimate only if NONE of the saved games belongs to Live.
+   // Do not hide an empty catalog, a lost eligible fixture or a bad join.
+   const schedule=state.raw.nflSchedule;
+   if(!current.length||!saved.size||!Array.isArray(schedule?.games))throw Error('missing NFL catalog or evidence');
+   const games=schedule.games.filter(g=>saved.has(g.game_id));
+   if(games.length!==saved.size||new Set(games.map(g=>g.game_id)).size!==saved.size||
+      games.some(g=>!Number.isFinite(Date.parse(g.kickoff_utc))||Date.parse(g.kickoff_utc)>=now-48*3600000))
+     throw Error('expected saved NFL fixture missing from Live');
+   if(state.raw.nflLive?.games?.some(g=>saved.has(g.game_id)))throw Error('unmatched saved NFL feed game');
+   // Query the real catalog at the archived kickoff. No changing state, dates,
+   // provider rows or the app clock. Never represent this as a live comparison.
+   const latest=games.sort((a,b)=>Date.parse(b.kickoff_utc)-Date.parse(a.kickoff_utc))[0];
+   const g=m.gameCatalog(null,null,null,schedule,Date.parse(latest.kickoff_utc))
+     .find(g=>g.sport==='NFL'&&g.gameId===latest.game_id);
+   if(!g)throw Error('no scheduled archive match');
+   return {g,scope:'archived-schedule'};
+  }
+  const {g,scope}=comparisonFixture(m,state,Date.now());
+  if(scope==='archived-schedule'){
+   const current=state.liveGames.find(g=>g.sport==='NFL');
+   openGame(current);
+   if(document.querySelectorAll('#detail-content [data-prop]').length||
+      !document.querySelector('#detail-content').innerText.includes('No verified pregame standard quotes'))
+     throw Error('current NFL matchup displayed unrelated archive props or lost empty disclosure');
+  }
+  openGame(g);
+  return {id:g.gameId,scope,count:m.displayCurrentPicks(state.nfl.filter(p=>p.gameId===g.gameId)).length};
+ });
  assert(game&&game.count>0,name+' no saved game comparison');
  assert.equal(await boardFrame.locator('#detail-content [data-prop]').count(),game.count,name+' saved comparison records missing');
  const before=await boardFrame.locator('#detail-content').innerText();
@@ -108,15 +141,18 @@ async function verify(browser,name,viewport){
  assert(await boardFrame.locator('#detail-content .hero').count()===1,name+' game-to-prop navigation broken');
  await boardFrame.locator('#back').click();
  if(!isLive){
-  const offline=await boardFrame.evaluate(()=>{
-   const g=state.liveGames.find(g=>g.sport==='NFL'&&state.nfl.some(p=>p.gameId===g.gameId));
+  const offline=await boardFrame.evaluate(({id,scope})=>{
+   const schedule=state.raw.nflSchedule;
+   const fixture=schedule.games.find(x=>x.game_id===id);
+   const catalog=scope==='archived-schedule'?m.gameCatalog(null,null,null,schedule,Date.parse(fixture.kickoff_utc)):state.liveGames;
+   const g=catalog.find(g=>g.sport==='NFL'&&g.gameId===id);
    const saved=state.nfl.filter(p=>p.gameId===g.gameId);
    const original=JSON.stringify(saved.map(p=>[m.key(p),p.line,p.projection]));
    openGame({...g,players:[],state:'stale',statusText:'Live feed unavailable',observedAt:null});
    renderGameDetail();
    return {count:m.displayCurrentPicks(saved).length,original,
     after:JSON.stringify(state.nfl.filter(p=>p.gameId===g.gameId).map(p=>[m.key(p),p.line,p.projection]))};
-  });
+  },game);
   assert.equal(await boardFrame.locator('#detail-content [data-prop]').count(),offline.count,name+' unavailable live feed hid saved lines');
   assert.equal(offline.after,offline.original,name+' missing live feed changed frozen evidence');
   assert((await boardFrame.locator('#matchup').innerText()).includes('Live feed unavailable'),name+' missing unavailable-source disclosure');
