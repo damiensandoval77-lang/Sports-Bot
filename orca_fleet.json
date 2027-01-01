@@ -14,7 +14,7 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 3.59,
+      "age_minutes": 31.2,
       "observed_at": "2027-01-01T20:03:45.960970+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
@@ -23,50 +23,55 @@
       "usable": true
     },
     "games": {
-      "age_minutes": 466.12,
-      "observed_at": "2027-01-01T12:21:14.609289+00:00",
+      "age_minutes": 16.51,
+      "observed_at": "2027-01-01T20:18:27.854445+00:00",
       "path": "docs/game_predictions.json",
-      "reason": "source_exceeded_freshness_window",
-      "sha256": "6f1ba13f537e0e496711e05c11c92fee0c0747477d6e7c59196f2045219916a1",
-      "status": "stale",
-      "usable": false
+      "reason": null,
+      "sha256": "a24f2d9f301ecd5bf044b377664ef5a733fd2e6ad3e37f0f4988f4968d91c9d1",
+      "status": "current",
+      "usable": true
     },
     "intelligence": {
       "age_minutes": 0.02,
-      "observed_at": "2027-01-01T20:07:20.563465+00:00",
+      "observed_at": "2027-01-01T20:34:57.112483+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "f651c200e8f20a8b50540cecbc8ad83390c22339debd61ef1a82222fc0d1a741",
+      "sha256": "5c34544f2fcbeffa5c77d1df3878200afc1902ee3b2d632c11342ea288854b04",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 8.05,
-      "observed_at": "2027-01-01T19:59:18.645886+00:00",
+      "age_minutes": 11.16,
+      "observed_at": "2027-01-01T20:23:48.934975+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "3f59044363185f068a6829342fae4794e8dd58ef74534109aa702c95c8f39a76",
+      "sha256": "276cb73155354c572e94131676154124e427898cb0cf3a61166f8c9fbdc02f80",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 8.05,
-      "observed_at": "2027-01-01T19:59:18.645886+00:00",
+      "age_minutes": 11.16,
+      "observed_at": "2027-01-01T20:23:48.934975+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "7129163e5c134e584a6232e2b7a56c37ad659745ae5f846b35be8837e5e14474",
+      "sha256": "e563f53821e5d4b86e954ada7b9a8181ad14a81cabeb8da35b492cd54b3010cb",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2027-01-01T20:07:21.622735+00:00",
+  "generated_at": "2027-01-01T20:34:58.255845+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
-    "game_counts": {},
+    "game_counts": {
+      "frozen_forecasts": 171,
+      "overdue": 0,
+      "settled": 150,
+      "upcoming": 21
+    },
     "game_studies": {
-      "promotion_authorized": null,
-      "registered": null,
-      "validated": null
+      "promotion_authorized": 0,
+      "registered": 0,
+      "validated": 0
     },
     "method_selection": {
       "blocked_inputs": {
@@ -74,16 +79,16 @@
         "availability_hold": 1144,
         "different threshold": 9,
         "different threshold; stale or misaligned price": 5,
-        "invalid_line_or_direction": 1408,
-        "line_absent_from_latest_verified_response": 38,
-        "missing_identity_or_provenance": 1408,
-        "missing_original_probability": 1408,
-        "model_direction_mismatch": 1408,
-        "not_exact_standard_full_game_line": 1408,
-        "not_fresh_pregame_evidence": 1408,
-        "probability_identity_mismatch": 1408,
+        "invalid_line_or_direction": 1407,
+        "line_absent_from_latest_verified_response": 39,
+        "missing_identity_or_provenance": 1407,
+        "missing_original_probability": 1407,
+        "model_direction_mismatch": 1407,
+        "not_exact_standard_full_game_line": 1407,
+        "not_fresh_pregame_evidence": 1407,
+        "probability_identity_mismatch": 1407,
         "stale or misaligned price": 13,
-        "unknown_or_inconsistent_push_probability": 1408
+        "unknown_or_inconsistent_push_probability": 1407
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
@@ -140,7 +145,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 22.99,
+                "hours_since_start": 23.4,
                 "market": "PRA",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -155,7 +160,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 18.99,
+                "hours_since_start": 19.4,
                 "market": "PTS",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -170,7 +175,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 18.99,
+                "hours_since_start": 19.4,
                 "market": "AST",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -185,7 +190,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 18.99,
+                "hours_since_start": 19.4,
                 "market": "REB",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -200,7 +205,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 22.99,
+                "hours_since_start": 23.4,
                 "market": "REB",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -215,7 +220,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 18.99,
+                "hours_since_start": 19.4,
                 "market": "PRA",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -230,7 +235,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 22.99,
+                "hours_since_start": 23.4,
                 "market": "AST",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -245,7 +250,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 22.99,
+                "hours_since_start": 23.4,
                 "market": "PTS",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -301,48 +306,6 @@
       "sport": null,
       "state": "ready",
       "title": "Reconcile prediction evidence"
-    },
-    {
-      "action": "Inspect the existing publisher and saved inputs; verify a current report before assessing its models.",
-      "automatic_dispatch": false,
-      "department": "Production Automation",
-      "details": {
-        "reason": "source_exceeded_freshness_window",
-        "source_status": "stale"
-      },
-      "eligible_role_ids": [
-        "ops-nba-pilot",
-        "ops-nfl-pilot",
-        "ops-cohorts",
-        "ops-scheduler",
-        "ops-publication",
-        "ops-retry",
-        "ops-idempotence",
-        "ops-rollbacks",
-        "ops-alerts",
-        "ops-final-recovery",
-        "ops-capture-window",
-        "ops-health-repair",
-        "ops-model-version",
-        "ops-retention",
-        "ops-report-consistency",
-        "ops-artifact-integrity",
-        "ops-live-pacing",
-        "ops-week-rollover",
-        "ops-dependency-order",
-        "ops-dry-run"
-      ],
-      "evidence_sources": [
-        "docs/game_predictions.json"
-      ],
-      "id": "fleet-6b1a7f0f986d5780448b",
-      "key": "source:games",
-      "market": null,
-      "priority": "P0",
-      "production_promotion_authorized": false,
-      "sport": null,
-      "state": "ready",
-      "title": "Restore current games evidence"
     },
     {
       "action": "Review the terminal result; a revised candidate needs a separate future trial. Keep this trial unchanged.",
@@ -803,6 +766,198 @@
       "sport": "NBA",
       "state": "waiting_for_evidence",
       "title": "Calibration: v1|NBA PTS|D"
+    },
+    {
+      "action": "Collect paired pregame forecasts and verified settled results.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "future_games": 0,
+        "future_scoreable": 0,
+        "model": "NBA_GAME_V1",
+        "status": "collecting_training",
+        "training_dates_needed": 6,
+        "training_games_needed": 96
+      },
+      "eligible_role_ids": [
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/game_predictions.json"
+      ],
+      "id": "fleet-db094087107b0c6d80de",
+      "key": "game_validation:NBA|moneyline|NBA_GAME_V1",
+      "market": "moneyline",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NBA",
+      "state": "waiting_for_evidence",
+      "title": "Game study: NBA|moneyline|NBA_GAME_V1"
+    },
+    {
+      "action": "Collect paired pregame forecasts and verified settled results.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "future_games": 0,
+        "future_scoreable": 0,
+        "model": "NBA_GAME_V1",
+        "status": "collecting_training",
+        "training_dates_needed": 6,
+        "training_games_needed": 96
+      },
+      "eligible_role_ids": [
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/game_predictions.json"
+      ],
+      "id": "fleet-5eb2dd235923db7dc754",
+      "key": "game_validation:NBA|spread|NBA_GAME_V1",
+      "market": "spread",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NBA",
+      "state": "waiting_for_evidence",
+      "title": "Game study: NBA|spread|NBA_GAME_V1"
+    },
+    {
+      "action": "Collect paired pregame forecasts and verified settled results.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "future_games": 0,
+        "future_scoreable": 0,
+        "model": "NBA_GAME_V1",
+        "status": "collecting_training",
+        "training_dates_needed": 6,
+        "training_games_needed": 96
+      },
+      "eligible_role_ids": [
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/game_predictions.json"
+      ],
+      "id": "fleet-8379c0095aea01730cac",
+      "key": "game_validation:NBA|total|NBA_GAME_V1",
+      "market": "total",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NBA",
+      "state": "waiting_for_evidence",
+      "title": "Game study: NBA|total|NBA_GAME_V1"
+    },
+    {
+      "action": "Collect paired pregame forecasts and verified settled results.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "future_games": 0,
+        "future_scoreable": 0,
+        "model": "NFL_GAME_V2",
+        "status": "collecting_training",
+        "training_dates_needed": 10,
+        "training_games_needed": 169
+      },
+      "eligible_role_ids": [
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/game_predictions.json"
+      ],
+      "id": "fleet-2d416530f52436a612a8",
+      "key": "game_validation:NFL|moneyline|NFL_GAME_V2",
+      "market": "moneyline",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NFL",
+      "state": "waiting_for_evidence",
+      "title": "Game study: NFL|moneyline|NFL_GAME_V2"
+    },
+    {
+      "action": "Collect paired pregame forecasts and verified settled results.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "future_games": 0,
+        "future_scoreable": 0,
+        "model": "NFL_GAME_V2",
+        "status": "collecting_training",
+        "training_dates_needed": 10,
+        "training_games_needed": 169
+      },
+      "eligible_role_ids": [
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/game_predictions.json"
+      ],
+      "id": "fleet-93a1028a94708d8b49bc",
+      "key": "game_validation:NFL|spread|NFL_GAME_V2",
+      "market": "spread",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NFL",
+      "state": "waiting_for_evidence",
+      "title": "Game study: NFL|spread|NFL_GAME_V2"
+    },
+    {
+      "action": "Collect paired pregame forecasts and verified settled results.",
+      "automatic_dispatch": false,
+      "department": "Independent Validation",
+      "details": {
+        "future_games": 0,
+        "future_scoreable": 0,
+        "model": "NFL_GAME_V2",
+        "status": "collecting_training",
+        "training_dates_needed": 10,
+        "training_games_needed": 168
+      },
+      "eligible_role_ids": [
+        "validation-temporal",
+        "validation-selection",
+        "validation-statistics",
+        "validation-reproduction",
+        "validation-release",
+        "validation-performance"
+      ],
+      "evidence_sources": [
+        "docs/game_predictions.json"
+      ],
+      "id": "fleet-08768821155311cf0a9b",
+      "key": "game_validation:NFL|total|NFL_GAME_V2",
+      "market": "total",
+      "priority": "P2",
+      "production_promotion_authorized": false,
+      "sport": "NFL",
+      "state": "waiting_for_evidence",
+      "title": "Game study: NFL|total|NFL_GAME_V2"
     },
     {
       "action": "Await fresh independent closure evidence; do not infer closure or start a repair for an unverified incident.",
@@ -1363,14 +1518,14 @@
     }
   ],
   "queue_summary": {
-    "ready": 12,
-    "waiting_for_evidence": 13
+    "ready": 11,
+    "waiting_for_evidence": 19
   },
   "readiness": {
     "manifest": "configured",
     "prediction_improvement": "not_certified_by_fleet_configuration",
     "runtime": "unknown",
-    "source_reports": "needs_attention"
+    "source_reports": "current"
   },
   "repository": "damiensandoval77-lang/Sports-Bot",
   "roles_are_logical": true,
