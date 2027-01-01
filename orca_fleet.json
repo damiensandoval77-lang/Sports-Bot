@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 2.7,
-      "observed_at": "2027-01-01T18:33:20.678091+00:00",
+      "age_minutes": 9.12,
+      "observed_at": "2027-01-01T18:48:28.065046+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "1a541d45a242d8268e4f087b2fc18db58b452070640f14df9c7706e91d658678",
+      "sha256": "44dde23fb1c7846881348c0dad10c35768a3f89b9522a28cb2e580d16991d098",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 374.8,
+      "age_minutes": 396.35,
       "observed_at": "2027-01-01T12:21:14.609289+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,34 +32,34 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.04,
-      "observed_at": "2027-01-01T18:36:00.093142+00:00",
+      "age_minutes": 0.02,
+      "observed_at": "2027-01-01T18:57:34.220945+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "bf984d3aeb423ba75500360a47ee34894ad0718b25e09d7722940ca3bcfb8a8e",
+      "sha256": "b7c68e9d17e3047a25f06d428aea96305033339e8d85a9425b300eb69d9208ba",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 15.2,
-      "observed_at": "2027-01-01T18:20:50.684212+00:00",
+      "age_minutes": 6.41,
+      "observed_at": "2027-01-01T18:51:10.736308+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "0300ea3d90d518ba757cc34b05116fc332ce9755dc9277f5f9edadd16f690501",
+      "sha256": "fbd42af5e61116193abb8b906257fd6a42e5cdd2b13d84713d78aecd6559a68f",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 15.2,
-      "observed_at": "2027-01-01T18:20:50.684212+00:00",
+      "age_minutes": 6.41,
+      "observed_at": "2027-01-01T18:51:10.736308+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "b2cc475e5a518614fe77f65ebbf2f01600d86d26a6f26f3417463acc57983e3c",
+      "sha256": "e1e428ec6ae06135a8e81f00b251f9525882585c324bb2a9eb3285a2edf92c53",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2027-01-01T18:36:02.744537+00:00",
+  "generated_at": "2027-01-01T18:57:35.393750+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,9 +70,10 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 17,
+        "No matching saved two-sided sportsbook prices": 69,
         "availability_hold": 1200,
-        "different threshold": 3,
+        "different threshold": 5,
+        "different threshold; stale or misaligned price": 2,
         "invalid_line_or_direction": 1426,
         "missing_identity_or_provenance": 1426,
         "missing_original_probability": 1426,
@@ -80,14 +81,15 @@
         "not_exact_standard_full_game_line": 1426,
         "not_fresh_pregame_evidence": 1426,
         "probability_identity_mismatch": 1426,
-        "stale_quote": 205,
+        "stale or misaligned price": 9,
+        "stale_quote": 112,
         "unknown_or_inconsistent_push_probability": 1426
       },
       "production_authorized_cohorts": 0,
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 20
+        "pass": 85
       },
       "validated_cohorts": 0
     },
@@ -138,7 +140,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 21.35,
+                "hours_since_start": 21.85,
                 "market": "PRA",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -153,7 +155,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 17.35,
+                "hours_since_start": 17.85,
                 "market": "PTS",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -168,7 +170,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 17.35,
+                "hours_since_start": 17.85,
                 "market": "AST",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -183,7 +185,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 17.35,
+                "hours_since_start": 17.85,
                 "market": "REB",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -198,7 +200,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 21.35,
+                "hours_since_start": 21.85,
                 "market": "REB",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -213,7 +215,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 17.35,
+                "hours_since_start": 17.85,
                 "market": "PRA",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -228,7 +230,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 21.35,
+                "hours_since_start": 21.85,
                 "market": "AST",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -243,7 +245,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 21.35,
+                "hours_since_start": 21.85,
                 "market": "PTS",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -713,7 +715,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2027-01-01T18:33:20.569019+00:00",
+        "collection_checked_at": "2027-01-01T18:48:27.991377+00:00",
         "collection_reason": "No future exact Receiving Yards source identities passed validation",
         "collection_status": "unavailable_inputs",
         "coverage": {
