@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-02T05:04:47.724012+00:00",
+  "checked_at": "2027-01-02T05:07:29.527873+00:00",
   "status": "DEGRADED",
   "checks_passing": false,
   "release_certified": false,
@@ -9,21 +9,21 @@
   "maximum_check_gap_minutes": 50,
   "source_checks": {
     "unified_artifacts": "2027-01-02T04:40:13.288063+00:00",
-    "public_unified_browser": "2027-01-02T04:47:04.381529+00:00",
-    "nba_production": "2027-01-02T05:04:45.067084+00:00",
-    "nba_capture": "2027-01-02T04:40:42.968257+00:00",
+    "public_unified_browser": "2027-01-02T05:06:12.967770+00:00",
+    "nba_production": "2027-01-02T05:07:26.927704+00:00",
+    "nba_capture": "2027-01-02T05:06:32.311408+00:00",
     "nba_grading": "2027-01-02T04:41:50.791875+00:00",
-    "published_pick_settlement": "2027-01-02T04:41:58.189485+00:00"
+    "published_pick_settlement": "2027-01-02T05:06:07.470362+00:00"
   },
   "evidence": {
     "nba_operational": false,
     "nba_primary_certified": false,
-    "nba_slate": "2027-01-01",
-    "nba_saved_lines": 542,
-    "nba_frozen_comparisons": 539,
+    "nba_slate": "2027-01-02",
+    "nba_saved_lines": 221,
+    "nba_frozen_comparisons": 288,
     "nba_verified_history_exclusions_upcoming": 1,
     "nba_missing_due_games": 0,
-    "nba_waiting_games": 10,
+    "nba_waiting_games": 18,
     "nfl_pending_standard": 0,
     "nfl_invalid_fixtures": 24,
     "nfl_archived_ungraded": 24,
@@ -59,18 +59,17 @@
       "state": "DEGRADED",
       "issues": [
         "NBA_PRODUCTION_NOT_READY",
-        "NBA_FAILED_SEASON_CALENDAR",
-        "NBA_FAILED_SCOREBOARD",
         "NBA_FAILED_NIGHTLY_GRADES",
         "NBA_WAITING_PRIZEPICKS_LINES",
-        "NBA_FAILED_PREGAME_CAPTURE",
+        "NBA_WAITING_PREGAME_CAPTURE",
         "NBA_WAITING_CURRENT_STANDARD_MODEL_COMPARISONS"
       ]
     },
     "nba_capture": {
       "state": "DEGRADED",
       "issues": [
-        "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS"
+        "SHARED_RESEARCH_COMPARISONS_NOT_CERTIFIED_PRIMARY_PICKS",
+        "CURRENT_SLATE_WAITING_FOR_CAPTURE"
       ]
     },
     "nba_grading": {
