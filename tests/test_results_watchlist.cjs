@@ -1,10 +1,10 @@
 const assert=require("node:assert/strict");
 const test=require("node:test");
-const fs=require("node:fs");
+const {readBytes}=require("../scripts/nfl_csv_storage.cjs");
 const path=require("node:path");
 const {nbaRows,nflRows,nflGradeBuckets,summarize,exactGameProjections,exactGameModelOnly,context}=require("../docs/dames-picks/results-watchlist.js");
 const docs=path.join(__dirname,"../docs");
-const read=name=>fs.readFileSync(path.join(docs,name),"utf8");
+const read=name=>readBytes(path.join(docs,name)).toString("utf8");
 const common={player_id:"id",team:"NYK",game:"NYK @ BOS",stat:"AST",start:"2026-12-13T02:00:00Z",line:7,
  market_updated:"2026-12-13T01:00:00Z",captured_at:"2026-12-13T01:10:00Z",research_only:true,
  pickem_tier:"standard",standard_line_two_sided_verified:true,source_game_id:"exact",

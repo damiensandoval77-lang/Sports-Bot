@@ -70,6 +70,7 @@
   return rosterPromise;
  }
  const verifiedAliases=new Map(Object.entries({
+  "paulreedjr": {"player_id":"1630194","player":"Paul Reed","team":"DET","observed_at":"2026-12-23T21:52:36+00:00","sources":["https://www.nba.com/player/1630194/paul-reed","https://www.nba.com/pistons/player/1630194/paul_reed"]},
   "christianandersonjr": {"player_id": "1643515", "player": "Christian Anderson", "team": "CHA", "observed_at": "2026-12-16T19:07:02.865000+00:00", "sources": ["https://www.nba.com/player/1643515", "https://www.nba.com/hornets/news/hornets-select-christian-anderson-jr-18th-overall-in-2026-nba-draft"]},
   "robertwilliams": {
     "player_id":"1629057", "player":"Robert Williams III", "team":"POR",
@@ -111,6 +112,7 @@
  function identity(q,x){
   if(x.identity_method==="UNIQUE_EXACT_FULL_NAME_TEAM_FIXTURE_STAT")return norm(q.player)===norm(x.forecast_player);
   const a=x.identity_alias,label=norm(q.player),ref=verifiedAliases.get(label);
+  if(label==="paulreedjr"&&q.source!=="the_odds_api")return false;
   if(label==="christianandersonjr"&&(q.provider_player_id!=="363581"||q.provider_team!=="CHA"))return false;
   return x.identity_method==="EXPLICIT_OFFICIAL_PLAYER_ALIAS"&&!!ref&&
    norm(x.forecast_player)===norm(ref.player)&&x.player_id===ref.player_id&&x.team===ref.team&&
