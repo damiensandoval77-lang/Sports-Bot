@@ -87,6 +87,21 @@ class CoverageWatchdogTests(unittest.TestCase):
             self.assertIn(input_file,workflow)
         self.assertNotIn("'docs/pregame_coverage_watchdog.json'",workflow)
 
+    def test_dispatched_collector_uses_workflow_path_not_dynamic_run_name(self):
+        import re
+        from pathlib import Path
+        workflow = Path(".github/workflows/pregame_coverage_watchdog.yml").read_text()
+        guard = workflow.split("  verify:", 1)[1].split("    runs-on:", 1)[0]
+        # Run 53291221828: the dispatch label contains the cron timestamp.
+        run = {"name": "NBA collector - cloudflare-cron:2027-01-02T11:30:00.000Z",
+               "path": ".github/workflows/nba-odds-github-collector.yml"}
+        match = re.search(r"workflow_run\.(name|path) == '([^']+)' &&\s*"
+                          r"contains\(fromJSON\('\[\"schedule\",\"workflow_dispatch\"\]'", guard)
+        self.assertIsNotNone(match)
+        field, expected = match.groups()
+        self.assertEqual(run[field], expected)
+        self.assertNotEqual(dict(run, path=".github/workflows/unrelated.yml")[field], expected)
+
     def test_collector_followup_requires_trusted_main_completion(self):
         from pathlib import Path
         workflow=Path(".github/workflows/pregame_coverage_watchdog.yml").read_text()
