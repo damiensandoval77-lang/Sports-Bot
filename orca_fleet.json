@@ -14,16 +14,16 @@
   },
   "evidence": {
     "collection": {
-      "age_minutes": 4.68,
-      "observed_at": "2027-01-02T09:48:24.310049+00:00",
+      "age_minutes": 0.39,
+      "observed_at": "2027-01-02T10:17:53.927485+00:00",
       "path": "docs/market_quote_collection.json",
       "reason": null,
-      "sha256": "7ba79ac8037b8f446bd7515b2ef57067287de2c3065ae73099a629927d5e391b",
+      "sha256": "c76f55596dc5e6d57b3b2c3ab0c3b5561497ec0ae86e9ed806b8f3c2e80df3ec",
       "status": "current",
       "usable": true
     },
     "games": {
-      "age_minutes": 90.62,
+      "age_minutes": 115.83,
       "observed_at": "2027-01-02T08:22:27.979703+00:00",
       "path": "docs/game_predictions.json",
       "reason": "source_exceeded_freshness_window",
@@ -32,34 +32,34 @@
       "usable": false
     },
     "intelligence": {
-      "age_minutes": 0.02,
-      "observed_at": "2027-01-02T09:53:04.196483+00:00",
+      "age_minutes": 0.04,
+      "observed_at": "2027-01-02T10:18:15.042961+00:00",
       "path": "/home/runner/work/_temp/intelligence-memory/latest.json",
       "reason": null,
-      "sha256": "7154702ecaafd5371485b80257d50b4b1c757b136561c6d34e3277915e1b7a18",
+      "sha256": "38237ed332f211be5e679947bb8cf2328f207b9a2077731c2e6deacdd70007f2",
       "status": "current",
       "usable": true
     },
     "learning": {
-      "age_minutes": 9.34,
-      "observed_at": "2027-01-02T09:43:44.757756+00:00",
+      "age_minutes": 6.12,
+      "observed_at": "2027-01-02T10:12:10.591089+00:00",
       "path": "docs/model_learning.json",
       "reason": null,
-      "sha256": "3dc4935640265bfbf9e40e0744fc89476fa31beb3919316e863dafd58df50513",
+      "sha256": "d64953791dd00560cbc8c8bcb0015d19431b728b8df5399168986dab97312c04",
       "status": "current",
       "usable": true
     },
     "markets": {
-      "age_minutes": 9.34,
-      "observed_at": "2027-01-02T09:43:44.757756+00:00",
+      "age_minutes": 6.12,
+      "observed_at": "2027-01-02T10:12:10.591089+00:00",
       "path": "docs/market_intelligence.json",
       "reason": null,
-      "sha256": "eedb562cce9b0ff63445ebcdac5e5ad29781e732d640f7133b813429b45fc53a",
+      "sha256": "9ab0012fbd0632862adfac1ca1eaabc21d3665e3cd134714cb8ebd1fc6e8ca3b",
       "status": "current",
       "usable": true
     }
   },
-  "generated_at": "2027-01-02T09:53:05.360055+00:00",
+  "generated_at": "2027-01-02T10:18:17.624328+00:00",
   "note": "Logical roles and review tasks are not running workers or evidence of prediction improvement. Existing prospective gates remain authoritative.",
   "prediction_summary": {
     "game_counts": {},
@@ -70,10 +70,10 @@
     },
     "method_selection": {
       "blocked_inputs": {
-        "No matching saved two-sided sportsbook prices": 268,
+        "No matching saved two-sided sportsbook prices": 265,
         "availability_hold": 1032,
         "invalid_line_or_direction": 1475,
-        "line_absent_from_latest_verified_response": 41,
+        "line_absent_from_latest_verified_response": 43,
         "missing_identity_or_provenance": 1475,
         "missing_original_probability": 1475,
         "model_direction_mismatch": 1475,
@@ -86,13 +86,13 @@
       "promoted_decisions": 0,
       "registered_cohorts": 0,
       "selected_methods": {
-        "pass": 268
+        "pass": 265
       },
       "validated_cohorts": 0
     },
     "prop_counts": {
       "excluded": 2878,
-      "overdue": 8,
+      "overdue": 12,
       "settled": 12372,
       "unresolved": 12,
       "upcoming": 1876
@@ -131,12 +131,27 @@
           {
             "action": "Inspect exact player/game/market identity and the authoritative final publisher",
             "code": "overdue_verified_finals",
-            "count": 8,
+            "count": 12,
             "examples": [
+              {
+                "fixture": "San Antonio Spurs @ Washington Wizards",
+                "game": "401910235",
+                "hours_since_start": 12.2,
+                "market": "PRA",
+                "overdue": true,
+                "player": "Anthony Davis",
+                "player_id": "203076",
+                "reason": "awaiting_verified_final",
+                "record_id": "09f3af6bb631e2ff425ee1cdb97f0707",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T22:00:00+00:00",
+                "team": "WAS"
+              },
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 36.73,
+                "hours_since_start": 37.2,
                 "market": "PRA",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -151,7 +166,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 32.73,
+                "hours_since_start": 33.2,
                 "market": "PTS",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -166,7 +181,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 32.73,
+                "hours_since_start": 33.2,
                 "market": "AST",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -181,7 +196,7 @@
               {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 32.73,
+                "hours_since_start": 33.2,
                 "market": "REB",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -196,7 +211,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 36.73,
+                "hours_since_start": 37.2,
                 "market": "REB",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -209,9 +224,24 @@
                 "team": "DEN"
               },
               {
+                "fixture": "San Antonio Spurs @ Washington Wizards",
+                "game": "401910235",
+                "hours_since_start": 12.2,
+                "market": "PTS",
+                "overdue": true,
+                "player": "Anthony Davis",
+                "player_id": "203076",
+                "reason": "awaiting_verified_final",
+                "record_id": "aa81fe995cd12b695af8a281351a2082",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T22:00:00+00:00",
+                "team": "WAS"
+              },
+              {
                 "fixture": "Miami Heat @ Oklahoma City Thunder",
                 "game": "401910233",
-                "hours_since_start": 32.73,
+                "hours_since_start": 33.2,
                 "market": "PRA",
                 "overdue": true,
                 "player": "Bobby Portis Jr.",
@@ -226,7 +256,7 @@
               {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 36.73,
+                "hours_since_start": 37.2,
                 "market": "AST",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -239,9 +269,39 @@
                 "team": "DEN"
               },
               {
+                "fixture": "San Antonio Spurs @ Washington Wizards",
+                "game": "401910235",
+                "hours_since_start": 12.2,
+                "market": "AST",
+                "overdue": true,
+                "player": "Anthony Davis",
+                "player_id": "203076",
+                "reason": "awaiting_verified_final",
+                "record_id": "bbff47c72ac615b6cb2a2433ef26ba67",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T22:00:00+00:00",
+                "team": "WAS"
+              },
+              {
+                "fixture": "San Antonio Spurs @ Washington Wizards",
+                "game": "401910235",
+                "hours_since_start": 12.2,
+                "market": "REB",
+                "overdue": true,
+                "player": "Anthony Davis",
+                "player_id": "203076",
+                "reason": "awaiting_verified_final",
+                "record_id": "de9eb2ea4101843803456a16fa2cc42a",
+                "source_statuses": [],
+                "sport": "NBA",
+                "start": "2027-01-01T22:00:00+00:00",
+                "team": "WAS"
+              },
+              {
                 "fixture": "Denver Nuggets @ Minnesota Timberwolves",
                 "game": "401910230",
-                "hours_since_start": 36.73,
+                "hours_since_start": 37.2,
                 "market": "PTS",
                 "overdue": true,
                 "player": "DeMar DeRozan",
@@ -840,7 +900,7 @@
       "automatic_dispatch": false,
       "department": "Data Quality",
       "details": {
-        "collection_checked_at": "2027-01-02T09:48:24.194443+00:00",
+        "collection_checked_at": "2027-01-02T10:17:53.784764+00:00",
         "collection_reason": "No future exact Receiving Yards source identities passed validation",
         "collection_status": "unavailable_inputs",
         "coverage": {
