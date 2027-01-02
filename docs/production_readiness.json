@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-02T05:48:47.047829+00:00",
+  "checked_at": "2027-01-02T05:51:18.786469+00:00",
   "game_date_eastern": "2027-01-02",
   "status": "DEGRADED",
   "operationally_ready": false,
@@ -16,43 +16,43 @@
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 42.9
+      "age_minutes": 45.4
     },
     "schedule": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 42.9,
+      "age_minutes": 45.4,
       "verified_no_game_day": false
     },
     "ai_forecasts": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 69.6,
+      "age_minutes": 72.1,
       "artifact_generated_at": "2027-01-02T04:39:11.377736+00:00",
-      "artifact_age_minutes": 69.6,
+      "artifact_age_minutes": 72.1,
       "oldest_upcoming_capture": "2027-01-02T04:39:11.377736+00:00",
-      "oldest_row_age_minutes": 69.6,
+      "oldest_row_age_minutes": 72.1,
       "verified_upcoming_rows": 1008
     },
     "published_pick_settlement": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.2
+      "age_minutes": 2.7
     },
     "public_browser": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 0.7
+      "age_minutes": 3.2
     },
     "scoreboard": {
       "state": "READY",
       "required": true,
       "reasons": [],
-      "age_minutes": 1.4,
+      "age_minutes": 1.3,
       "upstream_error": null,
       "supplemental_official_scores": 0,
       "verified_tip_transition_games": []
@@ -70,7 +70,7 @@
         "SHARED_NIGHTLY_EVIDENCE_UNVERIFIED",
         "PREVIOUS_DAY_AI_GRADING_INCOMPLETE"
       ],
-      "age_minutes": 2.4
+      "age_minutes": 4.9
     },
     "prizepicks_lines": {
       "state": "WAITING",
@@ -78,7 +78,7 @@
       "reasons": [
         "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 0.4,
+      "age_minutes": 3.0,
       "source": "nba_odds_github_board.json",
       "provider_board_complete": false
     },
@@ -94,12 +94,12 @@
       "projection_coverage": "UNVERIFIED"
     },
     "pregame_capture": {
-      "state": "DEGRADED",
+      "state": "WAITING",
       "required": true,
       "reasons": [
-        "CURRENT_SOURCE_ARCHIVE_PROOF_MISSING"
+        "SCHEDULED_CAPTURE_NOT_YET_DUE"
       ],
-      "age_minutes": 8.4
+      "age_minutes": 11.0
     },
     "current_standard_model_comparisons": {
       "state": "WAITING",
@@ -125,11 +125,11 @@
   },
   "blocking_components": [],
   "degraded_components": [
-    "nightly_grades",
-    "pregame_capture"
+    "nightly_grades"
   ],
   "waiting_components": [
     "prizepicks_lines",
+    "pregame_capture",
     "current_standard_model_comparisons"
   ],
   "active_standard_source": {
@@ -684,7 +684,7 @@
         "capture_window_opens_at": "2027-01-02T21:00:00+00:00",
         "source_quotes": 17,
         "frozen_research_comparisons": 17,
-        "original_pretip_archive_proof": false,
+        "original_pretip_archive_proof": true,
         "verified_abstentions": [],
         "reviewed_after_capture": 0,
         "retained_saved_only_quotes": 0,
@@ -771,7 +771,7 @@
         "NO_UPCOMING_REAL_PROVIDER_LINES",
         "UPCOMING_MATCHUPS_WITHOUT_STANDARD_PROVIDER_LINES"
       ],
-      "age_minutes": 68153.4
+      "age_minutes": 68155.9
     },
     "pregame_capture": {
       "state": "DEGRADED",
@@ -783,7 +783,7 @@
         "CAPTURE_RECONCILIATION_INCONSISTENT",
         "NO_GRADEABLE_FROZEN_PICKS_FOR_EVERY_UPCOMING_GAME"
       ],
-      "age_minutes": 8.4
+      "age_minutes": 11.0
     },
     "current_primary_model_coverage": {
       "state": "DEGRADED",
@@ -791,13 +791,13 @@
       "reasons": [
         "CURRENT_STANDARD_MODEL_COVERAGE_UNVERIFIED"
       ],
-      "age_minutes": 8.4
+      "age_minutes": 11.0
     },
     "unmodeled_provider_market_coverage": {
       "state": "READY",
       "required": false,
       "reasons": [],
-      "age_minutes": 8.4
+      "age_minutes": 11.0
     },
     "published_pick_cards": {
       "state": "DEGRADED",
@@ -808,7 +808,7 @@
         "NO_PROVIDER_EVENTS_CHECKED",
         "SAVED_SPORTSBOOK_MARKET_COVERAGE_LIMITED"
       ],
-      "age_minutes": 79556.6
+      "age_minutes": 79559.1
     },
     "prizepicks_research_cards": {
       "state": "DEGRADED",
@@ -822,7 +822,7 @@
         "DASHBOARD_PP_JOIN_HANDOFF_NOT_PRESENT",
         "PP_RESEARCH_SOURCE_PARTIAL"
       ],
-      "age_minutes": 27276.2
+      "age_minutes": 27278.7
     }
   },
   "required_checks": 10,
@@ -5548,7 +5548,7 @@
     "401910241": {
       "game_id": "401910241",
       "start": "2027-01-02T18:00:00+00:00",
-      "checked_at": "2027-01-02T05:48:47.047829+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
       "resolved_quote_ids": [
         "72f14f4132f3a0ef070115bd073f57c12766a0caf94bb6fbe67043e009dcff98",
         "ab8d505da23f487d6890593185bf4a74de4bde526354ce484262ddf05a835d42",
@@ -5591,7 +5591,7 @@
     "401910244": {
       "game_id": "401910244",
       "start": "2027-01-03T00:00:00+00:00",
-      "checked_at": "2027-01-02T05:48:47.047829+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
       "resolved_quote_ids": [
         "3d3b040074a23a37ef6f3c8165ead70d2b43543926da67ab0a7dac63ad2e89c6",
         "1fb347500e11fd6d5d1a74998bf2c6442c7652c1b4349ef6b6536fd943ff8ae8",
@@ -5635,7 +5635,7 @@
     "401910246": {
       "game_id": "401910246",
       "start": "2027-01-03T01:00:00+00:00",
-      "checked_at": "2027-01-02T05:48:47.047829+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
       "resolved_quote_ids": [
         "f1b86c7732206a4136f0ef815081243480d7585fc4ce99a66874118863d5642b",
         "dc172f1b96e303accf313010d539852a3ade5b33b5aeddb2001ed672ea4c8306",
@@ -5684,7 +5684,7 @@
     "401910249": {
       "game_id": "401910249",
       "start": "2027-01-03T02:00:00+00:00",
-      "checked_at": "2027-01-02T05:48:47.047829+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
       "resolved_quote_ids": [
         "e005da580eab3530cccd1e74d0c3cd4fd2b3a1f17278f54fa20fb8ea6c2c500a",
         "eeaef349db967c2bfc918e4ac90f8a52438e8fa0879f3a5a60d78a41e76d3e28",
@@ -5723,7 +5723,7 @@
     "401910245": {
       "game_id": "401910245",
       "start": "2027-01-03T00:30:00+00:00",
-      "checked_at": "2027-01-02T05:48:47.047829+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
       "resolved_quote_ids": [
         "e510544ef796ac67591387e039f6003479f06919121713e4189c21651ed87c0f",
         "f78376e715355f52e68c9d3c736d609e0bb97f667cee0d2da6bbefb6c4b9ac41",
@@ -5758,7 +5758,7 @@
     "401910247": {
       "game_id": "401910247",
       "start": "2027-01-03T01:00:00+00:00",
-      "checked_at": "2027-01-02T05:48:47.047829+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
       "resolved_quote_ids": [
         "24036a98eb3f316530b822a4388a07a4224bd3e485e3da71a90ad57118576239",
         "d54ee3832fc6e0be8c18c8c5b73893de2ac0409a963d6ff99aaedfc4ee9575c4",
@@ -5792,6 +5792,31 @@
         "3dad020cf2e82d2202eaedb3e50917ba746d9ed8c045259564a07c5e4a2bbaa9",
         "9f0f31cb15ded8ae259825febc3474328d4315b671ad5e3cd56fc1d941726df8",
         "7fa327669dd4c940b621907251dc39efaafa2bc099ec41785982b13e86c5a45a"
+      ],
+      "unresolved_quotes": 0
+    },
+    "401910250": {
+      "game_id": "401910250",
+      "start": "2027-01-03T03:00:00+00:00",
+      "checked_at": "2027-01-02T05:51:18.786469+00:00",
+      "resolved_quote_ids": [
+        "8b48a0ddbf704b1482f8511123292f9b605f7e9f9f1a19b9d665e4b4e1762d85",
+        "525be1d6e0d9e00cee2728a940e96d8925e6d7a1870fa4a3a842a3fc0d504221",
+        "36af9324f1ae9ea5b4c38c02653c2a37b4f4c4f0eb5007bb0a84b0c5d5125ff3",
+        "b7d4ba901ffaf6ff2a18212745d98ab46b0a019b403af82e74dcb173ba80508a",
+        "b21d79c7d7f61d0077115b98719bdf54e6dd02252d1599e53c0ecd34054823d8",
+        "04145cf0519249734d326b936a939c00e227af0381f06d9bf83e8810b6f9820c",
+        "b0ec5add04def0b3f3e356bdc5b898a3711a96ed16ffcbac584d4faee841795a",
+        "ab9aa44ed2e03db8adc12cb7014a4c972466a7bb2e175262442299b811c4ec45",
+        "3269b5eb10584347b3df5ce11f5e550e478403e7bb3c2ec7307cc4e2e393afb6",
+        "77b0e0379624586dc4e4164370fb837042dd6435d1284f1e1537698e6093c8c1",
+        "b53531b411557a97a0d4ac568e1919424343bc37ad168899ed66f537a52e4af6",
+        "c7e40fae20006ce27640d4582292b6061fd43e76a4c29ebfa480efe8f56d8730",
+        "fc9af2a727c8c68f2dac277850a624fce8ce26de99d6fb7e755cedc02c5bcf65",
+        "16e620239c48e289e678d01e18a6a9e4439f6c4dd25fe94523837acb3b5622a8",
+        "676b1169c5b46018fc592b36d63897daa16f3a1826e3534e3be537543653db69",
+        "249c63eaca068136c76a788eb9de2af6531e2481fde9f79d78dee44c316b4f8d",
+        "cd12c1d0f66133baab5afcb98c6d2488f77c4d6a9a2016029d9cef2e7f883efc"
       ],
       "unresolved_quotes": 0
     }
