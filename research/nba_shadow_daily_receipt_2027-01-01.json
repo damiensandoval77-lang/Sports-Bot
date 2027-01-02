@@ -1,0 +1,664 @@
+{
+  "scope": "RESEARCH_ONLY_DAILY_SHADOW_AGGREGATE",
+  "eastern_date": "2027-01-01",
+  "production_changed": false,
+  "official_picks": false,
+  "odds_provider_requests": 0,
+  "source_commit": "5ac5179f2ef2fa7ca8eef437827837f2f948bdb4",
+  "source_published_at": "2027-01-01T14:00:09Z",
+  "source_git_blobs": {
+    "docs/ai_projection_fallback.json": "7edc50609154085cadaf607e8f4bed794219b171",
+    "docs/market_intelligence.json": "3f4c9acf885355fcbfd030af02017537422c6bab",
+    "docs/official_nba_game_ids.json": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405",
+    "docs/nba_odds_github_board.json": "61a14a50bc3cc9856558aa628bc39a2470de475c",
+    "docs/market_quote_collection.json": "333f290c63008d119d6679d2ddf5a1e88efcd63b",
+    "docs/verified_final_player_cache.json": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+    "docs/nba_schedule.json": "bd7c35a2c73143f5d0913f6e1343b0862461b5ba"
+  },
+  "prior_slate": {
+    "date": "2026-12-31",
+    "model_only_sha256": "ce9222305ef67e4f404e85d8006758f8c625e3d8f15a8376aada4fb4c657689e",
+    "exact_sha256": "2bc4ed30440b27c250d566740ed3556acf9de82a08a58af9960bf22fe02efcac",
+    "original_schedule_blobs": {
+      "59cd08fd1929a420bd8e9ba19769432d8566ca1f": "0bb697f7bd89a5c0c13e34ff91016c0b0766efea",
+      "9389af9ea7a9f5f88c2fffe059cc00f5fa39188c": "0bb697f7bd89a5c0c13e34ff91016c0b0766efea",
+      "ded111345992181b6f6c5451a9801ddfe6b0ff6d": "186169a994298eb5f53c406ea2b34fa34f9b1e1c",
+      "6f65ab5d8927b82602d241b577b88a7cc1830a70": "813f66daa7336577d4a6dbd101a263439e6ad3b6",
+      "6bbb11ef4ad9fb115ac11c253d021f1b0913a339": "e5aefd76a2a9c6eddd97e17f28ff7e3be07275e8",
+      "a669cf6e76f649324edd463811846fb6d3926937": "d4829b39aa786cfac6e96913aa7661b18994d499",
+      "0bf85d88177e20e80fce1b31cc645c6a65c76380": "07fa1bdfaf104452656d97923d4f52b2f7b2bdc2",
+      "fb4d75e64dcfadb80a5967c97d6ebbfb49430595": "e96a5b58bfe966feade75b2063740856b7b1253d",
+      "d722b3e4476c3d6bfcbfc575e2a4ab6470722781": "7e3d60b7c4ac29e7382a22dd5292d1d18eb95f6c",
+      "2da47e1c4359e5701a614a7af779206ecdbd28f7": "e995c69ebf6d4be16adc8c6141c71fa4052cacd8",
+      "3040f2e953500ec266a10093448d7df1763d3c1a": "4b97b4c60aff9b01b2c69f8662c701cdc4e4119f"
+    },
+    "final_cache_blob": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+    "official_game_ids_blob": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405",
+    "model_only": {
+      "frozen": 780,
+      "played": 680,
+      "dnp": 56,
+      "unresolved": 44,
+      "per_market": {
+        "PTS": {
+          "counts": {
+            "played": 170,
+            "missing_verified_final": 11,
+            "dnp": 14
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 5.25827,
+            "stable_minutes_rate": 4.48935,
+            "minutes_only": 4.47443,
+            "rate_only": 4.5049,
+            "combined": 4.48024,
+            "frozen_blend": 4.89626
+          }
+        },
+        "REB": {
+          "counts": {
+            "played": 170,
+            "missing_verified_final": 11,
+            "dnp": 14
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 1.83256,
+            "stable_minutes_rate": 1.8177,
+            "minutes_only": 1.79809,
+            "rate_only": 1.81054,
+            "combined": 1.79203,
+            "frozen_blend": 1.8092
+          }
+        },
+        "AST": {
+          "counts": {
+            "played": 170,
+            "missing_verified_final": 11,
+            "dnp": 14
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 1.39619,
+            "stable_minutes_rate": 1.3874,
+            "minutes_only": 1.38314,
+            "rate_only": 1.40311,
+            "combined": 1.39699,
+            "frozen_blend": 1.39091
+          }
+        },
+        "PRA": {
+          "counts": {
+            "played": 170,
+            "missing_verified_final": 11,
+            "dnp": 14
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 6.48352,
+            "stable_minutes_rate": 5.73069,
+            "minutes_only": 5.70148,
+            "rate_only": 5.75274,
+            "combined": 5.71858,
+            "frozen_blend": 6.02241
+          }
+        }
+      }
+    },
+    "exact": {
+      "frozen": 363,
+      "played": 337,
+      "dnp": 25,
+      "unresolved": 1,
+      "per_market": {
+        "PTS": {
+          "counts": {
+            "played": 101,
+            "dnp": 8,
+            "missing_verified_final": 1
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 6.15318,
+            "stable_minutes_rate": 4.99285,
+            "minutes_only": 5.02404,
+            "rate_only": 5.05404,
+            "combined": 5.06277,
+            "frozen_blend": 5.6569
+          },
+          "decisive": 101,
+          "pushes": 0,
+          "wins": {
+            "frozen": 46,
+            "stable_minutes_rate": 52,
+            "minutes_only": 50,
+            "rate_only": 50,
+            "combined": 52,
+            "frozen_blend": 47
+          },
+          "corrected": 5,
+          "newly_wrong": 4,
+          "primary": "frozen_blend",
+          "game_bootstrap_delta_pp_95": [
+            -2.151,
+            4.0
+          ],
+          "prediction_ties": {
+            "frozen": 0,
+            "stable_minutes_rate": 3,
+            "minutes_only": 0,
+            "rate_only": 0,
+            "combined": 0,
+            "frozen_blend": 0
+          },
+          "always_more": 57,
+          "numeric_025": {
+            "kept": 92,
+            "kept_wins": 41,
+            "passed": 9,
+            "passed_wins": 5
+          }
+        },
+        "REB": {
+          "counts": {
+            "played": 79,
+            "dnp": 5
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 1.90243,
+            "stable_minutes_rate": 1.83987,
+            "minutes_only": 1.83634,
+            "rate_only": 1.84242,
+            "combined": 1.8403,
+            "frozen_blend": 1.87635
+          },
+          "decisive": 78,
+          "pushes": 1,
+          "wins": {
+            "frozen": 41,
+            "stable_minutes_rate": 46,
+            "minutes_only": 50,
+            "rate_only": 46,
+            "combined": 48,
+            "frozen_blend": 41
+          },
+          "corrected": 2,
+          "newly_wrong": 2,
+          "primary": "frozen_blend",
+          "game_bootstrap_delta_pp_95": [
+            -3.529,
+            3.704
+          ],
+          "prediction_ties": {
+            "frozen": 0,
+            "stable_minutes_rate": 4,
+            "minutes_only": 0,
+            "rate_only": 0,
+            "combined": 0,
+            "frozen_blend": 0
+          },
+          "always_more": 32,
+          "numeric_025": {
+            "kept": 53,
+            "kept_wins": 22,
+            "passed": 25,
+            "passed_wins": 19
+          }
+        },
+        "AST": {
+          "counts": {
+            "played": 49,
+            "dnp": 3
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 1.78223,
+            "stable_minutes_rate": 1.85918,
+            "minutes_only": 1.84114,
+            "rate_only": 1.89631,
+            "combined": 1.87749,
+            "frozen_blend": 1.80543
+          },
+          "decisive": 48,
+          "pushes": 1,
+          "wins": {
+            "frozen": 31,
+            "stable_minutes_rate": 24,
+            "minutes_only": 28,
+            "rate_only": 27,
+            "combined": 28,
+            "frozen_blend": 31
+          },
+          "corrected": 4,
+          "newly_wrong": 8,
+          "primary": "rate_only",
+          "game_bootstrap_delta_pp_95": [
+            -20.93,
+            2.273
+          ],
+          "prediction_ties": {
+            "frozen": 0,
+            "stable_minutes_rate": 4,
+            "minutes_only": 0,
+            "rate_only": 0,
+            "combined": 0,
+            "frozen_blend": 0
+          },
+          "always_more": 26,
+          "numeric_025": {
+            "kept": 31,
+            "kept_wins": 21,
+            "passed": 17,
+            "passed_wins": 10
+          },
+          "ast_half": {
+            "kept": 38,
+            "kept_wins": 23,
+            "passed": 10,
+            "passed_wins": 8
+          },
+          "original_probability_diagnostic": {
+            "outcomes_including_pushes": 41,
+            "retention": 0.75,
+            "scope": "Half points only",
+            "original": {
+              "brier": 0.232131,
+              "reliability_bins_20pp": [
+                [
+                  0
+                ],
+                [
+                  0
+                ],
+                [
+                  30,
+                  0.5097,
+                  0.7
+                ],
+                [
+                  11,
+                  0.6374,
+                  0.7273
+                ],
+                [
+                  0
+                ]
+              ]
+            },
+            "shrunken": {
+              "brier": 0.235267,
+              "reliability_bins_20pp": [
+                [
+                  0
+                ],
+                [
+                  0
+                ],
+                [
+                  37,
+                  0.5215,
+                  0.6757
+                ],
+                [
+                  4,
+                  0.6398,
+                  1
+                ],
+                [
+                  0
+                ]
+              ]
+            },
+            "neutral": {
+              "brier": 0.25,
+              "reliability_bins_20pp": [
+                [
+                  0
+                ],
+                [
+                  0
+                ],
+                [
+                  41,
+                  0.5,
+                  0.7073
+                ],
+                [
+                  0
+                ],
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        "PRA": {
+          "counts": {
+            "played": 108,
+            "dnp": 9
+          },
+          "games": 9,
+          "mae": {
+            "frozen": 7.1358,
+            "stable_minutes_rate": 6.15252,
+            "minutes_only": 6.1843,
+            "rate_only": 6.19017,
+            "combined": 6.21695,
+            "frozen_blend": 6.55138
+          },
+          "decisive": 106,
+          "pushes": 2,
+          "wins": {
+            "frozen": 55,
+            "stable_minutes_rate": 53,
+            "minutes_only": 51,
+            "rate_only": 49,
+            "combined": 46,
+            "frozen_blend": 54
+          },
+          "corrected": 4,
+          "newly_wrong": 5,
+          "primary": "frozen_blend",
+          "game_bootstrap_delta_pp_95": [
+            -7.143,
+            5.357
+          ],
+          "prediction_ties": {
+            "frozen": 0,
+            "stable_minutes_rate": 1,
+            "minutes_only": 0,
+            "rate_only": 0,
+            "combined": 0,
+            "frozen_blend": 0
+          },
+          "always_more": 55,
+          "numeric_025": {
+            "kept": 98,
+            "kept_wins": 50,
+            "passed": 8,
+            "passed_wins": 5
+          },
+          "original_probability_diagnostic": {
+            "outcomes_including_pushes": 107,
+            "retention": 0.25,
+            "scope": "All lines",
+            "original": {
+              "brier": 0.295298,
+              "reliability_bins_20pp": [
+                [
+                  0
+                ],
+                [
+                  0
+                ],
+                [
+                  43,
+                  0.5541,
+                  0.5349
+                ],
+                [
+                  46,
+                  0.6733,
+                  0.5
+                ],
+                [
+                  18,
+                  0.8726,
+                  0.5
+                ]
+              ]
+            },
+            "shrunken": {
+              "brier": 0.253743,
+              "reliability_bins_20pp": [
+                [
+                  0
+                ],
+                [
+                  0
+                ],
+                [
+                  102,
+                  0.5348,
+                  0.5294
+                ],
+                [
+                  5,
+                  0.616,
+                  0.2
+                ],
+                [
+                  0
+                ]
+              ]
+            },
+            "neutral": {
+              "brier": 0.249953,
+              "reliability_bins_20pp": [
+                [
+                  0
+                ],
+                [
+                  0
+                ],
+                [
+                  107,
+                  0.4986,
+                  0.514
+                ],
+                [
+                  0
+                ],
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "today": {
+    "model_only": {
+      "rows": 568,
+      "sha256": "a9b0df68a56f0eac44fac80c6655f988a58a0e8501927cdc7fffc7243348ee4c",
+      "held": {
+        "insufficient_verified_history": 60
+      },
+      "games": 6,
+      "by_market": {
+        "PTS": 142,
+        "REB": 142,
+        "AST": 142,
+        "PRA": 142
+      },
+      "frozen_at": "2027-01-01T14:04:26.898127+00:00",
+      "readback_verified": true,
+      "unique_and_pretip_verified": true
+    },
+    "exact": {
+      "rows": 223,
+      "sha256": "cfc68397cbf09cbce48e63eed88518e617c13aeba406b9e256674947d54eab04",
+      "held": {
+        "no_attachment": 3,
+        "insufficient_verified_history": 5
+      },
+      "games": 6,
+      "by_market": {
+        "PRA": 75,
+        "PTS": 67,
+        "AST": 30,
+        "REB": 51
+      },
+      "frozen_at": "2027-01-01T14:04:26.898127+00:00",
+      "readback_verified": true,
+      "unique_and_pretip_verified": true,
+      "source_versions": {
+        "c6d9033aa94b68266ddab98e7a9f7aba1a69ca32": {
+          "published_at": "2027-01-01T13:17:00Z",
+          "blobs": {
+            "ai_projection_fallback": "7edc50609154085cadaf607e8f4bed794219b171",
+            "verified_final_player_cache": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+            "nba_schedule": "bd7c35a2c73143f5d0913f6e1343b0862461b5ba",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "14dd0d318b5442cfe73475654d4502cac6a0ed35": {
+          "published_at": "2027-01-01T11:41:11Z",
+          "blobs": {
+            "ai_projection_fallback": "407468652391112fd0893ea97c0ed96ae416b2de",
+            "verified_final_player_cache": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+            "nba_schedule": "09e72596a87239bb036da43ba6bd63733edbf699",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "e63cabfde8c61a399a7a8806fe40486fe9da53a6": {
+          "published_at": "2027-01-01T10:05:44Z",
+          "blobs": {
+            "ai_projection_fallback": "895a77d86b17e10e0b8cbb2cc3586739f256aa05",
+            "verified_final_player_cache": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+            "nba_schedule": "1b735821a0e01e6edbd8c08b815c1a81c75ce94a",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "e1bafa5a2b82921185a53abe28d95836e97f38b3": {
+          "published_at": "2027-01-01T08:25:22Z",
+          "blobs": {
+            "ai_projection_fallback": "85548da38f2d4ecb856869a7ff478aaa65d12c0e",
+            "verified_final_player_cache": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+            "nba_schedule": "77f7d880219f36b282ce49bb43110cfdfe4355dd",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "1b9b77b1eac9fb6367440a87212d6b5825d23989": {
+          "published_at": "2027-01-01T06:53:31Z",
+          "blobs": {
+            "ai_projection_fallback": "dbf68152d6aa2c4a33e0002bc778c7113d89355d",
+            "verified_final_player_cache": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+            "nba_schedule": "61289c6700d973b8137ae5566aa3ee88d588f780",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "6bb039d85bd3f9189c67c417635276b4b8ac8710": {
+          "published_at": "2027-01-01T05:18:47Z",
+          "blobs": {
+            "ai_projection_fallback": "860f833c927116cd98c49e13d3e921d1a0a3c6d1",
+            "verified_final_player_cache": "5efea3691621aa2411df4d471e40caf2f08c88b8",
+            "nba_schedule": "f773a536d02254d1cb54e5bee02e1ba0aa1b27ab",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "6559e982fc4a319a66879fd2069031f99d2fcfa0": {
+          "published_at": "2027-01-01T03:40:21Z",
+          "blobs": {
+            "ai_projection_fallback": "5a083464fa31003e3d255a41844113606c1dfa4a",
+            "verified_final_player_cache": "48753bd191450282491b95ec57dd35eacd489626",
+            "nba_schedule": "d8bf25645b37b609130a9cc1fd47e1f36ba165ba",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "fc0139281e7db58872e4443fbe19223dacebc3e6": {
+          "published_at": "2027-01-01T01:25:39Z",
+          "blobs": {
+            "ai_projection_fallback": "d58f42a3c4ce7cfd73b42c3e787d238e231ec1ff",
+            "verified_final_player_cache": "3873552049d9124f45f689a3c392623e49f865ae",
+            "nba_schedule": "918de218134df58d49cb64d5dd05008be2fb500b",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        },
+        "7758c2f8340065463b32c60e06747e753fe8ae8f": {
+          "published_at": "2027-01-01T00:44:47Z",
+          "blobs": {
+            "ai_projection_fallback": "bfa6d854a3d6a66cf159d4530aaff459176a976d",
+            "verified_final_player_cache": "3873552049d9124f45f689a3c392623e49f865ae",
+            "nba_schedule": "b350d3c70f69f8a578f25e606d27d5f915c44292",
+            "official_nba_game_ids": "e215c15fbd19cec1a4bb1f10f36eb823b54c9405"
+          }
+        }
+      },
+      "eligible_board": 231,
+      "with_original_probability": 198
+    }
+  },
+  "promotion_gate_met": false,
+  "promotion_note": "Only six dates (Dec 26-31). At least ten and 300 decisions per market, supported uncertainty and full coverage controls required. Exact-line direction research is not published picks. No-line MAE is not the promotion gate.",
+  "six_slate_aggregate": {
+    "PTS": {
+      "baseline_wins": 243,
+      "candidate_wins": 244,
+      "decisions": 474,
+      "prior_slate_count": 6,
+      "corrected": 20,
+      "newly_wrong": 19,
+      "delta_pp": 0.211,
+      "slate_bootstrap_delta_pp_95": [
+        -0.751,
+        1.534
+      ]
+    },
+    "REB": {
+      "baseline_wins": 174,
+      "candidate_wins": 183,
+      "decisions": 342,
+      "prior_slate_count": 6,
+      "corrected": 21,
+      "newly_wrong": 12,
+      "delta_pp": 2.632,
+      "slate_bootstrap_delta_pp_95": [
+        -0.617,
+        8.145
+      ]
+    },
+    "AST": {
+      "baseline_wins": 95,
+      "candidate_wins": 92,
+      "decisions": 178,
+      "prior_slate_count": 6,
+      "corrected": 19,
+      "newly_wrong": 22,
+      "delta_pp": -1.685,
+      "slate_bootstrap_delta_pp_95": [
+        -8.13,
+        7.051
+      ]
+    },
+    "PRA": {
+      "baseline_wins": 257,
+      "candidate_wins": 259,
+      "decisions": 492,
+      "prior_slate_count": 6,
+      "corrected": 22,
+      "newly_wrong": 20,
+      "delta_pp": 0.407,
+      "slate_bootstrap_delta_pp_95": [
+        -1.349,
+        2.4
+      ]
+    }
+  },
+  "verification": "Private raw snapshots verified by SHA256. Original player, team, quote and model IDs matched against the immutable original board. All 780 prior no-line forecasts reproduced from the pinned source. ESPN event ID, start and ordered teams crosswalk to unique NBA CDN regular season game ID. Only exact NBA person ID and confirmed final/verified DNP accepted. One exact PTS record has only a secondary DNP without NBA person ID, held unresolved. All games regular season. No guessed zeros or substituted history.",
+  "nfl": {
+    "scope": "No exact new receiving yard identities; no new paired test. No automatic activation.",
+    "reason": "No future exact Receiving Yards source identities passed validation",
+    "checked_at": "2027-01-01T13:48:17.757185+00:00",
+    "last_capture_at": "2026-12-29T00:03:58.935446+00:00"
+  },
+  "settlement_negative_checks": 24,
+  "methods": {
+    "bootstrap": "5,000 paired resamples (seed 12010); games within Dec 31 and whole slates for aggregate. Percentile intervals, exploratory, not independent player rows.",
+    "primary": {
+      "PTS": "frozen_blend",
+      "REB": "frozen_blend",
+      "AST": "rate_only",
+      "PRA": "frozen_blend"
+    },
+    "probability_diagnostic": "Selected original side, unconditional (push is a non-win, not a directional loss). Half-integer AST lines and all PRA lines with valid original mass only; neutral=(1-push)/2. Reliability bins 20 points wide list [n, mean prediction, event frequency] or [0]. No claim for missing estimates.",
+    "pass": "Numerical 0.25 and prespecified AST half threshold, separate from live context and freshness. All underlying decisive rows retained in unscreened results.",
+    "sample": "Frozen box-score proxies. Not tracking data. Forecast error includes played pushes. No model changes."
+  },
+  "next": "Score the two January 1 immutable locks using their pinned source schedule joins; keep thresholds fixed and retain unresolved rows separately."
+}
