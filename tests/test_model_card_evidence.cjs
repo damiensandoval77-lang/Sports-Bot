@@ -337,3 +337,28 @@ test('Players chooses the current line then newest same-price original evidence,
  Object.assign(conflict.model_attachment,{quote_observed_at:conflict.observed_at,quote_captured_at:conflict.captured_at,attached_at:conflict.captured_at});
  a.equal(lab.select().originalQuote,conflict,'a genuinely later quote can resolve the earlier ambiguity');
 });
+test('Odds API Paul Reed Jr uses the reviewed Detroit identity only with exact evidence',()=>{
+ const q=JSON.parse(JSON.stringify(quote()).replaceAll('2026-12-14T','2027-01-02T').replaceAll('2026-12-13T','2027-01-01T'));
+ const x=q.model_attachment;
+ q.player=x.player='Paul Reed Jr';
+ q.matchup=x.matchup=x.forecast_game='Orlando Magic @ Detroit Pistons';
+ q.line=x.line=9;
+ x.away_team='ORL';x.home_team=x.team='DET';
+ x.identity_method='EXPLICIT_OFFICIAL_PLAYER_ALIAS';
+ x.player_id='1630194';x.forecast_player='Paul Reed';
+ x.identity_alias={"player_id":"1630194","player":"Paul Reed","team":"DET","observed_at":"2026-12-23T21:52:36+00:00","sources":["https://www.nba.com/player/1630194/paul-reed","https://www.nba.com/pistons/player/1630194/paul_reed"]};
+ const stamp=Date.parse(q.captured_at),before=JSON.stringify(q);
+ a.equal(cards.nbaIdentity(q,stamp)?.playerId,'1630194');
+ a.equal(cards.nba(q,stamp)?.forecastPlayer,'Paul Reed');
+ a.equal(JSON.stringify(q),before);
+ for(const change of [
+  y=>y.player_id='0000000',y=>y.identity_alias.team='ORL',
+  y=>y.identity_alias.sources.pop(),y=>y.identity_alias.observed_at=q.captured_at,
+  y=>y.forecast_player='Paul Reed Sr',y=>y.line=8.5
+ ]){
+  const altered=JSON.parse(before);change(altered.model_attachment);
+  a.equal(cards.nbaIdentity(altered,stamp),null);
+ }
+ const other=partner(q,{provider_team:'DET',provider_opponent:'ORL'});
+ a.equal(cards.nbaIdentity(other,stamp),null);
+});
