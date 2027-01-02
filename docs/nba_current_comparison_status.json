@@ -1,6 +1,6 @@
 {
   "schema": "CURRENT_NBA_EXACT_LINE_COMPARISONS_V1",
-  "checked_at": "2027-01-02T00:48:48.462502+00:00",
+  "checked_at": "2027-01-02T01:05:53.975730+00:00",
   "source_file": "docs/nba_odds_github_board.json",
   "model_source": "EXISTING_PREQUOTE_PRIMARY_FORECAST",
   "research_only": true,
@@ -12,23 +12,16 @@
   "new_comparisons": 0,
   "collapsed_verified_crossfeed_duplicates": 0,
   "new_prospective_records": 0,
-  "prospective_records": 11202,
+  "prospective_records": 11271,
   "status": "READY_FOR_RESEARCH",
   "reason": null,
   "upcoming_games": [
-    {
-      "id": "401910238",
-      "start": "2027-01-02T01:00:00+00:00",
-      "capture_window_opens_at": "2027-01-01T19:00:00+00:00",
-      "capture_window_open": true,
-      "capture_due": true
-    },
     {
       "id": "401910239",
       "start": "2027-01-02T01:30:00+00:00",
       "capture_window_opens_at": "2027-01-01T19:30:00+00:00",
       "capture_window_open": true,
-      "capture_due": false
+      "capture_due": true
     },
     {
       "id": "401910240",
@@ -109,10 +102,10 @@
     }
   ],
   "missing_due_games": [],
-  "eligible_quotes": 228,
-  "current_comparisons": 225,
-  "quote_only_rows": 3,
-  "source_generated_at": "2027-01-02T00:33:37.025631+00:00",
+  "eligible_quotes": 239,
+  "current_comparisons": 234,
+  "quote_only_rows": 5,
+  "source_generated_at": "2027-01-02T01:02:38.422516+00:00",
   "schedule_generated_at": "2027-01-02T00:42:09.196591+00:00",
   "next_capture_window_at": "2027-01-02T12:00:00+00:00",
   "quote_only_diagnostics": [
@@ -154,11 +147,84 @@
       "verified_departure_exclusions": 0,
       "eligible_candidates": 0,
       "reason": "NO_EXACT_PLAYER_STAT_FORECAST"
+    },
+    {
+      "canonical_game_id": "401910242",
+      "player": "Trevon Brazile",
+      "market_key": "player_points",
+      "line": 6.5,
+      "quote_captured_at": "2027-01-02T01:02:38.344703+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "GAP_OVER_NINE_DAYS",
+      "verified_model_pass": {
+        "reason": "GAP_OVER_NINE_DAYS",
+        "quote_id": "67d6419ae698e3b410c5743f9a444799163e5d4c793cffd9bae21a870e8be6bd",
+        "player": "Trevon Brazile",
+        "player_id": "1642350",
+        "team": "DEN",
+        "stat": "PTS",
+        "appearances": 25,
+        "required": 5,
+        "days_since_last_game": 16,
+        "form_at": "2027-01-02T00:42:10.168681+00:00",
+        "earlier_stat_discrepancies": [],
+        "verified_game_ids": [
+          "0022600014",
+          "0022600454",
+          "0022600461",
+          "0022600481"
+        ],
+        "older_unidentified_cache_dates_not_used": [
+          "2026-11-09",
+          "2026-11-11"
+        ]
+      }
+    },
+    {
+      "canonical_game_id": "401910242",
+      "player": "Trevon Brazile",
+      "market_key": "player_rebounds",
+      "line": 4.5,
+      "quote_captured_at": "2027-01-02T01:02:38.344703+00:00",
+      "exact_name_stat_candidates": 0,
+      "exact_fixture_candidates": 0,
+      "prequote_candidates": 0,
+      "verified_departure_exclusions": 0,
+      "eligible_candidates": 0,
+      "reason": "GAP_OVER_NINE_DAYS",
+      "verified_model_pass": {
+        "reason": "GAP_OVER_NINE_DAYS",
+        "quote_id": "dbf4d186a402013277caeb27b27361dadc57f326528b2ecdef84e7f56072fb38",
+        "player": "Trevon Brazile",
+        "player_id": "1642350",
+        "team": "DEN",
+        "stat": "REB",
+        "appearances": 25,
+        "required": 5,
+        "days_since_last_game": 16,
+        "form_at": "2027-01-02T00:42:10.168681+00:00",
+        "earlier_stat_discrepancies": [],
+        "verified_game_ids": [
+          "0022600014",
+          "0022600454",
+          "0022600461",
+          "0022600481"
+        ],
+        "older_unidentified_cache_dates_not_used": [
+          "2026-11-09",
+          "2026-11-11"
+        ]
+      }
     }
   ],
   "quote_only_by_reason": {
+    "GAP_OVER_NINE_DAYS": 2,
     "NO_EXACT_PLAYER_STAT_FORECAST": 3
   },
-  "verified_history_exclusions": 0,
+  "verified_history_exclusions": 2,
   "unresolved_quote_only_rows": 3
 }
